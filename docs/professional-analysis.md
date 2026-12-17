@@ -74,3 +74,17 @@ platforms, time controls and rated/unrated/unknown histories.
 Receipts are in the private local SQLite database and profile export/backup.
 To remove a game's saved receipts without removing its PGN, use
 `review_forget` with its exact ID and `confirmDelete:true` after owner consent.
+
+## Review how an opening has worked for you
+
+```sh
+node bin/openchess.mjs opening_review '{"player":"Ari","source":"lichess","timeControl":"rapid","rated":true,"query":"Sicilian","color":"white","limit":60}'
+```
+
+This compares outcomes only in completed games from that local pool. It
+replays up to 32 legal plies and looks for the last named position in the
+pinned corpus, so the filter works even if the imported PGN lacks an
+`Opening` tag. The results preserve color, show recognized plies, separate
+set-up positions and missing labels, and disclose the sample cap. Follow
+one of the returned game IDs into `analyze_game` or compare two legal
+alternatives. The observed outcomes do not say why the games were lost.

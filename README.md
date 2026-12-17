@@ -62,7 +62,7 @@ file unless you choose to export or share them.
   is experimental and has not been verified with live BOT accounts.
 - Keep [study goals and notes](docs/study-memory.md) in the selected player pool.
   Private notes are omitted from ordinary summaries.
-- [Verification and test evidence](docs/verification.md) distinguishes rules
+- [Verification evidence](docs/verification.md) and the [Phase II handoff](docs/phase-ii-handoff.md) distinguish rules
   checks, actual Stockfish runs, mocked provider boundaries and small assistant
   samples. Public examples do not establish model Elo or human rating gains.
 - Use OpenChess only in completed games, puzzles and training where outside

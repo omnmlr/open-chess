@@ -59,3 +59,10 @@ the script, which emitted `FIXTURE_TOOL_RESULT_RECEIVED`. The test used no
 external provider access, inference, personal data or account credentials.
 It verifies client transport and tool invocation, not capability, natural
 tool selection or quality of any OpenCode model.
+
+The same scripted loopback setup also ran one real client chess sequence:
+`openchess_import_pgn` inserted one synthetic Fool's Mate game,
+`openchess_history` returned the exact White loss, and `openchess_prove_mate`
+returned all four immediate mates for a separate position. The loopback
+script asserted these responses and both test services were stopped. This
+verifies a local client workflow, not whether an LLM chose the right tools.

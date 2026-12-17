@@ -28,3 +28,13 @@ Use OpenChess for completed games, private study positions, and clearly authoriz
 ## Evidence
 
 The adapter was exercised against both official APIs with two finished games each from public documentation examples. Tests also cover request construction, redirect and host restrictions, malformed and excessively large responses, ongoing/variant exclusions, two archive URL forms for the same game, cooldown, and anonymous study PGN round-trip. No Lichess sign-in, study upload, or remote gameplay was used for verification.
+
+### Small official public API acceptance run
+
+On 2026-12-17, the installed CLI retrieved and imported two completed
+standard games from Lichess and two from Chess.com using their documented
+public interfaces, without signing in. The second identical Lichess pull
+inserted zero games and reported two duplicates. The local history query
+returned both in their original rated blitz pool. This is a small functional
+check, not a service availability guarantee or evidence of live play. No
+public player profile or raw PGN from the check is retained in this repo.
