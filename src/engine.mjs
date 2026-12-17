@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { Chess, DEFAULT_POSITION } from 'chess.js';
+import {checkedBoard,pushUci,toUci} from './rules.mjs';
+export {pushUci,toUci};
 
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const SAFE_FEN = /^[prnbqkPRNBQK1-8/]+ [wb] (-|[KQkq]{1,4}) (-|[a-h][36]) [0-9]{1,4} [1-9][0-9]{0,5}$/;
@@ -17,48 +19,11 @@ export function checkedPosition(fen = DEFAULT_POSITION, moves = []) {
   if (typeof fen !== 'string' || fen.length > 110 || !SAFE_FEN.test(fen)) {
     throw new TypeError('Provide a complete standard-chess FEN (six fields)');
   }
-  const board = new Chess(fen);
-  const rights = fen.split(' ')[2];
-  const rookSquares = { K: 'h1', Q: 'a1', k: 'h8', q: 'a8' };
-  if (rights !== '-' && !/^K?Q?k?q?$/.test(rights)) throw new TypeError('FEN castling rights must be canonical');
-  for (const right of rights === '-' ? [] : rights) {
-    const color = right === right.toUpperCase() ? 'w' : 'b';
-    const rook = board.get(rookSquares[right]);
-    const king = board.get(color === 'w' ? 'e1' : 'e8');
-    if (rook?.type !== 'r' || rook.color !== color || king?.type !== 'k' || king.color !== color) {
-      throw new TypeError('FEN castling rights require matching starting-square king and rook');
-    }
-  }
-  const opponent = board.turn() === 'w' ? 'b' : 'w';
-  const pieces = board.board().flat().filter(Boolean);
-  const waitingKing = pieces.find(piece => piece.type === 'k' && piece.color === opponent);
-  if (!waitingKing || board.isAttacked(waitingKing.square, board.turn())) {
-    throw new TypeError('FEN side not to move cannot be in check');
-  }
-  for (const color of ['w', 'b']) {
-    const side = pieces.filter(piece => piece.color === color);
-    if (side.length > 16 || side.filter(piece => piece.type === 'p').length > 8) {
-      throw new TypeError('FEN has too many pieces of one color');
-    }
-  }
+  const board = checkedBoard(fen);
   if (!Array.isArray(moves) || moves.length > 1024) throw new TypeError('Use at most 1024 UCI moves');
   const start = board.fen();
   for (const move of moves) pushUci(board, move);
   return { start, board, moves: [...moves] };
-}
-
-export function pushUci(board, move) {
-  if (typeof move !== 'string' || !UCI.test(move)) throw new TypeError('Expected coordinate UCI move');
-  const played = board.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] });
-  if (toUci(played) !== move) {
-    board.undo();
-    throw new TypeError('UCI move must include promotion only for a promotion');
-  }
-  return played;
-}
-
-export function toUci(move) {
-  return move.from + move.to + (move.promotion ?? '');
 }
 
 function parseInfo(line, perspective) {

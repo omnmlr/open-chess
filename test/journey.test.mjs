@@ -75,3 +75,18 @@ test('two official MCP clients play separate seats; another process replays a co
     assert.ok(!JSON.stringify(view).includes(seats.white));assert.ok(!JSON.stringify(view).includes(seats.black));
   }finally{for(const c of clients)await c.close();x.close();}
 });
+
+test('Stockfish reviews an entire imported game across successive bounded pages',{
+ skip:!process.env.OPENCHESS_TEST_STOCKFISH
+},()=>{
+ const x=config();
+ try{
+   x.env.OPENCHESS_STOCKFISH=process.env.OPENCHESS_TEST_STOCKFISH;
+   const p=join(x.dir,'game.pgn');writeFileSync(p,'[White "A"][Black "B"][Result "1-0"]\n1. e4 e5 2. Nf3 1-0');
+   assert.equal(x.cli(['import',p]).inserted,1);
+   const id=x.cli(['history'])[0].id;
+   const first=x.cli(['analyze_game',JSON.stringify({id,fromPly:1,pageSize:2,nodes:12000,permitted:true})]);
+   const second=x.cli(['analyze_game',JSON.stringify({id,fromPly:first.nextPly,pageSize:2,nodes:12000,permitted:true})]);
+   assert.deepEqual([...first.evidence,...second.evidence].map(x=>x.san),['e4','e5','Nf3']);assert.equal(second.nextPly,null);
+ }finally{x.close();}
+});

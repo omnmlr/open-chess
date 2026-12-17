@@ -1,5 +1,5 @@
 import {DEFAULT_POSITION} from 'chess.js';
-import {checkedBoard} from './match.mjs';
+import {checkedBoard} from './rules.mjs';
 import {createHash} from 'node:crypto';
 const resultTokens = ['1-0','0-1','1/2-1/2','*'];
 const relevant = ['Event','Site','Date','UTCDate','UTCTime','Round','White','Black','Result','WhiteElo','BlackElo','TimeControl','ECO','Opening','Variant','SetUp','FEN'];
@@ -57,22 +57,27 @@ export function parseFrame({headers, moves, bad}, source='pgn', sourceId=null) {
   if(headers.SetUp==='1' && !headers.FEN) throw Error('SetUp requires a FEN');
   const board = checkedBoard(headers.FEN || DEFAULT_POSITION);
   const startFen=board.fen();
-  const row=[]; let result=null;
+  const row=[];let result=null;const repetitions=new Map();
+  const register=()=>{const k=board.fen().split(' ').slice(0,4).join(' ');const n=1+(repetitions.get(k)??0);repetitions.set(k,n);return n;};
+  let occurrences=register();
+  const drawn=()=>board.isStalemate()||board.isInsufficientMaterial()||(!board.isCheckmate()&&(Number(board.fen().split(' ')[4])>=150||occurrences>=5));
   for(const raw of moves){
     const m=raw.replace(/^\d+\.(?:\.\.)?/,'').replace(/^[.]+/,'').replace(/[!?]+$/,'');
     if(!m)continue;
     if(resultTokens.includes(m)){result=m;continue;}
+    if(board.isCheckmate()||drawn())throw Error('Game contains a move after automatic termination');
     if(row.length>=1000)throw Error('Game exceeds 1,000 plies');
     const before=board.fen();const action=board.move(m,{strict:true});
     if(action.from===action.to)throw Error('Analysis-only null moves are not legal game moves');
+    occurrences=register();
     row.push({ply:row.length+1,turn:action.color,san:action.san,uci:uci(action),before,after:board.fen()});
   }
   if(!row.length) throw Error('No moves found');
   if(headers.Result && !resultTokens.includes(headers.Result)) throw Error('Invalid Result tag');
   if(result && headers.Result && result!==headers.Result)throw Error('Result does not match movetext');
-  result??=headers.Result??'*';
+  result??='*';
   if(board.isCheckmate() && result!=='*' && result!==(board.turn()==='w'?'0-1':'1-0')) throw Error('Result contradicts checkmate');
-  if(([board.isStalemate(),board.isInsufficientMaterial()].some(Boolean))&&result!=='*'&&result!=='1/2-1/2') throw Error('Result contradicts a drawn position');
+  if(drawn()&&result!=='*'&&result!=='1/2-1/2') throw Error('Result contradicts a drawn position');
   const line=row.map(x=>x.uci).join(' ');
   // Avoid collapsing distinct games that happen to play the same line.
   const identity=(headers.White && headers.Black) ? [headers.White,headers.Black,headers.UTCDate??headers.Date??'',headers.UTCTime??'',headers.Round??''].map(x=>x.trim().toLowerCase()) : ['anonymous'];

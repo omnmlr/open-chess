@@ -3,6 +3,7 @@ import { closeSync, lstatSync, openSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { Chess, DEFAULT_POSITION } from 'chess.js'
+import {checkedBoard as checkedStandardBoard,pushUci} from './rules.mjs'
 
 const APPLICATION_ID = 1329808200
 const ACTIONS = new Set(['move', 'resign', 'offer-draw', 'accept-draw', 'decline-draw', 'claim-draw'])
@@ -58,41 +59,9 @@ function transaction(db, run) {
   }
 }
 
-export function checkedBoard(fen) {
-  if (typeof fen !== 'string' || fen.length > 160 || !/^\S+(?: \S+){3} (?:0|[1-9]\d{0,2}) [1-9]\d{0,4}$/.test(fen)) {
-    refuse('INVALID_POSITION', 'Use a standard-chess FEN with six fields.')
-  }
-  let board
-  try { board = new Chess(fen) } catch {
-    refuse('INVALID_POSITION', 'The starting FEN is not a valid standard-chess position.')
-  }
-  const pieces = board.board().flat().filter(Boolean)
-  const previous = other(board.turn())
-  if (board.isAttacked(pieces.find((p) => p.type === 'k' && p.color === previous).square, board.turn())) {
-    refuse('INVALID_POSITION', 'The side that just moved cannot be in check.')
-  }
-  for (const color of ['w', 'b']) {
-    const army = pieces.filter((p) => p.color === color)
-    if (army.length > 16 || army.filter((p) => p.type === 'p').length > 8) {
-      refuse('INVALID_POSITION', 'A color has too many pieces or pawns.')
-    }
-  }
-  const [, , castling, enPassant, halfmove] = fen.split(' ')
-  for (const [flag, color, king, rook] of [['K', 'w', 'e1', 'h1'], ['Q', 'w', 'e1', 'a1'], ['k', 'b', 'e8', 'h8'], ['q', 'b', 'e8', 'a8']]) {
-    if (castling.includes(flag) && (board.get(king)?.color !== color || board.get(king)?.type !== 'k' || board.get(rook)?.color !== color || board.get(rook)?.type !== 'r')) {
-      refuse('INVALID_POSITION', 'Castling rights require the corresponding king and rook.')
-    }
-  }
-  if (enPassant !== '-') {
-    const file = enPassant[0]
-    const whiteToMove = board.turn() === 'w'
-    const advanced = board.get(file + (whiteToMove ? '5' : '4'))
-    const origin = file + (whiteToMove ? '7' : '2')
-    if (board.get(enPassant) || board.get(origin) || advanced?.color !== previous || advanced?.type !== 'p' || halfmove !== '0') {
-      refuse('INVALID_POSITION', 'En passant requires an unobstructed just-completed pawn advance.')
-    }
-  }
-  return board
+function checkedBoard(fen) {
+  try{return checkedStandardBoard(fen);}
+  catch(error){refuse('INVALID_POSITION',error.message);}
 }
 
 function play(board, move) {
@@ -100,7 +69,7 @@ function play(board, move) {
   try {
     const uci = /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)
     const played = uci
-      ? board.move({ from: move.slice(0, 2), to: move.slice(2, 4), ...(move.length === 5 ? { promotion: move[4] } : {}) })
+      ? pushUci(board,move)
       : board.move(move, { strict: true })
     // chess.js accepts the analysis-only null move ('--') even in strict
     // mode. It is not a playable move and cannot be put into a match.

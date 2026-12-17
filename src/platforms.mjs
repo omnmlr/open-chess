@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import {pushUci} from './rules.mjs';
 
 const LICHESS = 'https://lichess.org';
 const CHESSCOM = 'https://api.chess.com';
@@ -226,7 +227,7 @@ export function buildStudyPgn(exercises) {
         throw new HistoryError('Exercise ' + (index + 1) + ' has an invalid UCI move at ply ' + (ply + 1) + '.');
       }
       try {
-        board.move({ from: move.slice(0, 2), to: move.slice(2, 4), ...(move[4] ? { promotion: move[4] } : {}) });
+        pushUci(board,move);
       } catch {
         throw new HistoryError('Exercise ' + (index + 1) + ' has an illegal move at ply ' + (ply + 1) + '.');
       }

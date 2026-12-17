@@ -50,3 +50,24 @@ Spaced review uses a fixed 1/3/7/14/30-day ladder for unassisted successes and f
 
 
 Reproduce the simulation from the repository root: `node examples/coach-ranking-simulation.mjs`. The simulation's minimum-five-games variant and the final rule requiring two misses are not identical; the simulation tests ranking robustness, not the whole exercise workflow.
+
+## Use it from an assistant or the CLI
+
+After importing completed games, ask the assistant for a diagnosis from the
+player's actual pool, not a presumed rating. For example:
+
+```sh
+openchess coach_assess '{"player":"YourName","source":"lichess","timeControl":"rapid","rated":true}'
+openchess coach_next '{"player":"YourName","source":"lichess","timeControl":"rapid","rated":true}'
+openchess coach_attempt '{"player":"YourName","source":"lichess","timeControl":"rapid","rated":true,"id":"COPY_EXERCISE_ID","move":"a1a8","hintsUsed":0}'
+openchess coach_progress '{"player":"YourName","source":"lichess","timeControl":"rapid","rated":true}'
+```
+
+Substitute the real exercise ID and your chosen UCI move. If you omit a pool,
+OpenChess selects one from the recent matching games and returns it. Carry that
+same pool into the attempt. `rated:null` explicitly means unknown, not casual.
+The audit currently covers model-independent, bounded **mate in one, strict
+back-rank mate, and escaping check without allowing a next-move mate**. It
+reports what was actually audited and abstains at the search budget. Good play
+outside these patterns remains unmeasured. Use an engine review for strategic
+discussion, and a separate `prove_mate` request for a mate-in-two proof.

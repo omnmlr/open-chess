@@ -10,7 +10,7 @@ Ask a terminal-enabled assistant:
 
 > Set up OpenChess from https://github.com/omnmlr/open-chess and review one of my completed games. Ask before changing your settings or sending anything to another service.
 
-Or use Node.js 22.13+:
+Or use Node.js 22.16+:
 
 ```sh
 git clone https://github.com/omnmlr/open-chess.git
@@ -25,7 +25,7 @@ For engine analysis, install [Stockfish](https://stockfishchess.org/download/) s
 
 | | Try it |
 | --- | --- |
-| **Coach** | Audit exact missed mate-in-one opportunities in your completed games, practice with validated moves, and keep a local record of first attempts and spaced reviews. Results do not diagnose every chess weakness or promise rating gains. |
+| **Coach** | Audit verified immediate mates and avoidable mating threats in your completed games, practice with validated moves, and keep a local record of first attempts and spaced reviews. Results do not diagnose every chess weakness or promise rating gains. |
 | **Analyze** | Inspect a position or compare the move played with a bounded Stockfish search on selected plies of an archived game. Keep candidate lines and engine settings separate from strategic interpretation. |
 | **Play** | Use a local asynchronous match with separate seats, recoverable game state, and PGN export. For separate hosts, exchange moves and verified PGNs manually. |
 | **Benchmark** | Generate an answer-free packet and separately grade responses; distinguish no assistance from supplied legal moves. The initial public smoke suite is not an Elo estimate. |

@@ -2,20 +2,29 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync,openSync,closeSync,lstatSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
-import {parsePgn} from './history.mjs';
+import {parsePgn,digest} from './history.mjs';
+const PLAYER_APPLICATION_ID=1329808208;
 export const defaultDb=()=>resolve(process.env.OPENCHESS_DB||join(homedir(),'.openchess','player.sqlite'));
 export function openStore(path=defaultDb()){
   mkdirSync(dirname(path),{recursive:true,mode:0o700});
   try {closeSync(openSync(path,'wx',0o600));} catch(error){ if(error.code!=='EEXIST')throw error; }
   if(!lstatSync(path).isFile())throw Error('Player database must be a regular local file');
   const db=new DatabaseSync(path);
-  db.exec(`PRAGMA busy_timeout=3000;PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;
+  try{
+    db.exec('PRAGMA busy_timeout=3000;PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;BEGIN IMMEDIATE;');
+    const app=db.prepare('PRAGMA application_id').get().application_id;
+    if(app!==PLAYER_APPLICATION_ID){
+      if(app!==0 || db.prepare("SELECT 1 FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' LIMIT 1").get())throw Error('This is not an OpenChess player database. Select a new path or a valid OpenChess backup.');
+      db.exec('PRAGMA application_id='+PLAYER_APPLICATION_ID);
+    }
+    db.exec(`
     CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY, payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sources(source TEXT NOT NULL, external_id TEXT NOT NULL, game TEXT NOT NULL REFERENCES games ON DELETE CASCADE, PRIMARY KEY(source,external_id));
     CREATE TABLE IF NOT EXISTS exercises(id TEXT PRIMARY KEY,payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS attempts(id INTEGER PRIMARY KEY,payload TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY,payload TEXT NOT NULL);`);
-  return db;
+    CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY,payload TEXT NOT NULL);COMMIT;`);
+    return db;
+  }catch(error){db.close();throw error;}
 }
 const get=(db,table,id)=>{const row=db.prepare(`SELECT payload FROM ${table} WHERE id=?`).get(id);return row?JSON.parse(row.payload):null;};
 const all=(db,table,limit=10000)=>db.prepare(`SELECT payload FROM ${table} ORDER BY rowid DESC LIMIT ?`).all(limit).map(r=>JSON.parse(r.payload));
@@ -53,14 +62,21 @@ export function importHistory(db,entries){
       if(e.sourceId && parsed.games.length!==1){if(parsed.games.length>1)rejected.push({input:index, reason:'One source ID must identify one game'});continue;}
       for(const g of parsed.games){
         if(e.sourceId && db.prepare('SELECT game FROM sources WHERE source=? AND external_id=?').get(g.source,e.sourceId)){duplicates++;continue;}
+        if(e.sourceId){
+          const existing=get(db,'games',g.id);
+          if(existing?.sourceId && (existing.source!==g.source||existing.sourceId!==g.sourceId)){
+            g.id=digest(JSON.stringify([g.id,g.source,e.sourceId])).slice(0,32);
+          }
+        }
         if(e.timeClass)g.timeClass=e.timeClass;
-        if(e.playedAt)g.playedAt=e.playedAt;
+        if(Number.isSafeInteger(e.playedAt) && e.playedAt>=0)g.playedAt=e.playedAt;
+        if(typeof e.rated==='boolean')g.rated=e.rated;
         const n=put(db,'games',g.id,g);inserted+=n;duplicates+=1-n;
         if(!n && e.sourceId){
           const previous=get(db,'games',g.id);
           if(previous.source==='pgn' && g.source!=='pgn'){
             previous.source=g.source;previous.sourceId=g.sourceId;
-            previous.timeClass=g.timeClass;previous.playedAt=g.playedAt;
+            previous.timeClass=g.timeClass;previous.playedAt=g.playedAt;previous.rated=g.rated;
             db.prepare('UPDATE games SET payload=? WHERE id=?').run(JSON.stringify(previous),g.id);
           }
         }

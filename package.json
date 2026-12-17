@@ -9,7 +9,7 @@
     "openchess": "bin/openchess.mjs"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.16"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

@@ -15,7 +15,7 @@ test('validated inputs prevent illegal positions and UCI command injection', asy
   await assert.rejects(analyzePosition({ fen: DEFAULT_POSITION + '\nquit' }), /full|complete/);
   await assert.rejects(analyzePosition({ moves: ['e2e5'] }), /Invalid move/);
   await assert.rejects(analyzePlayed({ played: 'e2e4q' }), /promotion|Invalid move/);
-  await assert.rejects(analyzePosition({ fen: '7k/8/8/8/8/8/Q7/K7 w K - 0 1' }), /castling/);
+  await assert.rejects(analyzePosition({ fen: '7k/8/8/8/8/8/Q7/K7 w K - 0 1' }), /castling/i);
   await assert.rejects(analyzePosition({ fen: '7k/8/8/8/8/8/Q7/K7 w - - 0 1', nodes: 2.5 }), /integer/);
   await assert.rejects(analyzePosition({ enginePath: './not-approved' }), /absolute/);
   await assert.rejects(analyzePosition({ enginePath: '/openchess-no-engine-test' }), /not found/);

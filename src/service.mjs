@@ -9,6 +9,7 @@ import {assess,nextExercise,submitAttempt} from './coach.mjs';
 import {createMatch,viewMatch,submitMatch,MatchError} from './match.mjs';
 import {makeBenchmark,gradeBenchmark} from './benchmark.mjs';
 import {exactMate} from './puzzles.mjs';
+import {scanDirectTactics} from './diagnostics.mjs';
 import {PublicMcpError} from './mcp.mjs';
 
 const mateMotif='mate-in-one';
@@ -16,7 +17,7 @@ const positionKey=fen=>fen.split(' ').slice(0,4).join(' ');
 const same=(a,b)=>typeof a==='string' && typeof b==='string' && a.trim().toLowerCase()===b.trim().toLowerCase();
 const from=(g,source)=>!source || g.source===source || g.provenance.some(p=>p.source===source);
 const poolOf=g=>g.timeClass??g.headers.TimeControl??'unclassified';
-const scopeId=(player,source,pool)=>h.digest(JSON.stringify([player.trim().toLowerCase(),source,pool]));
+const scopeId=(player,source,pool,rated)=>h.digest(JSON.stringify([player.trim().toLowerCase(),source,pool,rated]));
 const mateMoves=fen=>{
   const b=new Chess(fen);const moves=[];
   for(const m of b.moves({verbose:true})){
@@ -24,34 +25,44 @@ const mateMoves=fen=>{
   }
   return moves;
 };
-const gameSummary=g=>({id:g.id,source:g.source,provenance:g.provenance,date:g.headers.UTCDate??g.headers.Date??null,white:g.headers.White??null,black:g.headers.Black??null,whiteRating:g.headers.WhiteElo??null,blackRating:g.headers.BlackElo??null,timeControl:g.headers.TimeControl??null,timeClass:g.timeClass??null,opening:g.headers.Opening??g.headers.ECO??null,result:g.result,plies:g.plies.length,complete:g.complete});
+const gameSummary=g=>({id:g.id,source:g.source,provenance:g.provenance,date:g.headers.UTCDate??g.headers.Date??null,white:g.headers.White??null,black:g.headers.Black??null,whiteRating:g.headers.WhiteElo??null,blackRating:g.headers.BlackElo??null,timeControl:g.headers.TimeControl??null,timeClass:g.timeClass??null,rated:g.rated??null,opening:g.headers.Opening??g.headers.ECO??null,result:g.result,plies:g.plies.length,complete:g.complete});
+const drill=(id,motif,fen,solutions)=>({id,motif,fen,solutions});
 const starterItems=[
- ['oc-mate-01','6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'],
- ['oc-mate-02','7k/6pp/8/8/8/8/1R6/1K6 w - - 0 1'],
- ['oc-mate-03','r5k1/8/8/8/8/8/5PPP/6K1 b - - 0 1'],
- ['oc-mate-04','7k/8/5KQ1/8/8/8/8/8 w - - 0 1'],
-].map(([id,fen])=>({id,fen,motif:mateMotif,solutions:mateMoves(fen)})).filter(x=>x.solutions.length);
-function profileObservations(db,player,source,timeControl,maxGames){
-  const eligible=s.games(db).filter(g=>g.complete && from(g,source) && (!timeControl||poolOf(g)===timeControl) && (same(g.headers.White,player)||same(g.headers.Black,player)));
-  const pool={source:source??eligible[0]?.source??'pgn',timeControl:timeControl??(eligible[0] ? poolOf(eligible[0]) : 'unclassified')};
-  const scope=scopeId(player,pool.source,pool.timeControl);
-  const selected=eligible.filter(g=>from(g,pool.source)&&poolOf(g)===pool.timeControl).slice(0,maxGames);
+ ['oc-a-back-rank','back-rank-mate-in-one','6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'],
+ ['oc-b-queen-mate','mate-in-one','7k/8/5KQ1/8/8/8/8/8 w - - 0 1'],
+ ['oc-c-black-mate','back-rank-mate-in-one','r5k1/8/8/8/8/8/5PPP/6K1 b - - 0 1'],
+ ['oc-d-queen-mate','mate-in-one','7k/5Q2/6K1/8/8/8/8/8 w - - 0 1'],
+].map(([id,motif,fen])=>drill(id,motif,fen,mateMoves(fen))).filter(x=>x.solutions.length);
+const defender='8/K5r1/2R4P/1k6/8/4q3/8/8 w - - 0 1';
+starterItems.push(drill('oc-e-evasion','check-evasion-concedes-mate',defender,scanDirectTactics({fen:defender,played:'a7a8'}).findings.find(x=>x.motif==='check-evasion-concedes-mate').solutions));
+const goals={
+  'mate-in-one':'Find a legal move that checkmates immediately.',
+  'back-rank-mate-in-one':'Find a legal move that checkmates immediately.',
+  'check-evasion-concedes-mate':'Escape check without allowing an immediate mate. Avoiding mate on the next move does not guarantee a good long-term position.',
+};
+function profileObservations(db,player,source,timeControl,maxGames,rated){
+  const eligible=s.games(db).filter(g=>g.complete && from(g,source) && (!timeControl||poolOf(g)===timeControl) && (rated===undefined||(g.rated??null)===rated) && (same(g.headers.White,player)||same(g.headers.Black,player)));
+  const pool={source:source??eligible[0]?.source??'pgn',timeControl:timeControl??(eligible[0] ? poolOf(eligible[0]) : 'unclassified'),rated:rated===undefined?(eligible[0]?.rated??null):rated};
+  const scope=scopeId(player,pool.source,pool.timeControl,pool.rated);
+  const selected=eligible.filter(g=>from(g,pool.source)&&poolOf(g)===pool.timeControl&&(g.rated??null)===pool.rated).slice(0,maxGames);
   const observations=[]; const sourced=new Map();
-  let consideredPlies=0,saved=0;
+  let consideredPlies=0,saved=0,abstained=0;
   for(const g of selected){
     const side = same(g.headers.White,player) ? 'w' : 'b';
     for(const ply of g.plies){
       if(ply.turn!==side)continue;
+      if(consideredPlies>=1200){abstained++;continue;}
       consideredPlies++;
-      const solutions=mateMoves(ply.before);
-      if(!solutions.length)continue;
-      const missed=!solutions.includes(ply.uci);
-      const observation={gameId:g.id,ply:ply.ply,motif:mateMotif,missed,severity:1,source:g.source,timeControl:g.timeClass??g.headers.TimeControl??null,estimator:'exact-legal-mate-in-one-v1'};
-      observations.push(observation);s.saveObservation(db,h.digest(JSON.stringify([g.id,ply.ply,side,mateMotif])),observation);
-      if(missed){
-        const id=h.digest(positionKey(ply.before)).slice(0,24);
-        const item={id,motif:mateMotif,fen:ply.before,solutions,gameId:g.id};
-        saved+=Number(s.saveExercise(db,item)); sourced.set(id,item);
+      const audit=scanDirectTactics({fen:ply.before,played:ply.uci,maxNodes:256});
+      abstained+=audit.abstained.length;
+      for(const f of audit.findings){
+        const observation={gameId:g.id,ply:ply.ply,motif:f.motif,missed:f.missed,severity:f.severity,source:g.source,timeControl:pool.timeControl,estimator:'exact-direct-tactics-v1'};
+        observations.push(observation);s.saveObservation(db,h.digest(JSON.stringify([g.id,ply.ply,side,f.motif])),observation);
+        if(f.missed){
+          const id=h.digest(f.motif+'|'+positionKey(ply.before)).slice(0,24);
+          const item={id,motif:f.motif,fen:ply.before,solutions:f.solutions,gameId:g.id,refutations:f.refutations??[]};
+          saved+=Number(s.saveExercise(db,item)); sourced.set(id,item);
+        }
       }
     }
   }
@@ -67,7 +78,7 @@ const matchId=z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 export function doctor(){
   const engine=process.env.OPENCHESS_STOCKFISH??'stockfish';
   const names=process.platform==='win32' && engine==='stockfish'?['stockfish.exe','stockfish']:['stockfish'];
-  const candidates=process.env.OPENCHESS_STOCKFISH?(isAbsolute(engine)?[engine]:[]):(process.env.PATH??'').split(delimiter).filter(Boolean).flatMap(p=>names.map(n=>join(p,n)));
+  const candidates=process.env.OPENCHESS_STOCKFISH?(isAbsolute(engine)?[engine]:[]):(process.env.PATH??'').split(delimiter).filter(Boolean).flatMap(p=>names.map(n=>join(p,n))).concat(process.platform==='linux'?['/usr/games/stockfish']:[]);
   const found=candidates.some(p=>{try{accessSync(p,constants.X_OK);return statSync(p).isFile();}catch{return false;}});
   return {node:process.versions.node,engine:{configured:engine,executableFound:found,handshake:'not tested by doctor'},interfaces:['local CLI','local stdio MCP'],fairPlay:'Completed games, puzzles and explicitly permitted training only.'};
 }
@@ -80,8 +91,8 @@ async function engineCall(fn){
   }
 }
 export function service({withDb,matchPath}){
-  const op = (description,parameters,run)=>({description,schema:z.strictObject(parameters),run:async input=>{
-    try{return await run(input);}catch(e){if(e instanceof MatchError)say(e.code+': '+e.message);throw e;}
+  const op = (description,parameters,run)=>({description,schema:z.strictObject(parameters),run:async (input,context)=>{
+    try{return await run(input,context);}catch(e){if(e instanceof MatchError)say(e.code+': '+e.message);throw e;}
   }});
   const read = run => data=>withDb(db=>run(db,data));
   const permitted=z.literal(true);
@@ -111,31 +122,45 @@ export function service({withDb,matchPath}){
       const g=s.game(db,x.id); if(!g)say('Game not found');return g;
     })),
     analyze_position:op('Analyze a completed game position, puzzle or permitted training position with local Stockfish.',{fen,moves:z.array(u).max(500).optional(),multiPv:z.number().int().min(1).max(5).optional(),permitted,...opts},x=>engineCall(()=>analyzePosition(x))),
-    analyze_game:op('Get evidence for selected moves of a completed archived game.',{id,plies:z.array(z.number().int().min(1)).max(16).optional(),permitted,...opts},async x=>{
+    analyze_game:op('Review each move of a completed game in bounded pages, or select specific plies.',{id,plies:z.array(z.number().int().min(1)).min(1).max(16).optional(),fromPly:z.number().int().min(1).optional(),pageSize:z.number().int().min(1).max(16).optional(),permitted,...opts},async (x,{signal}={})=>{
       const g=withDb(db=>s.game(db,x.id));if(!g)say('Game not found');if(!g.complete)say('Game has no completed result');
-      const chosen=x.plies??g.plies.slice(0,8).map(p=>p.ply);const evidence=[];
-      for(const p of [...new Set(chosen)]){
-        if(p>g.plies.length)say('Ply not present in game');const m=g.plies[p-1];
-        evidence.push({ply:p,san:m.san,analysis:await engineCall(()=>analyzePlayed({fen:g.startFen,moves:g.plies.slice(0,p-1).map(y=>y.uci),played:m.uci,nodes:x.nodes??10000}))});
+      if(x.plies&&(x.fromPly||x.pageSize))say('Select explicit plies or use a page, not both.');
+      const fromPly=x.fromPly??1;
+      if(!x.plies&&fromPly>g.plies.length)say('No plies at this page offset.');
+      const chosen=x.plies??g.plies.slice(fromPly-1,fromPly-1+(x.pageSize??8)).map(p=>p.ply);
+      const unique=[...new Set(chosen)];
+      if(unique.some(p=>p>g.plies.length))say('Ply not present in game');
+      if(unique.length*(x.nodes??10000)>2_000_000)say('Reduce the per-move node budget or number of plies.');
+      const evidence=[];
+      for(const p of unique){
+        if(signal?.aborted)say('Analysis cancelled. No partial result was saved.');
+        const m=g.plies[p-1];
+        evidence.push({ply:p,side:m.turn,san:m.san,analysis:await engineCall(()=>analyzePlayed({fen:g.startFen,moves:g.plies.slice(0,p-1).map(y=>y.uci),played:m.uci,nodes:x.nodes??10000}))});
       }
-      return {id:g.id,totalPlies:g.plies.length,examinedPlies:evidence.length,evidence};
+      const nextPly=!x.plies&&chosen.at(-1)<g.plies.length?chosen.at(-1)+1:null;
+      return {id:g.id,totalPlies:g.plies.length,examinedPlies:evidence.length,nextPly,evidence};
     }),
-    coach_assess:op('Audit exact mate-in-one opportunities in completed games for this player. Sparse evidence is not a diagnosis.',{player:name,source:src.optional(),timeControl:name.optional(),limit:z.number().int().min(1).max(30).optional()},read((db,x)=>{
-      const {catalog,attemptScope,...summary}=profileObservations(db,x.player,x.source,x.timeControl,x.limit??10);return summary;
+    coach_assess:op('Audit verified immediate mating and defensive opportunities in completed games for this player. Sparse evidence is not a diagnosis.',{player:name,source:src.optional(),timeControl:name.optional(),rated:z.boolean().nullable().optional(),limit:z.number().int().min(1).max(30).optional()},read((db,x)=>{
+      const {catalog,attemptScope,...summary}=profileObservations(db,x.player,x.source,x.timeControl,x.limit??10,x.rated);return summary;
     })),
-    coach_next:op('Choose an answer-hidden review or diagnostic exercise for the player.',{player:name,source:src.optional(),timeControl:name.optional()},read((db,x)=>{
-      const {catalog,assessment,attemptScope,pool}=profileObservations(db,x.player,x.source,x.timeControl,10);
+    coach_next:op('Choose an answer-hidden review or diagnostic exercise for the player.',{player:name,source:src.optional(),timeControl:name.optional(),rated:z.boolean().nullable().optional()},read((db,x)=>{
+      const {catalog,assessment,attemptScope,pool}=profileObservations(db,x.player,x.source,x.timeControl,10,x.rated);
       for(const item of starterItems)s.saveExercise(db,item);
       const selection=nextExercise({items:[...catalog,...starterItems],attempts:s.attempts(db).filter(a=>a.scope===attemptScope),assessment,now:new Date().toISOString()});
-      return selection ? {...selection,pool} : null;
+      return selection ? {...selection,goal:goals[selection.item.motif],pool} : null;
     })),
-    coach_attempt:op('Record a move in an exercise. Hinted answers do not count as independent evidence.',{id,player:name,source:src.optional(),timeControl:name.optional(),move:u,hintsUsed:z.number().int().min(0).max(10).optional()},read((db,x)=>{
+    coach_attempt:op('Record a move in an exercise. Hinted answers do not count as independent evidence.',{id,player:name,source:src.optional(),timeControl:name.optional(),rated:z.boolean().nullable().optional(),move:u,hintsUsed:z.number().int().min(0).max(10).optional()},read((db,x)=>{
       const item=s.exercise(db,x.id);
       if(!item)say('Exercise not found. Run coach_next first.');
-      const {catalog,pool,attemptScope}=profileObservations(db,x.player,x.source,x.timeControl,10);
+      const {catalog,pool,attemptScope}=profileObservations(db,x.player,x.source,x.timeControl,10,x.rated);
       if(![...catalog,...starterItems].some(candidate=>candidate.id===item.id))say('This exercise is not available in the selected player history and rating pool');
       const result=submitAttempt({item,move:x.move,hintsUsed:x.hintsUsed??0,attempts:s.attempts(db).filter(a=>a.scope===attemptScope),now:new Date().toISOString()});
       s.addAttempt(db,{...result,scope:attemptScope});return {...result,pool};
+    })),
+    coach_progress:op('Summarize recorded practice in one player and rating pool; not a skill or rating estimate.',{player:name,source:src,timeControl:name,rated:z.boolean().nullable()},read((db,x)=>{
+      const scope=scopeId(x.player,x.source,x.timeControl,x.rated);
+      const history=s.attempts(db).filter(a=>a.scope===scope);
+      return {attempts:history.length,uncuedCorrect:history.filter(a=>a.result==='correct'&&a.hintsUsed===0).length,reviewAttempts:history.filter(a=>a.mode==='review').length,novelCandidateAttempts:history.filter(a=>a.mode==='transfer').length,latest:history.slice(0,10).map(({scope,...a})=>a)};
     })),
     prove_mate:op('Check all forced mate-in-one or two solutions in a permitted training position. Does not call Stockfish.',{fen,maxMoves:z.number().int().min(1).max(2).optional(),permitted},x=>exactMate(x)),
     match_create:op('Start a local asynchronous match. Share only each participant’s own seat capability in private.',{match:matchId,fen:fen.optional()},x=>createMatch({path:matchPath(x.match),fen:x.fen??DEFAULT_POSITION})),

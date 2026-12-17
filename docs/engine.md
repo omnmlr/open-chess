@@ -18,3 +18,13 @@ OpenChess replays standard chess positions with [chess.js](https://github.com/jh
 Check for a proven exercise at the position before a player's missed move. Keep the played move only as provenance; do not call it a miss if it is one of the accepted solutions. Present the shortest objective, e.g. for “mate in one” do not grade an alternative that only mates in two. Other motifs or longer variants can be engine suggestions or curated material, but this verifier does not prove them. The [Lichess CC0 puzzle database](https://database.lichess.org/#puzzles) offers independently selected candidates; apply its first UCI move before presenting the exercise.
 
 See [FIDE Laws of Chess 9.2, 9.3 and 9.6](https://handbook.fide.com/chapter/E012023) for the difference between claimable and automatic draws. Engine analysis is not a match adjudicator. The adapter recognizes checkmate, stalemate, standard insufficient-material cases, the seventy-five-move limit, and fivefold repetition from the known history prefix. It does not classify every possible dead position.
+
+### Review an entire game in pages
+
+Import completed games, get the game ID from `history`, then run
+`openchess analyze_game '{"id":"…","fromPly":1,"pageSize":8,"nodes":10000,"permitted":true}'`.
+Pass the returned `nextPly` as the next `fromPly` until it is null. Or use
+`plies:[24,40]` for selected moments. Each move comparison has its own capped
+search and retains the validated legal prefix. Compare scores only at matched
+settings and perspectives; comparing two archived games does not imply a
+rating change or that their raw evaluations are directly interchangeable.

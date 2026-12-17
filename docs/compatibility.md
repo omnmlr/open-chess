@@ -22,8 +22,8 @@ configuration.
 
 | Client | Setup route | Boundary |
 | --- | --- | --- |
-| [Claude Code](https://code.claude.com/docs/en/mcp) | `claude mcp add --transport stdio openchess -- /absolute/node /absolute/cli.mjs mcp` | Choose the scope explicitly if needed; this is not Claude Desktop or claude.ai. |
-| [Codex CLI](https://developers.openai.com/codex/mcp) | `codex mcp add openchess -- /absolute/node /absolute/cli.mjs mcp` | CLI setup isn't proof of shared local files in cloud or another executor. |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `claude mcp add --transport stdio openchess -- /absolute/node /absolute/openchess/bin/openchess.mjs mcp` | Choose the scope explicitly if needed; this is not Claude Desktop or claude.ai. |
+| [Codex CLI](https://developers.openai.com/codex/mcp) | `codex mcp add openchess -- /absolute/node /absolute/openchess/bin/openchess.mjs mcp` | CLI setup isn't proof of shared local files in cloud or another executor. |
 | [OpenCode](https://opencode.ai/docs/mcp-servers/) | Use the local-server entry and a command array | [V2](https://opencode.ai/docs/migrate-v1/) places it under `mcp.servers.openchess`; V1 under `mcp.openchess`. |
 | [Google Antigravity](https://antigravity.google/docs/mcp/) | Local stdio in workspace `.agents/mcp_config.json` or use its server manager | Confirm the selected executor can see the checkout and data. |
 | [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | Add an `mcpServers.openchess` local command entry | Distinct from ordinary Gemini chat. |

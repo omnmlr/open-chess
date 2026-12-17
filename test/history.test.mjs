@@ -36,3 +36,43 @@ test('accepts multiple tag pairs on one line; rejects nulls and nonstandard inva
   assert.equal(parsePgn('1. e4 -- *').games.length,0);
   assert.equal(parsePgn('[SetUp "1"][FEN "6k1/8/8/8/8/8/8/6KR w K - 0 1"]\n1. Rh2 *').games.length,0);
 });
+
+test('state guard rejects unrelated databases before writing or erasing',async()=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const dir=mkdtempSync(join(tmpdir(),'oc-foreign-'));const path=join(dir,'other.sqlite');
+  try{
+    const x=new DatabaseSync(path);x.exec('CREATE TABLE unrelated(text TEXT);INSERT INTO unrelated VALUES (\'keep\')');x.close();
+    assert.throws(()=>openStore(path),/not an OpenChess/);
+    const y=new DatabaseSync(path);assert.equal(y.prepare('SELECT text FROM unrelated').get().text,'keep');y.close();
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('refuses moves after automatic fivefold or 75-move draw but allows continuation after claimable threefold',()=>{
+ const three='1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8';
+ const five=three+' 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8';
+ assert.equal(parsePgn(three+' 5. e4 *').games[0].plies.length,9);
+ assert.equal(parsePgn(five+' 1/2-1/2').games[0].plies.length,16);
+ assert.equal(parsePgn(five+' 9. e4 1/2-1/2').games.length,0);
+ assert.equal(parsePgn('[FEN "6k1/8/8/8/8/8/2K5/R7 w - - 149 1"]\n1. Ra2 Kf7 1-0').games.length,0);
+});
+
+test('a declared PGN result is incomplete without its actual movetext marker',()=>{
+ const g=parsePgn('[Result "1-0"]\n\n1. e4 e5 2. Nf3').games[0];
+ assert.equal(g.complete,false);assert.equal(g.result,'*');assert.equal(g.headers.Result,'1-0');
+});
+
+test('public source identity keeps unlike pools separate and enriches a matching generic PGN',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'oc-provenance-'));let db;
+ try{
+  db=openStore(join(dir,'player.sqlite'));importHistory(db,[{pgn:real}]);
+  const a={pgn:real,source:'lichess',sourceId:'pub1',rated:false,timeClass:'blitz'};
+  const b={pgn:real,source:'chess.com',sourceId:'pub1',rated:true,timeClass:'rapid'};
+  const c={pgn:real,source:'lichess',sourceId:'pub2',rated:true,timeClass:'blitz'};
+  assert.equal(importHistory(db,[a]).duplicates,1);
+  assert.equal(importHistory(db,[b,c]).inserted,2);
+  const {games}=exportPlayer(db);
+  assert.equal(games.length,3);
+  assert.equal(games.find(x=>x.source==='lichess'&&x.sourceId==='pub1').rated,false);
+  assert.equal(games.find(x=>x.source==='chess.com').timeClass,'rapid');
+ }finally{db?.close();rmSync(dir,{recursive:true,force:true});}
+});
