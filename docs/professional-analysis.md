@@ -85,6 +85,8 @@ This compares outcomes only in completed games from that local pool. It
 replays up to 32 legal plies and looks for the last named position in the
 pinned corpus, so the filter works even if the imported PGN lacks an
 `Opening` tag. The results preserve color, show recognized plies, separate
-set-up positions and missing labels, and disclose the sample cap. Follow
+set-up positions and missing labels, and disclose the sample cap. The pool,
+color and date filters run before the cap; the opening query searches that
+recent-game sample rather than the entire archive. Follow
 one of the returned game IDs into `analyze_game` or compare two legal
 alternatives. The observed outcomes do not say why the games were lost.

@@ -94,14 +94,18 @@ function checkedText(x, label) {
   return x;
 }
 
-function querySpec({player,source,timeControl,rated,complete,opening,fromEpoch,throughEpoch,limit=20,result='all'}={}) {
+function querySpec({player,playerColor,source,timeControl,rated,complete,opening,fromEpoch,throughEpoch,limit=20,result='all'}={}) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10000) {
     throw new RangeError('Archive limit must be an integer in [1, 10000]');
   }
   const where=[], args=[];
   const add=(sql,...values)=>{where.push(sql);args.push(...values);};
   const who=player === undefined ? null : playerKey(checkedText(player,'Player'));
-  if (who !== null) add('(a.white_key=? OR a.black_key=?)',who,who);
+  if (playerColor !== undefined && (who === null || !['white','black'].includes(playerColor)))
+    throw new TypeError('Supply player and white or black to filter by color');
+  if (playerColor === 'white') add('a.white_key=? AND a.black_key IS NOT ?',who,who);
+  else if (playerColor === 'black') add('a.black_key=? AND a.white_key IS NOT ?',who,who);
+  else if (who !== null) add('(a.white_key=? OR a.black_key=?)',who,who);
   if (source !== undefined) {
     const provider=checkedText(source,'Source');
     add('(a.source=? OR EXISTS (SELECT 1 FROM sources p WHERE p.game=a.id AND p.source=?))',provider,provider);

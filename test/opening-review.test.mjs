@@ -37,10 +37,14 @@ test('opening review works without Opening headers and keeps color, completion, 
  assert.ok(!JSON.stringify(result).includes('Practice A'));
  const white=await run({...q,color:'white',fromDate:'2026-02-01',throughDate:'2026-02-28'});
  assert.equal(white.games.length,0);
- assert.equal(white.coverage.otherColor,1);
+ assert.equal(white.coverage.scanned,1);
  const cap=await run({...q,limit:1});
- assert.equal(cap.coverage.hasMoreEligible,true);
+ assert.equal(cap.coverage.moreGamesInScope,true);
  assert.equal(cap.coverage.scanned,1);
+ const filtered=await run({...q,color:'white',limit:1,throughDate:'2026-02-01'});
+ assert.equal(filtered.games.length,1);
+ assert.equal(filtered.games[0].side,'white');
+ assert.equal(filtered.coverage.moreGamesInScope,false);
  assert.equal((await run({...q,rated:true})).coverage.scanned,0);
  await assert.rejects(run({...q,fromDate:'2026-04-01',throughDate:'2026-02-01'}),/ordered/);
 });
