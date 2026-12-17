@@ -78,15 +78,13 @@ export function evidenceTools({op,read,profile,scopeFor,starters,now=()=>Date.no
       const eligible=plan.activities.filter(a=>a.activity!=='delayed-review');
       choices=eligible.map(a=>items.find(item=>item.id===a.itemId)).filter(Boolean).map(asCatalogItem);
       hideMotif=!!eligible[0]&&['diagnostic','independent-practice','familiar-practice','transfer'].includes(eligible[0].activity);
-    }else if(planned&&mode==='assessment'){
+    }else if(mode==='assessment'){
       const audience=x.level==='novice'?'beginner':x.level;
       choices=curriculumCatalog({track:'assessment',audience}).map(asCatalogItem)
         .filter(a=>curriculumSupports(x.goal??'balanced',a.skill??a.motif)&&(x.minutes===undefined||(a.minutes??3)<=x.minutes))
         .filter(a=>!seen.has(keyOf(a.fen)) && !prior.assignments.some(p=>p.item.familyId&&p.item.familyId===a.familyId));
     }else{
-      // Assessment is kept separate from game-derived practice. The tiny public
-      // bank is a workflow fixture, not independent evidence of transfer.
-      const candidates=mode==='assessment'?bank:[...gameItems,...bank];
+      const candidates=[...gameItems,...bank];
       choices=[...candidates.filter(a=>!seen.has(keyOf(a.fen))),...candidates.filter(a=>seen.has(keyOf(a.fen)))];
     }
     if(!choices.length)return null;

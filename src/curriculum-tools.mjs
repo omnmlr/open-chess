@@ -70,7 +70,7 @@ export function curriculumTools({op,read,scopeFor,profile}){
       type:'ungraded',tool:'position_facts',then:'variation_facts',
       purpose:'Compare the board changes along two legal candidate plans; separate factual geometry from judgments.'
     });
-    const learnerPlan={...plan,activities:plan.activities.map(a=>['diagnostic','transfer'].includes(a.activity)
+    const learnerPlan={...plan,activities:plan.activities.map(a=>['diagnostic','transfer','independent-practice','familiar-practice','delayed-review'].includes(a.activity)
       ? {activity:a.activity,difficulty:a.difficulty,plannedMinutes:a.plannedMinutes,reason:'Use one neutral position without revealing its theme.'}
       : a)};
     return {plan:learnerPlan,auditId,auditCoverage,researchOptions,scope:{source:input.source,timeControl:input.timeControl,rated:input.rated}};
