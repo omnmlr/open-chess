@@ -1,0 +1,11 @@
+{
+  "schema": "openchess-local-tournament-plan-v1",
+  "seed": 17,
+  "maxPlies": 6,
+  "timeoutMs": 5000,
+  "totalMaxMs": 30000,
+  "participants": [
+    {"id": "stockfish_1k", "kind": "stockfish", "nodes": 1000},
+    {"id": "stockfish_5k", "kind": "stockfish", "nodes": 5000}
+  ]
+}
