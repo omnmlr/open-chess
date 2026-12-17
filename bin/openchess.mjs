@@ -19,6 +19,10 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess coach_next '{"player":"name"}'
   openchess coach_attempt '{"id":"…","player":"name","move":"a1a8","hintsUsed":0}'
   openchess study exercise-id new-file.pgn
+  openchess study-preview plan.json         # local only (exact private upload preview)
+  openchess study-status plan-id            # local only
+  openchess study-publish plan-id           # owner-local interactive approval
+  openchess study-reconcile plan-id         # owner-local read-only provider check
   openchess match_create '{"match":"training"}'
   openchess match_view '{"match":"training"}'
   openchess match_submit -                  # read private request JSON from stdin
@@ -83,6 +87,46 @@ async function main(){
     if(positionals.length!==2)throw Error('Usage: openchess fetch-history lichess|chess.com username [--limit 30]');
     const [platform,username]=positionals;const entries=await fetchHistory({platform,username,...(values.limit?{limit:Number(values.limit)}:{})});
     print({retrieved:entries.length,...state(db=>importHistory(db,entries))});return;
+  }
+  if(['study-preview','study-status','study-publish','study-reconcile'].includes(command)){
+    if(args.length!==1)throw Error('Use one local plan file or plan ID. Never pass credentials.');
+    const ledger=await import('../src/study-journal.mjs');
+    if(command==='study-preview'){
+      const data=JSON.parse(read(args[0],32768));
+      if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).some(k=>!['owner','title','chapterTitle','fen','moves','permitted'].includes(k)))
+        throw Error('Use only owner, title, chapterTitle, fen, moves and permitted in a study preview.');
+      print(state(db=>ledger.draftStudy(db,data)));return;
+    }
+    if(command==='study-status'){print(state(db=>ledger.studyPlanStatus(db,args[0])));return;}
+    if(!process.stdin.isTTY||!process.stderr.isTTY)throw Error("Run this command in the account owner's local terminal, not a connector or pipe.");
+    const db=openStore();
+    const {createInterface}=await import('node:readline/promises');
+    const rl=createInterface({input:process.stdin,output:process.stderr});
+    const abort=new AbortController();
+    const cancel=()=>abort.abort();
+    process.once('SIGINT',cancel);
+    try{
+      const plan=ledger.previewStudyPlan(db,args[0]);
+      const isPublish=command==='study-publish';
+      const actionable=isPublish?['draft','approved','created']:['creating','uncertain-create','importing','uncertain-import'];
+      if(!actionable.includes(plan.state)){print(ledger.studyPlanStatus(db,args[0]));return;}
+      const preview=JSON.stringify(plan.preview,null,2);
+      process.stderr.write(preview+'\n');
+      if(isPublish){
+        const answer=await rl.question('Approve exactly this private study payload. Paste its local digest '+plan.digest+' or press Enter to cancel: ',{signal:abort.signal});
+        if(answer!==plan.digest)throw Error('Study was not approved.');
+      }else{
+        const answer=await rl.question('Reconcile the earlier operation using read-only requests. Type RECONCILE to continue: ',{signal:abort.signal});
+        if(answer!=='RECONCILE')throw Error('Reconciliation cancelled.');
+      }
+      const {authorizeLichess}=await import('../src/lichess-auth.mjs');
+      const {createLichessStudyHttp}=await import('../src/lichess-study-http.mjs');
+      const auth=await authorizeLichess({expectedAccount:plan.preview.owner,signal:abort.signal,
+        onAuthorizationUrl:url=>process.stderr.write('Open this URL in the browser on this same computer. No secret belongs in chat.\n'+url+'\n')});
+      if(isPublish&&plan.state==='draft')ledger.approveStudy(db,{id:args[0],expectedDigest:plan.digest,owner:plan.preview.owner});
+      const execute=isPublish?ledger.runApprovedStudy:ledger.recoverStudy;
+      print(await execute(db,{id:args[0],auth,http:createLichessStudyHttp(),signal:abort.signal}));return;
+    }finally{process.removeListener('SIGINT',cancel);rl.close();db.close();}
   }
   if(command==='study'){
     const {buildStudyPgn}=await import('../src/platforms.mjs');

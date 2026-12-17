@@ -5,6 +5,7 @@ import {dirname,join,resolve} from 'node:path';
 import {parsePgn,digest} from './history.mjs';
 import {initEvidenceStorage,exportEvidenceStorage,eraseEvidenceStorage} from './evidence-storage.mjs';
 import {initRepertoire,exportRepertoire,eraseRepertoire} from './repertoire.mjs';
+import {initStudyJournal,exportStudyJournal,eraseStudyJournal} from './study-journal.mjs';
 import {initArchiveIndex,upsertArchiveGame,queryArchiveIds,archivePlayedTime} from './archive-index.mjs';
 const PLAYER_APPLICATION_ID=1329808208;
 export const defaultDb=()=>resolve(process.env.OPENCHESS_DB||join(homedir(),'.openchess','player.sqlite'));
@@ -29,6 +30,7 @@ export function openStore(path=defaultDb()){
     initEvidenceStorage(db);
     initArchiveIndex(db);
     initRepertoire(db);
+    initStudyJournal(db);
     db.exec('COMMIT');
     return db;
   }catch(error){db.close();throw error;}
@@ -92,7 +94,7 @@ export function importHistory(db,entries){
 }
 export function exportPlayer(db){
   const complete=(table,order='DESC')=>db.prepare(`SELECT payload FROM ${table} ORDER BY rowid ${order}`).all().map(r=>JSON.parse(r.payload));
-  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations'),evidence:exportEvidenceStorage(db),repertoire:exportRepertoire(db)};
+  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations'),evidence:exportEvidenceStorage(db),repertoire:exportRepertoire(db),studyJournal:exportStudyJournal(db)};
 }
 export function erasePlayer(db){
   db.exec('PRAGMA secure_delete=ON;BEGIN IMMEDIATE;');
@@ -100,6 +102,7 @@ export function erasePlayer(db){
     db.exec('DELETE FROM games;DELETE FROM exercises;DELETE FROM attempts;DELETE FROM observations;');
     eraseEvidenceStorage(db);
     eraseRepertoire(db);
+    eraseStudyJournal(db);
     db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
   db.exec('VACUUM');
