@@ -18,7 +18,7 @@
   .badge{background:#2d4e37;color:#fff0cd;border-radius:10px;flex:0 0 38px;height:38px;display:grid;place-items:center}
   .badge svg{width:26px;height:26px}
   .brand{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--accent);font-weight:750}
-  h1{font-size:clamp(19px,5vw,26px);letter-spacing:-.035em;margin:0;line-height:1.2}
+  h1{font-size:clamp(19px,5vw,26px);letter-spacing:-.035em;margin:0;line-height:1.2;overflow-wrap:anywhere}
   .source{font-size:12px;color:var(--muted);margin:9px 0 11px;overflow-wrap:anywhere}
   #status{padding:14px 0 3px;color:var(--muted);margin:0}
   .review{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
@@ -28,6 +28,19 @@
   .square{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;min-height:0;background:var(--square);color:#32372c;user-select:none}
   .square.dark{--square:var(--tile-d);color:#12180f}
   .square.delta{box-shadow:inset 0 0 0 2px #8b6018;background:var(--trace)}
+  button.square{min-height:0;padding:0;border:0;border-radius:0;touch-action:manipulation}
+  button.square:focus-visible{outline:2px solid #1264a3;outline-offset:-3px;z-index:2}
+  .square[data-choice=origin],.square[data-choice=target]{box-shadow:inset 0 0 0 3px #1264a3;background:#c5e5fa}
+  #moveEntry{margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  #moveEntry button{min-height:44px}
+  #submitMove:not(:disabled){background:var(--bright);border-color:var(--accent)}
+  #moveStatus,#linkStatus{font-size:13px;margin:6px 0 0;color:var(--muted)}
+  #promotion{margin:8px 0 0;padding:5px 8px 8px;border:1px solid var(--line);border-radius:8px}
+  #promotion label{display:block;min-height:44px;padding:10px 4px;font-size:13px}
+  #promotion input{margin-right:6px}
+  .credit{border-top:1px solid var(--line);padding-top:8px;margin-top:12px;color:var(--muted);font-size:12px}
+  .credit a{display:inline-flex;min-height:44px;align-items:center;color:var(--accent);text-underline-offset:3px}
+  .credit a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .square span{position:absolute;font-size:clamp(7px,1.8vw,11px);line-height:1;font-weight:850;z-index:1}
   .rank{top:2px;left:3px}
   .file{bottom:2px;right:3px}
@@ -49,7 +62,7 @@
   #evaluation{color:var(--accent);font-size:clamp(18px,6vw,26px);font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere;margin:4px 0 0}
   #perspective{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
   .subtitle{margin:9px 0 4px;color:var(--muted);font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.1em}
-  #variation{display:flex;flex-wrap:wrap;gap:4px;max-height:92px;overflow:auto}
+  #variation,#playedVariation,#openingMoves{display:flex;flex-wrap:wrap;gap:4px;max-height:92px;overflow:auto}
   .variation-move{background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:3px 5px;font-size:12px;overflow-wrap:anywhere}
   .timeline{max-height:187px;overflow-y:auto;scrollbar-gutter:stable;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(65px,100%),1fr));gap:5px;padding:3px}
   .timeline button{font-size:12px;overflow-wrap:anywhere;padding:5px 4px}
@@ -69,6 +82,18 @@
   <div class="review" id="review" hidden>
     <section class="board-area" aria-label="Game board and replay controls" id="boardArea">
       <div class="board" id="board" aria-hidden="true"></div>
+      <div id="moveEntry" role="group" aria-label="Submit a chess move" hidden>
+        <button id="submitMove" type="button" disabled>Play move</button>
+        <button id="clearMove" type="button" disabled>Clear</button>
+      </div>
+      <fieldset id="promotion" hidden>
+        <legend>Promote pawn to</legend>
+        <label><input id="queen" type="radio" name="promotion" value="q">Queen</label>
+        <label><input id="rook" type="radio" name="promotion" value="r">Rook</label>
+        <label><input id="bishop" type="radio" name="promotion" value="b">Bishop</label>
+        <label><input id="knight" type="radio" name="promotion" value="n">Knight</label>
+      </fieldset>
+      <p id="moveStatus" role="status" aria-live="polite" hidden></p>
       <details>
         <summary>Position in text</summary><p id="positionText"></p>
       </details>
@@ -84,13 +109,20 @@
       <div class="info" aria-live="polite" aria-atomic="true">
         <div class="position"><strong id="move"></strong><span id="step"></span></div>
         <p id="evaluation"></p><div id="perspective"></div><p id="practiceHint" hidden></p>
-        <div id="line" hidden><div class="subtitle">Engine continuation</div><div id="variation"></div></div>
+        <div id="line" hidden><div class="subtitle" id="variationLabel">Engine continuation</div><div id="variation"></div></div>
+        <div id="playedLine" hidden><div class="subtitle" id="playedLabel">Played move</div><div id="playedVariation"></div></div>
+        <div id="openingLine" hidden><div class="subtitle">Named continuations · not ranked</div><div id="openingMoves"></div></div>
       </div>
       <div class="subtitle" id="timelineLabel">Reviewed positions</div>
       <div class="timeline" id="timeline" role="group" aria-labelledby="timelineLabel"></div>
       <p class="summary" id="summary" hidden></p>
     </section>
   </div>
+  <footer class="credit" id="credit" hidden>
+    <a id="repository" href="https://github.com/omnmlr/open-chess" target="_blank" rel="noopener noreferrer">OpenChess on GitHub ↗</a>
+    <span> · Star it if it helped.</span>
+    <p id="linkStatus" role="status" hidden></p>
+  </footer>
 </main>
 <script>
 'use strict';
@@ -123,29 +155,51 @@
     if(board.filter(x=>x==='K').length!==1||board.filter(x=>x==='k').length!==1)return null;
     return {board, side:fields[1]==='w'?'White':'Black', fullmove:Number(fields[5])};
   }
+  const uci=/^[a-h][1-8][a-h][1-8][qrbn]?$/;
+  const validUci=v=>typeof v==='string'&&uci.test(v);
   function normalize(s){
     if(!s||!Array.isArray(s.positions)||!s.positions.length||s.positions.length>257) return null;
     const practice=Object.hasOwn(s,'exerciseId');
     const training=s.mode==='human-vs-stockfish';
+    const opening=s.mode==='opening-reference';
+    const comparison=s.coverage?.method==='same-root-bounded-candidate-comparison'&&!practice&&!training&&!opening;
+    const listMoves=items=>Array.isArray(items)?items.slice(0,16).map(v=>cleanText(v,18)).filter(Boolean):[];
+    const openingName=opening?cleanText(s.opening?.name,120):'';
+    const openingEco=opening&&/^[A-E][0-9]{2}$/.test(s.opening?.eco)?s.opening.eco:'';
+    const openingMoves=opening&&Array.isArray(s.alternatives)?listMoves(s.alternatives.slice(0,5).map(x=>x?.san)):[];
+    const candidate=comparison?{san:cleanText(s.candidate?.san,22),label:cleanText(s.candidate?.evaluation?.label,48),
+      variation:listMoves(s.candidate?.variation)}:null;
     const phase=training&&typeof s.phase==='string'?s.phase:null;
-    if(practice&&(training||typeof s.exerciseId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(s.exerciseId)||s.positions.length!==1))return null;
+    if(practice&&(training||opening||typeof s.exerciseId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(s.exerciseId)||s.positions.length!==1))return null;
     if(training&&!['white-to-move','finished','limit-reached'].includes(phase))return null;
     const rows=[];let last=-1;
     for(const x of s.positions){
       const p=parseFen(x?.fen);
       if(!p||!Number.isSafeInteger(x.ply)||x.ply<=last||x.ply>10000)return null;
       last=x.ply;
-      const evaluation=practice||training?'':cleanText(x.evaluation?.label,48), POV=practice||training?'':cleanText(x.evaluation?.perspective,64);
-      rows.push({...p,ply:x.ply,san:practice?'':cleanText(x.san,22),evaluation,POV,
-        variation:!practice&&!training&&Array.isArray(x.variation)?x.variation.slice(0,16).map(v=>cleanText(v,18)).filter(Boolean):[]});
+      const evaluation=practice||training||opening?'':cleanText(x.evaluation?.label,48), POV=practice||training||opening?'':cleanText(x.evaluation?.perspective,64);
+      rows.push({...p,fen:x.fen,ply:x.ply,uci:x.uci,san:practice?'':cleanText(x.san,22),evaluation,POV,
+        variation:practice||training||opening?[]:listMoves(x.variation)});
     }
     const goals=new Map([
       ['mate','Find checkmate.'],['mate-in-one','Find mate in one move.'],['mate-in-two','Find a forced mate in two moves.'],
       ['find-mate','Find checkmate.'],['find-best-move','Find your best move.'],['best-move','Find your best move.'],
+      ['Castle kingside legally.','Castle kingside legally.'],
+      ['Make the legal en passant capture.','Make the legal en passant capture.'],
+      ['Promote a pawn to a knight on this move.','Promote a pawn to a knight on this move.'],
+      ['Deliver checkmate in one move.','Deliver checkmate in one move.'],
+      ['Find the first move of a forced mate in two.','Find the first move of a forced mate in two.'],
+      ['Escape check without allowing an immediate checkmate.','Escape check without allowing an immediate checkmate.'],
+      ['Play a move that preserves the win.','Play a move that preserves the win.'],
+      ['Play a move that preserves the draw.','Play a move that preserves the draw.'],
       ['defense','Find a defensive move.'],['defend','Find a defensive move.'],['hold-draw','Try to hold the draw.'],['convert','Find a move that keeps the win.']
     ]);
     if(training&&phase==='white-to-move'&&rows.at(-1).side!=='White')return null;
-    return {rows,practice,training,phase,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
+    // Older training snapshots can still replay, but only exact chronological
+    // UCI histories supplied by the tool can be continued by this widget.
+    const moves=training&&Array.isArray(s.moves)&&s.moves.length<=120&&rows.length===s.moves.length+1
+      &&rows[0].ply===0&&s.moves.every((m,i)=>validUci(m)&&rows[i+1].ply===i+1&&rows[i+1].uci===m)?s.moves.slice():null;
+    return {rows,practice,training,opening,openingName,openingEco,openingMoves,comparison,candidate,phase,moves,exerciseId:practice?s.exerciseId:null,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
       engine:practice?'':cleanText(s.engine,100),summary:practice?'':cleanText(s.summary,600)};
   }
   function piece(code){
@@ -159,27 +213,102 @@
   }
   const letters='abcdefgh';
   const coord=i=>letters[i%8]+(8-(i>>3));
-  let data=null,index=0,flipped=false, buttons=[];
+  let data=null,index=0,flipped=false,buttons=[],squares=[];
+  let selected=null,destination=null,promote='',focusSquare=52,busy=null,feedback='';
+  const promotionOptions={queen:'q',rook:'r',bishop:'b',knight:'n'};
+  const legacy=()=>typeof window.openai?.callTool==='function';
+  const canCall=()=>Boolean(capabilities?.serverTools||legacy());
+  const interactive=()=>Boolean(data&&canCall()&&(data.practice?Boolean(data.exerciseId):
+    data.training&&data.moves&&index===data.rows.length-1&&data.phase==='white-to-move'));
+  const ownSquare=(row,i)=>Boolean(row.board[i]&&((row.board[i]===row.board[i].toUpperCase())===(row.side==='White')));
+  const promoting=()=>selected!==null&&destination!==null&&data?.rows[index].board[selected]?.toLowerCase()==='p'&&[0,7].includes(destination>>3);
+  function moveStatus(value){feedback=value;byId('moveStatus').textContent=value;byId('moveStatus').hidden=!value;}
+  function clearChoice(){selected=destination=null;promote='';}
+  function pick(i){
+    if(!interactive()||busy)return;
+    focusSquare=i;
+    if(i===selected)clearChoice();
+    else if(ownSquare(data.rows[index],i)){selected=i;destination=null;promote='';}
+    else if(selected!==null){destination=i;promote='';}
+    else{moveStatus('Choose a '+data.rows[index].side.toLowerCase()+' piece first.');return;}
+    moveStatus('');render();
+  }
+  function boardKeys(e,i){
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const signs={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8};
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();clearChoice();render();return;}
+    if(!Object.hasOwn(signs,e.key))return;
+    e.preventDefault();e.stopPropagation();
+    const sign=signs[e.key]*(flipped?-1:1),next=i+sign;
+    if(next<0||next>63||Math.abs(sign)===1&&(next>>3)!==(i>>3))return;
+    squares[i].tabIndex=-1;squares[next].tabIndex=0;focusSquare=next;squares[next].focus();
+  }
+  for(const [id,letter] of Object.entries(promotionOptions))byId(id).addEventListener('change',()=>{
+    if(interactive()&&promoting()&&!busy){promote=letter;updateEntry();}
+  });
+  function updateEntry(){
+    const enabled=interactive(),pair=selected!==null&&destination!==null,promotion=promoting();
+    byId('moveEntry').hidden=!enabled;byId('promotion').hidden=!enabled||!promotion;
+    byId('moveStatus').hidden=!feedback||(!enabled&&!data?.training);
+    byId('clearMove').disabled=selected===null||Boolean(busy);
+    byId('submitMove').disabled=!enabled||!pair||Boolean(busy)||promotion&&!promote;
+    const base=data?.practice?'Check move':'Play move';
+    byId('submitMove').textContent=busy?(data.practice?'Checking…':'Stockfish is thinking…'):
+      pair?base+' '+coord(selected)+'–'+coord(destination):base;
+    for(const [id,letter] of Object.entries(promotionOptions)){
+      byId(id).checked=promote===letter;byId(id).disabled=Boolean(busy);
+    }
+  }
+  byId('clearMove').addEventListener('click',()=>{clearChoice();moveStatus('');render();squares[focusSquare]?.focus();});
+  byId('submitMove').addEventListener('click',submit);
+
   function label(row){
-    if(row.ply===0)return 'Start';
+    if(row.ply===0)return data?.comparison?'Before move':'Start';
     if(!row.san)return 'Ply '+row.ply;
     const previousWhite=row.side==='Black';
     return Math.max(1,row.fullmove-(previousWhite?0:1))+(previousWhite?'. ':'… ')+row.san;
   }
-  function status(text) { byId('status').textContent=text;byId('status').hidden=false;byId('review').hidden=true;byId('source').hidden=true;data=null;}
+  function status(text) { byId('status').textContent=text;byId('status').hidden=false;byId('review').hidden=true;byId('source').hidden=true;data=null;busy=null;clearChoice();moveStatus('');}
   function render(){
     if(!data)return;
     const active=data.rows[index], before=data.rows[index-1];
     const diff=before&&before.ply+1===active.ply?active.board.map((p,i)=>p!==before.board[i]):[];
     const board=document.createDocumentFragment();
+    const activeBefore=document.activeElement,boardElement=byId('board');
+    const restoreFocus=boardElement.contains(activeBefore);
+    const interactiveNow=interactive();
+    squares=[];
+    if(interactiveNow){
+      boardElement.removeAttribute('aria-hidden');
+      boardElement.setAttribute('role','group');
+      boardElement.setAttribute('aria-label','Chessboard. Use arrow keys to move between squares and Enter to select.');
+    }else{
+      boardElement.setAttribute('aria-hidden','true');
+      boardElement.removeAttribute('role');boardElement.removeAttribute('aria-label');
+    }
     for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
-      const i=flipped?63-vr*8-vc:vr*8+vc,r=i>>3,c=i%8,x=document.createElement('div');
+      const i=flipped?63-vr*8-vc:vr*8+vc,r=i>>3,c=i%8,x=document.createElement(interactiveNow?'button':'div');
       x.className='square'+((r+c)%2?' dark':'')+(diff[i]?' delta':'');
       if(vc===0){const a=document.createElement('span');a.className='rank';a.textContent=String(8-r);x.append(a);}
       if(vr===7){const a=document.createElement('span');a.className='file';a.textContent=letters[c];x.append(a);}
-      const item=active.board[i];if(item)x.append(piece(item));board.append(x);
+      const item=active.board[i];if(item)x.append(piece(item));
+      if(interactiveNow){
+        x.type='button';x.tabIndex=i===focusSquare?0:-1;
+        x.setAttribute('aria-label',coord(i)+', '+(item?(item===item.toUpperCase()?'White ':'Black ')+names[item.toLowerCase()]:'empty'));
+        x.setAttribute('aria-pressed',String(i===selected||i===destination));
+        if(i===selected||i===destination)x.dataset.choice=i===selected?'origin':'target';
+        x.addEventListener('click',()=>pick(i));
+        x.addEventListener('keydown',e=>boardKeys(e,i));
+        x.addEventListener('focus',()=>{
+          if(squares[focusSquare])squares[focusSquare].tabIndex=-1;
+          focusSquare=i;x.tabIndex=0;
+        });
+      }
+      squares[i]=x;board.append(x);
     }
-    byId('board').replaceChildren(board);
+    boardElement.replaceChildren(board);
+    if(restoreFocus){if(interactiveNow)squares[focusSquare].focus();else byId('flip').focus();}
+    updateEntry();
     const pieces={White:[],Black:[]};
     active.board.forEach((p,i)=>{if(p)pieces[p===p.toUpperCase()?'White':'Black'].push(names[p.toLowerCase()]+' '+coord(i));});
     byId('positionText').textContent='White: '+pieces.White.join(', ')+'. Black: '+pieces.Black.join(', ')+'. '+active.side+' to move in this position.';
@@ -187,20 +316,35 @@
     byId('move').textContent=data.practice?'Your turn':label(active);
     byId('step').textContent=(data.practice?'':(index+1)+' / '+data.rows.length+' · ')+
       (data.training&&latest&&data.phase!=='white-to-move'?'Final position':active.side+' to move');
-    byId('evaluation').textContent=data.practice?data.goal:data.training?
+    byId('evaluation').hidden=data.opening;
+    byId('evaluation').textContent=data.opening?'':data.practice?data.goal:data.training?
       (!latest?'Earlier position':data.phase==='white-to-move'?'Your turn':data.phase==='finished'?'Game complete':'Training limit reached'):
       (active.evaluation||'Not scored');
     byId('perspective').textContent=data.practice||data.training?'':active.evaluation?(active.POV?'Perspective: '+active.POV:'Score perspective not supplied'):'No engine score for this position.';
-    byId('perspective').hidden=data.practice||data.training;
+    byId('perspective').hidden=data.practice||data.training||data.opening;
     const hint=byId('practiceHint');hint.hidden=!data.practice&&!data.training;
-    hint.textContent=data.practice?'Tell your assistant the move you’d play. It can check your attempt without showing the answer first.':
+    hint.textContent=data.practice?(interactiveNow?'Choose a piece and destination, then check your move.':
+      'Tell your assistant the move you’d play. It can check your attempt without showing the answer first.'):
+
       !data.training?'':!latest?'Use Last to return to the latest position. Replay does not change the game.':
-      data.phase==='white-to-move'?'You play White. Tell your assistant your next move in chat, like “knight to f3”. Nothing is submitted from this board.':
+      data.phase==='white-to-move'?(interactiveNow?'You play White. Choose a piece and destination, then play your move. This board has its own training history.':
+        'You play White. Tell your assistant your next move in chat, like “knight to f3”. Nothing is submitted from this board.'):
+
       data.phase==='finished'?'You played White. Use the replay controls to revisit the game.':
       'You played White. This session’s move limit has been reached. Ask your assistant to start a new game.';
-    const variations=document.createDocumentFragment();
-    for(const move of active.variation){const span=document.createElement('span');span.className='variation-move';span.textContent=move;variations.append(span);}
-    byId('variation').replaceChildren(variations);byId('line').hidden=active.variation.length===0;
+    function showMoves(id,moves){
+      const variants=document.createDocumentFragment();
+      for(const move of moves){const span=document.createElement('span');span.className='variation-move';span.textContent=move;variants.append(span);}
+      byId(id).replaceChildren(variants);
+    }
+    showMoves('variation',active.variation);byId('line').hidden=active.variation.length===0;
+    byId('variationLabel').textContent=data.comparison?'Stockfish alternative · replayed on this board':'Engine continuation';
+    const candidate=data.candidate;
+    byId('playedLabel').textContent=candidate?.san&&candidate.label?'Played '+candidate.san+' · '+candidate.label:'';
+    byId('playedLine').hidden=index!==0||!candidate?.san||!candidate.label;
+    showMoves('playedVariation',index===0?candidate?.variation??[]:[]);
+    byId('openingLine').hidden=!data.openingMoves.length||!latest;
+    showMoves('openingMoves',latest?data.openingMoves:[]);
     byId('first').disabled=byId('previous').disabled=index===0;
     byId('last').disabled=byId('next').disabled=index===data.rows.length-1;
     byId('flip').setAttribute('aria-pressed',String(flipped));
@@ -209,7 +353,7 @@
   function select(i){
     if(!data)return;
     const previous=document.activeElement;
-    index=Math.max(0,Math.min(i,data.rows.length-1));
+    index=Math.max(0,Math.min(i,data.rows.length-1));clearChoice();
     render();
     if(previous?.disabled){
       const replacement=previous===byId('first')||previous===byId('last')?byId('flip'):previous===byId('next')?byId('previous'):byId('next');
@@ -222,28 +366,31 @@
   byId('last').addEventListener('click',()=>select(data.rows.length-1));
   byId('flip').addEventListener('click',()=>{flipped=!flipped;render();});
   byId('review').addEventListener('keydown',e=>{
-    if(!data||data.practice||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    if(!data||data.practice||byId('board').contains(e.target)||byId('promotion').contains(e.target)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
     e.preventDefault();
     const onTimeline=byId('timeline').contains(e.target);
     select(e.key==='Home'?0:e.key==='End'?data.rows.length-1:index+(e.key==='ArrowRight'?1:-1));
     if(onTimeline)buttons[index]?.focus();
   });
-  function show(result){
+  function show(result,{continuation=false}={}){
     if(result?.isError){status('Analysis could not be completed. See the chat for details.');return;}
     const s=normalize(result?.structuredContent);
     if(!s){status('No valid replay positions were returned. See the chat for the analysis.');return;}
-    data=s;index=s.training?s.rows.length-1:0;flipped=false;
+    data=s;index=s.training?s.rows.length-1:0;busy=null;clearChoice();
+    if(!continuation){flipped=s.practice&&s.rows[0].side==='Black';focusSquare=flipped?12:52;moveStatus('');}
+    byId('credit').hidden=false;
     byId('status').hidden=true;byId('review').hidden=false;
-    byId('title').textContent=s.practice?'Practice':s.training?'Training game':'Game replay';
-    byId('brand').textContent=s.practice?'OpenChess · Exercise':s.training?'OpenChess · Play':'OpenChess · Review';
-    byId('insights').setAttribute('aria-label',s.practice?'Practice instructions':s.training?'Training status and move history':'Analysis and reviewed positions');
+    byId('title').textContent=s.practice?'Practice':s.training?'Training game':s.opening?(s.openingName||'Opening reference'):
+      s.comparison?'Move comparison':'Game replay';
+    byId('brand').textContent=s.practice?'OpenChess · Exercise':s.training?'OpenChess · Play':s.opening?'OpenChess · Openings':'OpenChess · Review';
+    byId('insights').setAttribute('aria-label',s.practice?'Practice instructions':s.training?'Training status and move history':s.opening?'Opening reference and move history':s.comparison?'Played move and engine alternative':'Analysis and reviewed positions');
     byId('boardArea').setAttribute('aria-label',s.practice?'Practice board and orientation':'Game board and replay controls');
     byId('controls').setAttribute('aria-label',s.practice?'Board orientation':'Replay controls');
     byId('controls').dataset.practice=String(s.practice);
     for(const id of ['first','previous','next','last','timeline','timelineLabel'])byId(id).hidden=s.practice;
-    const src=byId('source');src.textContent=s.practice?'':s.training?'You play White'+(s.engine?' · Opponent: '+s.engine:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
+    const src=byId('source');src.textContent=s.practice?'':s.training?'You play White · Opponent: '+(s.engine||'Stockfish'):s.opening?'Lichess opening reference'+(s.openingEco?' · '+s.openingEco:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
     const summary=byId('summary');summary.textContent=s.summary;summary.hidden=!s.summary;
-    byId('timelineLabel').textContent=s.training?'Move history':'Reviewed positions';
+    byId('timelineLabel').textContent=s.training?'Move history':s.opening?'Opening line':s.comparison?'Replay Stockfish alternative':'Reviewed positions';
     buttons=s.practice?[]:s.rows.map((row,i)=>{
       const b=document.createElement('button');b.type='button';b.textContent=label(row);b.addEventListener('click',()=>select(i));return b;
     });
@@ -251,7 +398,78 @@
     render();size();
   }
   const requestId='openchess-review-init';
-  let connected=false,parentOrigin=null,waiting=null,lastHeight=0;
+  let connected=false,parentOrigin=null,waiting=null,lastHeight=0,capabilities=null,seq=0,tornDown=false;
+  const calls=new Map();
+  function rpc(method,params){
+    if(!connected||tornDown)return Promise.reject(Error());
+    return new Promise((resolve,reject)=>{
+      const id='openchess-action-'+(++seq);
+      calls.set(id,{resolve,reject,timer:setTimeout(()=>{calls.delete(id);reject(Error());},12000)});
+      send({id,method,params});
+    });
+  }
+  function callTool(name,args){
+    if(capabilities?.serverTools)return rpc('tools/call',{name,arguments:args});
+    if(!legacy()||tornDown)return Promise.reject(Error());
+    // This local timeout never retries or submits a second move.
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error()),12000);
+      Promise.resolve().then(()=>window.openai.callTool(name,args)).then(resolve,reject).finally(()=>clearTimeout(timer));
+    });
+  }
+  async function submit(){
+    if(!interactive()||busy||byId('submitMove').disabled)return;
+    const before=data, move=coord(selected)+coord(destination)+promote, token={};
+    let applied=false;
+    busy=token;moveStatus('');updateEntry();
+    try{
+      const result=await callTool(before.practice?'check_practice_move':'play_training_turn',
+        before.practice?{exerciseId:before.exerciseId,move}:{moves:before.moves.slice(),move,permitted:true});
+      if(busy!==token||tornDown)return;
+      if(!result||result.isError)throw Error();
+      if(before.practice){
+        const checked=result.structuredContent;
+        if(checked?.move!==move||checked.exerciseId!==before.exerciseId||typeof checked.correct!=='boolean')throw Error();
+        const san=cleanText(checked.playedSan,22);
+        if(!san||!/^[a-hKQRBN0-8x=+#-]{1,22}$/.test(san))throw Error();
+        clearChoice();moveStatus(san+(checked.correct?' is correct. Goal met.':' is legal but doesn’t meet the goal. Try another move.'));
+      }else{
+        const game=normalize(result.structuredContent);
+        const length=before.moves.length;
+        if(!game?.training||!game.moves||game.moves.length<length+1||game.moves.length>length+2||
+          !before.moves.every((m,i)=>game.moves[i]===m)||game.moves[length]!==move||
+          !before.rows.every((row,i)=>row.fen===game.rows[i]?.fen))throw Error();
+        const played=game.rows[length+1].san,reply=game.rows[length+2]?.san;
+        if(!played||game.phase==='white-to-move'&&!reply)throw Error();
+        moveStatus('You played '+played+(reply?'. Stockfish played '+reply:'')+'.');
+        show(result,{continuation:true});applied=true;
+      }
+    }catch{
+      if(busy!==token||tornDown)return;
+      moveStatus('That move couldn’t be completed. Check that it’s legal and try again, or continue in chat.');
+    }finally{
+      const ownsTurn=busy===token||applied;
+      if(busy===token){busy=null;render();}
+      if(ownsTurn&&!tornDown&&data&&(busy===null)&&
+        (!document.activeElement||document.activeElement===document.body||document.activeElement===byId('submitMove')&&byId('submitMove').disabled)){
+        (interactive()?squares[focusSquare]:byId('flip'))?.focus();
+      }
+    }
+  }
+  const repoUrl='https://github.com/omnmlr/open-chess';
+  byId('repository').addEventListener('click',async e=>{
+    if(!capabilities?.openLinks&&typeof window.openai?.openExternal!=='function')return;
+    e.preventDefault();
+    try{
+      if(capabilities?.openLinks)await rpc('ui/open-link',{url:repoUrl});
+      else await window.openai.openExternal({href:repoUrl});
+      byId('linkStatus').hidden=true;
+    }catch{
+      byId('linkStatus').textContent='This chat couldn’t open GitHub. Repository: '+repoUrl;
+      byId('linkStatus').hidden=false;
+    }
+  });
+
   function send(msg){if(window.parent!==window)window.parent.postMessage({jsonrpc:'2.0',...msg},parentOrigin&&parentOrigin!=='null'?parentOrigin:'*');}
   function theme(context){
     if(context?.theme==='dark'||context?.theme==='light')document.documentElement.dataset.theme=context.theme;
@@ -268,18 +486,39 @@
     if(!msg||typeof msg!=='object'||msg.jsonrpc!=='2.0')return;
     if(!connected){
       if(msg.id!==requestId||!msg.result||typeof msg.result.protocolVersion!=='string')return;
-      connected=true;parentOrigin=event.origin;clearTimeout(waiting);theme(msg.result.hostContext);
-      send({method:'ui/notifications/initialized'});size();return;
+      connected=true;parentOrigin=event.origin;capabilities=msg.result.hostCapabilities;
+      clearTimeout(waiting);theme(msg.result.hostContext);
+      send({method:'ui/notifications/initialized'});render();size();return;
     }
+    if(!msg.method&&calls.has(msg.id)){
+      const pending=calls.get(msg.id);calls.delete(msg.id);clearTimeout(pending.timer);
+      if(msg.error||!Object.hasOwn(msg,'result'))pending.reject(Error());else pending.resolve(msg.result);
+      return;
+    }
+    if(tornDown)return;
     if(msg.method==='ui/notifications/tool-result'&&msg.id===undefined)show(msg.params);
     else if(msg.method==='ui/notifications/tool-cancelled'&&msg.id===undefined)status('Analysis was cancelled.');
     else if(msg.method==='ui/notifications/host-context-changed'&&msg.id===undefined)theme(msg.params);
     else if(msg.method==='ping'&&msg.id!==undefined)send({id:msg.id,result:{}});
-    else if(msg.method==='ui/resource-teardown'&&msg.id!==undefined){observer?.disconnect();send({id:msg.id,result:{}});}
+    else if(msg.method==='ui/resource-teardown'&&msg.id!==undefined){
+      tornDown=true;observer?.disconnect();busy=null;
+      for(const pending of calls.values()){clearTimeout(pending.timer);pending.reject(Error());}calls.clear();
+      send({id:msg.id,result:{}});
+    }
   });
+  // Legacy ChatGPT injects toolOutput rather than sending MCP Apps notifications.
+  // Handshake notifications take precedence once a standard host is connected.
+  let legacySnapshot;
+  function legacyOutput(){
+    const output=window.openai?.toolOutput;
+    if(connected||tornDown||!output||output===legacySnapshot)return;
+    legacySnapshot=output;theme({theme:window.openai.theme});show({structuredContent:output});
+  }
+  window.addEventListener('openai:set_globals',legacyOutput);
   if(typeof ResizeObserver==='function'){observer=new ResizeObserver(size);observer.observe(byId('shell'));}
   if(window.parent!==window){
-    waiting=setTimeout(()=>{if(!connected)status('This chat did not connect the OpenChess review.');},10000);
+    legacyOutput();
+    waiting=setTimeout(()=>{if(!connected&&!data)status('This chat did not connect the OpenChess review.');},10000);
     send({id:requestId,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'OpenChess review',version:'0.1.0'},appCapabilities:{availableDisplayModes:['inline']}}});
   }else status('Open this review with OpenChess in a compatible chat.');
 })();

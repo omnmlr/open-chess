@@ -1,13 +1,18 @@
 import {createServer} from 'node:http';
+import {performance} from 'node:perf_hooks';
 import {readFileSync} from 'node:fs';
 import {isAbsolute} from 'node:path';
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {z} from 'zod';
+import {DEFAULT_POSITION} from 'chess.js';
+import {exploreConsumerOpening} from './consumer-opening.mjs';
 import {gradeBenchmark,makeBenchmark} from './benchmark.mjs';
 import {ConsumerTrainingError,playConsumerTrainingTurn} from './consumer-training-play.mjs';
 import {ConsumerPracticeError,startPractice,checkPractice} from './consumer-practice.mjs';
-import {ConsumerReviewError,reviewGame,reviewPosition} from './consumer-review.mjs';
+import {ConsumerReviewError,CONSUMER_REVIEW_LIMITS,CONSUMER_SEARCH_NODES_MAX,compareOfflineMove,reviewGame,reviewPosition} from './consumer-review.mjs';
+
+import {createPositionCache} from './consumer-position-cache.mjs';
 
 const URI='ui://openchess/game-review-v1.html';
 const MIME='text/html;profile=mcp-app';
@@ -24,12 +29,17 @@ function domainOf(value){
     throw new TypeError('Use the approved public HTTPS origin without trailing slash or port.');
   return u;
 }
+// Global traffic gates don't partition by shared AI relay IP addresses or
+// rely on unverified forwarded headers. Smooth refill avoids minute-boundary bursts.
 function limiter(perMinute,now){
-  let minute=-1,count=0;
+  let saved=now(),tokens=perMinute;
   return ()=>{
-    const n=Math.floor(now()/60_000);
-    if(n>minute){minute=n;count=0;}
-    return count<perMinute?(++count,true):false;
+    const time=now();
+    if(time>saved){
+      tokens=Math.min(perMinute,tokens+(time-saved)*perMinute/60_000);
+      saved=time;
+    }
+    return tokens>=1?(--tokens,true):false;
   };
 }
 async function requestBody(req){
@@ -48,19 +58,22 @@ async function requestBody(req){
 // No player store, remote game imports, filesystem arguments or writable tools.
 // A public origin only accepts the matching Host; use an approved TLS reverse proxy.
 export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
-  requestsPerMinute=180,reviewsPerMinute=12,maxConcurrentReviews=1,now=Date.now}={}){
+  requestsPerMinute=180,reviewsPerMinute=12,maxConcurrentReviews=1,now=()=>performance.now(),
+  reviewNodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,trainingNodes=8000,positionCacheEntries=0}={}){
   const domain=domainOf(publicOrigin);
   if(enginePath!==undefined&&!isAbsolute(enginePath))throw new TypeError('Engine path must be operator-controlled and absolute.');
   if(![requestsPerMinute,reviewsPerMinute,maxConcurrentReviews].every(n=>Number.isSafeInteger(n)&&n>0&&n<=1000)||
-    maxConcurrentReviews>3||!Array.isArray(allowedOrigins)||allowedOrigins.some(x=>!domainOf(x)))
+    maxConcurrentReviews>2||![reviewNodes,trainingNodes].every(n=>Number.isSafeInteger(n)&&n>=4000&&n<=CONSUMER_SEARCH_NODES_MAX)||!Array.isArray(allowedOrigins)||allowedOrigins.some(x=>!domainOf(x)))
     throw new TypeError('Invalid host or request budget.');
   if(!domain&&allowedOrigins.length)throw new TypeError('Browser origins require an approved public deployment.');
   const origins=new Set(allowedOrigins), requestSlot=limiter(requestsPerMinute,now), reviewSlot=limiter(reviewsPerMinute,now);
+  const positionCache=createPositionCache({entries:positionCacheEntries,now});
   const practiceSlot=limiter(30,now);
   let active=0, totalInFlight=0;
   const html=readFileSync(new URL('../assets/consumer/review.html',import.meta.url),'utf8');
   const appMeta={ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[],frameDomains:[]},
-    ...(domain?{domain:domain.origin}:{})}};
+    ...(domain?{domain:domain.origin}:{})},
+    'openai/widgetCSP':{connect_domains:[],resource_domains:[],redirect_domains:['https://github.com']}};
   function makeMcp(signal){
     const server=new McpServer({name:'OpenChess',version:'0.1.0'},{instructions:[
       'Read-only chess analysis for completed games, independent positions and offline training where assistance is permitted.',
@@ -80,7 +93,7 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
         if(active>=maxConcurrentReviews || !reviewSlot())return safeMessage('OpenChess is at its review limit. Wait one minute and try again.');
         active++;
         try{
-          const result=await run({...args,enginePath,signal:AbortSignal.any([signal,extra.signal,AbortSignal.timeout(12_000)])});
+          const result=await run({...args,enginePath,nodes:reviewNodes,positionCache,signal:AbortSignal.any([signal,extra.signal,AbortSignal.timeout(12_000)])});
           if(!result||Buffer.byteLength(JSON.stringify(result))>RESULT_LIMIT)return safeMessage('OpenChess could not return a bounded review.');
           // Text-only clients receive both a concise summary and selected verifiable lines.
           const details=result.positions.filter(x=>x.evaluation).slice(0,12).map(x=>
@@ -103,6 +116,9 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
     tool('analyze_offline_position','Analyze an offline position',
       'Analyze a training or analysis position in FEN with Stockfish, not a game currently in play.',
       {fen:z.string().min(1).max(160)},reviewPosition);
+    tool('compare_offline_move','Compare one played move with Stockfish',
+      'Compare a legal move with the engine alternative from the same standalone, offline FEN. Replay the suggested line. For completed games, use the exact position immediately before the played move. Never use in a live game.',
+      {fen:z.string().min(1).max(160),move:z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)},compareOfflineMove);
     const exerciseId=z.string().regex(/^[0-9a-f]{32}$/);
     const practiceHints={readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
     const practiceError=err=>safeMessage(err instanceof ConsumerPracticeError?err.message:'Practice could not be loaded.');
@@ -126,6 +142,7 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
       description:'Check the specific move a user chose for an existing exercise. Translate unambiguous natural language or SAN to UCI; ask before assuming an ambiguous move. Does not return the solution.',
       inputSchema:z.strictObject({exerciseId,move:z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)}),
       annotations:practiceHints,
+      _meta:{ui:{visibility:['model','app']},'openai/widgetAccessible':true},
     },async(args)=>{
       if(signal.aborted)return safeMessage('Practice was cancelled.');
       if(!practiceSlot())return safeMessage('OpenChess practice is at its request limit. Try in a minute.');
@@ -135,19 +152,31 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
       }catch(error){return practiceError(error);}
     });
     const uci=z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
+    server.registerTool('open_training_board',{
+      title:'Start a training game',
+      description:'Show a fresh board for permitted offline play as White against Stockfish. No moves are made until the user chooses one.',
+      inputSchema:z.strictObject({}),
+      annotations:practiceHints,_meta:{ui:{resourceUri:URI},'openai/outputTemplate':URI},
+    },async()=>{
+      if(signal.aborted||!practiceSlot())return safeMessage('The training board is unavailable or at its request limit.');
+      const summary='Training game against Stockfish. You are White. Choose your first move.';
+      return {structuredContent:{kind:'training-turn',mode:'human-vs-stockfish',moves:[],phase:'white-to-move',
+        positions:[{ply:0,fen:DEFAULT_POSITION,san:null,uci:null}],result:'*',termination:null,reply:null,
+        summary},content:[{type:'text',text:summary}]};
+    });
     server.registerTool('play_training_turn',{
       title:'Play one training turn against Stockfish',
       description:'Play one White move in a new or existing in-chat training game against Stockfish. Retain returned UCI sequence exactly; each turn reconstructs it. Never use for an outside match.',
       inputSchema:z.strictObject({moves:z.array(uci).max(118).describe('Exact previously returned UCI sequence. Use an empty list only when starting a new game.'),
         move:uci.describe('The human’s single White move; translate only unambiguous requests.'),permitted:z.literal(true)}),
       annotations:{title:'Play one training turn against Stockfish',readOnlyHint:true,destructiveHint:false,idempotentHint:false,openWorldHint:false},
-      _meta:{ui:{resourceUri:URI},'openai/outputTemplate':URI},
+      _meta:{ui:{resourceUri:URI,visibility:['model','app']},'openai/outputTemplate':URI,'openai/widgetAccessible':true},
     },async({moves,move},extra)=>{
       if(signal.aborted)return safeMessage('Training was cancelled.');
       if(active>=maxConcurrentReviews||!reviewSlot())return safeMessage('OpenChess is at its engine limit. Wait one minute and try again.');
       active++;
       try{
-        const played=await playConsumerTrainingTurn({moves,move},{enginePath,signal:AbortSignal.any([signal,extra.signal,AbortSignal.timeout(6500)])});
+        const played=await playConsumerTrainingTurn({moves,move},{enginePath,nodes:trainingNodes,signal:AbortSignal.any([signal,extra.signal,AbortSignal.timeout(6500)])});
         const {engine,fallback,...data}=played;
         const game={...data,mode:'human-vs-stockfish',engine:engine?.name,engineReceipt:engine,summary:fallback};
         if(Buffer.byteLength(JSON.stringify(game))>RESULT_LIMIT)return safeMessage('OpenChess could not return a bounded training turn.');
@@ -156,6 +185,20 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
       }catch(error){
         return safeMessage(error instanceof ConsumerTrainingError?error.message:'The training turn could not be completed. No move was saved.');
       }finally{active--;}
+    });
+    server.registerTool('explore_chess_opening',{
+      title:'Explore a named chess opening',
+      description:'Replay an opening from the public Lichess opening reference and list named legal continuations. For learning and offline preparation only, not a live game or engine ranking. If the query is broad, use the returned suggestions to refine it.',
+      inputSchema:z.strictObject({query:z.string().trim().min(1).max(120),permitted:z.literal(true)}),
+      annotations:practiceHints,_meta:{ui:{resourceUri:URI},'openai/outputTemplate':URI},
+    },async({query})=>{
+      if(signal.aborted||!practiceSlot())return safeMessage('The opening reference is unavailable or at its request limit.');
+      try{
+        const info=exploreConsumerOpening(query);
+        const details=info.alternatives.length?'Named continuations: '+info.alternatives.map(x=>x.san).join(', ')+'.':'';
+        return {structuredContent:info,content:[{type:'text',text:[info.summary,
+          'Reference line: '+info.positions.slice(1).map(x=>x.san).join(' ')+'.',details].filter(Boolean).join('\n')}]};
+      }catch{return safeMessage('No matching reference line was found. Try a specific opening name or ECO code.');}
     });
     const mode=z.enum(['unassisted','legality-assisted']);
     const seed=z.number().int().min(0).max(2147483647);
