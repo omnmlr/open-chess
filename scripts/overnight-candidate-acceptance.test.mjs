@@ -10,10 +10,13 @@ import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {request as httpRequest} from 'node:http';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {Chess} from 'chess.js';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 const root=resolve(process.env.OPENCHESS_ACCEPTANCE_ROOT??join(dirname(fileURLToPath(import.meta.url)),'..'));
 const load=path=>import(pathToFileURL(join(root,'src',path)).href);
 const fixture=name=>readFileSync(new URL(`../test/fixtures/overnight-review/${name}.pgn`,import.meta.url),'utf8');
@@ -158,6 +161,31 @@ test('real engine: advanced alternatives, explicit perspective, paginated exact 
   assert.equal(reply.moves[0],'e2e4');assert.equal(reply.moves.length,2);replay(reply.positions);assert.match(reply.qualification,/not a calibrated Elo/i);
 });
 
+
+test('real engine career: independently known missed mate becomes measured evidence and an answer-hidden practice item',async()=>{
+  const enginePath=process.env.OPENCHESS_TEST_STOCKFISH;assert.ok(enginePath);
+  const {normalizeCareerPgns}=await load('career-history.mjs');const {analyzeCareerGames,extractCareerDrills}=await load('career-engine.mjs');
+  const {buildCareerReport}=await load('career.mjs');
+  const fen='7k/5K2/6Q1/8/8/8/8/8 w - - 0 1';
+  const pgn=`[White "QA Alpha"]
+[Black "QA Beta"]
+[Result "1-0"]
+[SetUp "1"]
+[FEN "${fen}"]
+
+1. Qg4 1-0`;
+  const board=new Chess(fen);assert.ok(board.moves().includes('Qg7#'));assert.ok(!board.move('Qg4').san.includes('#'));
+  const {games,rejected}=normalizeCareerPgns(pgn);assert.deepEqual(rejected,[]);
+  const receipt=await analyzeCareerGames({games,player:'QA Alpha',enginePath,nodes:4000,maxGames:1,maxMoves:1,perGameMoves:1,timeoutMs:10000});
+  assert.equal(receipt.measuredMoves,1);assert.ok(receipt.searches>=1);
+  const report=buildCareerReport({games,player:'QA Alpha',engineEvidence:receipt});
+  assert.equal(report.coverage.engineMoves,1);assert.equal(report.overall.engine.mateInOne.games,1);assert.equal(report.overall.engine.mateInOne.missed,1);
+  assert.equal(report.overall.engine.mateInOne.handled,0);assert.throws(()=>buildCareerReport({games,player:'QA Alpha',engineEvidence:structuredClone(receipt)}),/actual|evidence/i);
+  assert.equal(typeof extractCareerDrills,'function','candidate needs a real means to derive an exercise rather than only a recommendation');
+  const drills=extractCareerDrills({games,player:'QA Alpha',engineEvidence:receipt});
+  assert.ok(drills.some(x=>x.kind==='mate-in-one'));assert.ok(drills.every(x=>!('solutions'in x)&&!('reference'in x)));assert.equal(drills[0].fen,fen);
+});
+
 async function listen(server){await new Promise((res,rej)=>{server.once('error',rej);server.listen(0,'127.0.0.1',res);});return 'http://127.0.0.1:'+server.address().port;}
 async function stop(server){await new Promise(r=>{server.close(r);server.closeAllConnections();});}
 // Local test adapter preserves the exact proxy Host header, which Node's
@@ -270,4 +298,67 @@ test('MCP consumer: shared overload refusal followed by real engine recovery aft
     tick+=61_000;
     const recovered=data(await call(client,'analyze_offline_position',{fen,permitted:true}));assert.equal(recovered.positions[0].variation[0],'Qh4#');
   }finally{await client?.close();await stop(server);}
+});
+
+
+test('account: abrupt SQLite writer death rolls back uncommitted update; safe backup recovery cannot revive deleted user or old token',async()=>{
+  const {openAccountStore,restoreAccountBackup}=await load('account-store.mjs');
+  const dir=mkdtempSync(join(tmpdir(),'oc-qa-recovery-'));
+  const path=join(dir,'live.sqlite'),snapshot=join(dir,'backup.sqlite'),restored=join(dir,'restored.sqlite');
+  let store,child;
+  try{
+    store=openAccountStore(path);
+    const a=store.createLocalAccount({studyMinutes:15});const b=store.createLocalAccount({studyMinutes:5});
+    const tokenA=store.issueLocalSession(a).token,tokenB=store.issueLocalSession(b).token;
+    const result=store.authenticateLocal(tokenA).saveCompletedGame(quickGame);assert.equal(result.duplicate,false);
+    assert.equal(store.authenticateLocal(tokenB).getProfile().preferences.studyMinutes,5);
+    // This process modifies only the new test fixture database, using SQLite
+    // directly to interrupt an actual uncommitted writer at a precise point.
+    // It never accesses a production file or real profile.
+    store.close();store=null;
+    const script=`import {DatabaseSync} from 'node:sqlite';const db=new DatabaseSync(process.argv[1]);db.exec('BEGIN IMMEDIATE');db.prepare('UPDATE account SET profile=? WHERE id=?').run(JSON.stringify({studyMinutes:99}),process.argv[2]);process.stdout.write('uncommitted\\n');setInterval(()=>{},1000);`;
+    child=spawn(process.execPath,['--input-type=module','-e',script,path,a],{stdio:['ignore','pipe','ignore']});
+    const exit=once(child,'exit');
+    await Promise.race([once(child.stdout,'data').then(([buf])=>assert.match(String(buf),/uncommitted/)),exit.then(()=>{throw Error('Writer exited before interruption');}),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Writer did not signal')),3000);timer.unref();})]);
+    child.kill('SIGKILL');const [,signal]=await exit;assert.equal(signal,'SIGKILL');child=null;
+    store=openAccountStore(path);
+    const owner=store.authenticateLocal(tokenA);
+    assert.equal(owner.getProfile().preferences.studyMinutes,15);assert.equal(owner.getGame(result.game.id).result,'0-1');
+    const updated=owner.updatePreferences({preferences:{studyMinutes:20},expectedVersion:owner.getProfile().version});assert.equal(updated.preferences.studyMinutes,20);
+    await store.backupTo(snapshot);
+    const oldB=store.authenticateLocal(tokenB);oldB.eraseProfile({confirm:'DELETE MY OPENCHESS PROFILE'});
+    assert.throws(()=>oldB.getProfile(),/token|authorization|account/i);
+    const survivors=store.listAccountIds();assert.ok(survivors.includes(a));assert.ok(!survivors.includes(b));store.close();store=null;
+    const receipt=await restoreAccountBackup(snapshot,restored,{keepAccountIds:survivors});
+    assert.equal(receipt.restored,1);assert.equal(receipt.discarded,1);assert.equal(receipt.sessionsRestored,0);
+    store=openAccountStore(restored);assert.deepEqual(store.listAccountIds(),[a]);
+    assert.throws(()=>store.authenticateLocal(tokenA),/token|authorization|session/i);assert.throws(()=>store.authenticateLocal(tokenB),/token|authorization|session/i);
+    const renewed=store.issueLocalSession(a).token;const restoredA=store.authenticateLocal(renewed);
+    assert.equal(restoredA.getProfile().preferences.studyMinutes,20);assert.equal(restoredA.getGame(result.game.id).result,'0-1');
+    assert.throws(()=>store.issueLocalSession(b),/not found|unavailable|record/i);
+  }finally{if(child)child.kill('SIGKILL');store?.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test('local MCP: actual stdio process imports and deduplicates career archive, reopens it and resumes a saved learning continuation',async()=>{
+  const enginePath=process.env.OPENCHESS_TEST_STOCKFISH;assert.ok(enginePath);
+  const dir=mkdtempSync(join(tmpdir(),'oc-qa-stdio-'));const db=join(dir,'private.sqlite');let client;
+  const boot=async()=>{
+    client=new Client({name:'QA local SDK host',version:'1'});
+    await client.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'bin','openchess.mjs'),'mcp'],env:{PATH:process.env.PATH??'/usr/bin:/bin',OPENCHESS_DB:db,OPENCHESS_STOCKFISH:enginePath,OPENCHESS_LEARNING_SECRET:'fixture local continuation across two processes only'},stderr:'ignore'}));
+  };
+  async function request(name,args){const result=await call(client,name,args);assert.ok(!result.isError,JSON.stringify(result));return JSON.parse(result.content[0].text);}
+  try{
+    await boot();const tools=(await client.listTools()).tools;
+    for(const name of ['import_pgn','career_report','analyze_public_chess_history','start_learning','advance_learning','analyze_deep_position'])assert.ok(tools.some(t=>t.name===name),name);
+    const pgn=fixture('controlled-career');
+    const first=await request('import_pgn',{pgn});assert.equal(first.inserted,12);
+    const again=await request('import_pgn',{pgn});assert.equal(again.inserted,0);assert.equal(again.duplicates,12);
+    const report=await request('career_report',{player:'ReviewStudent',permitted:true});assert.equal(report.wrapped.games,12);assert.equal(report.rapidVsBlitz[0].matched.pairs,6);
+    const lesson=await request('start_learning',{mode:'beginner'});const saved=lesson.session;
+    await client.close();client=null;await boot();
+    const after=await request('career_report',{player:'ReviewStudent',timeClasses:['blitz'],permitted:true});assert.equal(after.overall.games,6);assert.equal(after.pools[0].timeClass,'blitz');assert.equal(after.coverage.skipped.otherTimeClass,6);
+    const resumed=await request('advance_learning',{session:saved,action:'answer',answer:'0'});assert.equal(resumed.feedback.correct,true);
+    const engine=await request('analyze_deep_position',{fen:'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2',permitted:true});assert.equal(engine.actualBestMove.san,'Qh4#');
+  }finally{await client?.close();rmSync(dir,{recursive:true,force:true});}
 });

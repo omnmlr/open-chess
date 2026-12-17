@@ -277,3 +277,50 @@ test('early same-item retries cannot advance a spacing interval or claim delayed
   assert.equal(Date.parse(next),f.now()+3*DAY);
   assert.equal(s.evidence.independentFirstAttempts,1);
 });
+
+test('seven-day plan fits each daily budget, keeps proposed exercises distinct, and writes no future observations',()=>{
+  const {service}=fixture();let s=service.start({mode:'beginner'});
+  const week=service.plan({session:s.session,minutes:15,days:7});
+  assert.equal(week.week.length,7);
+  assert.ok(week.weekTotalPlannedMinutes<=105);
+  const all=week.week.flatMap(x=>x.activities.map(a=>a.exerciseId));
+  assert.equal(new Set(all).size,all.length);
+  assert.ok(week.week.every(d=>d.plannedMinutes<=15&&d.plannedMinutes+d.unfilledMinutes===15));
+  assert.equal(week.evidence.independentFirstAttempts,0);
+  assert.equal(week.evidence.guidedCompletions,0);
+  assert.match(week.weekNotice,/not assumed/);
+  assert.deepEqual(service.getEvidence({session:s.session}),week.evidence);
+  assert.throws(()=>service.plan({days:8}),ConsumerLearningError);
+});
+
+test('pinned CC0 source library provides legal sourced mate drills without the published solution key',()=>{
+  const {service}=fixture();
+  const source=service.library({query:'Lichess',limit:30});
+  // Also count only the 24 newly ingested positions, not legacy 00sHx.
+  const imported=source.items.filter(row=>row.provenance.license==='CC0-1.0');
+  assert.equal(imported.length,24);
+  assert.equal(imported.filter(x=>x.title.startsWith('Mate in one')).length,16);
+  assert.equal(imported.filter(x=>x.title.startsWith('Mate in two')).length,8);
+  assert.ok(imported.every(x=>Number.isSafeInteger(x.sourcePuzzleRating)&&x.evidenceMethod==='exhaustive-forced-mate'&&
+    x.provenance.url==='https://lichess.org/training/'+x.provenance.originalId));
+  assert.ok(imported.every(x=>!Object.hasOwn(x,'solutions')&&!Object.hasOwn(x,'fen')));
+  let sample=service.start({mode:'practice',exerciseId:imported[0].exerciseId});
+  const row=learningBank().all.get(sample.exerciseId),sourceFen=sample.positions[0].fen;
+  assert.equal(sourceFen,row.fen);
+  sample=answer(service,sample,row.solutions[0]);
+  assert.equal(sample.feedback.correct,true);
+  assert.match(sample.feedback.message,/Source: Lichess puzzle/);
+});
+
+test('an operator-only account-owned continuation can survive a year without weakening anonymous expiry',()=>{
+  let t=Date.UTC(2026,11,17);
+  const account=createConsumerLearning({secret:SECRET,now:()=>t,sessionTtlDays:730});
+  const anonymous=createConsumerLearning({secret:'n'.repeat(48),now:()=>t});
+  const saved=account.start(),publicOne=anonymous.start();
+  assert.throws(()=>anonymous.act({session:saved.session,action:'resume'}),{code:'INVALID_LEARNING_SESSION'});
+  t+=366*DAY;
+  assert.equal(account.act({session:saved.session,action:'resume'}).title,saved.title);
+  assert.throws(()=>anonymous.act({session:publicOne.session,action:'resume'}),{code:'INVALID_LEARNING_SESSION'});
+  assert.throws(()=>createConsumerLearning({sessionTtlDays:730}),TypeError);
+  assert.throws(()=>createConsumerLearning({secret:SECRET,sessionTtlDays:3651}),TypeError);
+});

@@ -31,7 +31,10 @@ consumer-facing workflow is not a chess-rating product.
    selectable exercises, guided remediation after relevant missed items, and
    due recall checks. A targeted opening, tactical, defensive, material,
    endgame or time-pressure focus is also available. Estimated exercise
-   durations are coaching targets, not measured completion times.
+   durations are coaching targets, not measured completion times. A requested
+   seven-day preview distributes distinct activities under the daily budget
+   and observed review dates, then asks the player to re-plan after each
+   actual session.
 6. “Test whether I've learned endgames.” Start a **focused diagnostic**.
    Additional assessment positions reuse the existing held-out curriculum
    catalog (including exhaustive mating proofs and pinned Syzygy win/draw
@@ -48,7 +51,7 @@ consumer-facing workflow is not a chess-rating product.
 
 ## Shared backend contract
 
-The anonymous service is `createConsumerLearning({secret?, now?})` in
+The anonymous service is `createConsumerLearning({secret?, now?, sessionTtlDays?})` in
 `src/consumer-learning.mjs`. It exposes:
 
 - `start({mode?, focus?, minutes?, exerciseId?, session?, timedSeconds?})`.
@@ -64,8 +67,9 @@ The anonymous service is `createConsumerLearning({secret?, now?})` in
   steps can lack a board. Feedback includes whether a submitted move is
   legal and meets the selected teaching objective. Diagnostics withhold
   this until their conclusion.
-- `plan({session?, minutes?, focus?})`. Returns a prioritized, bounded
-  time-budget plan and dates of upcoming same-item reviews. The planner
+- `plan({session?, minutes?, focus?, days?})`. Returns a prioritized, bounded
+  time-budget plan and dates of upcoming same-item reviews. Set `days:7`
+  for a provisional weekly plan (`minutes` is the daily budget). The planner
   reuses the existing curriculum scheduling work. Refresh the plan after
   actual results rather than treating the recommendations as achievements.
 - `library({focus?, difficulty?, query?, limit?, offset?})`. Lists verified
@@ -118,7 +122,11 @@ the curriculum revision, with a 31-day rolling lifetime and an encoded
 observations, due dates and progression, not names, credentials, game
 archives or chat text. With a configured operator secret of at least
 32 bytes it survives process restart while the same revision is deployed.
-The default process-local key deliberately does not. Save the latest
+The default process-local key deliberately does not. An operator can use
+a distinct server-only service secret and `sessionTtlDays:730` (allowed
+range 31–3650, stable secret required for longer than 31) for a private,
+authenticated account-owned continuation that never crosses the consumer
+tool boundary. Anonymous expiry remains 31 days. Save the latest
 continuation privately to resume it; sharing/copying a token permits
 branching that anonymous record. It is not an identity credential and
 cannot be merged into a different user's authenticated player history as
@@ -144,6 +152,52 @@ curriculum revision needs a migration if old progress must be retained.
   document proof and licensing for original and imported exercises. The
   education principles inform the design; chess-specific efficacy still
   needs a held-out real-player study.
+
+## Bounded public puzzle sample
+
+The practice library contains 42 exercises: 12 from the prior verified
+curriculum, six newly authored opening/material/tactical drills, and 24
+new Lichess positions. The last group is a deterministic first-suitable
+convenience sample from the official CC0 puzzle database, updated
+December 2, 2026. We fetched only HTTP byte range 0–262143 (206 Partial
+Content) of the 311,006,374-byte compressed archive, not the full
+dataset. The archive's reported Last-Modified header was December 1,
+2026, 20:55:29 GMT, ETag `"6b0f3441-128994a6"`; prefix SHA-256
+`344e6e1f7a0a9193cb156f4084240bafd96a733d7164bf3899e250340587230e`.
+The partial stream emitted 4,143 complete, parseable puzzle rows; a
+truncated trailing row is explicitly ignored.
+
+The sampled rows, original public puzzle IDs, source movements, selected
+difficulty, provenance, displayed position and exhaustive accepted moves
+are in [data/learning/lichess-mates-v1.json](../data/learning/lichess-mates-v1.json).
+The importer applies the source's first move before showing a position.
+It selects 16 mate-in-one and eight mate-in-two exercises across mover
+color, phase and source rating thresholds; popularity must meet a fixed
+minimum and source games must be distinct. The original source line is
+legal and ends in mate; exhaustive mate verification accepts every
+proven alternative at the same shortest objective. The pinned sample
+was independently checked using python-chess 1.11.2: **24/24** matching
+complete root solution sets, all source lines legal and terminal mate.
+The runtime rechecks these proofs locally; no remote request is
+necessary to practice. Source puzzle ratings describe puzzle difficulty,
+not an OpenChess player rating. These exercises are practice material and
+are not imported into the independent diagnostic bank or sealed model
+benchmark. This prefix-based sample has no population-representativeness
+claim.
+
+To reproduce the import, use a bounded download and the optional verifier.
+A new upstream snapshot may produce a different SHA or selection; compare
+the pinned source digest rather than treating it as the same dataset.
+
+```sh
+curl --range 0-262143 --max-filesize 262144 --max-time 25 \
+  https://database.lichess.org/lichess_db_puzzle.csv.zst -o /tmp/prefix.zst
+# Expect an incomplete-stream warning after decoding the bounded range.
+zstd -dc /tmp/prefix.zst > /tmp/prefix.csv
+node scripts/import-learning-mates.mjs /tmp/prefix.csv /tmp/prefix.zst /tmp/mates.json
+# Optional independent development dependency: chess==1.11.2
+python scripts/verify-learning-mates.py /tmp/mates.json
+```
 
 ## Reproduce
 

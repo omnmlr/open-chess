@@ -80,3 +80,26 @@ test('async public import job returns quickly, isolates opaque tokens, and suppo
   clock+=600_001;
   assert.equal((await ask('/status',{jobToken:job.jobToken})).status,404);
 });
+
+test('public job can explicitly request operator-enabled engine evidence; disabled helper rejects it before fetching',async t=>{
+  const {server,calls}=makeFixture();
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const body={platform:'lichess',username:'tester',permitted:true,engineSample:true};
+  const ask=(base,path,value)=>fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+  const base='http://127.0.0.1:'+server.address().port+'/career';
+  assert.equal((await ask(base,'/start',body)).status,422);assert.equal(calls(),0);
+  const receipt=Object.freeze({sampledMoves:12});let exactGames;
+  const opted=createPublicHistoryServer({
+    fetchCareerHistory:async()=>({games:[{privateRawCanary:'never return'}],coverage:{eligible:1},rejected:[]}),
+    analyzeCareerGames:async({games,player,signal,timeClasses})=>{exactGames=games;assert.equal(player,'tester');assert.ok(signal instanceof AbortSignal);assert.deepEqual(timeClasses,['rapid','blitz']);return receipt;},
+    buildCareerReport:({games,engineEvidence})=>{assert.equal(games,exactGames);assert.equal(engineEvidence,receipt);return {kind:'career-insights',coverage:{engineMoves:12}};}
+  });
+  await new Promise((r,j)=>{opted.once('error',j);opted.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>opted.close(r)));
+  const selected='http://127.0.0.1:'+opted.address().port+'/career';
+  const response=await ask(selected,'/start',body);assert.equal(response.status,202);
+  const job=await response.json();
+  const complete=await (await ask(selected,'/status',{jobToken:job.jobToken})).json();
+  assert.equal(complete.kind,'career-insights');assert.equal(complete.coverage.engineMoves,12);assert.ok(!JSON.stringify(complete).includes('privateRawCanary'));
+});

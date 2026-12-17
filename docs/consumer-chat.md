@@ -263,3 +263,34 @@ rejected and fixture payloads were absent from both service logs. A separate
 independent Node TLS proxy rehearsal also rejected wrong hostname, Host and
 Origin and reviewed a finished game through mate. Temporary certificates and
 servers were removed; neither probe was public.
+
+
+## Overnight candidate (not activated on the stable endpoint)
+
+The development candidate adds guided beginner lessons, diagnostic and
+adaptive practice, one- and seven-day plans, evidence-based career insights
+and Chess Wrapped, full paginated review, MultiPV and custom-position
+training. See [operator qualification](overnight-candidate.md),
+[career evidence](career-analytics.md), [learning](consumer-learning.md) and
+[separate staged accounts](account-staging.md). Hosted account activation,
+the final candidate's public HTTPS promotion and the actual named consumer
+client experiences are separate gates. The prior stable anonymous pilot
+remains accessible, but does not yet advertise the new tools.
+
+For personal testing after the owner authorizes and enables the candidate:
+choose a permitted completed-game or offline training scenario, provide a
+public Chess.com/Lichess handle only if explicitly desired, and ask the
+assistant to discover the listed tools before claiming a result. On hosts
+that support custom remote MCP, enter the operator-provided HTTPS /mcp
+endpoint; do not enter an API key or share a chess-account password. A
+text-only client can use the structured result as an ordinary conversational
+answer; a host that exposes MCP Apps may also render the supplied board.
+The locally qualified MCP Apps bridge is not proof that any consumer chat
+client supports a particular interaction.
+
+The owner has confirmed Gemini's custom connector setup screen is
+reachable on his account (More → Customize → Connectors → + → Connect to an
+MCP server); successful real OpenChess connection still has to be witnessed.
+The previously submitted Google Connected Apps developer preview waitlist
+is independent of this direct setup route. Do not claim approval or imply
+that region/account restrictions can be circumvented.

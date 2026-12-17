@@ -24,6 +24,8 @@ assert.ok(firstCorrect!==undefined);
 const answered=learning.act({session:hinted.session,action:'answer',answer:firstCorrect});
 assert.equal(answered.feedback.correct,true);
 const advanced=learning.act({session:answered.session,action:'next'});
+const weekly=learning.plan({session:answered.session,minutes:15,days:7});
+assert.equal(weekly.week.length,7);
 const openingLesson=learning.start({mode:'practice',focus:'opening'});
 assert.equal(openingLesson.interaction.type,'move');
 const incorrectOpening=learning.act({session:openingLesson.session,action:'move',move:'e2e4'});
@@ -83,7 +85,7 @@ const probe=`<script>
    lessonTitle:txt('lessonTitle'),lessonFeedback:txt('lessonFeedback'),lessonHint:txt('lessonHint'),lessonProgress:txt('lessonProgress'),
    toolBusy:txt('lessonStatus'),submitDisabled:by('submitMove')?.disabled,visibleLesson:visible('lesson'),moveStatus:txt('moveStatus'),summary:txt('summary'),
    scope:txt('scope'),overview:visible('overview')?txt('overview'):'',compare:visible('compare')?txt('compare'):'',
-   skills:visible('skills')?txt('skills'):'',wrapped:visible('wrapped')?txt('wrapped'):'',theme:document.documentElement.dataset.theme,
+   skills:visible('skills')?txt('skills'):'',wrapped:visible('wrapped')?txt('wrapped'):'',plan:visible('learningContent')?txt('learningReport'):'',planDays:document.querySelectorAll('.plan-day').length,shareText:document.querySelector('.share-summary')?.value??'',theme:document.documentElement.dataset.theme,
    shellHeight:by('shell')?.getBoundingClientRect().height??0,choiceCount:by('lessonChoices')?.childElementCount??0,
    lessonAction:visible('lessonNext'),positionInfo:visible('positionInfo')},'*');
  addEventListener('message',e=>{
@@ -93,6 +95,8 @@ const probe=`<script>
   const selector=m.qaAction;
   const element=selector==='firstChoice'?by('lessonChoices')?.children[0]:
     selector==='firstAlternative'?by('alternativeCards')?.children[1]:
+    selector==='hidePlayer'?Array.from(by('wrapped').querySelectorAll('button')).find(b=>b.textContent==='Hide player name'):
+    selector.startsWith('planDay:')?document.querySelectorAll('.plan-day')[Number(selector.slice(8))]:
     selector.startsWith('square:')?Array.from(by('board').children).find(x=>x.getAttribute('aria-label')?.startsWith(selector.slice(7)+',')):by(selector);
   element?.click();setTimeout(report,50);setTimeout(report,150);setTimeout(report,300);
  });
@@ -197,8 +201,28 @@ try{
   const skilled=await click('skillsTab',q=>q.skills.length>0);assert.match(skilled.skills,/Insufficient evidence|No skill evidence/);
   if(width===800)await screenshot('career-skills-desktop-light');
   const wrapped=await click('wrappedTab',q=>q.wrapped.length>0);assert.match(wrapped.wrapped,/Your chess, in review/);
-  if(width===390)await screenshot('career-wrapped-mobile-dark');
+  if(width===390){
+   await screenshot('career-wrapped-mobile-dark');
+   let hidden=await click('hidePlayer',q=>q.title==='Anonymous player · Insights'&&q.wrapped.includes('Anonymous player'));
+   assert.ok(!hidden.shareText.includes(career.player.name));await screenshot('career-wrapped-anonymous-mobile-dark');
+   await click('overviewTab',q=>q.overview.length>0&&q.title==='Anonymous player · Insights');
+   await click('wrappedTab',q=>q.wrapped.length>0&&q.title==='Anonymous player · Insights');
+  }
   assert.ok(wrapped.overflow<=width);
+ });
+ for(const [width,theme] of [[390,'dark'],[800,'light']])await browserCase('weekly-plan',insightHtml,weekly,width,theme,[],async({initial,click,screenshot})=>{
+  assert.equal(initial.title,'Your 7-day training plan');assert.equal(initial.planDays,7);
+  assert.match(initial.plan,/Today, allocated/);assert.match(initial.plan,/Observed progress/);
+  assert.match(initial.plan,/Guided completions/);assert.match(initial.plan,/No observations recorded/);
+  assert.ok(initial.plan.includes(weekly.week[0].activities[0].title));
+  if(width===390)await screenshot('weekly-plan-mobile-dark');
+  const next=await click('planDay:1',q=>q.plan.includes('Day 2 · '+weekly.week[1].date));
+  assert.ok(next.plan.includes(weekly.week[1].activities[0].title));
+  if(width===800)await screenshot('weekly-plan-desktop-light');
+ });
+ await browserCase('learning-progress',insightHtml,{kind:'learning-evidence',...weekly.evidence},390,'dark',[],async({initial,screenshot})=>{
+  assert.equal(initial.title,'Your learning progress');assert.match(initial.plan,/Observed progress/);assert.match(initial.plan,/Guided completions/);
+  await screenshot('learning-progress-mobile-dark');
  });
  console.log('Actual Chromium sandboxed UI scenarios passed. Tool action replies are exact precomputed outputs from real services in this local harness; no consumer chat-platform compatibility claim.');
 }finally{

@@ -30,6 +30,36 @@ external aid. If permission is unclear and there is a live game, offer to review
 it when it ends or use a clearly permitted offline exercise instead. A casual or
 unrated label does not by itself authorize assistance.
 
+## Natural-language learning and player insights
+
+Discover the actual tools installed before choosing a workflow:
+
+- New to chess: call `start_learning` in beginner mode. Invite a real
+  move or choice, then use `advance_learning`, preserving the exact opaque
+  continuation. Offer hints only when requested; never answer a diagnostic
+  on the learner's behalf. Experienced students may choose diagnostic mode.
+- “What should I practise?”: use `plan_chess_training` with the requested
+  duration, optionally a seven-day preview; use `get_learning_evidence`
+  to separate first attempts, assisted practice and delayed recall.
+- “Why am I worse at blitz?”, “Analyze my games”, or “Chess Wrapped”:
+  use `analyze_chess_history` for supplied completed PGN, `career_report`
+  for the local saved archive, or the public-history tool only after the
+  user identifies the intended public source and handle. Do not treat a
+  username as an authenticated account. Where the result is an import job,
+  preserve its opaque token and check the returned status; don't invent data.
+  Compare like pools and state measured clock coverage and uncertainty.
+- “Analyze this completed game”: use `review_completed_game_page` and keep
+  moving through returned next-ply pages until complete. For alternative
+  lines use `analyze_deep_position`. A smaller engine sample is not an
+  exhaustive review; distinguish absent evidence from a measured weakness.
+- “Play chess with me”: initiate `play_adaptive_training_turn` only as
+  permitted offline training. Difficulty is a policy, not a calibrated Elo.
+
+An anonymous learning continuation is not a login. Only use authenticated
+profile tools if the configured account service actually authenticates the
+participant. A real connector and actual widget support are separate
+capabilities; explain with concise text when the host cannot render a board.
+
 ## Use the evidence, don't narrate the tool dump
 
 1. Discover the available operations through MCP or CLI help. Do not invent tool

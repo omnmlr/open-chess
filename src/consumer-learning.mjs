@@ -12,7 +12,7 @@ export const LEARNING_MAX_HISTORY=80;
 const UCI=/^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const ITEM=/^[0-9a-f]{32}$/;
 const DAY=86_400_000;
-const TTL=31*DAY;
+const DEFAULT_TTL_DAYS=31;
 const VERSION=1;
 const AAD=Buffer.from('openchess-consumer-learning-v1');
 const INTERVALS=[1,3,7,14,30];
@@ -168,18 +168,23 @@ function userHint(row,level){
  * to preserve sessions across restarts. Otherwise use a process-local key.
  * A saved token can be copied or branched deliberately; it is not an identity
  * credential or evidence that work occurred outside this record. */
-export function createConsumerLearning({secret,now=Date.now}={}){
+export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAULT_TTL_DAYS}={}){
   if(secret!==undefined&&(typeof secret!=='string'&&!Buffer.isBuffer(secret)||Buffer.byteLength(secret)<32))
     throw new TypeError('Learning session secret must contain at least 32 bytes.');
   if(typeof now!=='function')throw new TypeError('Invalid clock.');
+  // A longer lifetime is an operator-only option for encrypted account-owned
+  // records never exposed as anonymous bearer tokens. Require a stable key.
+  if(!boundedInt(sessionTtlDays,DEFAULT_TTL_DAYS,3650)||sessionTtlDays!==DEFAULT_TTL_DAYS&&secret===undefined)
+    throw new TypeError('Learning continuation lifetime must be 31–3650 days; longer lifetimes require a configured secret.');
+  const ttl=sessionTtlDays*DAY;
   const key=secret===undefined?randomBytes(32):createHash('sha256').update(secret).digest();
   const bank=learningBank();
   const ids=[...bank.all.keys()];
   const indexes=new Map(ids.map((id,index)=>[id,index]));
   const revision=createHash('sha256').update(JSON.stringify([...bank.all.values()].map(x=>[x.id,x.fen,x.family,x.topic,x.goal,x.solutions,x.hints,x.reply,x.choices]))).digest('hex');
-  const at=()=>{const t=now();if(!boundedInt(t,0,8e15-TTL))throw Error('Invalid learning clock.');return t};
+  const at=()=>{const t=now();if(!boundedInt(t,0,8e15-ttl))throw Error('Invalid learning clock.');return t};
   function encode(state,t){
-    state.expiresAt=t+TTL;
+    state.expiresAt=t+ttl;
     const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);
     cipher.setAAD(AAD);
     const data=Buffer.concat([cipher.update(JSON.stringify({...state,revision,queue:state.queue.map(id=>indexes.get(id)),seen:state.seen.map(id=>indexes.get(id)),
@@ -201,7 +206,7 @@ export function createConsumerLearning({secret,now=Date.now}={}){
       state.queue=state.queue.map(i=>ids[i]);state.seen=state.seen.map(i=>ids[i]);
       state.history=state.history.map(a=>{const r=unpackRecord(a);r.id=ids[r.id];return r});
       if(state.version!==VERSION||!oneOf(state.mode,LEARNING_MODES)||!oneOf(state.focus,LEARNING_FOCI)||
-        !boundedInt(state.expiresAt,t,t+TTL)||!Array.isArray(state.queue)||!state.queue.length||state.queue.length>bank.all.size||
+        !boundedInt(state.expiresAt,t,t+ttl)||!Array.isArray(state.queue)||!state.queue.length||state.queue.length>bank.all.size||
         !state.queue.every(id=>bank.all.has(id))||!boundedInt(state.index,0,state.queue.length)||
         !['active','feedback','transition','complete'].includes(state.stage)||!Array.isArray(state.history)||state.history.length>LEARNING_MAX_HISTORY||
         !state.history.every(r=>bank.all.has(r.id)&&scoreKinds.includes(r.condition)&&oneOf(r.mode,LEARNING_MODES)&&outcomes.includes(r.outcome))||
@@ -211,8 +216,8 @@ export function createConsumerLearning({secret,now=Date.now}={}){
       return state;
     }catch{throw noToken()}
   }
-  function planState(state,minutes,t,focus=state.focus){
-    const suitable=focusItems(bank.library,focus);
+  function planState(state,minutes,t,focus=state.focus,exclude=new Set()) {
+    const suitable=focusItems(bank.library,focus).filter(x=>!exclude.has(x.id));
     const latestById=new Map();
     for(const rec of state.history)latestById.set(rec.id,rec);
     const missedTopics=new Set(state.history.filter(r=>r.mode==='diagnostic'&&r.first!=='correct'&&bank.all.get(r.id).difficulty===1).map(r=>bank.all.get(r.id).topic));
@@ -228,7 +233,7 @@ export function createConsumerLearning({secret,now=Date.now}={}){
     const wantedRows=(state.mode==='beginner'||state.mode==='diagnostic'&&['balanced','beginner'].includes(state.focus)||focus==='beginner'?bank.lessons:bank.lessons.filter(x=>missedTopics.has(x.topic))).filter(topicAllowed);
     const skip=onboardSkip(state,bank);
     const lessonCandidates=wantedRows.filter(x=>{
-      if(skip.has(x.key))return false;
+      if(exclude.has(x.id)||skip.has(x.key)&&!missedTopics.has(x.topic))return false;
       const last=latestById.get(x.id);
       if(!last)return true;
       if(last.outcome!=='correct')return true;
@@ -414,12 +419,29 @@ export function createConsumerLearning({secret,now=Date.now}={}){
     return response(s,t,{feedback:{message:!legal?'That move is not legal here. Check how the piece moves and whether your king is safe. Try again, ask for a hint, or skip.':'Not quite. Try again based on the requested goal, ask for a hint, or skip.',correct:false,...(row.type==='move'?{legal}:{})},receipt});
   }
   function plan(input={}){
-    if(!shape(input,['session','minutes','focus'])||!boundedInt(input.minutes??15,1,LEARNING_MAX_MINUTES)||
+    if(!shape(input,['session','minutes','focus','days'])||!boundedInt(input.minutes??15,1,LEARNING_MAX_MINUTES)||
+      input.days!==undefined&&![1,7].includes(input.days)||
       input.focus!==undefined&&!oneOf(input.focus,LEARNING_FOCI))throw invalid();
     const t=at();
     const s=input.session===undefined?{mode:'practice',focus:'balanced',history:[],seen:[],reviews:{},historyTruncated:false}:decode(input.session,t);
     if(s.mode==='diagnostic'&&s.stage!=='transition'&&s.stage!=='complete')throw bad('LEARNING_DIAGNOSTIC_ACTIVE','Complete the diagnostic before asking for personalized recommendations.');
-    return planState(s,input.minutes??15,t,input.focus??s.focus);
+    const minutes=input.minutes??15,focus=input.focus??s.focus;
+    const today=planState(s,minutes,t,focus);
+    if(input.days!==7)return today;
+    const used=new Set();
+    const week=[];
+    // Forecast a modest sequence without treating a proposed future exercise
+    // as completed or scheduling fictional retention. Each ID appears at
+    // most once; a later replan can introduce new due reviews after actual
+    // learning observations.
+    for(let offset=0;offset<7;offset++){
+      const day=offset===0?today:planState(s,minutes,t+offset*DAY,focus,used);
+      for(const item of day.activities)used.add(item.exerciseId);
+      week.push({date:ISO(t+offset*DAY).slice(0,10),offsetDays:offset,plannedMinutes:day.plannedMinutes,
+        unfilledMinutes:day.unfilledMinutes,activities:day.activities});
+    }
+    return {...today,week,weekTotalPlannedMinutes:week.reduce((sum,day)=>sum+day.plannedMinutes,0),
+      weekNotice:'A provisional seven-day plan using the current evidence and existing due dates. Re-plan after each actual session; future success, new due reviews, and learning progress are not assumed.'};
   }
   function getEvidence(input){
     if(!shape(input,['session']))throw invalid();
@@ -443,7 +465,8 @@ export function createConsumerLearning({secret,now=Date.now}={}){
       exerciseId:x.id,title:x.title,topic:x.topic,goal:x.goal,
       difficulty:level[x.difficulty-1],estimatedMinutes:x.minutes,
       evidenceMethod:x.proof?.status??'verified legal move and stated exercise criteria',
-      provenance:{type:x.source.type,license:x.source.license,
+      ...(x.sourceRating!==undefined?{sourcePuzzleRating:x.sourceRating}:{}),
+      provenance:{type:x.source.type,license:x.source.license,...(x.source.originalId?{originalId:x.source.originalId}:{}),
         ...((x.source.sourceUrl??x.source.verificationUrl??x.source.ruleReference)?{url:x.source.sourceUrl??x.source.verificationUrl??x.source.ruleReference}:{})}
     }));
     return {kind:'learning-library',items,total:filters.length,nextOffset:offset+items.length<filters.length?offset+items.length:null,

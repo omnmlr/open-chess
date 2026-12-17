@@ -12,10 +12,10 @@ const INPUT_LIMIT=4096;
 const OUTPUT_LIMIT=96*1024;
 const PLATFORMS=new Set(['lichess','chess.com']);
 const CLASSES=new Set(['ultraBullet','bullet','rapid','blitz','classical','correspondence','daily']);
-const FIELDS=new Set(['platform','username','perPoolLimit','timeClasses','since','through','permitted']);
+const FIELDS=new Set(['platform','username','perPoolLimit','timeClasses','since','through','permitted','engineSample']);
 function parseArgs(value){
   if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).some(k=>!FIELDS.has(k))||
-    value.permitted!==true||!PLATFORMS.has(value.platform)||typeof value.username!=='string'||
+    value.permitted!==true||(value.engineSample!==undefined&&value.engineSample!==true)||!PLATFORMS.has(value.platform)||typeof value.username!=='string'||
     !/^[A-Za-z0-9_-]{1,32}$/.test(value.username))throw new TypeError('invalid public history request');
   const timeClasses=value.timeClasses??['rapid','blitz'];
   const perPoolLimit=value.perPoolLimit??10;
@@ -27,7 +27,7 @@ function parseArgs(value){
   if(value.since!==undefined&&!time(value.since)||value.through!==undefined&&!time(value.through)||
     value.since!==undefined&&value.through!==undefined&&value.since>value.through)
     throw new TypeError('invalid time bounds');
-  return {platform:value.platform,username:value.username,perPoolLimit,timeClasses,since:value.since,through:value.through};
+  return {platform:value.platform,username:value.username,perPoolLimit,timeClasses,since:value.since,through:value.through,...(value.engineSample===true?{engineSample:true}:{})};
 }
 function json(res,status,object){
   const bytes=Buffer.from(JSON.stringify(object));
@@ -42,7 +42,7 @@ async function input(req){
 }
 
 /** Programmatic server; the executable must bind a private Unix socket. */
-export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,now=()=>performance.now()}={}){
+export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,analyzeCareerGames,now=()=>performance.now()}={}){
   if(typeof fetchCareerHistory!=='function'||typeof buildCareerReport!=='function')throw new TypeError('Public history capability missing.');
   let active=false,last=-Infinity;
   const jobs=new Map();
@@ -50,7 +50,10 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
   async function report(args,signal){
     const retrieved=await fetchCareerHistory({...args,signal});
     if(signal.aborted)throw new Error('cancelled');
-    const out=buildCareerReport({games:retrieved.games,player:args.username,from:args.since,through:args.through,timeClasses:args.timeClasses});
+    const selection={games:retrieved.games,player:args.username,from:args.since,through:args.through,timeClasses:args.timeClasses};
+    const evidence=args.engineSample?await analyzeCareerGames({...selection,signal}):undefined;
+    if(signal.aborted)throw new Error('cancelled');
+    const out=buildCareerReport({...selection,engineEvidence:evidence});
     const result={...out,importCoverage:retrieved.coverage,importRejections:retrieved.rejected?.length??0};
     if(Buffer.byteLength(JSON.stringify(result))>OUTPUT_LIMIT-1024)throw new RangeError('report exceeds bound');
     return result;
@@ -92,6 +95,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     let raw;const bodyTimer=setTimeout(()=>req.destroy(),2_000);try{raw=await input(req);}catch{if(!res.destroyed)json(res,400,{error:'Provide a public chess username, allowed platform and small sample.'});return;}finally{clearTimeout(bodyTimer);}
     if(req.url==='/career/status'||req.url==='/career/cancel'){getJob(raw,res,req.url.endsWith('/cancel'));return;}
     let args;try{args=parseArgs(raw);}catch{json(res,400,{error:'Provide a public chess username, allowed platform and small sample.'});return;}
+    if(args.engineSample&&typeof analyzeCareerGames!=='function'){json(res,422,{error:'Public engine sampling is not enabled on this helper. Use a supplied completed PGN for analysis.'});return;}
     // Check after waiting for body; no overlap.
     if(active||now()-last<30_000){json(res,429,{error:'Public history is busy. Try again in 30 seconds.'});return;}
     if(req.url==='/career/start'){

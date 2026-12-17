@@ -34,7 +34,7 @@ export function careerClockRows(game, turn) {
     const raw=physicallyPossible&&validBefore?previous+tc.increment-current:null;
     const elapsed=raw!==null&&raw>=-1&&raw<=previous+1?Math.max(0,raw):null;
     const adjusted=raw!==null&&elapsed===null;
-    rows.push({ply:move.ply,phase:careerPhase(move.ply,move.before),elapsed,
+    rows.push({ply:move.ply,san:move.san,phase:careerPhase(move.ply,move.before),elapsed,
       // A prior observed remaining clock still supports a time-trouble label
       // when the next post-move clock is missing, but not on known adjustments.
       remainingBefore:validBefore&&!adjusted?previous:null,

@@ -36,9 +36,7 @@ A hosted public-history helper is an **opt-in staging design**, not enabled
 on the stable pilot. It binds a private Unix socket and accepts only a public
 Lichess/Chess.com handle, known pool(s), a bounded time window and sample.
 It returns aggregated evidence, not a generic fetch proxy or raw game data.
-The main stateless service retains loopback-only outbound policy. A single
-network operation is mutually exclusive with engine calls at its consumer
-boundary and the helper independently serializes requests. Do not ask the host
+The main stateless service retains loopback-only outbound policy. The main consumer admits job-start requests with a network budget; the helper independently serializes the actual asynchronous work. A returned running job is not a completed report. Keep engine workloads bounded separately. Do not ask the host
 to inject private credentials, access tokens or arbitrary URLs.
 
 To qualify locally on a Unix-capable environment, create an owner-private
@@ -50,9 +48,28 @@ On Linux the supplied example service uses a separate unprivileged account
 and app-readable group; keep the AWS egress controls and deny instance
 metadata. Verify actual permissions, socket connection, provider cancellation,
 timeout, memory limits, absence of logged PGNs and shutdown recovery before
-enabling any hosted pilot. The managed development computer currently denies
-Unix-domain listening; the handler's loopback fixture is not proof of socket
-qualification. Do not bypass the restriction.
+enabling any hosted pilot. The managed development computer denies Unix-domain listening; do not bypass
+that restriction. A temporary no-public-port candidate **on the existing AWS
+pilot machine** qualified the actual bridge separately: remote branch commit
+`d287e2208529a0356cd79fa7389482dcb86ca355`, exact lockfile, native ARM64 Stockfish,
+350 MiB aggregate memory cap, 60% CPU quota, instance metadata denied. A real MCP
+SDK client called a beginner lesson (96 ms), MultiPV (1,095 ms), full four-ply
+review (1,196 ms), then a public Lichess job (100 ms initial; four completed
+games, two rapid/two blitz, 140 observed clock intervals, 38,401-byte result at
+first poll after five seconds). This is actual upstream data and an actual Unix
+socket; it is not a named consumer chat-client test, production isolation audit
+or public activation. The temporary service and directory were removed; stable
+consumer and Caddy remained active. No new AWS resource was provisioned.
+
+The optional `OPENCHESS_PUBLIC_HISTORY_ENGINE=1` in both candidate consumer and
+helper advertises and enables an explicit `engineSample:true` request (maximum
+4 games/12 own moves, 4,000 requested nodes, 20-second engine budget). Keep this
+**off** until the helper receives an engine-appropriate memory/CPU limit and
+combined-host measurements. The standard 128 MiB helper preset is data-only.
+Use the separate loopback acceptance command
+`node scripts/overnight-host-smoke.mjs --port 18787 --public-sample`,
+adding `--engine-sample` only on an explicitly engine-capable private staging
+helper. This never creates a public route.
 
 For larger batches the existing local archive remains the appropriate path;
 the public pilot is bounded by the 32 KiB MCP input, 96 KiB structured result,

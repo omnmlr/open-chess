@@ -97,6 +97,19 @@ li{margin:4px 0;overflow-wrap:anywhere}
 .share-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .share-tools button{border-color:var(--rule);padding:8px 12px;background:var(--surface)}
 .share-summary{width:100%;min-height:111px;resize:vertical;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;font:inherit;padding:10px}
+.plan-section{margin-top:14px}
+.plan-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(min-width:640px){.plan-days{grid-template-columns:repeat(7,minmax(0,1fr))}.plan-summary[data-week=true]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.plan-day{display:grid;gap:3px;padding:8px 4px;border-color:var(--rule);background:var(--surface);text-align:center;min-height:58px}
+.plan-day span{font-size:11px;color:var(--sub);font-weight:500}
+.plan-day strong{font-size:13px;font-variant-numeric:tabular-nums}
+.plan-day[aria-pressed=true]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.plan-day[aria-pressed=true] span{color:var(--page);opacity:.8}
+.plan-activity{padding:10px 0;border-bottom:1px solid var(--rule);display:grid;gap:4px}
+.plan-activity:last-child{border-bottom:0;padding-bottom:0}
+.plan-activity .duration{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plan-allocation{display:grid;gap:7px}
+.plan-view{display:grid;gap:12px}
 .poster-name{font-size:15px;font-weight:620;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important}}
 </style>
@@ -105,7 +118,7 @@ li{margin:4px 0;overflow-wrap:anywhere}
 <main class="shell" id="shell">
 <header class="head">
 <svg class="logo" viewBox="0 0 96 96" aria-hidden="true"><rect x="1" y="1" width="94" height="94" rx="23" fill="#f5f5f5"/><path fill="#0b0b0d" d="M29 75h38a3 3 0 0 1 0 6H29a3 3 0 0 1 0-6Zm3-5 2-9c2-9 9-15 16-21-5 1-8 4-11 7l-7 1-4-4 2-7 13-13 1-8 8 6c9-1 15 3 18 10 3 7 1 14-3 22-2 5-2 9-1 16H32Z"/><circle cx="54" cy="31" r="2.8" fill="#f5f5f5"/></svg>
-<div><div class="kicker">OpenChess · Personal analysis</div><h1 id="title">Player insights</h1></div>
+<div><div class="kicker" id="brand">OpenChess · Personal analysis</div><h1 id="title">Player insights</h1></div>
 </header>
 <p class="lead sub" id="status" role="status">Waiting for your completed games…</p>
 <div id="content" hidden>
@@ -122,6 +135,11 @@ li{margin:4px 0;overflow-wrap:anywhere}
 <section class="section" id="wrapped" aria-label="Retrospective" hidden></section>
 <details class="details" id="limitations"><summary>Coverage and limitations</summary><ul id="limits"></ul></details>
 <footer class="footer">OpenChess · Game-derived evidence, not an official rating or diagnosis.</footer>
+</div>
+<div id="learningContent" hidden>
+  <p class="lead sub" id="learningScope"></p>
+  <section class="section plan-section" id="learningReport" aria-label="Training plan and progress"></section>
+  <footer class="footer">OpenChess · Observed learning evidence and provisional plans, not a rating.</footer>
 </div>
 </main>
 <script>
@@ -267,6 +285,7 @@ function showCompare(s){
 function showSkills(s){
  const root=byId('skills');root.replaceChildren();
  root.append(textEl('p','Observed measures are evidence, not intrinsic ability scores. Unmeasured skills remain unscored.','sub'));
+ if(s.learningEvidence&&typeof s.learningEvidence==='object')root.append(heading('Saved learning observations'),learningEvidence(s.learningEvidence));
  const dimensions=objects(s.skillDimensions,30);if(!dimensions.length){root.append(empty('No skill evidence is available yet.'));return;}
  for(const d of dimensions){
   if(!str(d?.label,100))continue;
@@ -287,24 +306,30 @@ function showSkills(s){
   root.append(card);
  }
 }
+let anonymous=false,reportName='';
 function showWrapped(s){
  const root=byId('wrapped'),w=s.wrapped??{};root.replaceChildren();
  if(integer(w.games)===null){root.append(empty('No retrospective is available for this period.'));return;}
  const period=[day(w.period?.from),day(w.period?.through)].filter(Boolean).join(' — ');
- const card=wrap('poster',textEl('p','OpenChess / Chess wrapped','kicker'),textEl('h2','Your chess, in review.'),textEl('p',str(s.player?.name,120)||'Player','poster-name'),textEl('p',period||'Reported games','period'));
+ const card=wrap('poster',textEl('p','OpenChess / Chess wrapped','kicker'),textEl('h2','Your chess, in review.'),textEl('p',reportName||'Player','poster-name'),textEl('p',period||'Reported games','period'));
  const stats=wrap('poster-grid');
  for(const [label,value] of [['Games',w.games],['Moves',w.moves],['Longest win streak',w.streaks?.longestWin],['Average moves',w.averageMoves]])stats.append(wrap('stack',textEl('p',fmt(value,1),'big'),textEl('p',label,'caption')));
  card.append(stats,wrap('poster-rule',counts(w)),textEl('p','Based on eligible completed games. Streaks reflect the supplied sample only.','caption'));root.append(card);
- const name=card.children[2],share=textEl('textarea',undefined,'share-summary'),privacy=textEl('button','Hide name on card'),copy=textEl('button','Copy summary'),shareStatus=textEl('p','Screenshot the card to share its visual design. Review the visible name and dates first.','sub');
+ const name=card.children[2],share=textEl('textarea',undefined,'share-summary'),privacy=textEl('button','Hide player name'),copy=textEl('button','Copy summary'),shareStatus=textEl('p','Screenshot the card to share its visual design. Review visible dates and details first; hiding the name does not anonymize the underlying game records.','sub');
  shareStatus.setAttribute('role','status');share.readOnly=true;share.rows=4;share.setAttribute('aria-label','Shareable text summary');
  privacy.type=copy.type='button';privacy.setAttribute('aria-pressed','false');
- let hideName=false;
  function shareText(){
-  share.value=['OpenChess · Chess Wrapped',hideName?'':str(s.player?.name,120),period,
+  share.value=['OpenChess · Chess Wrapped',anonymous?'':reportName,period,
    fmt(w.games)+' games · '+fmt(w.moves)+' moves',validCounts(w)?fmt(w.wins)+' wins · '+fmt(w.draws)+' draws · '+fmt(w.losses)+' losses':'',
    integer(w.streaks?.longestWin)!==null?'Longest observed win streak: '+fmt(w.streaks.longestWin):'','Based on eligible completed games.'].filter(Boolean).join('\n');
  }
- shareText();privacy.addEventListener('click',()=>{hideName=!hideName;name.textContent=hideName?'Anonymous player':str(s.player?.name,120)||'Player';privacy.textContent=hideName?'Show name on card':'Hide name on card';privacy.setAttribute('aria-pressed',String(hideName));shareText();});
+ shareText();privacy.addEventListener('click',()=>{
+  anonymous=!anonymous;
+  name.textContent=anonymous?'Anonymous player':reportName||'Player';
+  byId('title').textContent=anonymous?'Anonymous player · Insights':reportName?reportName+' · Insights':'Player insights';
+  privacy.textContent=anonymous?'Show player name':'Hide player name';
+  privacy.setAttribute('aria-pressed',String(anonymous));shareText();size();
+ });
  copy.addEventListener('click',async()=>{
   try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(share.value);shareStatus.textContent='Summary copied. No data was uploaded.';}
   catch{share.focus();share.select();shareStatus.textContent='Copy the selected text manually. This host did not permit clipboard access.';}
@@ -317,19 +342,146 @@ function showWrapped(s){
  if(colors.childElementCount)root.append(heading('Playing both sides'),colors);
  for(const series of objects(w.ratingSeries,12))root.append(wrap('card stack',textEl('h3',sourceLabel(series)||'Rating history'),ratingChart(series.points)));
 }
+
+const topicName=x=>{const v=str(x,80).replaceAll('-',' ');return v?v[0].toUpperCase()+v.slice(1):'';};
+function learningEvidence(e){
+ if(!e||typeof e!=='object')return empty('No saved learning observations were supplied.');
+ if(e.withheld===true)return wrap('card stack',textEl('h3','Assessment in progress'),textEl('p',str(e.limitation,450)||'Results appear after this assessment ends.','sub'));
+ const root=wrap('card stack',textEl('h2','Observed progress'));
+ if(str(e.provenance,500))root.append(textEl('p',str(e.provenance,500),'note'));
+ const metrics=wrap('grid two');
+ for(const [label,correct,attempted] of [
+  ['Uncued first attempts',e.independentFirstCorrect,e.independentFirstAttempts],
+  ['Independent assessment',e.assessmentFirstCorrect,e.assessmentFirstAttempts],
+  ['First attempts in practice',e.practiceFirstCorrect,e.practiceFirstAttempts],
+  ['Assessment after related practice',e.postPracticeAssessmentCorrect,e.postPracticeAssessmentAttempts],
+ ]){
+  const n=integer(attempted),c=integer(correct),valid=n!==null&&c!==null&&c<=n;
+  metrics.append(metric(label,valid&&n>0?fmt(c)+' / '+fmt(n):'—',valid&&n===0?'No observations recorded':valid?'Correct / observed first attempts':'Evidence not supplied'));
+ }
+ root.append(metrics);
+ const counts=wrap('stack');
+ for(const [label,value] of [['Guided completions',e.guidedCompletions],['Hinted completions',e.assistedCompletions],
+   ['Familiar exercise completions',e.familiarCompletions],['Credited delayed recalls',e.delayedRecallSuccesses],['Skipped activities',e.skipped]]){
+  if(integer(value)!==null)counts.append(wrap('listrow',textEl('p',label),textEl('p',fmt(value),'sub')));
+ }
+ root.append(counts);
+ if(e.historyTruncated===true)root.append(textEl('p','The saved observation history is truncated. Earlier activity may not be represented.','note'));
+ const topics=objects(e.topics,40).filter(t=>topicName(t.topic));
+ if(topics.length){
+  const detail=textEl('details',undefined,'details');detail.append(textEl('summary','Observations by topic'));
+  for(const t of topics){
+   const n=integer(t.samples),c=integer(t.firstAttemptCorrect),valid=n!==null&&c!==null&&n>0&&c<=n;
+   detail.append(wrap('listrow',wrap('stack',textEl('h3',topicName(t.topic)),textEl('p',str(t.interpretation,240),'sub')),textEl('p',valid?fmt(c)+' / '+fmt(n):'Not assessed','sub')));
+  }
+  root.append(detail);
+ }
+ root.append(textEl('p',str(e.limitation,850)||'These are observations in the supplied learning record, not a latent skill or mastery estimate.','note'));
+ return root;
+}
+function planAllocation(value,budget,label){
+ const root=wrap('plan-allocation');
+ root.append(wrap('row',textEl('h3',label),textEl('p',fmt(value)+' / '+fmt(budget)+' min allocated','sub')));
+ const fill=textEl('div',undefined,'fill');fill.style.width=(100*value/budget)+'%';
+ const track=wrap('track',fill);track.setAttribute('role','img');track.setAttribute('aria-label',value+' of '+budget+' minutes allocated, not completed');
+ root.append(track);return root;
+}
+function validPlanDay(day,budget){
+ return day&&integer(day.plannedMinutes)!==null&&integer(day.unfilledMinutes)!==null&&
+  day.plannedMinutes+day.unfilledMinutes===budget&&Array.isArray(day.activities)&&day.activities.length<=12&&
+  day.activities.every(a=>a&&str(a.title,160)&&integer(a.plannedMinutes)!==null&&a.plannedMinutes>0)&&
+  day.activities.reduce((sum,a)=>sum+a.plannedMinutes,0)===day.plannedMinutes;
+}
+function showLearning(s){
+ const root=byId('learningReport');root.replaceChildren();
+ byId('status').hidden=true;byId('status').textContent='';byId('content').hidden=true;byId('learningContent').hidden=false;
+ byId('brand').textContent='OpenChess · Coaching';
+ if(s.kind==='learning-evidence'){
+  byId('title').textContent='Your learning progress';byId('learningScope').textContent='Actual observations from the supplied learning record.';
+  root.append(learningEvidence(s));size();return;
+ }
+ const budget=integer(s.budgetMinutes);
+ if(budget===null||budget<1||budget>120||!validPlanDay(s,budget))return fail('No valid training plan was returned. See chat for details.');
+ const week=Array.isArray(s.week)&&s.week.length===7&&s.week.every((d,i)=>validPlanDay(d,budget)&&d.offsetDays===i&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&day(d.date)===d.date)?s.week:null;
+ if(s.week&&!week)return fail('The weekly training plan was incomplete or invalid. Ask your assistant to refresh it.');
+ const title=week?'Your 7-day training plan':'Your practice plan';
+ byId('title').textContent=title;byId('learningScope').textContent=topicName(s.focus)+' focus · '+fmt(budget)+' minutes available per day'+(week?' · Dates UTC':'');
+ const summary=wrap('grid plan-summary');summary.dataset.week=String(Boolean(week));
+ summary.append(metric('Today, allocated',fmt(s.plannedMinutes)+' min'),metric('Today, unallocated',fmt(s.unfilledMinutes)+' min'));
+ if(week)summary.append(metric('Week, allocated',fmt(week.reduce((sum,d)=>sum+d.plannedMinutes,0))+' min','Out of '+fmt(budget*7)+' available · proposed'));
+ const e=s.evidence;
+ if(e&&e.withheld!==true){
+  if(integer(e.independentFirstAttempts)!==null&&e.independentFirstAttempts>0&&integer(e.independentFirstCorrect)!==null&&e.independentFirstCorrect<=e.independentFirstAttempts)
+   summary.append(metric('Uncued first attempts, observed',fmt(e.independentFirstCorrect)+' / '+fmt(e.independentFirstAttempts),'Correct / observed'));
+  else if(integer(e.guidedCompletions)!==null)
+   summary.append(metric('Guided completions, observed',fmt(e.guidedCompletions),'Saved learning record'));
+ }
+ root.append(summary);
+ if(str(s.summary,450))root.append(textEl('p',str(s.summary,450),'sub'));
+ const schedule=wrap('card stack',textEl('h2',week?'Upcoming sessions':'Today’s session'));
+ const details=wrap('plan-view');
+ let buttons=[];
+ function renderDay(item,index){
+  details.replaceChildren(planAllocation(item.plannedMinutes,budget,week?'Day '+(index+1)+' · '+item.date:'Today'));
+  if(item.unfilledMinutes)details.append(textEl('p',fmt(item.unfilledMinutes)+' minutes remain available. Re-plan if you want to adjust the session.','sub'));
+  if(!item.activities.length){details.append(empty('No exercises are allocated for this day. Re-plan when evidence or due dates change.'));return;}
+  const list=wrap('stack');
+  for(const a of item.activities){
+   const task=wrap('plan-activity',wrap('row',textEl('h3',str(a.title,160)),textEl('p',fmt(a.plannedMinutes)+' min','sub duration')),
+    textEl('p',[topicName(a.topic),topicName(a.activity)].filter(Boolean).join(' · '),'sub'));
+   if(str(a.reason,500))task.append(textEl('p',str(a.reason,500)));
+   if(day(a.dueAt))task.append(textEl('p','Review due '+day(a.dueAt)+' (UTC)','sub'));
+   list.append(task);
+  }
+  details.append(list,textEl('p','Ask your assistant to start one of these named activities. Actual attempts update your learning record; the schedule itself does not.','note'));
+ }
+ if(week){
+  const days=wrap('plan-days');days.setAttribute('role','group');days.setAttribute('aria-label','Select a planned training day');
+  week.forEach((d,i)=>{
+   const b=textEl('button',undefined,'plan-day');b.type='button';b.setAttribute('aria-label','Day '+(i+1)+', '+d.date+', '+d.plannedMinutes+' planned minutes');
+   b.setAttribute('aria-pressed',String(i===0));
+   const label=i===0?'Today':new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'UTC'}).format(new Date(d.date));
+   b.append(textEl('span',label),textEl('strong',fmt(d.plannedMinutes)+'m'),textEl('span',d.date.slice(5)));
+   b.addEventListener('click',()=>{buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)));renderDay(d,i);size();});
+   buttons.push(b);days.append(b);
+  });
+  schedule.append(days);renderDay(week[0],0);
+ }else renderDay(s,0);
+ schedule.append(details);
+ schedule.append(textEl('p',week?str(s.weekNotice,650)||'Provisional schedule. No future exercise is treated as completed. Re-plan after actual sessions.':'Allocated time is a plan, not a completed activity.','note'));
+ root.append(schedule);
+ const reviews=objects(s.nextReviews,12).filter(r=>str(r.title,160)&&day(r.dueAt));
+ if(reviews.length){
+  const card=wrap('card stack',textEl('h2','Scheduled recall'));
+  for(const r of reviews)card.append(wrap('listrow',textEl('h3',str(r.title,160)),textEl('p',day(r.dueAt)+' UTC','sub')));
+  root.append(card);
+ }
+ if(s.evidence&&typeof s.evidence==='object')root.append(learningEvidence(s.evidence));
+ if(str(s.limitations,700))root.append(wrap('card',textEl('p',str(s.limitations,700),'note')));
+ size();
+}
+
 const tabs={overview:'overviewTab',compare:'compareTab',skills:'skillsTab',wrapped:'wrappedTab'};
 function select(active){for(const [panel,button] of Object.entries(tabs)){byId(panel).hidden=panel!==active;byId(button).setAttribute('aria-pressed',String(panel===active));}size();}
 for(const [panel,button] of Object.entries(tabs))byId(button).addEventListener('click',()=>select(panel));
-function fail(message){byId('status').hidden=false;byId('status').textContent=message;byId('content').hidden=true;for(const panel of Object.keys(tabs))byId(panel).replaceChildren();byId('limits').replaceChildren();byId('title').textContent='Player insights';}
+function clearReport(){
+ byId('content').hidden=true;byId('learningContent').hidden=true;
+ for(const panel of Object.keys(tabs))byId(panel).replaceChildren();
+ byId('limits').replaceChildren();byId('learningReport').replaceChildren();
+ reportName='';anonymous=false;
+}
+function fail(message){clearReport();byId('status').hidden=false;byId('status').textContent=message;byId('brand').textContent='OpenChess · Personal analysis';byId('title').textContent='Player insights';}
 function show(result){
  const s=result?.structuredContent;
- if(result?.isError)return fail('Player analysis could not be completed. See chat for details.');
+ if(result?.isError)return fail('Analysis could not be completed. See chat for details.');
+ if(s?.kind==='learning-plan'||s?.kind==='learning-evidence'){clearReport();return showLearning(s);}
  if(s?.kind==='career-import-job'){
   const progress=['completed','failed','cancelled','expired'].includes(s.status)?'The import finished or stopped.':'Your public game history is being prepared.';
   return fail(progress+' '+(str(s.summary,350)||'Ask your assistant to check the import status.'));
  }
  if(!s||s.schemaVersion!==1||s.kind!=='career-insights'||!s.overall||!validCounts(s.overall))return fail('No valid career insight report was returned. See chat for the analysis.');
- byId('title').textContent=str(s.player?.name,120)?str(s.player.name,120)+' · Insights':'Player insights';
+ clearReport();reportName=str(s.player?.name,120);byId('brand').textContent='OpenChess · Personal analysis';
+ byId('title').textContent=reportName?reportName+' · Insights':'Player insights';
  byId('scope').textContent=scope(s);byId('status').hidden=true;byId('content').hidden=false;
  showOverview(s);showCompare(s);showSkills(s);showWrapped(s);
  const limits=arr(s.limitations,25).map(x=>str(x,500)).filter(Boolean);
@@ -353,7 +505,7 @@ window.addEventListener('message',event=>{
  else if(m.method==='ui/notifications/tool-cancelled'&&m.id===undefined)fail('Analysis was cancelled.');
  else if(m.method==='ui/notifications/host-context-changed'&&m.id===undefined)theme(m.params);
  else if(m.method==='ping'&&m.id!==undefined)send({id:m.id,result:{}});
- else if(m.method==='ui/resource-teardown'&&m.id!==undefined){torn=true;observer?.disconnect();fail('This insight view is closed.');send({id:m.id,result:{}});}
+ else if(m.method==='ui/resource-teardown'&&m.id!==undefined){torn=true;observer?.disconnect();legacySnapshot=undefined;fail('This insight view is closed.');send({id:m.id,result:{}});}
 });
 function legacy(){const output=window.openai?.toolOutput;if(connected||torn||!output||output===legacySnapshot)return;legacySnapshot=output;theme({theme:window.openai.theme});show({structuredContent:output});}
 window.addEventListener('openai:set_globals',legacy);

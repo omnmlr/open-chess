@@ -98,8 +98,52 @@ test('pending public import is explicit, no background polling or opaque token d
  assert.match(n.status.textContent,/Collecting completed public games/);assert.doesNotMatch(n.status.textContent,/TOKEN_SENTINEL/);
  assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
  report(c);n.wrappedTab.listeners.click();
- const privacy=collect(n.wrapped,'button').find(x=>x.textContent==='Hide name on card'),summary=collect(n.wrapped,'textarea')[0];
+ const privacy=collect(n.wrapped,'button').find(x=>x.textContent==='Hide player name'),summary=collect(n.wrapped,'textarea')[0];
  assert.ok(privacy);assert.match(summary.value,/Test <img src=x>/);
  privacy.listeners.click();assert.match(text(n.wrapped),/Anonymous player/);assert.doesNotMatch(summary.value,/Test <img src=x>/);
- privacy.listeners.click();assert.match(summary.value,/Test <img src=x>/);
+ assert.equal(n.title.textContent,'Anonymous player · Insights');n.overviewTab.listeners.click();assert.equal(n.title.textContent,'Anonymous player · Insights');
+ n.wrappedTab.listeners.click();assert.equal(n.title.textContent,'Anonymous player · Insights');
+ privacy.listeners.click();assert.match(summary.value,/Test <img src=x>/);assert.equal(n.title.textContent,'Test <img src=x> · Insights');
+});
+
+const learningEvidence={independentFirstAttempts:2,independentFirstCorrect:1,assessmentFirstAttempts:0,assessmentFirstCorrect:0,
+ practiceFirstAttempts:2,practiceFirstCorrect:1,postPracticeAssessmentAttempts:0,postPracticeAssessmentCorrect:0,
+ delayedRecallSuccesses:0,guidedCompletions:3,assistedCompletions:1,familiarCompletions:0,skipped:1,
+ topics:[{topic:'board',samples:0,firstAttemptCorrect:0,interpretation:'not independently assessed'},{topic:'time-pressure',samples:2,firstAttemptCorrect:1,interpretation:'limited observations'}],
+ limitation:'Observed evidence, not a skill score.'};
+const activity={title:'Learn the knight',topic:'knight',activity:'guided-lesson',plannedMinutes:5,reason:'The lesson is not demonstrated yet.'};
+const week=Array.from({length:7},(_,i)=>({date:'2026-12-'+String(17+i),offsetDays:i,plannedMinutes:i===0?5:0,unfilledMinutes:i===0?10:15,activities:i===0?[activity]:[]}));
+test('weekly coaching view distinguishes planned minutes, unallocated days and actual learning records',()=>{
+ const c=mount(),n=c.nodes;connect(c);
+ report(c,{kind:'learning-plan',budgetMinutes:15,plannedMinutes:5,unfilledMinutes:10,focus:'beginner',activities:[activity],
+  week,weekTotalPlannedMinutes:5,weekNotice:'Provisional schedule; future exercises are not completed.',evidence:learningEvidence,nextReviews:[{title:'Recall a knight move',dueAt:'2026-12-20T00:00:00.000Z'}]});
+ assert.equal(n.learningContent.hidden,false);assert.equal(n.content.hidden,true);assert.equal(n.title.textContent,'Your 7-day training plan');
+ assert.match(text(n.learningReport),/15 minutes available|Today, allocated/);
+ assert.match(text(n.learningReport),/5 \/ 15 min allocated/);
+ assert.match(text(n.learningReport),/10 minutes remain available/);
+ assert.match(text(n.learningReport),/Learn the knight/);assert.match(text(n.learningReport),/1 \/ 2/);
+ assert.match(text(n.learningReport),/Guided completions/);assert.match(text(n.learningReport),/No observations recorded/);
+ const days=collect(n.learningReport,'button');assert.equal(days.length,7);
+ assert.match(days[0].attrs['aria-label'],/Day 1.*5 planned minutes/);
+ days[1].listeners.click();assert.equal(days[0].attrs['aria-pressed'],'false');assert.equal(days[1].attrs['aria-pressed'],'true');
+ assert.match(text(n.learningReport),/15 minutes remain available/);
+ assert.match(text(n.learningReport),/No exercises are allocated for this day/);assert.match(text(n.learningReport),/Provisional schedule/);
+ assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
+ report(c,{kind:'learning-plan',budgetMinutes:15,plannedMinutes:5,unfilledMinutes:10,focus:'beginner',activities:[activity],evidence:learningEvidence});
+ assert.equal(n.title.textContent,'Your practice plan');
+ assert.equal(collect(n.learningReport,'button').length,0);
+ report(c,{kind:'learning-evidence',...learningEvidence});
+ assert.equal(n.title.textContent,'Your learning progress');assert.match(text(n.learningReport),/Uncued first attempts/);
+ report(c,{kind:'learning-evidence',withheld:true,independentFirstCorrect:100,limitation:'Results appear at the end.'});
+ assert.match(text(n.learningReport),/Assessment in progress/);assert.doesNotMatch(text(n.learningReport),/100/);
+ report(c,{kind:'learning-plan',budgetMinutes:15,plannedMinutes:14,unfilledMinutes:1,activities:[activity]});
+ assert.equal(n.learningContent.hidden,true);assert.match(n.status.textContent,/No valid training plan/);
+});
+
+test('career display separates learning observations from game-derived measures',()=>{
+ const c=mount(),n=c.nodes;connect(c);report(c,{...fixture,learningEvidence:{...learningEvidence,provenance:'Anonymous learning record; not player identity.'}});
+ n.skillsTab.listeners.click();
+ assert.match(text(n.skills),/Saved learning observations/);assert.match(text(n.skills),/Anonymous learning record; not player identity/);
+ assert.match(text(n.skills),/Uncued first attempts/);assert.match(text(n.skills),/44\.4%/);
+ assert.match(text(n.skills),/Insufficient evidence/);
 });

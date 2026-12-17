@@ -49,6 +49,8 @@ test('report compares matching same-source pools, handles color correctly and us
  const diff=report.rapidVsBlitz[0];assert.equal(report.rapidVsBlitz.length,1);assert.equal(diff.matched.pairs,3);assert.equal(diff.rapid.games,3);assert.equal(diff.blitz.games,3);
  assert.equal(diff.rapid.scorePercentage,83.3);assert.equal(diff.blitz.scorePercentage,0);assert.equal(diff.blitz.clock.flaggedLosses,1);
  assert.equal(diff.blitz.clock.timeTroubleGames,3);assert.equal(diff.blitz.clock.timeTroubleMoves,3);
+ assert.equal(diff.blitz.clock.longestObservedMoves[0].elapsed,280);assert.equal(diff.blitz.clock.longestObservedMoves[0].phase,'opening');
+ assert.equal(diff.blitz.engine.flaggedLosses,1);assert.equal(diff.blitz.engine.flaggedFinalPositionsMeasured,0);assert.equal(diff.blitz.engine.flaggedFinalPositionAdvantageRate,null);
  assert.equal(diff.rapid.clock.estimatedThinkingSeconds,100);assert.equal(diff.blitz.clock.estimatedThinkingSeconds,870);
  assert.ok(report.trainingPlan.some(r=>r.title==='Clock discipline'));assert.equal(report.coverage.engineGames,0);
  assert.equal(report.skillDimensions.find(d=>d.id==='tactical-awareness').status,'insufficient-evidence');
@@ -113,7 +115,7 @@ test('Chess.com scans each allowed archive once across both pools; casual/rated 
  assert.equal(buildCareerReport({games:r.games,player:'Alice'}).rapidVsBlitz.length,0);
 });
 
-const stockfish=process.env.OPENCHESS_STOCKFISH??'/usr/games/stockfish';
+const stockfish=process.env.OPENCHESS_TEST_STOCKFISH??process.env.OPENCHESS_STOCKFISH??'/usr/games/stockfish';
 test('actual Stockfish measures completed-game missed mate; no caller assertion is accepted',{skip:!existsSync(stockfish)},async()=>{
  const game=norm(pgn({white:'Alice',black:'Bob',result:'0-1',moves:'1.f3 e5 2.g4 Nc6'}));
  const evidence=await analyzeCareerGames({games:[game],player:'Bob',enginePath:stockfish,nodes:8000,maxGames:1,maxMoves:2,perGameMoves:2,timeoutMs:20000});
@@ -135,4 +137,16 @@ test('large valid short PGN outputs remain bounded without dropping totals or ti
  const report=buildCareerReport({games,player:'Alice'});
  assert.equal(report.overall.games,74);assert.equal(report.pools.length,6);assert.equal(report.coverage.detailTrimmed,true);assert.ok(Buffer.byteLength(JSON.stringify(report))<=72*1024);
  assert.ok(report.rapidVsBlitz.every(x=>x.rapid.games&&x.blitz.games));assert.equal(report.wrapped.games,74);
+});
+
+
+test('actual engine distinguishes an objectively favorable recorded flag position from an unmeasured flag',{skip:!existsSync(stockfish)},async()=>{
+ // Black flags immediately before playing the legal available mate Qh4#.
+ // Synthetic completed-game case, not a claim about an actual online player.
+ const game=norm(pgn({white:'Alice',black:'Bob',result:'1-0',termination:'Time forfeit',moves:'1.f3 e5 2.g4'}));
+ const before=buildCareerReport({games:[game],player:'Bob'}).overall.engine;
+ assert.equal(before.flaggedLosses,1);assert.equal(before.flaggedFinalPositionsMeasured,0);assert.equal(before.flaggedFinalPositionAdvantageRate,null);
+ const receipt=await analyzeCareerGames({games:[game],player:'Bob',enginePath:stockfish,nodes:8000,maxGames:1,maxMoves:2,perGameMoves:1,timeoutMs:20000});
+ const after=buildCareerReport({games:[game],player:'Bob',engineEvidence:receipt}).overall.engine;
+ assert.equal(receipt.measuredFinalPositions,1);assert.equal(after.flaggedFinalPositionsMeasured,1);assert.equal(after.flaggedWithFinalPositionAdvantage,1);assert.equal(after.flaggedFinalPositionAdvantageRate,100);
 });

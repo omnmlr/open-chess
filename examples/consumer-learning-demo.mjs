@@ -24,20 +24,19 @@ for(const [i,move] of responses.entries()){
 }
 const beginner={completed:step.progress.completed,evidence:step.evidence,
   guidedGame:{plies:game.history(),result:game.isCheckmate()?'checkmate':'incomplete',finalFen:game.fen(),scriptedBlack:true},lessonTrace};
-const practiceId=learning.library({query:'mate not stalemate'}).items[0].exerciseId;
+const practiceId=learning.library({query:'Checkmate in one'}).items.find(x=>x.title==='Checkmate in one').exerciseId;
 let practice=learning.start({mode:'practice',focus:'tactics',session:step.session,exerciseId:practiceId,timedSeconds:30});
 now+=32_000;
-practice=reply(practice,'move',{move:'g6f5'});
+practice=reply(practice,'move',{move:'b5c4'});
 const firstMiss=practice.feedback;
 practice=reply(practice,'hint');
 const hint=practice.hint;
-practice=reply(practice,'move',{move:'g6g7'});
+practice=reply(practice,'move',{move:'b5a6'});
 const corrected=practice.feedback;
 const finalEvidence=practice.evidence;
 practice=reply(practice,'next');
-const today=learning.plan({session:practice.session,minutes:15,focus:'tactics'});
-now+=DAY();
-function DAY(){return 86_400_001}
+const today=learning.plan({session:practice.session,minutes:15,focus:'tactics',days:7});
+now+=86_400_001;
 const tomorrow=learning.plan({session:practice.session,minutes:15,focus:'tactics'});
 console.log(JSON.stringify({kind:'scripted-software-acceptance',beginner,
   practice:{firstMiss,hint,corrected,finalEvidence,today,tomorrow},

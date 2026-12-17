@@ -12,7 +12,7 @@ try{
     const {createOvernightConsumerExtension}=await import('../src/consumer-overnight.mjs');
     const socket=process.env.OPENCHESS_PUBLIC_HISTORY_SOCKET;
     const publicHistoryJobs=socket?(await import('../src/consumer-public-history.mjs')).createPublicHistoryJobClient({socketPath:socket}):undefined;
-    extension=createOvernightConsumerExtension({learningSecret:process.env.OPENCHESS_LEARNING_SECRET,publicHistoryJobs});
+    extension=createOvernightConsumerExtension({learningSecret:process.env.OPENCHESS_LEARNING_SECRET,publicHistoryJobs,publicHistoryEngine:process.env.OPENCHESS_PUBLIC_HISTORY_ENGINE==='1'});
   }else if(process.env.OPENCHESS_PUBLIC_HISTORY_SOCKET)throw Error('Enable the candidate extensions before configuring public history.');
   const server=createConsumerHttp({extension,publicOrigin:process.env.OPENCHESS_CONSUMER_ORIGIN,
     allowedOrigins:process.env.OPENCHESS_CONSUMER_ALLOWED_ORIGINS?.split(',').map(x=>x.trim())??[],

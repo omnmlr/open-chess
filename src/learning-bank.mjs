@@ -1,9 +1,11 @@
 // Original instructional positions and verified curriculum reuse. This module
 // is trusted evaluator content; consumer tools must never return its rows.
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {DEFAULT_POSITION} from 'chess.js';
 import {checkedBoard,pushUci,toUci} from './rules.mjs';
 import {curriculumCatalog} from './curriculum-bank.mjs';
+import {exactMate} from './puzzles.mjs';
 
 const FIDE='https://handbook.fide.com/chapter/e012023';
 const own={type:'original-position',license:'MIT',ruleReference:FIDE};
@@ -228,6 +230,40 @@ function prepare(raw){
   return Object.freeze(x);
 }
 
+function importedMates(){
+  const raw=JSON.parse(readFileSync(new URL('../data/learning/lichess-mates-v1.json',import.meta.url),'utf8'));
+  if(raw.license!=='CC0-1.0'||!Array.isArray(raw.rows)||raw.rows.length!==24)throw Error('Invalid pinned Lichess exercise sample.');
+  const seen=new Set(),games=new Set();
+  return raw.rows.map(x=>{
+    if(!/^[0-9A-Za-z]{5}$/.test(x.puzzleId)||seen.has(x.puzzleId)||games.has(x.sourceGameId)||![1,2].includes(x.depth)||
+      !Number.isSafeInteger(x.rating)||x.rating<0||x.rating>4000||
+      !Array.isArray(x.sourceMoves)||x.sourceMoves.length!==x.depth*2)throw Error('Invalid pinned Lichess row.');
+    seen.add(x.puzzleId);games.add(x.sourceGameId);
+    const b=checkedBoard(x.initialFen);pushUci(b,x.sourceMoves[0]);
+    if(b.fen()!==x.displayFen)throw Error('Pinned Lichess setup no longer matches.');
+    for(const m of x.sourceMoves.slice(1))pushUci(b,m);
+    if(!b.isCheckmate())throw Error('Pinned Lichess line is not mate.');
+    const proved=exactMate({fen:x.displayFen,maxMoves:x.depth,budget:50_000});
+    const answers=proved.solutions.map(m=>m.uci).sort();
+    if(proved.status!=='proven'||proved.solutions.some(m=>m.mateIn!==x.depth)||
+      JSON.stringify(answers)!==JSON.stringify(x.solutions)||!answers.includes(x.sourceMoves[1])||
+      answers.length===checkedBoard(x.displayFen).moves().length)throw Error('Pinned Lichess proof no longer holds.');
+    const difficulty=x.depth===1?(x.rating<950?1:2):(x.rating<1300?2:3);
+    const name=x.depth===1?'Mate in one':'Mate in two';
+    return {
+      id:'lichess-mate-'+x.puzzleId,family:'lichess-game-'+x.sourceGameId,topic:'mate',skill:'mate',
+      title:name+' · Lichess '+(x.phase==='endgame'?'endgame':'position'),goal:x.depth===1?goals.mate:goals['mate-within-two'],
+      fen:x.displayFen,type:'move',solutions:answers,minutes:x.depth===1?2:4,difficulty,kind:'independent-practice',
+      proof:{status:'exhaustive-forced-mate',withinMoves:x.depth,visited:proved.visited},
+      source:{type:'published-puzzle',license:'CC0-1.0',sourceUrl:'https://lichess.org/training/'+x.puzzleId,
+        originalId:x.puzzleId},sourceRating:x.rating,
+      hints:['Look for forcing checks and attacks on the king’s escape squares.',
+        x.depth===1?'Test every immediate escape or capture after your candidate.':'After your first move, check every legal defensive reply; each must permit an immediate mate.'],
+      explanation:'Verified: the move '+(x.depth===1?'gives checkmate now.':'forces mate in two against every legal defensive reply from this position.')+' Source: Lichess puzzle '+x.puzzleId+' (CC0).'
+    };
+  });
+}
+
 let saved;
 export function learningBank(){
   if(saved)return saved;
@@ -253,7 +289,7 @@ export function learningBank(){
       'Find a knight move that attacks both Black’s king and queen.',null,[],'',{derive:'fork',difficulty:2}),kind:'diagnostic',assesses:[]}
   ];
   const build=x=>{try{return prepare(x)}catch(error){throw new Error('Learning item '+x.id+': '+error.message,{cause:error})}};
-  const lessons=beginner.map(build),assessment=diag.map(build),games=guided.map(build),library=[...practice,...ownPractice].map(build),focusedAssessment=extraAssessment.map(build);
+  const lessons=beginner.map(build),assessment=diag.map(build),games=guided.map(build),library=[...practice,...ownPractice,...importedMates()].map(build),focusedAssessment=extraAssessment.map(build);
   if([...lessons,...assessment,...games,...library,...focusedAssessment].some(x=>!x.goal))throw Error('Undefined exercise goal.');
   const all=new Map([...lessons,...assessment,...games,...library,...focusedAssessment].map(x=>[x.id,x]));
   const beginnerByKey=new Map(lessons.map(x=>[x.key,x]));

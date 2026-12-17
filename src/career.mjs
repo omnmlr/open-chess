@@ -83,6 +83,7 @@ function clockSummary(rows){
     timeTroubleGameInterval95:interval95(troubleGames,observedClockGames),
     flaggedLosses:rows.filter(x=>x.outcome==='loss'&&x.termination==='time-forfeit').length,
     missingElapsedMoves:rows.reduce((n,x)=>n+x.moves,0)-elapsed.length,
+    longestObservedMoves:rows.flatMap(x=>x.clocks.filter(c=>validNumber(c.elapsed)).map(c=>({gameId:x.id,ply:c.ply,san:c.san,phase:c.phase,elapsed:round(c.elapsed,2),remainingBefore:c.remainingBefore,budgetPercent:round(c.relativeBudget*100,2)}))).sort((a,b)=>b.elapsed-a.elapsed).slice(0,3),
     clockExclusions:{adjustedMoves:clocks.filter(r=>r.reason==='clock-adjustment').length,missingOrImpossibleClockMoves:clocks.filter(r=>r.reason==='missing-or-impossible-clock').length,noAdjacentSameColorClockMoves:clocks.filter(r=>r.reason==='no-adjacent-same-color-clock').length,unsupportedControlMoves:rows.reduce((n,x)=>n+(x.clocks.length?0:x.moves),0)},
     method:'adjacent same-color post-move clocks + Fischer increment; first move and missing/adjusted clocks excluded',
     timeTroubleRule:'before move <= max(10s,min(60s,10% initial time)); includes increment users, heuristic only'};
@@ -127,22 +128,26 @@ function engineStats(rows, evidence,includeReviewLines=false){
   const all=rows.flatMap(x=>(evidence.get(x.id)??[]).map(m=>({row:x,m})));
   const comparable=all.filter(x=>validNumber(x.m.cpLoss)),large=comparable.filter(x=>x.m.cpLoss>=100);
   const pressure=(x)=>x.row.clocks.find(r=>r.ply===x.m.ply)?.inTrouble??null;
-  const byClock=(v)=>{const x=comparable.filter(r=>pressure(r)===v),bad=x.filter(r=>r.m.cpLoss>=100);return {moves:x.length,largeLosses:bad.length,largeLossPercentage:pct(bad.length,x.length),medianCpLoss:median(x.map(y=>y.m.cpLoss))};};
+  const byClock=(v)=>{const x=comparable.filter(r=>pressure(r)===v),bad=x.filter(r=>r.m.cpLoss>=100);return {games:new Set(x.map(r=>r.row.id)).size,moves:x.length,largeLosses:bad.length,largeLossPercentage:pct(bad.length,x.length),medianCpLoss:median(x.map(y=>y.m.cpLoss))};};
   const byPhase={};for(const name of ['opening','middle','endgame']){const x=comparable.filter(r=>r.m.phase===name);byPhase[name]={moves:x.length,largeLosses:x.filter(r=>r.m.cpLoss>=100).length,medianCpLoss:median(x.map(r=>r.m.cpLoss))};}
   // First qualifying exact winning (+200cp) observation per game, never count
   // the same game repeatedly; incomplete sampling is explicitly acknowledged.
-  const winning=new Map(),defensive=new Map(),mateMisses=new Map(),mateInOne=new Map();
+  const winning=new Map(),disadvantage=new Map(),defensive=new Map(),mateMisses=new Map(),mateInOne=new Map();
+  const favorable=m=>(m.bestCp!==null&&m.bestCp>=200)||(m.bestMate!==null&&m.bestMate>0);
+  const unfavorable=m=>(m.bestCp!==null&&m.bestCp<=-200)||(m.bestMate!==null&&m.bestMate<0);
   for(const x of all){
-    if(!x.m.finalPosition&&x.m.bestCp!==null&&x.m.bestCp>=200&&!winning.has(x.row.id))winning.set(x.row.id,x.row);
+    if(!x.m.finalPosition&&favorable(x.m)&&!winning.has(x.row.id))winning.set(x.row.id,x);
+    if(!x.m.finalPosition&&unfavorable(x.m)&&!disadvantage.has(x.row.id))disadvantage.set(x.row.id,x);
     if(!x.m.finalPosition&&x.m.bestCp!==null&&x.m.bestCp<0&&x.m.bestCp>=-150&&!defensive.has(x.row.id))defensive.set(x.row.id,x.row);
     if(x.m.missedMate&&!mateMisses.has(x.row.id))mateMisses.set(x.row.id,x.row);
     if(x.m.mateInOneOpportunity&&!mateInOne.has(x.row.id))mateInOne.set(x.row.id,x);
   }
-  const timeForfeitWithAdvantage=[...winning.values()].filter(x=>x.outcome==='loss'&&x.termination==='time-forfeit');
+  const timeForfeitWithAdvantage=[...winning.values()].filter(x=>x.row.outcome==='loss'&&x.row.termination==='time-forfeit');
+  const flaggedLosses=rows.filter(x=>x.outcome==='loss'&&x.termination==='time-forfeit');
+  const finalFlagLossesMeasured=flaggedLosses.filter(x=>(evidence.get(x.id)??[]).some(m=>m.finalPosition===true));
   // Only claim last-position favorability when the engine receipt actually
   // evaluated the final position for the player that lost on time.
-  const finalFavourableFlagLosses=rows.filter(x=>x.outcome==='loss'&&x.termination==='time-forfeit'&&
-    (evidence.get(x.id)??[]).some(m=>m.finalPosition===true&&m.bestCp!==null&&m.bestCp>=200));
+  const finalFavourableFlagLosses=finalFlagLossesMeasured.filter(x=>(evidence.get(x.id)??[]).some(m=>m.finalPosition===true&&favorable(m)));
   const decisionRows=all.filter(x=>validNumber(x.m.legalMoves)&&!x.m.finalPosition),complexity=(v)=>{
     const y=decisionRows.filter(x=>(x.m.legalMoves>=30)===v).map(x=>x.row.clocks.find(r=>r.ply===x.m.ply)?.elapsed).filter(validNumber);
     return {moves:y.length,medianSeconds:median(y)};
@@ -153,13 +158,15 @@ function engineStats(rows, evidence,includeReviewLines=false){
     expectedScoreComparableMoves:expected.length,meanExpectedScoreLoss:expected.length?round(100*mean(expected.map(x=>x.m.expectedScoreLoss)),2):null,
     largeLosses:large.length,largeLossPercentage:pct(large.length,comparable.length),medianCpLoss:median(comparable.map(x=>x.m.cpLoss)),
     underTimeTrouble:byClock(true),outsideTimeTrouble:byClock(false),byPhase,
-    winningPositionGames:winning.size,winningPositionOutcomes:records([...winning.values()]),
+    winningPositionGames:winning.size,winningPositionOutcomes:records([...winning.values()].map(x=>x.row)),
+    earlierDisadvantageGames:disadvantage.size,earlierDisadvantageOutcomes:records([...disadvantage.values()].map(x=>x.row)),
+    measuredOutcomeExamples:[...winning.values()].filter(x=>x.row.outcome==='loss').slice(0,2).concat([...disadvantage.values()].filter(x=>x.row.outcome==='win').slice(0,2)).map(x=>({gameId:x.row.id,outcome:x.row.outcome,ply:x.m.ply,earlierEvaluation:x.m.bestCp!==null?{kind:'cp',value:x.m.bestCp}:{kind:'mate',value:x.m.bestMate}})),
     recoverableDisadvantageGames:defensive.size,recoverableDisadvantageOutcomes:records([...defensive.values()]),
-    flaggedAfterEarlierAdvantage:timeForfeitWithAdvantage.length,flaggedWithFinalPositionAdvantage:finalFavourableFlagLosses.length,
+    flaggedLosses:flaggedLosses.length,flaggedFinalPositionsMeasured:finalFlagLossesMeasured.length,flaggedAfterEarlierAdvantage:timeForfeitWithAdvantage.length,flaggedWithFinalPositionAdvantage:finalFavourableFlagLosses.length,flaggedFinalPositionAdvantageRate:pct(finalFavourableFlagLosses.length,finalFlagLossesMeasured.length),
     sampledMateMissGames:mateMisses.size,mateInOne:{games:immediate.length,handled,missed:immediate.length-handled,handledPercentage:pct(handled,immediate.length),interval95:interval95(handled,immediate.length),definition:'First sampled legal mate-in-one opportunity per completed game; verified by chess rules, not an engine score.'},
     tacticalExamples:immediate.filter(x=>!x.m.mateInOneHandled).slice(0,3).map(x=>({gameId:x.row.id,ply:x.m.ply,fen:x.m.fen,played:x.m.playedSan,...(includeReviewLines?{solutions:x.m.immediateMates}:{}),reason:'A legal move would have checkmated immediately.'})),decisionComplexity:{manyLegalMoves:complexity(true),fewerLegalMoves:complexity(false),method:'30+ legal moves is a choice-count proxy, not measured position complexity or cognition'},
     examples:large.sort((a,b)=>b.m.cpLoss-a.m.cpLoss).slice(0,4).map(x=>({gameId:x.row.id,ply:x.m.ply,phase:x.m.phase,played:x.m.playedSan,cpLoss:x.m.cpLoss,fen:x.m.fen,...(includeReviewLines?{best:x.m.bestSan,bestLine:x.m.bestLine}:{})})),
-    method:'Exact same-root bounded Stockfish centipawn estimates. Large loss >=100cp; winning position >=200cp. No human accuracy or causal inference.'};
+    method:'Exact same-root bounded Stockfish centipawn estimates. Large loss >=100cp; earlier favorable/unfavorable estimates ±200cp or exact positive/negative mate score. No human accuracy or causal inference.'};
 }
 function pairs(rapid,blitz){
   const available=blitz.filter(x=>x.at!==null&&x.relativeRating!==null),used=new Set(),matched=[];
@@ -186,18 +193,19 @@ function observations(a,b){
   if(a.engine.comparableMoves&&b.engine.comparableMoves){
     add('Median measured centipawn loss',a.engine.medianCpLoss,b.engine.medianCpLoss,'cp','Same-root measured searches only; coverage and engine configuration matter.');
     add('Large measured score loss',a.engine.largeLossPercentage,b.engine.largeLossPercentage,'%','Among comparable sampled moves, >=100cp. Not a direct tactical-miss or human accuracy score.');
-    if(a.engine.expectedScoreComparableMoves&&b.engine.expectedScoreComparableMoves)add('Mean engine expected-score loss',a.engine.meanExpectedScoreLoss,b.engine.meanExpectedScoreLoss,'percentage points','Model of Stockfish self-play outcomes, not human win probability.');
     add('Large loss in time trouble',a.engine.underTimeTrouble.largeLossPercentage,b.engine.underTimeTrouble.largeLossPercentage,'%','Only sampled moves with both engine and clock evidence.');
   }
+  if(a.engine.expectedScoreComparableMoves&&b.engine.expectedScoreComparableMoves)add('Mean engine expected-score loss',a.engine.meanExpectedScoreLoss,b.engine.meanExpectedScoreLoss,'percentage points','Model of Stockfish self-play outcomes, not human win probability.');
   return rows;
 }
 function recommend(a,b,label='blitz'){
   const out=[];
   if(b.clock.observedClockGames>=3&&b.clock.timeTroubleGames>=2&&b.clock.timeTroubleGamePercentage>=30)out.push({title:'Clock discipline',reason:`Time trouble was observed in ${b.clock.timeTroubleGames}/${b.clock.observedClockGames} ${label} games with clock evidence.`,practice:'Play three offline 5-minute games. Before committing, scan checks, captures and threats, then choose one safe candidate. Review time spent per phase afterwards.'});
   if(b.clock.moves>=10&&b.clock.openingMedianSeconds!==null&&b.clock.middleMedianSeconds!==null&&b.clock.openingMedianSeconds>b.clock.middleMedianSeconds)out.push({title:'Opening fluency',reason:`In observed ${label} moves, the opening median was slower than the middlegame median.`,practice:'Review three recurring opening positions without memorizing long lines. Play the first ten moves with a deliberate per-move time budget, explaining development and king safety.'});
+  if(b.familiarity?.repeated.games>=3&&b.familiarity.notYetRepeated.games>=3&&b.familiarity.repeated.scorePercentage-b.familiarity.notYetRepeated.scorePercentage>=15)out.push({title:'Expand opening familiarity',reason:`Recorded score in ${label} was lower in not-yet-repeated openings than in openings encountered at least three prior times in this sample.`,practice:'Review the first ten moves from the earlier unfamiliar positions; explain development plans and practice against a training opponent without opening assistance.'});
   if(b.engine.mateInOne.missed>=1)out.push({title:'Immediate mating patterns',reason:`Missed a verified mate in one in ${b.engine.mateInOne.missed}/${b.engine.mateInOne.games} sampled games with such an opportunity.`,practice:'Replay those completed-game positions without hints. Check all forcing checks first; then retry an unseen mate-in-one exercise.'});
   if(b.engine.comparableMoves>=8&&b.engine.largeLosses>=2)out.push({title:'Candidate-move discipline',reason:`At this engine budget, ${b.engine.largeLosses}/${b.engine.comparableMoves} sampled ${label} moves lost at least 100 centipawns.`,practice:'Replay the listed completed-game mistakes. Name the opponent’s most forcing response before choosing a candidate; reveal the engine line only after trying.'});
-  if(b.engine.winningPositionGames>=3&&b.engine.winningPositionOutcomes.losses>=2)out.push({title:'Advantage conversion',reason:`Lost ${b.engine.winningPositionOutcomes.losses}/${b.engine.winningPositionGames} sampled games where the engine found an earlier advantage.`,practice:'Start a training game from a verified winning position. Aim to reduce counterplay, then convert with a modest clock.'});
+  if(b.engine.winningPositionGames>=3&&b.engine.winningPositionOutcomes.losses>=2)out.push({title:'Advantage conversion',reason:`Lost ${b.engine.winningPositionOutcomes.losses}/${b.engine.winningPositionGames} sampled games where the engine found an earlier favorable estimate.`,practice:'Start a training game from a verified winning position. Aim to reduce counterplay, then convert with a modest clock.'});
   if(!out.length)out.push({title:'Collect a matched sample',reason:'The observed sample does not establish a recurring clock or engine-measured weakness.',practice:'Play several completed rapid and blitz games with clocks available and comparable opposition, then review a similarly sampled set of positions.'});
   return out;
 }
@@ -207,7 +215,7 @@ function dimensions(rows,overall,engine){
   return [
     place('time-management','Time management',overall.clock.observedClockGames,overall.clock.timeTroubleGamePercentage,'percent games reaching trouble','Observed time-trouble frequency (lower is not automatically better).','Clock annotations are incomplete; this is not a latent skill rating.',overall.clock.timeTroubleGameInterval95),
     place('decision-quality','Decision quality',engine.comparableMoves,engine.largeLossPercentage,'% moves losing ≥100cp','Exact same-root engine loss rate in sampled decisions; not accuracy.','Decisions within a game are dependent, and the sample and search budget matter.'),
-    place('advantage-conversion','Advantage conversion',engine.winningPositionGames,engine.winningPositionOutcomes.winPercentage,'% games won','Won among games with at least one measured +200cp position.','Earlier sampled advantage is not proof of a forced win.',engine.winningPositionOutcomes.winInterval95),
+    place('advantage-conversion','Advantage conversion',engine.winningPositionGames,engine.winningPositionOutcomes.winPercentage,'% games won','Won among games with at least one measured +200cp or positive mate estimate.','Earlier sampled advantage is not proof of a forced win.',engine.winningPositionOutcomes.winInterval95),
     place('opening-familiarity','Opening familiarity',rows.filter(x=>x.opening).length,pct(rows.filter(x=>x.opening).length,rows.length),'% games with opening labels','Coverage of recorded openings, not demonstrated opening ability.','No claim of knowledge from repeated opening names.'),
     place('endgame-technique','Endgame technique',engine.byPhase.endgame.moves,engine.byPhase.endgame.moves?engine.byPhase.endgame.medianCpLoss:null,'median cp loss','Bounded engine evaluation of sampled low-material decisions.','Does not measure uncued endgame mastery; phase is a material heuristic.'),
     place('tactical-awareness','Tactical awareness',engine.mateInOne.games,engine.mateInOne.handledPercentage,'% first mate-in-one opportunities found','Actual legal immediate-checkmate opportunities from sampled completed games.','Only this specific motif; not general tactical ability or independent exercise mastery.',engine.mateInOne.interval95),
@@ -265,7 +273,7 @@ export function buildCareerReport({games,player,from,through,timeClasses,engineE
     ...records(rows),moves:overall.moves,averageMoves:overall.averageMoves,estimatedThinkingSeconds:overall.estimatedThinkingSeconds,
     openings:overall.openings,streaks:overall.streaks,color:overall.colors,trends:overall.trends,
     ratingSeries:pools.filter(x=>x.ratings.length).map(x=>({source:x.source,timeClass:x.timeClass,rated:x.rated,points:x.ratings})),
-    engineHighlights:{winningPositionGames:engine.winningPositionGames,winningPositionOutcomes:engine.winningPositionOutcomes,flaggedAfterEarlierAdvantage:engine.flaggedAfterEarlierAdvantage},sampleOnly:true};
+    engineHighlights:{winningPositionGames:engine.winningPositionGames,winningPositionOutcomes:engine.winningPositionOutcomes,earlierDisadvantageGames:engine.earlierDisadvantageGames,earlierDisadvantageOutcomes:engine.earlierDisadvantageOutcomes,flaggedAfterEarlierAdvantage:engine.flaggedAfterEarlierAdvantage,flaggedFinalPositionsMeasured:engine.flaggedFinalPositionsMeasured,flaggedWithFinalPositionAdvantage:engine.flaggedWithFinalPositionAdvantage},sampleOnly:true};
   const report={schemaVersion:1,kind:'career-insights',player:{name:clean(player,160)},coverage:{inputGames:games.length,eligibleGames:rows.length,skippedGames:games.length-rows.length,skipped,
     ...(engineEvidence?{engineReceipt:engineEvidence,engineReceiptScope:'Receipt counters describe its full engine job; engineGames/engineMoves below count only the selected report games.'}:{}),
     clockGames:overall.clock.games,clockMoves:overall.clock.moves,engineGames:engine.games,engineMoves:engine.moves,datedGames:rows.filter(x=>x.at!==null).length},
@@ -291,16 +299,17 @@ export function compactCareerReport(report,maxBytes=72*1024){
   out.limitations.push('Compact report: optional opening, rating, trend and example lists may be shortened; totals, pools, comparisons and coverage are retained. Request a narrower period or pool for additional detail.');
   for(const c of out.rapidVsBlitz){
     c.poolDetailsLocation='pools';
+    c.matched.rapidClock.longestObservedMoves=[];c.matched.blitzClock.longestObservedMoves=[];
     for(const key of ['rapid','blitz']){
       const p=c[key];
       // Keep the analytical comparison fields, not copies of six chart lists.
       c[key]={source:p.source,timeClass:p.timeClass,rated:p.rated,timeClassOrigin:p.timeClassOrigin,
         games:p.games,wins:p.wins,draws:p.draws,losses:p.losses,scorePercentage:p.scorePercentage,scoreInterval95:p.scoreInterval95,
-        averageMoves:p.averageMoves,moves:p.moves,estimatedThinkingSeconds:p.estimatedThinkingSeconds,clock:p.clock,ratingSummary:p.ratingSummary,
+        averageMoves:p.averageMoves,moves:p.moves,estimatedThinkingSeconds:p.estimatedThinkingSeconds,clock:{...p.clock,longestObservedMoves:[]},ratingSummary:p.ratingSummary,
         medianRelativeOpponentRating:p.medianRelativeOpponentRating,engine:{games:p.engine.games,moves:p.engine.moves,comparableMoves:p.engine.comparableMoves,
           medianCpLoss:p.engine.medianCpLoss,largeLossPercentage:p.engine.largeLossPercentage,underTimeTrouble:p.engine.underTimeTrouble,
           outsideTimeTrouble:p.engine.outsideTimeTrouble,winningPositionGames:p.engine.winningPositionGames,winningPositionOutcomes:p.engine.winningPositionOutcomes,
-          flaggedAfterEarlierAdvantage:p.engine.flaggedAfterEarlierAdvantage,flaggedWithFinalPositionAdvantage:p.engine.flaggedWithFinalPositionAdvantage},
+          flaggedAfterEarlierAdvantage:p.engine.flaggedAfterEarlierAdvantage,flaggedFinalPositionsMeasured:p.engine.flaggedFinalPositionsMeasured,flaggedWithFinalPositionAdvantage:p.engine.flaggedWithFinalPositionAdvantage,flaggedFinalPositionAdvantageRate:p.engine.flaggedFinalPositionAdvantageRate},
         openings:[],trends:[],ratings:[],notableWins:[]};
     }
   }
@@ -309,6 +318,8 @@ export function compactCareerReport(report,maxBytes=72*1024){
     x.openings=x.openings.slice(0,s.openings);x.trends=x.trends.slice(-s.trends);
     if(x.ratings)x.ratings=samplePoints(x.ratings,s.ratings);
     if(x.notableWins)x.notableWins=x.notableWins.slice(0,s.highlights);
+    x.clock.longestObservedMoves=x.clock.longestObservedMoves.slice(0,s.highlights);
+    x.engine.measuredOutcomeExamples=x.engine.measuredOutcomeExamples.slice(0,s.highlights);
     x.engine.examples=x.engine.examples.slice(0,s.highlights);x.engine.tacticalExamples=x.engine.tacticalExamples.slice(0,s.highlights);
   }
   out.wrapped.openings=out.wrapped.openings.slice(0,s.openings);out.wrapped.trends=out.wrapped.trends.slice(-s.trends);

@@ -17,4 +17,19 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Install and verify official native Stockfish for the Node 24 lane
+        if: matrix.node == '24'
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/stockfish19.tar.gz"
+          curl --fail --location --retry 2 --max-time 120 -o "$archive" https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo '9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  '"$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          engine="$RUNNER_TEMP/stockfish/stockfish-linux-x86-64-universal"
+          test -x "$engine"
+          echo "OPENCHESS_TEST_STOCKFISH=$engine" >> "$GITHUB_ENV"
       - run: npm test
+      - name: Independent integrated user journeys
+        if: matrix.node == '24'
+        run: node --test scripts/overnight-candidate-acceptance.test.mjs

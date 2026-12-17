@@ -62,9 +62,13 @@ you explicitly transfer an export or authorize durable storage.
 [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 are different from a plain chat URL. A documented [desktop-only plugin
 route](https://developers.openai.com/plugins/deploy/desktop-only) also supports
-local stdio with the necessary packaging and eligibility. OpenChess provides
-the local stdio interface, not a hosted MCP service, a public ChatGPT plugin
-or an automatically exposed server. The [private desktop bundle](desktop-plugin.md)
+local stdio with the necessary packaging and eligibility. OpenChess provides the local stdio interface and a separately operated,
+stateless [consumer MCP preview](consumer-chat.md). As of December 17 the
+owner's stable transport pilot uses a trusted short-lived HTTPS certificate
+on its reserved AWS IPv4, not a verified domain or public directory listing.
+The candidate remains opt-in and is not publicly activated. See the
+[deployment and candidate gates](overnight-candidate.md); a reachable URL does
+not guarantee consumer-account eligibility. The [private desktop bundle](desktop-plugin.md)
 starts the actual OpenChess stdio server in an SDK test; installation in
 ChatGPT Desktop, mobile access and public distribution are not qualified.
 

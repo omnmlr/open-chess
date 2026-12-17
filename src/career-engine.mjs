@@ -15,6 +15,7 @@ function integer(x,min,max,name){if(!Number.isSafeInteger(x)||x<min||x>max)throw
 const replayDigest=g=>digest(JSON.stringify([g.startFen,g.result,g.plies.map(x=>x.uci)]));
 function expected(wdl){return wdl&&wdl.win+wdl.draw+wdl.loss===1000?(wdl.win+wdl.draw/2)/1000:null;}
 function cp(score){return score?.kind==='cp'&&score.bound==='exact'&&Number.isFinite(score.value)?score.value:null;}
+function mate(score){return score?.kind==='mate'&&score.bound==='exact'&&Number.isFinite(score.value)?score.value:null;}
 function missingMate(best,forced){
   return best?.kind==='mate'&&best.bound==='exact'&&best.value>0&&forced?.bound==='exact'&&!(forced.kind==='mate'&&forced.value>0);
 }
@@ -79,8 +80,10 @@ export async function analyzeCareerGames({games,player,from,through,timeClasses,
         let finding;
         if(final){
           const r=await analyzePosition({fen:g.startFen,moves:g.plies.map(x=>x.uci),enginePath,nodes,multiPv:1,signal:combined,timeoutMs:remaining()});
-          const value=cp(r.bestMoveEvidence?.score);
-          if(value!==null){finding={ply:g.plies.length+1,phase:careerPhase(g.plies.length+1,g.endFen),bestCp:r.bestMoveEvidence.score.perspective===(turn==='w'?'white':'black')?value:-value,cpLoss:null,finalPosition:true};finals++;}
+          const value=cp(r.bestMoveEvidence?.score),mateValue=mate(r.bestMoveEvidence?.score);
+          if(value!==null||mateValue!==null){const sign=r.bestMoveEvidence.score.perspective===(turn==='w'?'white':'black')?1:-1;
+            finding={ply:g.plies.length+1,phase:careerPhase(g.plies.length+1,g.endFen),bestCp:value===null?null:sign*value,bestMate:mateValue===null?null:sign*mateValue,cpLoss:null,finalPosition:true};finals++;
+          }
           if(r.resources){searches++;processes++;requestedNodes+=r.resources.requestedNodes;reportedNodes+=r.resources.reportedNodes;engineName??=r.engine?.name??null;}
         } else {
           const r=await analyzePlayed({fen:g.startFen,moves:g.plies.slice(0,move.ply-1).map(x=>x.uci),played:move.uci,enginePath,nodes,signal:combined,timeoutMs:remaining()});
@@ -110,7 +113,7 @@ export async function analyzeCareerGames({games,player,from,through,timeClasses,
     const legalMoves=new Chess(move.before).moves({verbose:true}),immediate=legalMoves.filter(x=>x.san.endsWith('#'));
     const mateInOneOpportunity=immediate.length>0,mateInOneHandled=mateInOneOpportunity&&move.san.endsWith('#');
     return {ply:move.ply,phase:careerPhase(move.ply,move.before),fen:move.before,playedSan:move.san,bestSan:r.best.bestSan,bestUci:r.best.bestMove,
-      bestLine:r.best.bestMoveEvidence?.san?.slice(0,8)??[],bestCp:cp(s),cpLoss:Number.isFinite(r.cpLoss)?r.cpLoss:null,expectedScoreLoss,
+      bestLine:r.best.bestMoveEvidence?.san?.slice(0,8)??[],bestCp:cp(s),bestMate:mate(s),cpLoss:Number.isFinite(r.cpLoss)?r.cpLoss:null,expectedScoreLoss,
       missedMate:mateInOneOpportunity&&!mateInOneHandled||missingMate(s,f),mateInOneOpportunity,mateInOneHandled,
       immediateMates:immediate.map(x=>x.san).slice(0,8),immediateMateUci:immediate.map(x=>x.from+x.to+(x.promotion??'')),legalMoves:legalMoves.length,finalPosition:false};
   }

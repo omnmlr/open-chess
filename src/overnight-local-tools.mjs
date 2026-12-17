@@ -50,7 +50,7 @@ export function overnightLocalTools({op,withDb}){
     }),
     analyze_public_chess_history:tool('Retrieve an explicitly chosen PUBLIC Lichess or Chess.com player history and analyze completed games by time-control pools. Does not authenticate a profile or save data unless saveLocal is expressly requested.',{
       platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),perPoolLimit:z.number().int().min(1).max(100).optional(),
-      timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(7).optional(),since:epoch.optional(),through:epoch.optional(),saveLocal:z.literal(true).optional(),permitted,...engineScope
+      timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(2).optional(),since:epoch.optional(),through:epoch.optional(),saveLocal:z.literal(true).optional(),permitted,...engineScope
     },async(x,{signal}={})=>{
       const parsed=await fetchCareerHistory({...x,signal});
       const result=await enrich(parsed.games,{...x,player:x.username,from:x.since,through:x.through},signal);
@@ -65,7 +65,7 @@ export function overnightLocalTools({op,withDb}){
       session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()
     },x=>getLearning().act(x),{...readonly,idempotentHint:false}),
     plan_chess_training:tool('Select practice for available time and demonstrated learning evidence.',{
-      session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional()
+      session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional()
     },x=>getLearning().plan(x)),
     get_learning_evidence:tool('Inspect observed independent and assisted learning evidence from a valid continuation; not an account or personal Elo rating.',{session},x=>getLearning().getEvidence(x)),
     search_learning_library:tool('Find a verified chess learning exercise by focus/difficulty/topic, without exposing an answer key.',{
