@@ -122,3 +122,51 @@ test('final atomic account snapshot: no partial/live backup, no overwrite or sta
     const renewed=store.issueLocalSession(a).token;assert.equal(store.authenticateLocal(renewed).getProfile().preferences.studyMinutes,15);
   }finally{store?.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test('latest-100 regression: actual provider adapter, compact MCP report, abort-aware slow status still completes',async()=>{
+  const {createPublicHistoryServer}=await load('consumer-public-history.mjs');const {fetchCareerHistory}=await load('career-history.mjs');
+  const {buildCareerReport}=await load('career.mjs');const {createConsumerHttp}=await load('consumer-http.mjs');const {createOvernightConsumerExtension}=await load('consumer-overnight.mjs');
+  // All records are synthetic. If the earlier captured public move samples
+  // are available, use their longer legal lines with synthetic names, dates
+  // and source IDs; otherwise use independently authored short legal PGNs.
+  const captured=paths.length===2?paths.flatMap(f=>readFileSync(f,'utf8').trim().split('\n').map(JSON.parse)):[];
+  const player='QAStudent';
+  const rows=Array.from({length:100},(_,i)=>{
+    const date=new Date(Date.UTC(2026,0,1)+i*86400000),timeClass=captured.length?captured[i%captured.length].speed:i%2?'rapid':'blitz';
+    const side=i%2?'white':'black',white=side==='white'?player:'QAOpponent'+i,black=side==='black'?player:'QAOpponent'+i;
+    const day=date.toISOString().slice(0,10).replaceAll('-','.');
+    const old=captured[i%captured.length];
+    const pgn=old?old.pgn.replace(/^\[Event .*?\]$/m,'[Event "Synthetic QA replay 100"]')
+      .replace(/^\[White .*?\]$/m,`[White "${white}"]`).replace(/^\[Black .*?\]$/m,`[Black "${black}"]`)
+      .replace(/^\[(?:UTC)?Date .*?\]$/gm,match=>match.replace(/".*?"/,'"'+day+'"')):
+      `[Event "Synthetic QA 100"]\n[White "${white}"]\n[Black "${black}"]\n[Date "${day}"]\n[Result "1-0"]\n[TimeControl "${timeClass==='rapid'?'600+0':'180+2'}"]\n\n1. e4 e5 2. Nf3 Nc6 1-0`;
+    return {id:'QA'+String(i).padStart(6,'0'),variant:'standard',status:old?.status??'resign',speed:timeClass,rated:true,createdAt:date.getTime(),pgn};
+  }).reverse();
+  let fetches=0,helper,server,client;
+  const raw=rows.map(x=>JSON.stringify(x)).join('\n')+'\n';
+  try{
+    helper=createPublicHistoryServer({buildCareerReport,fetchCareerHistory:args=>fetchCareerHistory({...args,fetchImpl:async url=>{
+      fetches++;const u=new URL(url);assert.equal(u.hostname,'lichess.org');assert.equal(u.pathname,'/api/games/user/qastudent');assert.equal(u.searchParams.get('max'),'100');
+      assert.equal(u.searchParams.get('perfType'),'ultraBullet,bullet,blitz,rapid,classical,correspondence');return new Response(raw,{headers:{'content-type':'application/x-ndjson'}});
+    }})});
+    const base=await listen(helper);const jobs=helperJobs(base),actualStatus=jobs.status;
+    jobs.status=async(args,ctx)=>{
+      // A deterministic transport fault injection represents a busy helper's
+      // delayed status read. The old 4s light-tool deadline would abort;
+      // the corrected poll-only 10.5s deadline allows bounded recovery.
+      await new Promise((resolve,reject)=>{
+        const abort=()=>{clearTimeout(timer);reject(ctx.signal.reason);};
+        const timer=setTimeout(()=>{ctx.signal.removeEventListener('abort',abort);resolve();},4500);
+        if(ctx.signal.aborted)abort();else ctx.signal.addEventListener('abort',abort,{once:true});
+      });
+      return actualStatus(args,ctx);
+    };
+    server=createConsumerHttp({extension:createOvernightConsumerExtension({publicHistoryJobs:jobs})});client=await connect(await listen(server));
+    const start=data(await call(client,'analyze_public_chess_history',{platform:'lichess',username:player,latestLimit:100,permitted:true}));
+    const started=Date.now();const report=data(await call(client,'get_public_chess_history',{jobToken:start.jobToken}));const waited=Date.now()-started;
+    assert.ok(waited>=4400&&waited<11000,'poll stayed inside bounded slow status window');
+    assert.equal(report.wrapped.games,100);assert.equal(report.importCoverage.selection,'latest-completed');assert.equal(report.importCoverage.requestedLatestGames,100);
+    assert.equal(report.pools.find(x=>x.timeClass==='rapid').games,50);assert.equal(report.pools.find(x=>x.timeClass==='blitz').games,50);
+    assert.ok(Buffer.byteLength(JSON.stringify(report))<96*1024);assert.equal(fetches,1);noLeak(report);
+  }finally{await client?.close();if(server)await stop(server);if(helper)await stop(helper);}
+});

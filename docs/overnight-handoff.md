@@ -35,7 +35,10 @@ claim that named consumer clients have been qualified.
 - **Training opponent:** legal Stockfish play from the ordinary starting
   board or a custom position, either human color, three bounded policies
   (gentle, balanced, strong). These are not calibrated Elo numbers or a
-  claim of human-like prediction.
+  claim of human-like prediction. The board offers optional local training
+  clocks with increments, pause/resume and flag handling, not rated clocks.
+  An explicitly configured, separately installed Maia-3 CPU policy is also
+  available to local agents. Nothing from Maia is bundled or hosted.
 - **Consumer design:** responsive black/silver/white boards, tap/drag,
   keyboard, promotion, board flipping, move navigation, evaluation bars
   and lines, learning actions, training undo/restart, career tabs,
@@ -59,12 +62,16 @@ claim that named consumer clients have been qualified.
 | Sparse career engine reuse | 24 real recorded own moves, 37 searches; 37 processes/12.088s vs 4 processes/2.196s; matching aggregates |
 | Public Lichess history | 10 actual games independently replayed, 201 rapid and 163 blitz clock intervals; not the founder's data |
 | Public Chess.com history | Genuine public archive retrieved and legal records selected |
+| True latest 100 | Native AWS job: 100 real Lichess games, 61 rapid/39 blitz, 3,281 clock intervals, 10.672s to result and 118.4MiB cgroup peak; statistical report, no engine moves |
+| Local Maia-3 move prediction | 30/48 recorded moves matched versus 23/48 for strong Stockfish in this small held-out comparison; Maia warm median 50ms, 1.19s cold, ~276MiB peak child RSS; no rating or learning conclusion |
+| Historical teaching library | Four complete games, 182 independently verified plies, eight original teaching prompts; browser replay checked |
+| Actual OpenCode v2.5.1 | Four real local tool calls (start/advance lesson, import, career) driven by a scripted loopback test provider, not live model inference |
 | Account throughput | 100 synthetic legal games/7,824 plies; ~571ms batch import, ~838ms median report, 3,814 usable clock intervals, 495,616-byte DB |
 | Account identity | Real isolated HTTPS Better Auth provider and S256 PKCE: 7/7 qualification phases; cross-client identity/restart/revocation, not a production provider |
 | Local endgame pack | 261,828 canonical states; 64,891-byte compressed pack; 600 independently sampled roots and 6,499 child moves matched source-reader results |
 | Opening example | 82 licensed historical games: four exact French Advance matches, one reached by a different move order |
-| UI | Real Chromium sandbox exercised 320/390/800 CSS px, light/dark, actual engine and learning responses and public game analytics |
-| Integrated acceptance | 11 independent journey gates passed (including actual stdio cross-process continuity and SQLite SIGKILL recovery); four focused final routes passed |
+| UI | Real Chromium sandbox exercised 320/390/800 CSS px, light/dark, actual engine and learning responses, clock controls, historical replay and public game analytics |
+| Integrated acceptance | 11 independent journey gates passed (including actual stdio cross-process continuity and SQLite SIGKILL recovery); five focused final routes passed, including slow latest-100 status |
 | Native AWS data-only import | Actual external public game API through private Unix socket, four games, 140 clock intervals |
 | Native AWS shared-engine import | Four games, 12 actual native measured moves, 115 clock intervals; 5.525s engine tool, ~340MiB candidate cgroup peak under 350MiB cap |
 | Native AWS contention | Three 4-way review bursts: 3 success/9 busy; concurrent learning successful 3/3; subsequent engine recovery 854ms; ~292MiB peak |

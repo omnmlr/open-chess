@@ -116,3 +116,18 @@ checks and updated privacy terms are complete.
 
 Do not announce, publish packages or directory listings, or alter the stable
 pilot before independent review and the owner's explicit launch decision.
+
+
+### Latest 100 completed games
+
+Choose `latestLimit:100` for newest eligible standard games across time
+controls, or explicit classes and per-pool limits for balanced comparison.
+Do not equate the two. Engine snapshots are separately limited to 40
+requested records, with only up to 12 measured moves. On the existing AWS
+ARM64 host, the actual private bridge at `f9b9ff384f6fa73d5651fd6f35ea9bb4ec7424d0`
+returned 100 legal Lichess games (61 rapid, 39 blitz), 3,281 observed clock
+intervals and a 63,945-byte JSON report in 10.672s observed polling time.
+Aggregate cgroup peak was 124,116,992 bytes. Earlier attempts timed out on
+the 4s status budget during replay; the status-only 10.5s deadline passed
+under the original infrastructure limits. Ordinary light-tool deadlines
+remain unchanged. No engine positions were sampled in this larger report.
