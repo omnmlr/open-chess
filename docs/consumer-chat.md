@@ -207,3 +207,38 @@ Three independently checked synthetic training turns on loopback took
 **354–471 ms** wall time on the development machine. This is a small,
 single-machine result, not public availability, a cloud cost projection,
 nor a service guarantee.
+
+### Operator files
+
+The [hosting examples](../examples/consumer-hosting/) provide a loopback-only
+Node service, a Caddy reverse proxy and explicit process budgets. Replace
+the example domain and paths on an approved machine. The Caddy example
+exposes only POST `/mcp`; no client authorization is expected for this
+non-account preview. Do not reuse its authorization-header stripping for
+future private/OAuth tools. Don't enable verbose request logging. Node's
+`/healthz` only checks the process is listening, not that Stockfish is installed
+or that any client integration works. Do a synthetic review to test readiness.
+The files do not manage the operating system, TLS certificates or DNS, and
+nothing in this repository starts the service automatically.
+
+[Cloudflare Containers](https://developers.cloudflare.com/containers/platform/pricing/)
+require a paid Workers plan and are not a zero-cost native-engine route.
+[OCI Always Free instances](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+can run native Linux workloads in an eligible home region but have allocation
+limits and can be reclaimed; actual availability and hard cost controls
+are unverified. The [Google Cloud Compute Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features)
+covers specific VM, disk and transfer quotas, not an unconditional cap on
+associated services. No accounts or services were created. Prefer an
+existing approved machine and domain over assuming free-tier eligibility
+or open-ended operating costs.
+
+The Caddy example passed configuration validation with the official Caddy
+2.11.9 release (archive SHA-512 checked). An isolated derivative bound Caddy
+and OpenChess to loopback only and used a disposable CA and localhost TLS
+certificate. A normal verified HTTPS MCP client saw all seven tools and
+received Stockfish 19's `Mate +1 · Qh5#`; hidden health, unsupported methods
+and oversized bodies returned 404, 405 and 413. An untrusted TLS client was
+rejected and fixture payloads were absent from both service logs. A separate
+independent Node TLS proxy rehearsal also rejected wrong hostname, Host and
+Origin and reviewed a finished game through mate. Temporary certificates and
+servers were removed; neither probe was public.

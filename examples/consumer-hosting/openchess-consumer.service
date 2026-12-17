@@ -1,0 +1,28 @@
+# Review and adapt absolute paths and memory/CPU budgets on the approved host.
+[Unit]
+Description=OpenChess stateless consumer preview
+After=network.target
+[Service]
+Type=simple
+User=openchess
+Group=openchess
+WorkingDirectory=/srv/openchess
+Environment=OPENCHESS_STOCKFISH=/usr/local/bin/stockfish
+EnvironmentFile=/etc/openchess-consumer.env
+ExecStart=/usr/bin/node /srv/openchess/bin/openchess-consumer.mjs
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=20s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+TasksMax=32
+MemoryMax=500M
+CPUQuota=100%
+UMask=0077
+[Install]
+WantedBy=multi-user.target
