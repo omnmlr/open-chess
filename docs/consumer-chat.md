@@ -25,7 +25,7 @@ MCP stdio, and self-hosted local workflows remain available as before.
 
 | Surface | Official route | Gate / fallback |
 | --- | --- | --- |
-| ChatGPT consumer | [Remote MCP plugin](https://developers.openai.com/plugins/deploy/submission) with optional [MCP Apps UI](https://developers.openai.com/plugins/build/chatgpt-ui). After review, eligible users can install through the [Plugin Directory](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt). | [Private custom connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) are documented for eligible Business/Enterprise/Edu on web, not on Android. A public listing and actual mobile UI qualification are separate. |
+| ChatGPT consumer | [Remote MCP plugin](https://developers.openai.com/plugins/deploy/submission) with optional [MCP Apps UI](https://developers.openai.com/plugins/build/chatgpt-ui). After review, eligible users can install through the [Plugin Directory](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt). | [Private custom connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) are documented for eligible Business/Enterprise/Edu on web, not on Android. The directory is available to Free users, but particular install/invoke and UI availability depends on account, region and surface. Test an actual Free account on Android; a public listing alone does not qualify it. |
 | Claude consumer | [Custom remote connector](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) first, then [Connector Directory review](https://claude.com/docs/connectors/building/submission.md). | Directory docs support [inline interactive connectors on mobile](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude) but not desktop sidebar/pin on phones. Test after approved connection. |
 | Gemini consumer | [Private custom apps](https://support.google.com/gemini/answer/17209137), then [Connected Apps Platform review](https://developers.google.com/connected-apps/gpc/perform-the-steps). | Documented personal custom-app access is U.S./English/18+ with activity enabled; web setup, then supported mobile use. [Transport](https://developers.google.com/connected-apps/mcp/server-optimization): version no newer than 2025-11-25, Streamable HTTP. Verify UI beta separately; text result is the fallback. |
 | Grok consumer | [Custom connectors](https://docs.grok.com/grok/connectors) on Grok web with [publicly reachable MCP](https://docs.grok.com/grok/connectors/custom-mcp-tunneling). | No confirmed mobile custom-connector board in ordinary Grok and no documented public consumer catalog submission for this connector. [Grok Bot MCP UI](https://docs.grok.com/grok-bot/mcp) and Build Marketplace are separate surfaces. |
@@ -63,15 +63,12 @@ before bundling one. Maintain explicit upstream and operator references.
 
 ## Infrastructure decision gate
 
-No paid hosting is authorized. Short-lived tunnels are test aids, not a
-public submission endpoint. [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/pricing/)
-has real request/CPU caps but does not run a native Stockfish subprocess.
-It is not a drop-in engine host. A WASM alternative needs a repeatable CPU,
-memory, engine-accuracy and license check before claiming viability. A
-user-supplied no-cost Linux host at a stable approved HTTPS hostname can run
-the current server; check capacity, spend safeguards, support and DNS
-ownership first. A process quota does not shield provider request charges or
-solve cross-replica fairness. No service or domain has been purchased.
+No billable hosting or public deployment has been approved or created. See the
+[isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md)
+and the [Stockfish capacity runbook](consumer-capacity.md). Use a permanent
+HTTPS hostname for production; the publisher portal does not support
+self-service MCP URL changes after publication. Short-lived tunnels are test
+aids, not publication endpoints. The template and docs make no live AWS calls.
 
 ## Platform submission packet (no submission performed)
 
@@ -131,6 +128,15 @@ reached `2… Qh4#`, and flipping worked at 320, 390, and 800 CSS px in light
 and dark without horizontal overflow. This does not test the actual app's
 renderer, install flow, conversation tool selection, or physical Android.
 
+For the actual ChatGPT pilot, use an eligible existing workspace on web.
+Then check the separately authorized consumer path on an Android Free account:
+verify directory discovery/install and a real tool invocation; open a fresh
+training board, tap a legal move and verify the Stockfish reply; replay a
+finished game, compare one move, check a practice answer, inspect an opening
+and confirm the refusal for live-game advice. Record app build, plan/region,
+which bridge rendered, engine/version, and text fallback. Do not install unofficial
+software or buy a subscription merely to run the test.
+
 Run `node scripts/check-consumer-browser.mjs` with
 `OPENCHESS_TEST_CHROME` set to a trusted Chrome Headless Shell path and
 `OPENCHESS_TEST_STOCKFISH` to a trusted Stockfish binary. It uses synthetic
@@ -145,14 +151,26 @@ isolated fixture container may explicitly opt out with
   `check_practice_move` checks only the legal move the user actually named.
   It accepts all proven alternatives and saves no progress. This public
   practice catalog is not an unseen evaluation dataset.
-- `play_training_turn` lets a user play White in standard chess against
-  Stockfish. The chat retains the explicit UCI history; each call replays it
-  locally and returns one verified Black reply. The board starts at the
-  latest position and accepts user moves by conversation, not automated clicks.
+- `open_training_board` starts a game without making an imaginary first move.
+  `play_training_turn` lets a user play White against Stockfish. Each call
+  replays the explicit UCI history and returns one verified Black reply.
+  The board supports tap and keyboard input on hosts exposing widget tool
+  calls; text-only hosts can pass moves through conversation. Moves made
+  directly in the board stay in that widget's live state; don't assume every
+  host syncs them back to the conversation.
   No user account, server-side game, scored match or competitive assistance
   is involved. Histories are replaceable variations. The 120-ply limit is
   an unfinished result, not a draw. A failed engine call saves nothing and
   returns no partial turn.
+- `explore_chess_opening` replays a named legal reference line, with attribution
+  to the packaged Lichess dataset. Its suggested continuations are names from
+  the dataset, not frequencies, evaluations or up-to-date recommendations.
+- `compare_offline_move` gives bounded, same-side scores for an actual move
+  and the Stockfish alternative from the same FEN. The board replays the
+  alternative. It does not use earlier repetition history, infer why a
+  person made a mistake, or classify every move in a game. In-chat coaching
+  can use the current game and the player's stated goals; persistent adaptive
+  profiles are still limited to the local toolkit.
 - Engine-backed review and training share the same global concurrency and
   request budget. Practice does not spawn Stockfish. Read-only PGN/FEN tools,
   practice and training do not auto-import external data or contact a platform.

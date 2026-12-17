@@ -1,10 +1,14 @@
-import {analyzePosition,checkedPosition} from './engine.mjs';
+import {analyzePlayed,analyzePosition,checkedPosition} from './engine.mjs';
 import {framePgn,parseFrame} from './history.mjs';
+import {createReplay,pushUci} from './rules.mjs';
 
 export const CONSUMER_REVIEW_LIMITS=Object.freeze({
   pgnBytes:32*1024, plies:200, searches:5, requestedNodesPerSearch:6000,
   timeoutMs:8000, variationPlies:8,
 });
+
+// Keep operator profiles separate from inputs controlled by the assistant.
+export const CONSUMER_SEARCH_NODES_MAX=50000;
 
 export class ConsumerReviewError extends Error {
   constructor(code,message){
@@ -39,10 +43,10 @@ function enrich(row,result){
   row.evaluation=formatScore(best.score);
   row.variation=best.san.slice(0,CONSUMER_REVIEW_LIMITS.variationPlies);
 }
-async function engineReview({fen,moves,enginePath,caller,wall,combined}){
+async function engineReview({fen,moves,enginePath,caller,wall,combined,nodes}){
   try{
     const r=await analyzePosition({fen,moves,enginePath,signal:combined,
-      nodes:CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,multiPv:1,
+      nodes,multiPv:1,
       timeoutMs:CONSUMER_REVIEW_LIMITS.timeoutMs});
     throwIfCancelled(caller);
     if(wall.aborted)throw error('timeout','The chess engine exceeded its review time budget.');
@@ -83,7 +87,7 @@ function displayEngine(name){
 }
 
 /** Review a single finished game in memory. No DB, remote I/O or game-log side effects. */
-export async function reviewGame({pgn,signal,enginePath}={}){
+export async function reviewGame({pgn,signal,enginePath,nodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch}={}){
   throwIfCancelled(signal);
   const {startFen,plies,result}=eligiblePgn(pgn);
   const run=signals(signal);
@@ -94,31 +98,77 @@ export async function reviewGame({pgn,signal,enginePath}={}){
   for(let k=0;k<count;k++)sampled.push(count===1?0:Math.round(k*(plies.length-1)/(count-1)));
   let engine;
   for(const ply of sampled){
-    const data=await engineReview({fen:startFen,moves:moves.slice(0,ply),enginePath,caller:signal,...run});
+    const data=await engineReview({fen:startFen,moves:moves.slice(0,ply),enginePath,caller:signal,nodes,...run});
     enrich(positions[ply],data);
     engine??=displayEngine(data.engine?.name);
   }
-  const nodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch;
   return {positions,engine,
     summary:`Replayed all ${plies.length} half-moves (${result}). Engine estimates cover ${sampled.length} evenly sampled positions at up to ${nodes.toLocaleString('en-US')} requested nodes each, not every move or a blunder ranking. Scores are from each position's side to move.`,
     coverage:{plies:plies.length,analyzedPlies:sampled,method:'evenly-spaced-pre-move',requestedNodesPerSearch:nodes}};
 }
 
 /** Position analysis does not claim that a pasted FEN actually came from a finished game. */
-export async function reviewPosition({fen,signal,enginePath}={}){
+export async function reviewPosition({fen,signal,enginePath,
+  nodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,positionCache}={}){
   throwIfCancelled(signal);
   let clean;
   try{
     if(typeof fen!=='string')throw TypeError();
     clean=checkedPosition(fen).board.fen();
   }catch{ throw error('invalid_fen','Provide a complete, legal standard-chess FEN.'); }
-  const run=signals(signal);
-  const data=await engineReview({fen:clean,moves:[],enginePath,caller:signal,...run});
   const row={ply:0,fen:clean,turn:turnFromFen(clean)};
-  enrich(row,data);
-  const nodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch;
-  return {positions:[row],engine:displayEngine(data.engine?.name),
-    summary:data.terminal?terminalText(data.terminal):
+  let finding=positionCache?.get(clean,nodes);
+  if(!finding){
+    const run=signals(signal);
+    const data=await engineReview({fen:clean,moves:[],enginePath,caller:signal,nodes,...run});
+    const evidence={};
+    enrich(evidence,data);
+    finding={...evidence,terminal:data.terminal,engine:displayEngine(data.engine?.name)};
+    // Do not keep the submitted FEN, a game header, or a replay in a cache value.
+    // A terminal position requires no search and gains nothing from caching.
+    if(!data.terminal)positionCache?.set(clean,nodes,finding);
+  }
+  if(finding.evaluation){row.evaluation=finding.evaluation;row.variation=finding.variation;}
+  return {positions:[row],engine:finding.engine,
+    summary:finding.terminal?terminalText(finding.terminal):
       `Engine estimate with ${nodes.toLocaleString('en-US')} requested nodes, from the side to move.`,
-    coverage:{plies:0,analyzedPlies:data.terminal?[]:[0],method:'position',requestedNodesPerSearch:nodes}};
+    coverage:{plies:0,analyzedPlies:finding.terminal?[]:[0],method:'position',requestedNodesPerSearch:nodes}};
+}
+
+/** Same-root bounded comparison, never a label or full-game ranking. */
+export async function compareOfflineMove({fen,move,signal,enginePath,nodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch}={}){
+  throwIfCancelled(signal);
+  let clean;
+  try{
+    clean=checkedPosition(fen).board.fen();
+    const position=checkedPosition(clean);
+    if(position.terminal())throw Error();
+    pushUci(position.board,move);
+  }catch{throw error('invalid_candidate','Provide a legal offline position and a legal move in coordinate notation.');}
+  const run=signals(signal);
+  let result;
+  try{
+    result=await analyzePlayed({fen:clean,played:move,enginePath,nodes,signal:run.combined,
+      timeoutMs:CONSUMER_REVIEW_LIMITS.timeoutMs});
+    throwIfCancelled(signal);
+    if(run.wall.aborted)throw Error();
+  }catch{
+    throwIfCancelled(signal);
+    throw error('unavailable','Stockfish could not finish the move comparison within its search budget.');
+  }
+  const {best,forced}=result;
+  const row={ply:0,fen:clean,turn:turnFromFen(clean)};
+  enrich(row,best);
+  const replay=createReplay(clean);
+  const positions=[row];
+  for(const uci of best.bestMoveEvidence.pv.slice(0,CONSUMER_REVIEW_LIMITS.variationPlies)){
+    const step=replay.play(uci);
+    positions.push({ply:positions.length,fen:replay.board.fen(),san:step.san,turn:turnFromFen(replay.board.fen())});
+  }
+  const candidateScore=formatScore(forced.bestMoveEvidence.score);
+  const line=forced.bestMoveEvidence.san.slice(0,CONSUMER_REVIEW_LIMITS.variationPlies);
+  const summary=`Played ${result.playedSan}: ${candidateScore.label}. Stockfish alternative ${best.bestSan}: ${row.evaluation.label}. Both are bounded estimates from ${row.turn}’s perspective. The board replays the Stockfish alternative. This standalone position does not include earlier repetition history.`;
+  return {positions,engine:displayEngine(best.engine?.name),candidate:{san:result.playedSan,evaluation:candidateScore,variation:line},
+    summary,coverage:{analyzedPlies:[0],method:'same-root-bounded-candidate-comparison',
+      requestedNodesPerSearch:nodes,searches:result.resources.searches}};
 }

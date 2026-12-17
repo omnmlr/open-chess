@@ -25,8 +25,8 @@ test('stateless HTTP serves only the approved read-only tools and a shared board
   const url=await open(t);
   const c=await client(t,url);
   const list=await c.listTools();
-  assert.deepEqual(list.tools.map(x=>x.name),['review_completed_game','analyze_offline_position','start_practice','check_practice_move','play_training_turn','make_chess_diagnostic','score_chess_diagnostic']);
-  assert.ok(list.tools.every(x=>x.annotations.readOnlyHint) && list.tools.filter(x=>x._meta?.ui?.resourceUri).length===4);
+  assert.deepEqual(list.tools.map(x=>x.name),['review_completed_game','analyze_offline_position','compare_offline_move','start_practice','check_practice_move','open_training_board','play_training_turn','explore_chess_opening','make_chess_diagnostic','score_chess_diagnostic']);
+  assert.ok(list.tools.every(x=>x.annotations.readOnlyHint) && list.tools.filter(x=>x._meta?.ui?.resourceUri).length===7);
   const resource=await c.readResource({uri:list.tools[0]._meta.ui.resourceUri});
   assert.equal(resource.contents[0].mimeType,'text/html;profile=mcp-app');
   assert.deepEqual(resource.contents[0]._meta.ui.csp.connectDomains,[]);
@@ -117,4 +117,34 @@ test('remote public diagnostic keeps answers out, detects switched packet and do
   assert.ok(!score.isError,JSON.stringify(score));
   assert.deepEqual(score.structuredContent.results.map(x=>x.status),['illegal','timeout','missing','missing']);
   assert.match(score.structuredContent.limitation,/not an Elo/);
+});
+
+test('consumer can open a board without playing a move and explore a replayable offline opening',async t=>{
+  const c=await client(t,await open(t));
+  const board=await c.callTool({name:'open_training_board',arguments:{}});
+  assert.ok(!board.isError,JSON.stringify(board));
+  assert.deepEqual(board.structuredContent.moves,[]);
+  assert.equal(board.structuredContent.phase,'white-to-move');
+  assert.equal(board.structuredContent.positions.length,1);
+  const opening=await c.callTool({name:'explore_chess_opening',arguments:{query:'Sicilian Defense',permitted:true}});
+  assert.ok(!opening.isError,JSON.stringify(opening));
+  assert.equal(opening.structuredContent.positions[2].san,'c5');
+  assert.match(opening.content[0].text,/e4 c5/);
+  const bad=await c.callTool({name:'explore_chess_opening',arguments:{query:'Sicilian Defense',permitted:false}});
+  assert.ok(bad.isError);
+});
+
+test('consumer compares a poorer legal move and replays the actual Stockfish alternative',{skip:!enginePath},async t=>{
+  const c=await client(t,await open(t,{enginePath}));
+  const result=await c.callTool({name:'compare_offline_move',arguments:{
+    fen:'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2',
+    move:'b8c6',permitted:true}});
+  assert.ok(!result.isError,JSON.stringify(result));
+  const data=result.structuredContent;
+  assert.equal(data.candidate.san,'Nc6');
+  assert.equal(data.candidate.evaluation.perspective,'black');
+  assert.equal(data.positions[0].evaluation.perspective,'black');
+  assert.notEqual(data.candidate.evaluation.label,'Mate +1');
+  assert.equal(data.positions[1].san,'Qh4#');
+  assert.equal(data.coverage.searches,2);
 });

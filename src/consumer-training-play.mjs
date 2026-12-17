@@ -26,7 +26,7 @@ function record(replay,positions,move,uci){
  * human-White/Stockfish-Black turn. This is not a shared or authenticated
  * game: supplied histories are replaceable; no input or output is saved.
  */
-export async function playConsumerTrainingTurn(input,{enginePath,signal}={}){
+export async function playConsumerTrainingTurn(input,{enginePath,signal,nodes=NODES}={}){
   abort(signal);
   if(!input||typeof input!=='object'||Array.isArray(input)||
     Object.keys(input).some(key=>key!=='moves'&&key!=='move')||
@@ -56,14 +56,14 @@ export async function playConsumerTrainingTurn(input,{enginePath,signal}={}){
   if(!termination){
     abort(signal);
     try{
-      const analyzed=await analyzePosition({fen:DEFAULT_POSITION,moves,nodes:NODES,multiPv:1,
+      const analyzed=await analyzePosition({fen:DEFAULT_POSITION,moves,nodes,multiPv:1,
         enginePath,signal,timeoutMs:TIMEOUT_MS});
       if(!isUci(analyzed.bestMove)||replay.board.turn()!=='b')throw Error();
       const response=replay.play(analyzed.bestMove);
       record(replay,positions,response,analyzed.bestMove);
       moves.push(analyzed.bestMove);
       reply={uci:analyzed.bestMove,san:response.san};
-      engine={name:String(analyzed.engine?.name??'UCI engine').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120),requestedNodes:NODES,reportedNodes:analyzed.resources.reportedNodes,
+      engine={name:String(analyzed.engine?.name??'UCI engine').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120),requestedNodes:nodes,reportedNodes:analyzed.resources.reportedNodes,
         wallLimitMs:TIMEOUT_MS,depth:analyzed.bestMoveEvidence.depth};
       termination=replay.terminal();
     }catch{
