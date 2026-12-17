@@ -45,20 +45,6 @@ Free · MIT · Local-first · No OpenChess account
 </tr>
 </table>
 
-## From game to practice
-
-Bring a PGN (a game record) or import completed public games from
-[Lichess or Chess.com](docs/platforms.md). OpenChess checks the moves,
-finds positions worth revisiting, and keeps practice attempts separate from
-later assessments.
-
-<img src="assets/readme/coach-flow.svg" width="640" alt="Import completed games, review important positions, work through personalized exercises, then revisit them and reassess.">
-
-> Use my completed rapid games to pick one position I should practice.
-> Give me a hint before you show the answer.
-
-[Try the training workflow](docs/evidence-training.md) · [Explore rook endings and positional studies](docs/advanced-training.md)
-
 ## Get started
 
 **Give your assistant the repository link and ask:**
@@ -90,10 +76,28 @@ Replace `games.pgn` with a completed game file.
 
 </details>
 
+## From game to practice
+
+Bring a PGN (a game record) or import completed public games from
+[Lichess or Chess.com](docs/platforms.md). OpenChess checks the moves,
+finds positions worth revisiting, and keeps practice attempts separate from
+later assessments.
+
+**Import → Review → Practice → Reassess**
+
+<img src="assets/readme/coach-flow.svg" width="640" alt="Import completed games, review important positions, work through personalized exercises, then revisit them and reassess.">
+
+> Use my completed rapid games to pick one position I should practice.
+> Give me a hint before you show the answer.
+
+[Try the training workflow](docs/evidence-training.md) · [Explore rook endings and positional studies](docs/advanced-training.md)
+
 ## What runs where
 
 Your assistant handles the conversation. OpenChess verifies moves and connects
 it to local analysis and history. No hosted OpenChess service is required.
+
+**Assistant → OpenChess → Stockfish and local history**
 
 <img src="assets/readme/architecture.svg" width="600" alt="A compatible assistant connects to OpenChess through its local CLI or MCP. Stockfish provides engine lines, while a local SQLite database stores games and training.">
 
@@ -112,6 +116,8 @@ Keep the answer key separate, lock each model's original replies, and score
 them against the same positions. Compare only runs with known assistance and
 matching conditions. The [public test set](docs/benchmark-supplement.md) is
 for diagnostics, not a model leaderboard.
+
+**Share prompts → Lock replies → Score offline**
 
 <img src="assets/readme/benchmark-flow.svg" width="600" alt="Share answer-free prompts, lock the original replies, then score offline with a separate answer key.">
 
