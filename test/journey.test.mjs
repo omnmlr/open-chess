@@ -36,6 +36,7 @@ test('real installed entry point journeys: import, coach, private study, backup 
     assert.equal(x.cli(['history',JSON.stringify({player:'Learner',result:'loss',fromDate:'2026-01-01'})]).length,1);
     const coach=x.cli(['coach_assess','{"player":"Learner"}']);
     assert.equal(coach.assessment.motifs[0].evidence,'limited');
+    assert.match(coach.scope,/next-move mates/);assert.equal(coach.abstainedChecks,0);assert.equal(coach.skippedPlies,0);
     const item=x.cli(['coach_next','{"player":"Learner"}']).item;
     assert.equal('solutions' in item,false);
     const attempt=x.cli(['coach_attempt',JSON.stringify({id:item.id,player:'Learner',move:'a1a8'})]);

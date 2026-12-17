@@ -46,15 +46,15 @@ function profileObservations(db,player,source,timeControl,maxGames,rated){
   const scope=scopeId(player,pool.source,pool.timeControl,pool.rated);
   const selected=eligible.filter(g=>from(g,pool.source)&&poolOf(g)===pool.timeControl&&(g.rated??null)===pool.rated).slice(0,maxGames);
   const observations=[]; const sourced=new Map();
-  let consideredPlies=0,saved=0,abstained=0;
+  let consideredPlies=0,saved=0,skippedPlies=0,abstainedChecks=0;
   for(const g of selected){
     const side = same(g.headers.White,player) ? 'w' : 'b';
     for(const ply of g.plies){
       if(ply.turn!==side)continue;
-      if(consideredPlies>=1200){abstained++;continue;}
+      if(consideredPlies>=1200){skippedPlies++;continue;}
       consideredPlies++;
       const audit=scanDirectTactics({fen:ply.before,played:ply.uci,maxNodes:256});
-      abstained+=audit.abstained.length;
+      abstainedChecks+=audit.abstained.length;
       for(const f of audit.findings){
         const observation={gameId:g.id,ply:ply.ply,motif:f.motif,missed:f.missed,severity:f.severity,source:g.source,timeControl:pool.timeControl,estimator:'exact-direct-tactics-v1'};
         observations.push(observation);s.saveObservation(db,h.digest(JSON.stringify([g.id,ply.ply,side,f.motif])),observation);
@@ -66,7 +66,7 @@ function profileObservations(db,player,source,timeControl,maxGames,rated){
       }
     }
   }
-  return {assessment:assess(observations),player,pool,attemptScope:scope,games: selected.length,consideredPlies,newExercises:saved,catalog:[...sourced.values()],scope:'Exact missed mate-in-one opportunities only. Does not diagnose broad weaknesses, why a move was missed, or future rating.'};
+  return {assessment:assess(observations),player,pool,attemptScope:scope,games: selected.length,consideredPlies,skippedPlies,abstainedChecks,newExercises:saved,catalog:[...sourced.values()],scope:'Exact immediate mating threats and avoidable next-move mates after check evasions. No causal diagnosis or rating forecast.'};
 }
 const name=z.string().min(1).max(80);
 const fen=z.string().min(1).max(120);
