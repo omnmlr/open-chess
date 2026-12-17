@@ -67,8 +67,8 @@ export function curriculumTools({op,read,scopeFor,profile}){
       purpose:'Check a known line by a different move order, then compare one alternative against the public named corpus.'
     });
     if(!plan.notices.goalAvailable&&input.goal==='strategy')researchOptions.push({
-      type:'ungraded',tool:'position_facts',then:'variation_facts',
-      purpose:'Compare the board changes along two legal candidate plans; separate factual geometry from judgments.'
+      type:'ungraded',tool:'positional_study_list',then:'positional_study_compare',
+      purpose:'Compare two plausible candidate plans and check counterplay without claiming a unique strategic answer.'
     });
     const learnerPlan={...plan,activities:plan.activities.map(a=>['diagnostic','transfer','independent-practice','familiar-practice','delayed-review'].includes(a.activity)
       ? {activity:a.activity,difficulty:a.difficulty,plannedMinutes:a.plannedMinutes,reason:'Use one neutral position without revealing its theme.'}

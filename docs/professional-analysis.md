@@ -47,3 +47,30 @@ Never use these operations to assist in an ongoing game where outside help is
 not allowed, including during preparation breaks if the tournament rules
 prohibit it. A host can pass the permission flag; OpenChess cannot observe
 the user's game environment independently.
+
+## Follow a conversion question across completed games
+
+By default, engine analysis is transient. Set `saveLocal:true` on a specific
+`analyze_game` page with the owner's permission to keep local receipts. This
+records the reviewed ply, score bound and perspective, node budget, engine
+version as reported by the engine, and short candidate lines. Duplicate
+receipts are ignored and a failed page is not partially saved. This is an
+analysis journal, not a cache or an immutable engine binary attestation.
+
+```sh
+node bin/openchess.mjs analyze_game '{"id":"GAME_ID","plies":[24,40],"nodes":50000,"permitted":true,"saveLocal":true}'
+node bin/openchess.mjs review_history '{"id":"GAME_ID"}'
+node bin/openchess.mjs review_conversion '{"player":"Ari","source":"lichess","timeControl":"rapid","rated":true,"minCp":200}'
+```
+
+The conversion shortlist includes only previously reviewed positions. It looks
+for exact or lower-bound centipawn estimates from that player's perspective
+before a loss or draw, with one candidate per game. Do not call a +2.00 search
+estimate a proven win or infer why a player failed to convert. Mate scores and
+upper bounds are not mixed into this threshold. Review related positions or
+deepen the search before drawing a conclusion. Pool filters keep separate
+platforms, time controls and rated/unrated/unknown histories.
+
+Receipts are in the private local SQLite database and profile export/backup.
+To remove a game's saved receipts without removing its PGN, use
+`review_forget` with its exact ID and `confirmDelete:true` after owner consent.
