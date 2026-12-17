@@ -9,11 +9,11 @@ const MIME='text/html;profile=mcp-app';
 const TEXT_LIMIT=7_000;
 const RESULT_LIMIT=96*1024;
 const error=(message)=>({content:[{type:'text',text:message}],isError:true});
-const boundedText=(s)=>typeof s==='string'?s.slice(0,TEXT_LIMIT):'See the structured evidence returned by OpenChess.';
+const boundedText=(s,limit)=>typeof s==='string'?s.slice(0,limit):'See the structured evidence returned by OpenChess.';
 
-export function registerConsumerExtensions(server,extension,{appMeta,signal,admit,context}){
+export function registerConsumerExtensions(server,extension,{appMeta,signal,admit,context,existingResources=[]}){
   if(!extension||typeof extension.register!=='function')return;
-  const resources=new Set(),tools=new Set();
+  const resources=new Set(existingResources),tools=new Set();
   const registerResource=({name,uri,title,asset})=>{
     if(!/^ui:\/\/openchess\/[a-z][a-z0-9-]{1,70}\.html$/.test(uri)||resources.has(uri)||
       !/^[a-z][a-z0-9-]{1,70}\.html$/.test(asset))throw new TypeError('Invalid OpenChess extension resource.');
@@ -22,28 +22,28 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
     resources.add(uri);
     server.registerResource(name,uri,{title,mimeType:MIME},async()=>({contents:[{uri,mimeType:MIME,text:html,_meta:appMeta}]}));
   };
-  const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,run,textResult})=>{
+  const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,readOnly=true,run,textResult,textLimit=TEXT_LIMIT})=>{
     if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||tools.has(name)||typeof run!=='function'||
-      !['light','engine'].includes(cost)||resourceUri&&!resources.has(resourceUri))
+      !['light','engine','network'].includes(cost)||!Number.isSafeInteger(textLimit)||textLimit<1||textLimit>24_000||resourceUri&&!resources.has(resourceUri))
       throw new TypeError('Invalid OpenChess extension tool.');
     tools.add(name);
     const meta=resourceUri?{ui:{resourceUri,...(widget?{visibility:['model','app']}:{} )},
       'openai/outputTemplate':resourceUri,...(widget?{'openai/widgetAccessible':true}:{})}:undefined;
     server.registerTool(name,{title,description,inputSchema,annotations:{
-      title,readOnlyHint:true,destructiveHint:false,idempotentHint:idempotent,openWorldHint:false,
+      title,readOnlyHint:readOnly,destructiveHint:false,idempotentHint:idempotent,openWorldHint:cost==='network',
     },...(meta?{_meta:meta}:{})},async(args,extra)=>{
       if(signal.aborted||extra?.signal?.aborted)return error('This OpenChess request was cancelled.');
       const acquired=admit(cost);
-      if(!acquired)return error(cost==='engine'?'OpenChess is at its review limit. Wait one minute and try again.':'OpenChess is at its learning or insights limit. Try again shortly.');
+      if(!acquired)return error(cost==='engine'?'OpenChess is at its review limit. Wait one minute and try again.':cost==='network'?'Public history retrieval is busy. Retry shortly or provide completed game records.':'OpenChess is at its learning or insights limit. Try again shortly.');
       try{
-        const timeout=AbortSignal.timeout(cost==='engine'?12_000:4_000);
+        const timeout=AbortSignal.timeout(cost==='light'?4_000:12_000);
         const safeSignal=AbortSignal.any([signal,timeout,...(extra?.signal?[extra.signal]:[])]);
         const result=await run(args,{...context,signal:safeSignal});
         if(safeSignal.aborted)return error('The operation was cancelled or its time budget expired.');
         if(!result||Array.isArray(result)||typeof result!=='object'||Buffer.byteLength(JSON.stringify(result))>RESULT_LIMIT)
           return error('OpenChess could not return bounded evidence for this request. Try a smaller page or input.');
         const text=textResult?textResult(result):result.summary;
-        return {content:[{type:'text',text:boundedText(text)}],structuredContent:result};
+        return {content:[{type:'text',text:boundedText(text,textLimit)}],structuredContent:result};
       }catch(err){
         // User inputs, stack traces, provider responses and session tokens must
         // never be echoed from unexpected exceptions.

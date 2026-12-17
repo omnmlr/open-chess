@@ -69,8 +69,8 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
   if(!domain&&allowedOrigins.length)throw new TypeError('Browser origins require an approved public deployment.');
   const origins=new Set(allowedOrigins), requestSlot=limiter(requestsPerMinute,now), reviewSlot=limiter(reviewsPerMinute,now);
   const positionCache=createPositionCache({entries:positionCacheEntries,now});
-  const practiceSlot=limiter(30,now), extensionSlot=limiter(30,now);
-  let active=0, totalInFlight=0;
+  const practiceSlot=limiter(30,now), extensionSlot=limiter(30,now), networkSlot=limiter(2,now);
+  let active=0, activeNetwork=0, totalInFlight=0;
   const html=readFileSync(new URL('../assets/consumer/review.html',import.meta.url),'utf8');
   const appMeta={ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[],frameDomains:[]},
     ...(domain?{domain:domain.origin}:{})},
@@ -92,7 +92,7 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
       }),annotations:{title,readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
       _meta:{ui:{resourceUri:URI},'openai/outputTemplate':URI}},async(args,extra)=>{
         if(signal.aborted)return safeMessage('The review was cancelled.');
-        if(active>=maxConcurrentReviews || !reviewSlot())return safeMessage('OpenChess is at its review limit. Wait one minute and try again.');
+        if(activeNetwork||active>=maxConcurrentReviews || !reviewSlot())return safeMessage('OpenChess is at its review limit. Wait one minute and try again.');
         active++;
         try{
           const result=await run({...args,enginePath,nodes:reviewNodes,positionCache,signal:AbortSignal.any([signal,extra.signal,AbortSignal.timeout(12_000)])});
@@ -175,7 +175,7 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
       _meta:{ui:{resourceUri:URI,visibility:['model','app']},'openai/outputTemplate':URI,'openai/widgetAccessible':true},
     },async({moves,move},extra)=>{
       if(signal.aborted)return safeMessage('Training was cancelled.');
-      if(active>=maxConcurrentReviews||!reviewSlot())return safeMessage('OpenChess is at its engine limit. Wait one minute and try again.');
+      if(activeNetwork||active>=maxConcurrentReviews||!reviewSlot())return safeMessage('OpenChess is at its engine limit. Wait one minute and try again.');
       active++;
       try{
         const played=await playConsumerTrainingTurn({moves,move},{enginePath,nodes:trainingNodes,signal:AbortSignal.any([signal,extra.signal,AbortSignal.timeout(6500)])});
@@ -233,11 +233,15 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
           out.summary.passed+' of '+out.summary.total+' passed. Illegal moves were not repaired. '+out.limitation}]};
       }catch{return safeMessage('Provide the original packet fields and the unmodified response for each task you attempted.');}
     });
-    registerConsumerExtensions(server,extension,{appMeta,signal,context:{enginePath,reviewNodes,trainingNodes},
+    registerConsumerExtensions(server,extension,{appMeta,signal,existingResources:[URI],context:{enginePath,reviewNodes,trainingNodes},
       admit(cost){
         if(cost==='engine'){
-          if(active>=maxConcurrentReviews||!reviewSlot())return null;
+          if(activeNetwork||active>=maxConcurrentReviews||!reviewSlot())return null;
           active++;return ()=>{active--;};
+        }
+        if(cost==='network'){
+          if(active||activeNetwork||!networkSlot())return null;
+          activeNetwork++;return ()=>{activeNetwork--;};
         }
         if(!extensionSlot())return null;
         return ()=>{};

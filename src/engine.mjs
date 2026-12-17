@@ -73,15 +73,20 @@ function throwIfAborted(signal) {
 }
 
 let active = 0;
-function runEngine({ executable, position, nodes, multiPv, rootMove, signal, deadline }) {
+function runEngine({ executable, position, nodes, multiPv, rootMove, signal, deadline, nextSearch }) {
   throwIfAborted(signal);
-  const wallLimitMs = Math.min(8000,Math.floor(deadline-performance.now()));
+  let wallLimitMs = Math.min(8000,Math.floor(deadline-performance.now()));
   if(wallLimitMs<1) throw new Error('Stockfish timed out within its hard wall-clock limit');
   if (active >= 2) throw new Error('Stockfish analysis busy, please retry after a current analysis ends');
   ++active;
   return new Promise((resolve, reject) => {
     let child;
     const startedAt=performance.now();
+    let searchStartedAt=startedAt;
+    // Sequence mode is internal, single-request and serial. Never reuse a
+    // process across calls, users or games. Each search resets UCI state.
+    const batch=typeof nextSearch==='function';
+    const batchResults=[];
     try {
       child = spawn(executable, [], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     } catch (error) {
@@ -101,7 +106,8 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
     const primary = new Map();
     const options = new Set();
     const onAbort=()=>fail(new EngineAbortError());
-    const timer = setTimeout(() => fail(new Error('Stockfish timed out within its hard wall-clock limit')), wallLimitMs);
+    const timedOut=()=>new Error('Stockfish timed out within its hard wall-clock limit');
+    let timer = setTimeout(() => fail(timedOut()), wallLimitMs);
     const send = (command) => child.stdin.write(command + '\n');
     function fail(error) {
       if (failure) return;
@@ -119,10 +125,15 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
       --active;
       clearTimeout(timer);
       signal?.removeEventListener('abort',onAbort);
-      if (failure) return reject(failure);
-      if (stage !== 'quit' || code!==0 || exitSignal) {
-        return reject(new Error('Stockfish exited before returning a complete analysis'));
+      const closeFailure=failure??(stage!=='quit'||code!==0||exitSignal
+        ?new Error('Stockfish exited before returning a complete analysis'):null);
+      if(batch){
+        // Only expose previously validated bestmove receipts after a failed
+        // subsequent search. A failed final close is not a clean final search.
+        if(closeFailure&&stage==='quit')batchResults.pop();
+        return resolve({results:batchResults,error:closeFailure,wallMs:Math.round(performance.now()-startedAt)});
       }
+      if(closeFailure)return reject(closeFailure);
       resolve({...final,resources:{
         requestedNodes:nodes,reportedNodes:actualNodes,wallMs:Math.round(performance.now()-startedAt),wallLimitMs,
       }});
@@ -187,8 +198,31 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
             bestMoveEvidence,
             ranking:{ depth:lines[0]?.depth??null, count:lines.length, complete:lines.length===multiPv,
               rootMove:lines[0]?.pv[0]??null, hasBounds:lines.some(row=>row.score.bound!=='exact') },
-            engine: { name: engineName, limit: { nodes }, threads: 1, hashMiB: 16, multiPv, rootMove: rootMove ?? null, freshProcess: true },
+            engine: { name: engineName, limit: { nodes }, threads: 1, hashMiB: 16, multiPv, rootMove: rootMove ?? null,
+              freshProcess:!batchResults.length,...(batchResults.length?{resetBeforeSearch:'ucinewgame/isready'}:{}) },
           };
+          if(batch){
+            batchResults.push({...final,resources:{requestedNodes:nodes,reportedNodes:actualNodes,
+              wallMs:Math.round(performance.now()-searchStartedAt),wallLimitMs}});
+            const next=nextSearch(batchResults.at(-1));
+            if(next){
+              // The previous `bestmove` was verified. Clear the search state,
+              // then wait for the engine's ready acknowledgement before
+              // supplying the new full legal root/history. Stockfish's
+              // ucinewgame clears hash/search state (not a warmed TT).
+              clearTimeout(timer);
+              position=next.position;rootMove=next.rootMove;
+              snapshot=[];frame=[];primary.clear();actualNodes=0;final=null;
+              throwIfAborted(signal);
+              searchStartedAt=performance.now();
+              wallLimitMs=Math.min(8000,Math.floor(deadline-searchStartedAt));
+              if(wallLimitMs<1)throw timedOut();
+              timer=setTimeout(()=>fail(timedOut()),wallLimitMs);
+              stage='ready';
+              send('ucinewgame');send('isready');
+              return;
+            }
+          }
           stage = 'quit';
           child.stdin.end('quit\n');
         }
@@ -293,4 +327,56 @@ export async function analyzePlayed({ fen, moves, played, nodes = 50000, engineP
   const {cpLoss,cpLossLowerBound}=row.comparison;
   return {fen:result.fen,played,playedSan:row.san,best:result.best,forced:row.analysis,cpLoss,cpLossLowerBound,
     comparison:row.comparison,resources:result.resources};
+}
+
+
+/** One request-scoped Stockfish process for a contiguous completed-game page.
+ * Every root/played query is reset with ucinewgame/isready. Its fresh-process
+ * lifetime ends before the engine slot is returned. No shared warm state or
+ * cross-user cache. Results are contiguous completed comparisons, never a
+ * half-finished candidate pair. */
+export async function analyzePlayedPageBatch({fen,moves,fromPly=1,throughPly,nodes=8000,enginePath,signal,timeoutMs=8000}={}){
+  boundedInteger(fromPly,'fromPly',1,1024);
+  boundedInteger(throughPly,'throughPly',fromPly,Math.min(1024,fromPly+7));
+  return analyzeSelectedMovesBatch({fen,moves,selectedPlies:Array.from({length:throughPly-fromPly+1},(_,i)=>fromPly+i),
+    nodes,enginePath,signal,timeoutMs});
+}
+
+/** Sparse same-game sampling for local career analysis. Selection must be
+ * strictly increasing; no skipped ply counts as analyzed or compared. */
+export async function analyzeSelectedMovesBatch({fen,moves,selectedPlies,nodes=8000,enginePath,signal,timeoutMs=8000}={}){
+  const started=performance.now(),deadline=searchDeadline(timeoutMs);
+  throwIfAborted(signal);
+  boundedInteger(nodes,'nodes',1000,50_000);
+  const validated=checkedPosition(fen,moves);
+  if(!Array.isArray(selectedPlies)||selectedPlies.length<1||selectedPlies.length>8)throw new TypeError('Select one to eight distinct ascending game plies');
+  for(let i=0;i<selectedPlies.length;i++)boundedInteger(selectedPlies[i],`selectedPlies[${i}]`,i?selectedPlies[i-1]+1:1,validated.moves.length);
+  const tasks=selectedPlies.map(ply=>{
+    const played=validated.moves[ply-1];
+    const position=checkedPosition(validated.start,validated.moves.slice(0,ply-1));
+    if(position.terminal())throw new Error('A game move follows automatic termination');
+    const action=pushUci(position.board,played);position.board.undo();
+    return {position,played,playedSan:action.san,ply};
+  });
+  let index=0,forced=false;
+  const nextSearch=result=>{
+    const task=tasks[index];
+    if(!forced&&result.bestMove!==task.played){forced=true;return {position:task.position,rootMove:task.played};}
+    index++;forced=false;
+    return tasks[index]?{position:tasks[index].position,rootMove:undefined}:null;
+  };
+  const run=await runEngine({executable:executablePath(enginePath),position:tasks[0].position,nodes,multiPv:1,signal,deadline,nextSearch});
+  let cursor=0;const comparisons=[];
+  for(const task of tasks){
+    const best=run.results[cursor++];if(!best)break;
+    const candidate=best.bestMove===task.played?best:run.results[cursor++];if(!candidate)break;
+    const comparison=compare(best,candidate);
+    comparisons.push({ply:task.ply,fen:best.fen,played:task.played,playedSan:task.playedSan,best,forced:candidate,
+      cpLoss:comparison.cpLoss,cpLossLowerBound:comparison.cpLossLowerBound,comparison,
+      resources:receipt(candidate===best?[best]:[best,candidate],best.resources.wallMs+(candidate===best?0:candidate.resources.wallMs))});
+  }
+  return {comparisons,stopError:run.error,resources:{searches:run.results.length,
+    completedSearchNodes:run.results.reduce((sum,x)=>sum+x.resources.reportedNodes,0),
+    wallMs:Math.round(performance.now()-started),processes:1,
+    isolation:'single-request lifecycle; ucinewgame/isready before each subsequent search'}};
 }

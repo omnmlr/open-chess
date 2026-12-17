@@ -1,0 +1,87 @@
+/** Local stdio/CLI surface for the overnight capabilities. Uses the existing
+ * locally owned archive; no new hosted identity or backend is required. */
+import {z} from 'zod';
+import {filteredGames,importHistory} from './store.mjs';
+import {buildCareerReport} from './career.mjs';
+import {normalizeCareerPgns,fetchCareerHistory} from './career-history.mjs';
+import {analyzeCareerGames} from './career-engine.mjs';
+import {createConsumerLearning,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_MODES,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
+import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-analysis.mjs';
+import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
+
+const name=z.string().min(1).max(160);
+const permitted=z.literal(true);
+const epoch=z.number().int().min(0).max(Date.UTC(9999,11,31));
+const timeClass=z.enum(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily','unclassified']);
+const scope={player:name,from:epoch.optional(),through:epoch.optional(),timeClasses:z.array(timeClass).min(1).max(8).optional(),permitted};
+const engineScope={engineSample:z.literal(true).optional(),maxGames:z.number().int().min(1).max(12).optional(),maxMoves:z.number().int().min(1).max(120).optional(),nodes:z.number().int().min(1000).max(50_000).optional()};
+const session=z.string().min(1).max(LEARNING_TOKEN_LIMIT);
+const fen=z.string().min(1).max(160),move=z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
+const readonly={readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
+const externalRead={...readonly,openWorldHint:true};
+const localWrite={...readonly,readOnlyHint:false,idempotentHint:false};
+function options(x){return {player:x.player,from:x.from,through:x.through,timeClasses:x.timeClasses};}
+async function enrich(games,x,signal){
+  const evidence=x.engineSample?await analyzeCareerGames({games,...options(x),maxGames:x.maxGames??6,maxMoves:x.maxMoves??60,
+    perGameMoves:10,nodes:x.nodes??6000,timeoutMs:120_000,signal}):undefined;
+  return buildCareerReport({games,...options(x),engineEvidence:evidence});
+}
+export function overnightLocalTools({op,withDb}){
+  // Default process-scoped anonymous learning token; explicit operator secret
+  // supports continuation across CLI invocations without claiming identity.
+  let learning;
+  const getLearning=()=>learning??=createConsumerLearning({secret:process.env.OPENCHESS_LEARNING_SECRET});
+  const tool=(description,parameters,run,annotations=readonly)=>({...op(description,parameters,run),annotations});
+  return {
+    career_report:tool('Analyze the locally owned archive for this player, including rapid versus blitz, clock patterns, ratings, openings, performance and training recommendations. Optionally measure a bounded Stockfish sample of completed games.',{
+      ...scope,...engineScope,source:z.enum(['pgn','lichess','chess.com']).optional(),limit:z.number().int().min(1).max(400).optional()
+    },async(x,{signal}={})=>{
+      const limit=x.limit??100,filter={player:x.player,source:x.source,complete:true,fromEpoch:x.from,throughEpoch:x.through};
+      const indexed=!!x.timeClasses&&['lichess','chess.com'].includes(x.source)&&limit>=x.timeClasses.length;
+      const games=withDb(db=>indexed?x.timeClasses.flatMap(timeControl=>filteredGames(db,{...filter,timeControl,limit:Math.floor(limit/x.timeClasses.length)})):filteredGames(db,{...filter,limit}));
+      return {...await enrich(games,x,signal),archiveSelection:{maximumGames:limit,recordsRead:games.length,scope:indexed?'requested provider pools filtered before cap':'recent matching archive records capped before local time-class classification',completeArchiveNotClaimed:true}};
+
+    }),
+    analyze_chess_history:tool('Analyze supplied completed PGN records locally for career insights, Chess Wrapped, skill evidence and rapid/blitz differences. Optional real Stockfish sample; no inference without evidence.',{
+      ...scope,...engineScope,pgn:z.string().min(1).max(2*1024*1024)
+    },async(x,{signal}={})=>{
+      const parsed=normalizeCareerPgns(x.pgn);
+      return {...await enrich(parsed.games,x,signal),importCoverage:{received:parsed.games.length,rejected:parsed.rejected.length,scope:'supplied PGN'}};
+    }),
+    analyze_public_chess_history:tool('Retrieve an explicitly chosen PUBLIC Lichess or Chess.com player history and analyze completed games by time-control pools. Does not authenticate a profile or save data unless saveLocal is expressly requested.',{
+      platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),perPoolLimit:z.number().int().min(1).max(100).optional(),
+      timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(7).optional(),since:epoch.optional(),through:epoch.optional(),saveLocal:z.literal(true).optional(),permitted,...engineScope
+    },async(x,{signal}={})=>{
+      const parsed=await fetchCareerHistory({...x,signal});
+      const result=await enrich(parsed.games,{...x,player:x.username,from:x.since,through:x.through},signal);
+      const saved=x.saveLocal?withDb(db=>importHistory(db,parsed.entries)):undefined;
+      return {...result,importCoverage:parsed.coverage,importRejections:parsed.rejected.length,...(saved?{savedLocal:saved}:{})};
+    },{...externalRead,readOnlyHint:false,idempotentHint:false}),
+    start_learning:tool('Start a guided beginner lesson, diagnostic or verified practice session; ask the learner to attempt a move before showing an answer.',{
+      mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
+      session:session.optional(),exerciseId:z.string().max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional()
+    },x=>getLearning().start(x),{...readonly,idempotentHint:false}),
+    advance_learning:tool('Continue the exact anonymous learning continuation using the learner’s requested action or actual move; distinguish hints from independent assessments.',{
+      session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()
+    },x=>getLearning().act(x),{...readonly,idempotentHint:false}),
+    plan_chess_training:tool('Select practice for available time and demonstrated learning evidence.',{
+      session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional()
+    },x=>getLearning().plan(x)),
+    get_learning_evidence:tool('Inspect observed independent and assisted learning evidence from a valid continuation; not an account or personal Elo rating.',{session},x=>getLearning().getEvidence(x)),
+    search_learning_library:tool('Find a verified chess learning exercise by focus/difficulty/topic, without exposing an answer key.',{
+      focus:z.enum(LEARNING_FOCI).optional(),difficulty:z.enum(['beginner','intermediate','advanced']).optional(),query:z.string().max(80).optional(),
+      limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(500).optional()
+    },x=>getLearning().library(x)),
+    review_completed_game_page:tool('Analyze consecutive moves of a supplied completed game using same-root actual Stockfish search; page until nextPly is null.',{
+      pgn:z.string().min(1).max(64*1024),fromPly:z.number().int().min(1).max(1000).optional(),pageSize:z.number().int().min(1).max(8).optional(),
+      nodes:z.number().int().min(1000).max(50_000).optional(),permitted
+    },(x,{signal}={})=>reviewCompletedGamePage(x,{nodes:x.nodes??8000,timeoutMs:30_000,signal})),
+    analyze_deep_position:tool('Compare multiple legal Stockfish lines and evidence in a permitted offline position.',{
+      fen:fen.optional(),moves:z.array(move).max(512).optional(),multiPv:z.number().int().min(1).max(5).optional(),nodes:z.number().int().min(1000).max(50_000).optional(),permitted
+    },(x,{signal}={})=>analyzeDeepPosition(x,{nodes:x.nodes??16_000,timeoutMs:30_000,signal})),
+    play_adaptive_training_turn:tool('Continue or start a legal offline custom training game at gentle, balanced or strong engine policy; not a human rating.',{
+      startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),difficulty:z.enum(['gentle','balanced','strong']).optional(),
+      nodes:z.number().int().min(1000).max(50_000).optional(),permitted
+    },(x,{signal}={})=>playAdaptiveTrainingTurn(x,{nodes:x.nodes??12_000,timeoutMs:8000,signal}),{...readonly,idempotentHint:false})
+  };
+}

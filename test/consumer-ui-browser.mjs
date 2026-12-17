@@ -1,0 +1,207 @@
+// Real Chromium sandboxed local UI harness. Not an MCP client/provider
+// qualification. Actual engine/learning outputs + local fixture or supplied
+// public career report; no credentials or live gameplay. Run explicitly:
+// OPENCHESS_TEST_CHROME=/abs/browser OPENCHESS_TEST_STOCKFISH=/abs/stockfish \
+ // OPENCHESS_TEST_TRUST_SANDBOX=containerized-fixture-only node test/consumer-ui-browser.mjs
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const chrome=process.env.OPENCHESS_TEST_CHROME,enginePath=process.env.OPENCHESS_TEST_STOCKFISH;
+if(!chrome?.startsWith('/')||!enginePath?.startsWith('/'))throw Error('Set absolute browser and Stockfish paths.');
+const load=(name,fallback)=>import(process.env[name]?pathToFileURL(resolve(process.env[name])).href:new URL(fallback,import.meta.url).href);
+const {createConsumerLearning}=await load('OPENCHESS_UI_LEARNING_MODULE','../src/consumer-learning.mjs');
+const {analyzeDeepPosition,reviewCompletedGamePage}=await load('OPENCHESS_UI_ENGINE_MODULE','../src/consumer-advanced-analysis.mjs');
+const {playAdaptiveTrainingTurn}=await load('OPENCHESS_UI_ADAPTIVE_MODULE','../src/consumer-adaptive-play.mjs');
+const learning=createConsumerLearning({secret:'openchess-ui-harness-ephemeral-non-production-credential'});
+const lesson=learning.start({mode:'beginner'});
+assert.equal(lesson.interaction.type,'choice');
+const hinted=learning.act({session:lesson.session,action:'hint'});
+const firstCorrect=lesson.interaction.choices.find(c=>c.label==='e1')?.id;
+assert.ok(firstCorrect!==undefined);
+const answered=learning.act({session:hinted.session,action:'answer',answer:firstCorrect});
+assert.equal(answered.feedback.correct,true);
+const advanced=learning.act({session:answered.session,action:'next'});
+const openingLesson=learning.start({mode:'practice',focus:'opening'});
+assert.equal(openingLesson.interaction.type,'move');
+const incorrectOpening=learning.act({session:openingLesson.session,action:'move',move:'e2e4'});
+assert.equal(incorrectOpening.feedback.correct,false);
+const correctedOpening=learning.act({session:incorrectOpening.session,action:'move',move:'d2d4'});
+assert.equal(correctedOpening.feedback.correct,true);
+const engine={enginePath,nodes:6000,timeoutMs:8000};
+const reviewed=await reviewCompletedGamePage({pgn:'[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1',fromPly:2,pageSize:3,permitted:true},engine);
+assert.equal(reviewed.positions[0].ply,1);
+assert.ok(reviewed.positions.some(x=>x.evaluation));
+const deep=await analyzeDeepPosition({permitted:true,multiPv:3},engine);
+assert.ok(deep.alternatives.length>=2);
+const game=await playAdaptiveTrainingTurn({humanColor:'black',permitted:true,difficulty:'gentle'},engine);
+assert.equal(game.phase,'black-to-move');
+const replied=await playAdaptiveTrainingTurn({startFen:game.startFen,moves:game.moves,humanColor:'black',difficulty:'gentle',move:'e7e5',permitted:true},engine);
+assert.equal(replied.phase,'black-to-move');
+let career,reportLabel;
+if(process.env.OPENCHESS_UI_CAREER_REPORT){
+ career=JSON.parse(readFileSync(resolve(process.env.OPENCHESS_UI_CAREER_REPORT),'utf8'));reportLabel='supplied public report';
+}else{
+ const {normalizeCareerPgns}=await load('OPENCHESS_UI_CAREER_HISTORY_MODULE','../src/career-history.mjs');
+ const {buildCareerReport}=await load('OPENCHESS_UI_CAREER_MODULE','../src/career.mjs');
+ const matches=Array.from({length:4},(_,i)=>`[Event "Synthetic UI Fixture"]\n[Date "2026.12.0${i+1}"]\n[White "Fixture"]\n[Black "Opponent"]\n[WhiteElo "${1200+12*i}"]\n[BlackElo "1200"]\n[TimeControl "${i<2?'600+0':'180+0'}"]\n[Result "0-1"]\n\n1. f3 {[%clk 0:02:58]} e5 2. g4 {[%clk 0:02:54]} Qh4# 0-1`).join('\n\n');
+ const {games}=normalizeCareerPgns(matches);career=buildCareerReport({games,player:'Fixture'});reportLabel='synthetic legal PGN fixture through actual career engine';
+}
+assert.equal(career.kind,'career-insights');assert.ok(career.overall.games>0);
+const rootDir=mkdtempSync(join(tmpdir(),'openchess-widget-cdp-')),artifacts=process.env.OPENCHESS_UI_SCREENSHOTS;
+if(artifacts)mkdirSync(artifacts,{recursive:true});
+const flags=['--headless','--disable-background-networking','--disable-dev-shm-usage','--no-first-run','--remote-debugging-pipe','--user-data-dir='+rootDir];
+if(process.env.OPENCHESS_TEST_TRUST_SANDBOX==='containerized-fixture-only')flags.push('--no-sandbox','--single-process','--no-zygote');
+if(process.env.OPENCHESS_UI_SWIFTSHADER==='1')flags.push('--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader');
+const browser=spawn(chrome,flags,{stdio:['ignore','pipe','pipe','pipe','pipe'],env:{...process.env,XDG_CACHE_HOME:rootDir}});
+let seq=0,buffer='',stderr='',pending=new Map();
+browser.stderr.on('data',b=>{stderr=(stderr+b.toString()).slice(-2000)});
+browser.stdio[4].on('data',b=>{
+ buffer+=b.toString();let messages=buffer.split('\0');buffer=messages.pop();
+ for(const raw of messages){if(!raw)continue;let j;try{j=JSON.parse(raw)}catch{continue}
+  if(!pending.has(j.id))continue;
+  const {yes,no,timer}=pending.get(j.id);pending.delete(j.id);clearTimeout(timer);
+  if(j.error)no(Error(JSON.stringify(j.error)));else yes(j.result);
+ }
+});
+const send=(method,params={},sessionId)=>new Promise((yes,no)=>{
+ const id=++seq,timer=setTimeout(()=>{pending.delete(id);no(Error(method+' timed out. '+stderr))},12000);
+ pending.set(id,{yes,no,timer});browser.stdio[3].write(JSON.stringify({id,method,params,sessionId})+'\0');
+});
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const js=x=>JSON.stringify(x).replaceAll('<','\\u003c');
+const toolResult=s=>({structuredContent:s});
+const probe=`<script>
+(()=>{
+ const by=id=>document.getElementById(id),txt=id=>by(id)?.innerText??'',visible=id=>!!by(id)&&!by(id).hidden;
+ const report=()=>parent.postMessage({qa:true,kind:'snapshot',vw:innerWidth,overflow:document.documentElement.scrollWidth,
+   title:txt('title'),board:by('board')?.childElementCount??0,boardWidth:by('board')?.getBoundingClientRect().width??0,
+   move:txt('move'),step:txt('step'),coverage:txt('chartCoverage'),score:txt('evaluation'),chart:visible('chartSection'),
+   chartDots:by('scorePlot')?.querySelectorAll('circle').length??0,alternatives:by('alternativeCards')?.childElementCount??0,
+   lessonTitle:txt('lessonTitle'),lessonFeedback:txt('lessonFeedback'),lessonHint:txt('lessonHint'),lessonProgress:txt('lessonProgress'),
+   toolBusy:txt('lessonStatus'),submitDisabled:by('submitMove')?.disabled,visibleLesson:visible('lesson'),moveStatus:txt('moveStatus'),summary:txt('summary'),
+   scope:txt('scope'),overview:visible('overview')?txt('overview'):'',compare:visible('compare')?txt('compare'):'',
+   skills:visible('skills')?txt('skills'):'',wrapped:visible('wrapped')?txt('wrapped'):'',theme:document.documentElement.dataset.theme,
+   shellHeight:by('shell')?.getBoundingClientRect().height??0,choiceCount:by('lessonChoices')?.childElementCount??0,
+   lessonAction:visible('lessonNext'),positionInfo:visible('positionInfo')},'*');
+ addEventListener('message',e=>{
+  if(e.source!==parent)return;const m=e.data;
+  if(m?.method==='ui/notifications/tool-result'&&m.id===undefined)setTimeout(report,30);
+  if(!m?.qaAction)return;
+  const selector=m.qaAction;
+  const element=selector==='firstChoice'?by('lessonChoices')?.children[0]:
+    selector==='firstAlternative'?by('alternativeCards')?.children[1]:
+    selector.startsWith('square:')?Array.from(by('board').children).find(x=>x.getAttribute('aria-label')?.startsWith(selector.slice(7)+',')):by(selector);
+  element?.click();setTimeout(report,50);setTimeout(report,150);setTimeout(report,300);
+ });
+})();
+<\/script>`;
+const htmlFor=(resource,initial,actions,theme)=>`<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${theme==='dark'?'#111114':'#f5f5f6'}}iframe{border:0;width:100%;height:1120px;display:block}</style></head><body><script>
+ const result=${js(toolResult(initial))},actions=${js(actions)},frame=document.createElement('iframe');
+ frame.setAttribute('sandbox','allow-scripts');window.qa=null;window.calls=[];window.failures=[];
+ addEventListener('message',e=>{
+  if(e.source!==frame.contentWindow)return;const m=e.data;
+  if(m?.method==='ui/initialize')frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{protocolVersion:'2026-01-26',hostContext:{theme:'${theme}'},hostCapabilities:{serverTools:{}}}},'*');
+  if(m?.method==='ui/notifications/initialized')frame.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:result},'*');
+  if(m?.method==='tools/call'){
+   const expected=actions[window.calls.length];window.calls.push(m.params.name);
+   const a=m.params.arguments,b=expected?.arguments;
+   if(!expected||expected.name!==m.params.name||JSON.stringify(a)!==JSON.stringify(b)){window.failures.push('Unexpected call '+m.params.name);frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{isError:true}},'*');}
+   else frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{structuredContent:expected.response}},'*');
+  }
+  if(m?.qa&&m.kind==='snapshot'){window.qa=m;frame.style.height=Math.ceil(Math.max(100,Math.min(1450,m.shellHeight+15)))+'px';}
+ });
+ window.qaclick=id=>frame.contentWindow.postMessage({qaAction:id},'*');
+ frame.srcdoc=${js(resource.replace('</body>',probe+'</body>'))};document.body.appendChild(frame);
+ <\/script></body></html>`;
+const reviewHtml=readFileSync(new URL('../assets/consumer/review.html',import.meta.url),'utf8');
+const insightHtml=readFileSync(new URL('../assets/consumer/insights.html',import.meta.url),'utf8');
+async function browserCase(name,resource,data,width,theme,actions,exercise){
+ const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+ const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+ const cmd=(method,params={})=>send(method,params,sessionId);
+ const evalValue=async expression=>(await cmd('Runtime.evaluate',{expression,returnByValue:true})).result?.value;
+ try{
+  await cmd('Page.enable');await cmd('Page.bringToFront');await cmd('Emulation.setDeviceMetricsOverride',{width,height:1400,deviceScaleFactor:1,mobile:false});
+  const {frameTree}=await cmd('Page.getFrameTree');
+  await cmd('Page.setDocumentContent',{frameId:frameTree.frame.id,html:htmlFor(resource,data,actions,theme)});
+  async function waitFor(pred){for(let i=0;i<70;i++){const state=await evalValue('({qa:window.qa,calls:window.calls,failures:window.failures})');if(state?.failures?.length)throw Error(state.failures.join('; '));if(state?.qa&&pred(state.qa,state.calls))return state.qa;await delay(40);}throw Error(name+' not ready: '+JSON.stringify(await evalValue('window.qa')).slice(0,600));}
+  const initial=await waitFor(q=>q.title&&q.scope!==undefined&&q.theme===theme);
+  assert.equal(initial.vw,width);assert.ok(initial.overflow<=width,name+' horizontal overflow '+initial.overflow);
+  assert.ok(initial.shellHeight>60);
+  async function click(id,pred){await evalValue('window.qaclick('+js(id)+')');return waitFor(pred);}
+  async function screenshot(label){
+   if(!artifacts)return;
+   await delay(120);
+   const q=await evalValue('window.qa');const height=Math.min(1400,Math.ceil(q.shellHeight+16));
+   const image=await cmd('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,clip:{x:0,y:0,width,height,scale:1}});
+   const bytes=Buffer.from(image.data,'base64');assert.ok(bytes.length>6000,'Screenshot too small');
+   writeFileSync(join(artifacts,label+'.png'),bytes);
+  }
+  await exercise({initial,click,screenshot,waitFor});
+  console.log(JSON.stringify({case:name,width,theme,title:initial.title,board:initial.board,boardWidth:initial.boardWidth,overflow:initial.overflow,verifiedActions:(await evalValue('window.calls')).length}));
+ }finally{await send('Target.closeTarget',{targetId}).catch(()=>{});}
+}
+try{
+ console.log('Browser:',(await send('Browser.getVersion')).product,'Career source:',reportLabel);
+ for(const width of [320,390,800])for(const theme of ['light','dark']){
+  await browserCase('review',reviewHtml,reviewed,width,theme,[],async({initial,click,screenshot})=>{
+   assert.equal(initial.board,64);assert.equal(initial.chart,true);assert.equal(initial.chartDots,reviewed.positions.filter(x=>x.evaluation?.bound==='exact').length);assert.match(initial.summary,/plies 1–4 of 4/);
+   const last=await click('last',q=>q.move.includes('Qh4#'));assert.equal(last.score,'Not scored');assert.ok(last.overflow<=width);
+   if(width===390&&theme==='dark'||width===800&&theme==='light'){await click('previous',q=>!q.move.includes('Qh4#'));await screenshot('review-'+width+'-'+theme);}
+  });
+ }
+ await browserCase('deep',reviewHtml,deep,800,'dark',[],async({initial,click,screenshot})=>{
+  assert.ok(initial.alternatives>=3);let branch=await click('firstAlternative',q=>q.alternatives>=3&&q.step.includes('/'));
+  await screenshot('deep-analysis-desktop-dark');await click('next',q=>!q.move.includes('Start'));
+ });
+ await browserCase('learning',reviewHtml,lesson,390,'dark',[
+  {name:'advance_learning',arguments:{session:lesson.session,action:'hint'},response:hinted},
+  {name:'advance_learning',arguments:{session:hinted.session,action:'answer',answer:firstCorrect},response:answered},
+  {name:'advance_learning',arguments:{session:answered.session,action:'next'},response:advanced},
+ ],async({initial,click,screenshot})=>{
+  assert.equal(initial.visibleLesson,true);assert.equal(initial.choiceCount,4);assert.equal(initial.board,64);
+  await screenshot('learning-mobile-dark');
+  await click('lessonHintButton',(q,c)=>c.length===1&&!!q.lessonHint);
+  await click('firstChoice',(q,c)=>c.length===2&&q.lessonAction&&!!q.lessonFeedback);
+  const proposed=await click('lessonNext',(q,c)=>c.length===3&&q.lessonTitle===advanced.title);assert.match(proposed.lessonProgress,/1 \/ /);
+  await screenshot('learning-next-mobile-dark');
+ });
+ await browserCase('move-lesson',reviewHtml,openingLesson,390,'light',[
+  {name:'advance_learning',arguments:{session:openingLesson.session,action:'move',move:'e2e4'},response:incorrectOpening},
+  {name:'advance_learning',arguments:{session:incorrectOpening.session,action:'move',move:'d2d4'},response:correctedOpening},
+ ],async({initial,click,screenshot})=>{
+  assert.equal(initial.visibleLesson,true);assert.equal(initial.board,64);
+  await click('square:e2',q=>q.board===64);await click('square:e4',q=>!q.submitDisabled);
+  await click('submitMove',(q,c)=>c.length===1&&q.lessonFeedback.includes('Try again'));
+  await click('square:d2',q=>q.board===64);await click('square:d4',q=>!q.submitDisabled);
+  const correct=await click('submitMove',(q,c)=>c.length===2&&q.lessonAction&&!!q.lessonFeedback);
+  assert.equal(correct.lessonAction,true);await screenshot('learning-board-corrected-mobile-light');
+ });
+ await browserCase('adaptive',reviewHtml,game,390,'light',[
+  {name:'play_adaptive_training_turn',arguments:{startFen:game.startFen,moves:game.moves,humanColor:'black',difficulty:'gentle',move:'e7e5',permitted:true},response:replied},
+ ],async({initial,click,screenshot})=>{
+  assert.equal(initial.board,64);assert.match(initial.step,/Black to move/);
+  await click('square:e7',q=>q.board===64);await click('square:e5',q=>q.board===64);
+  const ended=await click('submitMove',(q,c)=>c.length===1&&q.moveStatus.includes('You played e5.'));
+  assert.equal(ended.board,64);await screenshot('adaptive-training-mobile-light');
+  const undone=await click('undoTurn',q=>q.moveStatus.includes('undone'));assert.match(undone.step,/Black to move/);
+ });
+ for(const [width,theme] of [[320,'light'],[390,'dark'],[800,'light']])await browserCase('insights',insightHtml,career,width,theme,[],async({initial,click,screenshot})=>{
+  assert.match(initial.overview,/Completed games/);assert.match(initial.scope,/eligible games/);
+  if(width===800)await screenshot('career-overview-desktop-light');
+  const compared=await click('compareTab',q=>q.compare.length>0);assert.match(compared.compare,/Rapid|Not enough/);
+  if(width===390)await screenshot('career-rapid-blitz-mobile-dark');
+  const skilled=await click('skillsTab',q=>q.skills.length>0);assert.match(skilled.skills,/Insufficient evidence|No skill evidence/);
+  if(width===800)await screenshot('career-skills-desktop-light');
+  const wrapped=await click('wrappedTab',q=>q.wrapped.length>0);assert.match(wrapped.wrapped,/Your chess, in review/);
+  if(width===390)await screenshot('career-wrapped-mobile-dark');
+  assert.ok(wrapped.overflow<=width);
+ });
+ console.log('Actual Chromium sandboxed UI scenarios passed. Tool action replies are exact precomputed outputs from real services in this local harness; no consumer chat-platform compatibility claim.');
+}finally{
+ browser.kill();setTimeout(()=>browser.kill('SIGKILL'),300).unref();
+ rmSync(rootDir,{recursive:true,force:true});
+}

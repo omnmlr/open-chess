@@ -1,0 +1,14 @@
+[Event "Synthetic clock edge test"]
+[White "ReviewStudent"]
+[Black "FixtureOpponent"]
+[Date "2026.02.01"]
+[Result "1-0"]
+[TimeControl "180+2"]
+
+1. e4 { [%clk 0:02:59] } e5 { [%clk 0:02:57] }
+2. Nf3 { [%clk 0:02:50] } Nc6 { [%clk 0:02:49] }
+3. Bc4 { comment contains [%clk INVALID] } Nf6 { [%clk 0:02:46] }
+4. d3 { [%clk 0:02:40] } d6 { [%clk 0:02:44] }
+5. O-O { [%clk 0:02:47] } Be7 { [%clk 0:02:40] }
+6. Nc3 { [%clk 0:02:30] } O-O { [%clk 0:02:37] }
+7. h3 { [%clk 0:02:20] } h6 { [%clk 0:02:35] } 1-0

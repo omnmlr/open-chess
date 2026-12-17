@@ -9,6 +9,10 @@ const usage=`OpenChess — Give your AI a chess brain.
 
   openchess doctor
   openchess import games.pgn
+  openchess career_report '{"player":"name","permitted":true}'
+  openchess analyze_public_chess_history '{"platform":"lichess","username":"name","permitted":true}'
+  openchess start_learning '{"mode":"beginner"}'
+  openchess plan_chess_training '{"minutes":15}'
   openchess history '{"player":"name","result":"loss"}'
   openchess fetch-history lichess username [--limit 30]
   openchess analyze_position '{"fen":"…","permitted":true}'

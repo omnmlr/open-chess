@@ -1,0 +1,51 @@
+{
+  "kind": "local-advanced-review-performance-v1",
+  "engine": "Stockfish 19",
+  "engineSha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "kernel": "6.18.64",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "node": "v24.24.0"
+  },
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 1-0",
+  "pgnSource": "synthetic legal completed-game fixture, not a recorded human game",
+  "nodesPerSearch": 8000,
+  "trials": [
+    {
+      "freshWallMs": 3375,
+      "resetWallMs": 351,
+      "freshSearches": 9,
+      "resetSearches": 9,
+      "freshProcesses": 9,
+      "resetProcesses": 1,
+      "comparedPlies": 8,
+      "exactScoreRowsMatch": true
+    },
+    {
+      "freshWallMs": 2783,
+      "resetWallMs": 344,
+      "freshSearches": 9,
+      "resetSearches": 9,
+      "freshProcesses": 9,
+      "resetProcesses": 1,
+      "comparedPlies": 8,
+      "exactScoreRowsMatch": true
+    },
+    {
+      "freshWallMs": 3169,
+      "resetWallMs": 374,
+      "freshSearches": 9,
+      "resetSearches": 9,
+      "freshProcesses": 9,
+      "resetProcesses": 1,
+      "comparedPlies": 8,
+      "exactScoreRowsMatch": true
+    }
+  ],
+  "freshMedianMs": 3169,
+  "resetMedianMs": 351,
+  "speedRatio": 9.028490028490028,
+  "limitations": "Small serial local sample; engine startup and OS cache affect timings. No live AWS measurements, concurrency or human-move prediction claims. Exact score-row equality is observed in these fixtures, not a universal reproducibility guarantee."
+}

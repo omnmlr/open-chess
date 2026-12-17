@@ -1,0 +1,39 @@
+{
+  "kind": "anonymized-public-completed-game-fixtures-v1",
+  "source": {
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst",
+    "license": "CC0-1.0",
+    "archiveSha256": "aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635",
+    "licenseUrl": "https://database.lichess.org/",
+    "selection": "First legal completed standard game in archive order with both ratings inside band, minimum 40/50/60 plies for three bands respectively and maximum 140; default starting board. PGN stripped of identifiers, tags, comments and annotations; one archive ordinal per selection. Historical ratings and moves only; bot status not independently established."
+  },
+  "games": [
+    {
+      "id": "1200–1599",
+      "archiveGameOrdinal": 6,
+      "archivedEvent": "Rated Blitz game",
+      "eloBand": "1200–1599",
+      "plies": 63,
+      "pgn": "1. e4 b6 2. Bc4 Bb7 3. d3 Nh6 4. Bxh6 gxh6 5. Qf3 e6 6. Nh3 Bg7 7. c3 Nc6 8. Qg3 Rg8 9. Qf3 Ne5 10. Qe3 Nxc4 11. dxc4 Qe7 12. O-O Qc5 13. Qxc5 b5 14. Qxb5 Bxe4 15. Nd2 Bc6 16. Qb3 Bxc3 17. g3 Bxd2 18. Rad1 Bg5 19. Nxg5 hxg5 20. Qd3 h6 21. b4 Ba4 22. Rd2 Rb8 23. b5 d6 24. Qa3 Bxb5 25. cxb5 Rxb5 26. Qxa7 Rc5 27. Qa8+ Ke7 28. Qxg8 e5 29. Qh8 d5 30. Qxe5+ Kd7 31. Rxd5+ Rxd5 32. Qxd5+ 1-0",
+      "sha256": "6ab604f96bed28f3221e52135acb329338dd1303d3504c342ad36ef3c74d71bb"
+    },
+    {
+      "id": "1600–1899",
+      "archiveGameOrdinal": 8,
+      "archivedEvent": "Rated Classical game",
+      "eloBand": "1600–1899",
+      "plies": 55,
+      "pgn": "1. e4 e5 2. c4 Bc5 3. Nf3 d6 4. d3 a6 5. a3 Bg4 6. h3 Bxf3 7. Qxf3 Qf6 8. Be2 Nd7 9. Nc3 Ne7 10. O-O Bd4 11. Bd2 h6 12. Rab1 g5 13. Qg4 c6 14. Be3 Ba7 15. Bxa7 Rxa7 16. b4 Qg6 17. Na4 h5 18. Qg3 Nf6 19. Qe3 Ra8 20. Nb6 Rb8 21. c5 d5 22. exd5 Nfxd5 23. Qxe5 Rd8 24. Qxh8+ Ng8 25. Bxh5 Qh6 26. Rbe1+ Ne7 27. Rxe7+ Kxe7 28. Re1+ 1-0",
+      "sha256": "14ec7f4735bae86aa7ff34aa3da1b920823d2b52084d23f95013577f2823979b"
+    },
+    {
+      "id": "1900+",
+      "archiveGameOrdinal": 336,
+      "archivedEvent": "Rated Bullet game",
+      "eloBand": "1900+",
+      "plies": 101,
+      "pgn": "1. d4 e6 2. c4 d5 3. Nc3 Be7 4. Nf3 Nf6 5. Bf4 O-O 6. e3 c6 7. h3 Nbd7 8. c5 b6 9. b4 a5 10. a3 axb4 11. axb4 Rxa1 12. Qxa1 bxc5 13. bxc5 Ne4 14. Nxe4 dxe4 15. Nd2 f5 16. Bc4 Nf6 17. O-O Nd5 18. Bh2 g5 19. Qa8 f4 20. Qxc6 fxe3 21. fxe3 Rxf1+ 22. Nxf1 Bd7 23. Qb7 Be8 24. Qa6 Bd7 25. Bd6 Bxd6 26. Qxd6 Qe7 27. Bxd5 Qxd6 28. cxd6 exd5 29. Kf2 Kf7 30. Ng3 Ke6 31. Nh5 Kxd6 32. Nf6 Bf5 33. Kg3 Ke6 34. Ng4 Bxg4 35. Kxg4 Kf6 36. g3 Kg6 37. h4 h5+ 38. Kh3 g4+ 39. Kg2 Kf6 40. Kf2 Ke6 41. Ke2 Kd6 42. Kd2 Kc6 43. Kc3 Kb5 44. Kb3 Ka5 45. Kc3 Kb5 46. Kb3 Ka5 47. Kc3 Kb5 48. Kb3 Ka5 49. Ka3 Kb5 50. Kb3 Ka5 51. Kc2 1-0",
+      "sha256": "632e71bd68f9669eb2d165ff6fa44049b81f87a8ea0ae3922ed4f71076cf1a05"
+    }
+  ]
+}

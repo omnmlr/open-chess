@@ -1,0 +1,36 @@
+# Optional, separately reviewed candidate helper. Do not enable on the stable
+# public pilot before the actual Unix socket and upstream behavior qualify.
+[Unit]
+Description=OpenChess bounded public completed-game history helper
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=openchess-history
+Group=openchess
+WorkingDirectory=/srv/openchess
+RuntimeDirectory=openchess-public-history
+RuntimeDirectoryMode=0750
+Environment=OPENCHESS_PUBLIC_HISTORY_SOCKET=/run/openchess-public-history/reports.sock
+ExecStart=/usr/local/bin/node /srv/openchess/bin/openchess-public-history.mjs
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=169.254.169.254/32
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+RestrictSUIDSGID=true
+TasksMax=24
+MemoryMax=128M
+CPUQuota=50%
+UMask=0007
+StandardOutput=journal
+StandardError=journal
+[Install]
+WantedBy=multi-user.target

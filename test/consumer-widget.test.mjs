@@ -290,3 +290,130 @@ test('move comparison separates played move evidence from the engine continuatio
   assert.equal(n.playedLine.hidden,true);
   assert.equal(n.moveEntry.hidden,true);
 });
+
+test('exact score chart uses one perspective and gaps; arrows are evidence-derived and orientation aware',()=>{
+  const c=mount(),n=c.nodes;connect(c);
+  const cp=(value,perspective,bound='exact')=>({kind:'cp',value,perspective,bound});
+  const rows=[
+    {...result.positions[0],evaluation:cp(100,'white')},
+    {...result.positions[1],uci:'e2e4',evaluation:cp(-200,'black')},
+    {ply:2,san:'e5',uci:'e7e5',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',evaluation:cp(500,'white','lowerbound')},
+    {ply:3,san:'Nf3',uci:'g1f3',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',evaluation:cp(200,'black')},
+  ];
+  report(c,{positions:rows,positionStartPly:0,positionEndPly:3,totalPlies:8,nextPly:4});
+  assert.equal(n.scoreFill.style.width,'60%');assert.equal(n.chartCoverage.textContent,'3 / 4 scored');
+  assert.equal(n.scorePlot.children.filter(x=>x.tag==='path').length,1,'bounded point must break connection');
+  assert.match(n.summary.textContent,/Showing plies 0–3 of 8/);
+  n.next.listeners.click();
+  assert.equal(n.scoreFill.style.width,'70%');
+  assert.equal(n.boardOverlay.children.length,2);
+  const firstX=n.boardOverlay.children[0].attrs.x1;
+  n.flip.listeners.click();assert.notEqual(n.boardOverlay.children[0].attrs.x1,firstX);
+  n.toggleArrows.listeners.click();assert.equal(n.boardOverlay.children.length,0);
+  n.next.listeners.click();assert.equal(n.scorebar.hidden,true);
+  n.last.listeners.click();assert.equal(n.scoreFill.style.width,'30%');
+});
+
+test('engine alternatives replay supplied branch positions, not invented moves',()=>{
+  const c=mount(),n=c.nodes;connect(c);
+  const base=result.positions[0];
+  report(c,{positions:[base],alternatives:[
+    {uci:'e2e4',san:'e4',score:{kind:'cp',value:20,perspective:'white',bound:'exact'},sanLine:['e4'],positions:[base,{...result.positions[1],uci:'e2e4'}]},
+    {uci:'e2e4',san:'e4',score:{kind:'cp',value:1,perspective:'white',bound:'exact'},positions:[result.positions[1],base]},
+  ]});
+  assert.equal(n.alternatives.hidden,false);
+  assert.equal(n.alternativeCards.children.length,2,'invalid root branch rejected');
+  n.alternativeCards.children[1].listeners.click();
+  assert.equal(n.evaluation.textContent,'+0.20');
+  n.next.listeners.click();assert.equal(n.move.textContent,'1. e4');
+  assert.match(n.branchNote.textContent,/not the played game/);
+  n.alternativeCards.children[0].listeners.click();assert.equal(n.timeline.children.length,1);assert.equal(n.move.textContent,'Start');
+});
+
+test('drag chooses candidate without sending and confirms through same server-authoritative action',async()=>{
+  const c=mount(),n=c.nodes;connect(c,{serverTools:{}});
+  report(c,{exerciseId:'ex-drag',goal:'mate',positions:[{ply:0,fen:'7k/8/5KQ1/8/8/8/8/8 w - - 0 1'}]});
+  const from=square(c,'g6'),to=square(c,'g7'),transfer={setData(){}};
+  from.listeners.dragstart({preventDefault(){},dataTransfer:transfer});
+  let accepted=false;
+  to.listeners.dragover({preventDefault(){accepted=true;},dataTransfer:transfer});
+  assert.equal(accepted,true);
+  to.listeners.drop({preventDefault(){}});
+  assert.equal(n.submitMove.disabled,false);
+  assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
+  const pending=n.submitMove.listeners.click(),req=c.sent.at(-1).message;
+  assert.equal(req.params.arguments.move,'g6g7');
+  c.receive({id:req.id,result:{structuredContent:{move:'g6g7',exerciseId:'ex-drag',correct:true,playedSan:'Qg7#'}}});
+  await pending;
+  assert.match(n.moveStatus.textContent,/correct/);
+});
+
+const token=c=>'oclearn1.'+'A'.repeat(16)+'.'+c+'.'+'B'.repeat(22);
+const exercise='a'.repeat(32),nextExercise='b'.repeat(32);
+const lesson={kind:'learning-step',session:token('first'),exerciseId:exercise,
+  title:'Knight movement',goal:'Choose the square.',positions:[result.positions[0]],
+  interaction:{type:'move',canHint:true,canSkip:true},progress:{mode:'beginner',completed:1,total:14,topic:'Piece movement'},
+  summary:'Guided lesson'};
+test('guided lessons submit move, hint, choice and progress through bound responses; diagnostic hints are hidden',async()=>{
+  const c=mount(),n=c.nodes;connect(c,{serverTools:{}});
+  report(c,lesson);
+  assert.equal(n.lesson.hidden,false);assert.equal(n.lessonTitle.textContent,'Knight movement');assert.equal(n.lessonProgress.textContent,'1 / 14 complete');
+  assert.equal(n.positionInfo.hidden,true);assert.equal(n.board.children.length,64);
+  let pending=n.lessonHintButton.listeners.click(),req=c.sent.at(-1).message;
+  assert.deepEqual(JSON.parse(JSON.stringify(req.params)),{name:'advance_learning',arguments:{session:lesson.session,action:'hint'}});
+  const hint={...lesson,session:token('hint'),hint:{text:'Think in an L shape.',highlights:['f3'],arrows:[{from:'g1',to:'f3'}]},actionReceipt:{action:'hint',exerciseId:exercise}};
+  c.receive({id:req.id,result:{structuredContent:hint}});await pending;
+  assert.equal(n.lessonHint.textContent,'Think in an L shape.');assert.equal(n.boardOverlay.children.length,3);
+  pending=checkTurn(c,'g1','f3');req=c.sent.at(-1).message;
+  assert.deepEqual(JSON.parse(JSON.stringify(req.params)),{name:'advance_learning',arguments:{session:hint.session,action:'move',move:'g1f3'}});
+  const answer={...lesson,session:token('answer'),interaction:{type:'next',canHint:false,canSkip:false},feedback:{message:'Correct.',correct:true},actionReceipt:{action:'move',exerciseId:exercise}};
+  c.receive({id:req.id,result:{structuredContent:answer}});await pending;
+  assert.equal(n.lessonFeedback.textContent,'Correct.');assert.equal(n.lessonNext.hidden,false);
+  pending=n.lessonNext.listeners.click();req=c.sent.at(-1).message;
+  const choice={...lesson,session:token('choice'),exerciseId:nextExercise,positions:[],interaction:{type:'choice',choices:[{id:'0',label:'A'},{id:'1',label:'B'}],canHint:true,canSkip:true},
+    actionReceipt:{action:'next',exerciseId:exercise}};
+  c.receive({id:req.id,result:{structuredContent:choice}});await pending;
+  assert.equal(n.boardArea.hidden,true);assert.equal(n.lessonChoices.children.length,2);
+  pending=n.lessonChoices.children[0].listeners.click();req=c.sent.at(-1).message;
+  c.receive({id:req.id,result:{structuredContent:{...choice,session:token('wrong'),actionReceipt:{action:'answer',exerciseId:exercise}}}});await pending;
+  assert.match(n.lessonStatus.textContent,/could not be completed/);
+  assert.equal(n.lessonChoices.children.length,2);
+  report(c,{...lesson,progress:{...lesson.progress,mode:'diagnostic'},hint:{text:'ANSWER_SENTINEL',highlights:['f3']},feedback:{correct:true,message:'Response recorded.'}});
+  assert.equal(n.lessonHint.hidden,true);assert.equal(n.lessonHintButton.hidden,true);assert.equal(n.boardOverlay.children.length,0);
+  // Terminal and diagnostic-transition steps intentionally have no current exercise.
+  report(c,{...lesson,exerciseId:null,positions:[],interaction:{type:'complete'},title:'Learning session complete',nextSteps:['Try another exercise.']});
+  assert.equal(n.lessonTitle.textContent,'Learning session complete');assert.equal(n.boardArea.hidden,true);
+});
+
+test('adaptive training preserves origin, difficulty, black orientation and submitted move',async()=>{
+  const c=mount(),n=c.nodes;connect(c,{serverTools:{}});
+  const startFen=result.positions[0].fen;
+  const begun={kind:'adaptive-training-turn',mode:'stateless-offline-human-v-stockfish',startFen,humanColor:'black',difficulty:'gentle',phase:'black-to-move',
+    positions:[result.positions[0],{...result.positions[1],uci:'e2e4'}],moves:['e2e4'],engine:{name:'Stockfish test fixture'}};
+  report(c,begun);
+  assert.equal(n.flip.attrs['aria-pressed'],'true');assert.match(n.source.textContent,/Black.*gentle/);
+  const pending=checkTurn(c,'e7','e5'),req=c.sent.at(-1).message;
+  assert.deepEqual(JSON.parse(JSON.stringify(req.params)),{name:'play_adaptive_training_turn',arguments:{startFen,moves:['e2e4'],humanColor:'black',difficulty:'gentle',move:'e7e5',permitted:true}});
+  c.receive({id:req.id,result:{structuredContent:{...begun,moves:['e2e4','e7e5','g1f3'],positions:[...begun.positions,
+    {ply:2,san:'e5',uci:'e7e5',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'},
+    {ply:3,san:'Nf3',uci:'g1f3',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'},
+  ]}}});await pending;
+  assert.match(n.moveStatus.textContent,/You played e5. Stockfish played Nf3./);
+  assert.equal(n.moveEntry.hidden,false);
+  assert.equal(n.undoTurn.disabled,false);
+  n.undoTurn.listeners.click();
+  assert.equal(n.timeline.children.length,2);assert.match(n.moveStatus.textContent,/undone/);
+  const again=checkTurn(c,'e7','e5'),againReq=c.sent.at(-1).message;
+  assert.deepEqual(JSON.parse(JSON.stringify(againReq.params.arguments.moves)),['e2e4']);
+  c.receive({id:againReq.id,result:{isError:true}});await again;
+});
+
+test('closing a learning widget removes interactive state and prevents further calls',()=>{
+ const c=mount(),n=c.nodes;connect(c,{serverTools:{}});
+ report(c,lesson);assert.equal(n.lesson.hidden,false);
+ c.receive({method:'ui/resource-teardown',id:'close-learning'});
+ assert.equal(n.review.hidden,true);assert.equal(n.board.children.length,0);assert.equal(n.lessonChoices.children.length,0);
+ n.lessonHintButton.listeners.click();
+ assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
+ report(c,lesson);assert.equal(n.review.hidden,true);
+});

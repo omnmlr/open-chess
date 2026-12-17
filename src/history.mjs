@@ -2,20 +2,33 @@ import {DEFAULT_POSITION} from 'chess.js';
 import {checkedBoard} from './rules.mjs';
 import {createHash} from 'node:crypto';
 const resultTokens = ['1-0','0-1','1/2-1/2','*'];
-const relevant = ['Event','Site','Date','UTCDate','UTCTime','Round','White','Black','Result','WhiteElo','BlackElo','TimeControl','ECO','Opening','Variant','SetUp','FEN'];
+const relevant = ['Event','Site','Date','UTCDate','UTCTime','Round','White','Black','Result','WhiteElo','BlackElo','TimeControl','ECO','Opening','Termination','Variant','SetUp','FEN'];
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export const uci = move => move.from + move.to + (move.promotion ?? '');
 export const boundedPgn = 8*1024*1024;
 
-/** Frame top-level movetext safely; annotations, NAGs and alternate branches are deliberately not kept. */
+// PGN clock tags are post-move remaining time, not elapsed thinking time. Keep
+// only bounded, unambiguous top-level numeric clock data; never retain prose or
+// evaluation claims from untrusted annotations.
+function commentClock(text) {
+  if (!text.includes('[%clk')) return undefined;
+  const tags = text.match(/\[%clk[^\]]{0,128}\]/g) ?? [];
+  if (tags.length !== 1 || text.split('[%clk').length !== 2) return null;
+  const m = /^\[%clk\s+(\d{1,3}):([0-5]\d):([0-5]\d(?:\.\d{1,3})?)\s*\]$/.exec(tags[0]);
+  if (!m) return null;
+  const seconds = Number(m[1])*3600+Number(m[2])*60+Number(m[3]);
+  return Number.isFinite(seconds) && seconds <= 86400 ? seconds : null;
+}
+
+/** Frame top-level movetext safely; keep unambiguous clock tags only. */
 export function framePgn(raw) {
   if (typeof raw !== 'string' || Buffer.byteLength(raw)>boundedPgn) throw Error('PGN must be text, at most 8 MiB');
   const pgn = raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
-  const frames=[]; let headers=Object.create(null), moves=[], parens=0, i=0, bad=null, token='';
+  const frames=[]; let headers=Object.create(null), moves=[], clocks=new Map(), parens=0, i=0, bad=null, token='';
   const flush = () => {
     if (!moves.length && !Object.keys(headers).length && !bad) return;
     if (frames.length >= 10000) throw Error('PGN contains more than 10,000 games');
-    frames.push({headers,moves,bad}); headers=Object.create(null); moves=[]; bad=null;
+    frames.push({headers,moves,bad,clocks}); headers=Object.create(null); moves=[]; clocks=new Map(); bad=null;
   };
   const emit = () => {
     if (!token) return;
@@ -29,7 +42,15 @@ export function framePgn(raw) {
     const ch=pgn[i];
     if (/\s/.test(ch)) { emit(); i++; continue; }
     if (ch===';' || (ch==='%' && (i===0 || pgn[i-1]==='\n'))) {emit();const end=pgn.indexOf('\n',i);i=end<0?pgn.length:end+1; continue;}
-    if (ch==='{') {emit();const end=pgn.indexOf('}',i+1);if(end<0){bad='Unterminated comment';break;} i=end+1;continue;}
+    if (ch==='{') {
+      emit();const end=pgn.indexOf('}',i+1);if(end<0){bad='Unterminated comment';break;}
+      if (!parens && moves.length && !/^\d+\.+$|^\.+$/.test(moves.at(-1)) ) {
+        const candidate=pgn.indexOf('[%clk',i+1);
+        const value=end-i<=8192?commentClock(pgn.slice(i+1,end)):candidate>=0&&candidate<end?null:undefined;
+        if (value!==undefined) clocks.set(moves.length-1,clocks.has(moves.length-1)?null:value);
+      }
+      i=end+1;continue;
+    }
     if(ch==='(' || ch===')'){emit(); if(ch==='(')parens++; else if(parens)parens--; else bad='Unexpected variation close'; i++;continue;}
     if(ch==='$'){emit();i++;const m=/^\d{1,8}/.exec(pgn.slice(i,i+9));if(m)i+=m[0].length;else if(!parens)bad='Invalid annotation';continue;}
     if(ch==='[' && !parens){
@@ -50,7 +71,7 @@ export function framePgn(raw) {
   emit();flush();return frames;
 }
 
-export function parseFrame({headers, moves, bad}, source='pgn', sourceId=null) {
+export function parseFrame({headers, moves, bad, clocks}, source='pgn', sourceId=null) {
   if(bad) throw Error(bad);
   if (!['pgn','lichess','chess.com'].includes(source)) throw Error('Unknown source');
   if (headers.Variant && !['standard','chess','normal'].includes(headers.Variant.toLowerCase())) throw Error('Only standard chess is supported');
@@ -61,7 +82,7 @@ export function parseFrame({headers, moves, bad}, source='pgn', sourceId=null) {
   const register=()=>{const k=board.fen().split(' ').slice(0,4).join(' ');const n=1+(repetitions.get(k)??0);repetitions.set(k,n);return n;};
   let occurrences=register();
   const drawn=()=>board.isStalemate()||board.isInsufficientMaterial()||(!board.isCheckmate()&&(Number(board.fen().split(' ')[4])>=150||occurrences>=5));
-  for(const raw of moves){
+  for(const [index,raw] of moves.entries()){
     const m=raw.replace(/^\d+\.(?:\.\.)?/,'').replace(/^[.]+/,'').replace(/[!?]+$/,'');
     if(!m)continue;
     if(resultTokens.includes(m)){result=m;continue;}
@@ -70,7 +91,8 @@ export function parseFrame({headers, moves, bad}, source='pgn', sourceId=null) {
     const before=board.fen();const action=board.move(m,{strict:true});
     if(action.from===action.to)throw Error('Analysis-only null moves are not legal game moves');
     occurrences=register();
-    row.push({ply:row.length+1,turn:action.color,san:action.san,uci:uci(action),before,after:board.fen()});
+    const clockSeconds=clocks?.get(index);
+    row.push({ply:row.length+1,turn:action.color,san:action.san,uci:uci(action),before,after:board.fen(),...(Number.isFinite(clockSeconds)?{clockSeconds}:{})});
   }
   if(!row.length) throw Error('No moves found');
   if(headers.Result && !resultTokens.includes(headers.Result)) throw Error('Invalid Result tag');

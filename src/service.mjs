@@ -17,6 +17,7 @@ import {studyMemoryTools} from './study-memory-tools.mjs';
 import {saveReviewPage,reviewsForGame,conversionReview,removeGameReview} from './review-journal.mjs';
 import {researchTools} from './research-tools.mjs';
 import {factTools,boundedSignal,boundedGamePage,turningPoints} from './analysis-tools.mjs';
+import {overnightLocalTools} from './overnight-local-tools.mjs';
 
 const mateMotif='mate-in-one';
 const positionKey=fen=>fen.split(' ').slice(0,4).join(' ');
@@ -114,6 +115,7 @@ export function service({withDb,matchPath}){
   const assistance=z.enum(['human-training','unassisted','legality-assisted','engine-assisted','openchess-assisted']);
   return {
     ...factTools(op),
+    ...overnightLocalTools({op,withDb}),
     ...studyMemoryTools({op,read,scopeFor:scopeId}),
     ...researchTools({op,withDb}),
     ...curriculumTools({op,read,scopeFor:scopeId,profile:profileObservations}),
