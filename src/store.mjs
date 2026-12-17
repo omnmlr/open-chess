@@ -5,6 +5,7 @@ import {dirname,join,resolve} from 'node:path';
 import {parsePgn,digest} from './history.mjs';
 import {initEvidenceStorage,exportEvidenceStorage,eraseEvidenceStorage} from './evidence-storage.mjs';
 import {initRepertoire,exportRepertoire,eraseRepertoire} from './repertoire.mjs';
+import {initStudyMemory,exportAllStudyMemory,eraseAllStudyMemory} from './study-memory.mjs';
 import {initStudyJournal,exportStudyJournal,eraseStudyJournal} from './study-journal.mjs';
 import {initArchiveIndex,upsertArchiveGame,queryArchiveIds,archivePlayedTime} from './archive-index.mjs';
 const PLAYER_APPLICATION_ID=1329808208;
@@ -31,6 +32,7 @@ export function openStore(path=defaultDb()){
     initArchiveIndex(db);
     initRepertoire(db);
     initStudyJournal(db);
+    initStudyMemory(db);
     db.exec('COMMIT');
     return db;
   }catch(error){db.close();throw error;}
@@ -94,7 +96,7 @@ export function importHistory(db,entries){
 }
 export function exportPlayer(db){
   const complete=(table,order='DESC')=>db.prepare(`SELECT payload FROM ${table} ORDER BY rowid ${order}`).all().map(r=>JSON.parse(r.payload));
-  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations'),evidence:exportEvidenceStorage(db),repertoire:exportRepertoire(db),studyJournal:exportStudyJournal(db)};
+  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations'),evidence:exportEvidenceStorage(db),repertoire:exportRepertoire(db),studyJournal:exportStudyJournal(db),studyMemory:exportAllStudyMemory(db,{includeNotes:true})};
 }
 export function erasePlayer(db){
   db.exec('PRAGMA secure_delete=ON;BEGIN IMMEDIATE;');
@@ -103,6 +105,7 @@ export function erasePlayer(db){
     eraseEvidenceStorage(db);
     eraseRepertoire(db);
     eraseStudyJournal(db);
+    eraseAllStudyMemory(db);
     db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
   db.exec('VACUUM');

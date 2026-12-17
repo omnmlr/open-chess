@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+const entry=fileURLToPath(new URL('../bin/openchess.mjs',import.meta.url));
+const scope={player:'Ari',source:'lichess',timeControl:'rapid',rated:true};
+test('CLI scopes goal/notes without ordinary disclosure and preserves corrections in export',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'memory CLI '));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const env={...process.env,OPENCHESS_DB:join(dir,'player.sqlite')};
+ const call=(...args)=>{
+   const r=spawnSync(process.execPath,[entry,...args],{env,encoding:'utf8',timeout:10000});
+   assert.equal(r.status,0,r.stderr);return JSON.parse(r.stdout);
+ };
+ const tool=(name,input)=>call(name,JSON.stringify(input));
+ const first=tool('study_memory_save',{...scope,kind:'goal',text:'Review my pawn endings',confirmLocal:true});
+ const privateNote=tool('study_memory_save',{...scope,kind:'note',text:'Test private study note',confirmLocal:true});
+ assert.ok(!('text' in privateNote));
+ assert.deepEqual(tool('study_memory_list',scope).map(x=>x.kind),['goal']);
+ assert.equal(tool('study_memory_list',{...scope,includeNotes:true}).length,2);
+ assert.deepEqual(tool('study_memory_list',{...scope,source:'chess.com'}),[]);
+ const correction=tool('study_memory_save',{...scope,id:first.id,expectedVersion:first.version,kind:'goal',text:'Practice rook endgames',confirmLocal:true});
+ assert.equal(correction.version,2);
+ assert.equal(tool('study_memory_list',scope)[0].text,'Practice rook endgames');
+ const exportPath=join(dir,'explicit-export.json');call('export',exportPath);
+ const out=JSON.parse(readFileSync(exportPath,'utf8'));
+ assert.ok(out.studyMemory.entries.some(x=>x.text==='Test private study note'));
+ assert.equal(tool('study_memory_forget',{...scope,id:privateNote.id,expectedVersion:privateNote.version,confirmDelete:true}).deleted,true);
+ assert.equal(tool('study_memory_list',{...scope,includeNotes:true}).length,1);
+});

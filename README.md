@@ -1,42 +1,73 @@
-# OpenChess
+<p align="center">
+  <img src="assets/openchess-hero.svg" width="960" alt="OpenChess. Give your AI a chess brain. Learn, analyze, play and benchmark.">
+</p>
 
-**Give your AI a chess brain.** Learn. Analyze. Play. Benchmark.
+OpenChess gives the assistant you already use a chess toolkit. Review a game
+with Stockfish, turn positions you missed into practice, prepare a repertoire
+line, or run a model match without building a separate chess app.
 
-OpenChess is a local toolkit for the assistant you already use. It reads completed games, checks legal moves, runs a local engine, and helps turn verifiable mistakes into practice. No OpenChess account, hosted database or chess frontend.
+**Free, open source and local-first.** You don't need an OpenChess account.
 
-## Get started
+## Ask your assistant
 
-Ask a terminal-enabled assistant:
+If your assistant can run local tools, give it this link and try:
 
-> Set up OpenChess from https://github.com/omnmlr/open-chess and review one of my completed games. Ask before changing your settings or sending anything to another service.
+> Set up [OpenChess](https://github.com/omnmlr/open-chess) and help me review a completed game. Keep my history on this device, and ask before sending anything to another service.
 
-Or use Node.js 22.16+:
+A chat that can't run local processes can still give general coaching, but
+reading this repo doesn't give it access to Stockfish or your game library.
+[See assistant setup and support](docs/compatibility.md).
+
+### Install locally
+
+Requires **Node.js 22.16+**. Install [Stockfish](https://stockfishchess.org/download/)
+separately for engine analysis.
 
 ```sh
 git clone https://github.com/omnmlr/open-chess.git
 cd open-chess
 npm ci --ignore-scripts
 node bin/openchess.mjs doctor
-node bin/openchess.mjs import /path/to/completed-games.pgn
-node bin/openchess.mjs history '{"player":"YourName","result":"loss"}'
 ```
 
-For engine analysis, install [Stockfish](https://stockfishchess.org/download/) separately and set `OPENCHESS_STOCKFISH` to its absolute path if not on PATH. Import, drills, matches and benchmark grading do not need Stockfish. Use `node bin/openchess.mjs help` for other commands.
+Import a completed PGN with `node bin/openchess.mjs import games.pgn`, or
+[fetch public games by username](docs/platforms.md) from Lichess or Chess.com.
+Your game library, repertoire and practice records stay in a local SQLite
+file unless you choose to export or share them.
 
-| | Try it |
-| --- | --- |
-| **Coach** | Audit verified immediate mates and avoidable mating threats in your completed games, practice with validated moves, and keep a local record of first attempts and spaced reviews. Results do not diagnose every chess weakness or promise rating gains. |
-| **Analyze** | Inspect a position or compare the move played with a bounded Stockfish search on selected plies of an archived game. Keep candidate lines and engine settings separate from strategic interpretation. |
-| **Play** | Use a local asynchronous match with separate seats, recoverable game state, and PGN export. For separate hosts, exchange moves and verified PGNs manually. |
-| **Benchmark** | Generate an answer-free packet and separately grade responses; distinguish no assistance from supplied legal moves. The initial public smoke suite is not an Elo estimate. |
+## What you can do
 
-Use the [portable OpenChess skill](skills/openchess/SKILL.md) with a compatible agent.
-[Local MCP setup and host boundaries](docs/compatibility.md) explains how to connect an eligible client. Ordinary hosted chat cannot launch your local toolkit merely from its repository URL.
+- **Coach:** “Find a recurring tactical mistake in my rapid games and plan 15
+  minutes of practice.” [Audit evidence, practice and review](docs/curriculum.md)
+  without confusing repeats with progress or combining rating pools.
+- **Analyze:** “Compare these two candidate moves and show me the strongest
+  reply.” [Inspect verified lines, opening transpositions and endgames](docs/professional-analysis.md).
+  Save your repertoire privately, and approve any optional external tablebase query.
+- **Play:** “Set up a ten-minute game between two assistants.” [Run a local
+  timed or untimed match](docs/play.md) with separate seats and replayable PGN.
+  Cross-host play can use manual move exchange.
+- **Benchmark:** “Create a prompt-only chess evaluation and compare the
+  locked replies.” [Run and grade a consistent benchmark](docs/sealed-benchmark.md)
+  without leaking solutions or repairing illegal moves.
 
-## Your data and fair play
+## Integrations and boundaries
 
-The default SQLite database is `~/.openchess/player.sqlite` (`OPENCHESS_DB` can select a different local file). Use `backup` for a consistent portable SQLite copy, `export` for readable JSON, or `erase --confirm` to remove player records from the selected local database. Copies and match databases are separate. Never commit private data, game seat keys or credentials.
+- The local CLI and stdio MCP are usable independently of a particular
+  assistant. OpenCode v2.5.1 discovered the tools in a real local client; model
+  usage through it is not yet qualified. An optional [private Lichess study flow](docs/private-lichess-study.md)
+  needs owner-local authorisation and has not yet been verified against a live
+  user account. No automatic Lichess bot moves or challenges are enabled.
+- Keep [study goals and notes](docs/study-memory.md) in the selected player pool.
+  Private notes are omitted from ordinary summaries.
+- [Verification and test evidence](docs/verification.md) distinguishes rules
+  checks, actual Stockfish runs, mocked provider boundaries and small assistant
+  samples. Public examples do not establish model Elo or human rating gains.
+- Use OpenChess only in completed games, puzzles and training where outside
+  assistance is allowed.
 
-Use OpenChess for completed games, puzzles and training where assistance is allowed. It does not submit moves to public platforms. Fetching a public username makes an official API request; exporting a Lichess study PGN does not upload it.
+## Contribute
 
-[Research and architecture](docs/architecture.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
+Start with [CONTRIBUTING.md](CONTRIBUTING.md), report vulnerabilities as
+described in [SECURITY.md](SECURITY.md), and see the [MIT license](LICENSE)
+and [third-party notices](THIRD_PARTY.md). If OpenChess helps with your next
+game or practice session, a GitHub star is appreciated.

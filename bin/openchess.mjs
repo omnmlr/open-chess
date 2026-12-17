@@ -26,6 +26,7 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess match_create '{"match":"training"}'
   openchess match_view '{"match":"training"}'
   openchess bot-inspect bot-plan.json     # owner-local, reads an existing BOT game only
+  openchess study_memory_list '{"player":"name","source":"pgn","timeControl":"unclassified","rated":null}'
   openchess match_submit -                  # read private request JSON from stdin
   openchess benchmark_pack '{"mode":"unassisted","seed":12}'
   openchess benchmark-grade pack.json responses.json conditions.json

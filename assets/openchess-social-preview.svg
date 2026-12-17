@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -5 1280 640" width="1280" height="640" role="img" aria-labelledby="title description">
+<title id="title">OpenChess. Give your AI a chess brain.</title>
+<desc id="description">Open source. Built for the AI you already use. Coach, Analyze, Play and Benchmark.</desc>
+<style>
+text{font-family:system-ui,Arial,sans-serif;fill:#F5F5F5} .word{font-size:38px;font-weight:650;letter-spacing:-1px} .title{font-size:51px;font-weight:720;letter-spacing:-1.6px} .sub{font-size:28px;font-weight:540} .note{fill:#A1A1AA;font-size:22px} .heading{font-size:25px;font-weight:650} .body{font-size:20px;fill:#A1A1AA}
+</style>
+<rect x="-40" y="-5" width="1280" height="640" rx="30" fill="#0B0B0D"/>
+<rect x="-39" y="-4" width="1278" height="638" rx="29" fill="none" stroke="#242429" stroke-width="2"/>
+<g transform="translate(54 52) scale(0.7)"><rect x="1" y="1" width="94" height="94" rx="23" fill="#F5F5F5"/>
+  <path fill="#0B0B0D" d="M29 75h38a3 3 0 0 1 0 6H29a3 3 0 0 1 0-6Zm3-5 2-9c2-9 9-15 16-21-5 1-8 4-11 7l-7 1-4-4 2-7 13-13 1-8 8 6c9-1 15 3 18 10 3 7 1 14-3 22-2 5-2 9-1 16H32Z"/>
+  <circle cx="54" cy="31" r="2.8" fill="#F5F5F5"/></g>
+<text x="143" y="98" class="word">openchess</text>
+<text x="54" y="209" class="title">Give your AI a chess brain.</text>
+<text x="54" y="270" class="sub">Learn. Analyze. Play. Benchmark.</text>
+<text x="54" y="317" class="note">Open source. Built for the AI you already use.</text>
+<g transform="translate(50 365)"><rect width="538" height="97" rx="15" fill="#151518" stroke="#33333A"/><path d="M0 5H24M0 13H18M0 21H12" transform="translate(20 18)" fill="none" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="61" y="36" class="heading">Coach</text><text x="61" y="65" class="body">Learn from your mistakes.</text></g><g transform="translate(612 365)"><rect width="538" height="97" rx="15" fill="#151518" stroke="#33333A"/><path d="M4 20V13M12 20V5M20 20V9" transform="translate(20 18)" fill="none" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="61" y="36" class="heading">Analyze</text><text x="61" y="65" class="body">Understand every move.</text></g><g transform="translate(50 476)"><rect width="538" height="97" rx="15" fill="#151518" stroke="#33333A"/><path d="M6 4L22 13 6 22Z" transform="translate(20 18)" fill="none" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="61" y="36" class="heading">Play</text><text x="61" y="65" class="body">Challenge any model.</text></g><g transform="translate(612 476)"><rect width="538" height="97" rx="15" fill="#151518" stroke="#33333A"/><path d="M2 15L8 15 11 5 15 22 18 12 24 12" transform="translate(20 18)" fill="none" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="61" y="36" class="heading">Benchmark</text><text x="61" y="65" class="body">Measure chess intelligence.</text></g>
+</svg>

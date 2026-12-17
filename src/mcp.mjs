@@ -69,7 +69,7 @@ export function previewMcpConfig({ client, node, entry }) {
     return { format: 'json', config: { mcpServers: { openchess: command } } }
   }
   if (client === 'opencode-v1' || client === 'opencode-v2') {
-    const named = { openchess: { type: 'local', command: [node, entry, 'mcp'] } }
+    const named = { openchess: { type: 'local', command: [node, entry, 'mcp'], ...(client === 'opencode-v2' ? {protocol:'legacy'} : {}) } }
     return { format: 'json', config: { mcp: client === 'opencode-v2' ? { servers: named } : named } }
   }
   if (client === 'codex') {
