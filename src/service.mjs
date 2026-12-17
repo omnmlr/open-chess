@@ -13,6 +13,7 @@ import {scanDirectTactics} from './diagnostics.mjs';
 import {PublicMcpError} from './mcp.mjs';
 import {evidenceTools} from './evidence-tools.mjs';
 import {curriculumTools} from './curriculum-tools.mjs';
+import {studyMemoryTools} from './study-memory-tools.mjs';
 import {researchTools} from './research-tools.mjs';
 import {factTools,boundedSignal,boundedGamePage,turningPoints} from './analysis-tools.mjs';
 
@@ -112,6 +113,7 @@ export function service({withDb,matchPath}){
   const assistance=z.enum(['human-training','unassisted','legality-assisted','engine-assisted','openchess-assisted']);
   return {
     ...factTools(op),
+    ...studyMemoryTools({op,read,scopeFor:scopeId}),
     ...researchTools({op,withDb}),
     ...curriculumTools({op,read,scopeFor:scopeId,profile:profileObservations}),
     ...evidenceTools({op,read,profile:profileObservations,scopeFor:scopeId,starters:starterItems}),

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "openchess",
+  "version": "0.1.0",
+  "description": "OpenChess local chess coaching, analysis, practice and benchmarking.",
+  "author": {"name": "OpenChess contributors"},
+  "homepage": "https://github.com/omnmlr/open-chess",
+  "repository": "https://github.com/omnmlr/open-chess",
+  "license": "MIT",
+  "keywords": ["chess", "coaching", "analysis"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "OpenChess",
+        "shortDescription": "Give your AI a chess brain.",
+        "longDescription": "Learn, analyze, play and benchmark chess using a local OpenChess runtime.",
+        "developerName": "OpenChess contributors",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://github.com/omnmlr/open-chess",
+        "defaultPrompt": ["Review a completed game from my local history.", "Give me a chess exercise without revealing the answer."],
+        "brandColor": "#0B0B0D",
+        "composerIcon": "./assets/knight.svg",
+        "logo": "./assets/knight.svg"
+      }
+    }
+  }
+}

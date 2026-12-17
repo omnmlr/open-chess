@@ -30,3 +30,25 @@ See [coach.md](coach.md) for the scope and planned human learning evaluation,
 [platforms.md](platforms.md) for manual Lichess study import and authorization.
 This evidence does not establish real-user rating improvement, remote bot
 play, hosted-client integration, or frontier model performance.
+
+## Phase II evidence
+
+- [Coaching and durable assessment](evidence-training.md) moved from
+  insertion-order history to scoped and indexed selection; tested with a
+  10,001-game archive, replayed submissions, and a Phase I SQLite migration.
+- [Professional analysis](professional-analysis.md) uses real Stockfish 19
+  for matched candidate searches, with legal variation replay, clocks and
+  resource receipts reported separately. The offline opening index preserves
+  transpositions; the optional tablebase lookup was exercised only with a
+  public synthetic position, not private study data.
+- [Curriculum bank](curriculum-bank.md): separate local practice and assessment
+  groups. Independent Syzygy rereading agreed on all 38 legal root-move
+  outcomes for four constructed endgames. No human learning trial.
+- [Sealed benchmarking](sealed-benchmark.md): two separate fixture arms and
+  a small real prompt-only assistant sample, not an attested model rating.
+- [OpenCode discovery](compatibility.md) used the official v2.5.1 binary
+  without a model turn. The [desktop bundle](desktop-plugin.md) has a
+  separately exercised stdio entry, not an actual ChatGPT Desktop install.
+- [Private Lichess study](private-lichess-study.md) used a real local
+  loopback callback with mocked provider responses and scripted reconciliation.
+  No live account write was performed.
