@@ -41,6 +41,8 @@
   button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .arrow{font-size:18px;line-height:1;display:block}
   .control-word{display:block;font-size:10px}
+  .controls[data-practice=true]{grid-template-columns:auto;justify-content:start}
+  #practiceHint{font-size:14px;color:var(--muted);margin:8px 0 0;overflow-wrap:anywhere}
   .info{border:1px solid var(--line);border-radius:11px;background:var(--card);padding:11px 12px}
   .position{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
   #move{color:var(--ink);font-size:17px;font-weight:760;overflow-wrap:anywhere;min-width:0}
@@ -60,7 +62,7 @@
 <main class="shell" id="shell">
   <header class="headline">
     <div class="badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 38h30v5H9zM12 31c0-7 7-11 10-16l-7 3-7-4 8-8 1-4 6 3 3-2c8 2 14 9 14 19v14H12z" fill="currentColor"/><circle cx="21" cy="10" r="1.6" fill="#2d4e37"/></svg></div>
-    <div><div class="brand">OpenChess · Review</div><h1>Game replay</h1></div>
+    <div><div class="brand" id="brand">OpenChess · Review</div><h1 id="title">Game replay</h1></div>
   </header>
   <p class="source" id="source" hidden></p>
   <p id="status" role="status">Waiting for chess analysis…</p>
@@ -70,7 +72,7 @@
       <details>
         <summary>Position in text</summary><p id="positionText"></p>
       </details>
-      <div class="controls" aria-label="Replay controls">
+      <div class="controls" id="controls" aria-label="Replay controls">
         <button type="button" id="first" title="First reviewed position" aria-label="First reviewed position"><span class="arrow" aria-hidden="true">|‹</span><span class="control-word" aria-hidden="true">First</span></button>
         <button type="button" id="previous" title="Previous reviewed position" aria-label="Previous reviewed position"><span class="arrow" aria-hidden="true">‹</span><span class="control-word" aria-hidden="true">Prev</span></button>
         <button type="button" id="next" title="Next reviewed position" aria-label="Next reviewed position"><span class="arrow" aria-hidden="true">›</span><span class="control-word" aria-hidden="true">Next</span></button>
@@ -78,10 +80,10 @@
         <button type="button" id="flip" title="Flip board orientation" aria-label="Flip board orientation" aria-pressed="false">Flip ↻</button>
       </div>
     </section>
-    <section class="insights" aria-label="Analysis and reviewed positions">
+    <section class="insights" id="insights" aria-label="Analysis and reviewed positions">
       <div class="info" aria-live="polite" aria-atomic="true">
         <div class="position"><strong id="move"></strong><span id="step"></span></div>
-        <p id="evaluation"></p><div id="perspective"></div>
+        <p id="evaluation"></p><div id="perspective"></div><p id="practiceHint" hidden></p>
         <div id="line" hidden><div class="subtitle">Engine continuation</div><div id="variation"></div></div>
       </div>
       <div class="subtitle" id="timelineLabel">Reviewed positions</div>
@@ -123,16 +125,28 @@
   }
   function normalize(s){
     if(!s||!Array.isArray(s.positions)||!s.positions.length||s.positions.length>257) return null;
+    const practice=Object.hasOwn(s,'exerciseId');
+    const training=s.mode==='human-vs-stockfish';
+    const phase=training&&typeof s.phase==='string'?s.phase:null;
+    if(practice&&(training||typeof s.exerciseId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(s.exerciseId)||s.positions.length!==1))return null;
+    if(training&&!['white-to-move','finished','limit-reached'].includes(phase))return null;
     const rows=[];let last=-1;
     for(const x of s.positions){
       const p=parseFen(x?.fen);
       if(!p||!Number.isSafeInteger(x.ply)||x.ply<=last||x.ply>10000)return null;
       last=x.ply;
-      const evaluation=cleanText(x.evaluation?.label,48), POV=cleanText(x.evaluation?.perspective,64);
-      rows.push({...p,ply:x.ply,san:cleanText(x.san,22),evaluation,POV,
-        variation:Array.isArray(x.variation)?x.variation.slice(0,16).map(v=>cleanText(v,18)).filter(Boolean):[]});
+      const evaluation=practice||training?'':cleanText(x.evaluation?.label,48), POV=practice||training?'':cleanText(x.evaluation?.perspective,64);
+      rows.push({...p,ply:x.ply,san:practice?'':cleanText(x.san,22),evaluation,POV,
+        variation:!practice&&!training&&Array.isArray(x.variation)?x.variation.slice(0,16).map(v=>cleanText(v,18)).filter(Boolean):[]});
     }
-    return {rows,engine:cleanText(s.engine,100),summary:cleanText(s.summary,600)};
+    const goals=new Map([
+      ['mate','Find checkmate.'],['mate-in-one','Find mate in one move.'],['mate-in-two','Find a forced mate in two moves.'],
+      ['find-mate','Find checkmate.'],['find-best-move','Find your best move.'],['best-move','Find your best move.'],
+      ['defense','Find a defensive move.'],['defend','Find a defensive move.'],['hold-draw','Try to hold the draw.'],['convert','Find a move that keeps the win.']
+    ]);
+    if(training&&phase==='white-to-move'&&rows.at(-1).side!=='White')return null;
+    return {rows,practice,training,phase,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
+      engine:practice?'':cleanText(s.engine,100),summary:practice?'':cleanText(s.summary,600)};
   }
   function piece(code){
     const svg=document.createElementNS(ns,'svg');
@@ -169,10 +183,21 @@
     const pieces={White:[],Black:[]};
     active.board.forEach((p,i)=>{if(p)pieces[p===p.toUpperCase()?'White':'Black'].push(names[p.toLowerCase()]+' '+coord(i));});
     byId('positionText').textContent='White: '+pieces.White.join(', ')+'. Black: '+pieces.Black.join(', ')+'. '+active.side+' to move in this position.';
-    byId('move').textContent=label(active);
-    byId('step').textContent=(index+1)+' / '+data.rows.length+' · '+active.side+' to move';
-    byId('evaluation').textContent=active.evaluation||'Not scored';
-    byId('perspective').textContent=active.evaluation?(active.POV?'Perspective: '+active.POV:'Score perspective not supplied'):'No engine score for this position.';
+    const latest=index===data.rows.length-1;
+    byId('move').textContent=data.practice?'Your turn':label(active);
+    byId('step').textContent=(data.practice?'':(index+1)+' / '+data.rows.length+' · ')+
+      (data.training&&latest&&data.phase!=='white-to-move'?'Final position':active.side+' to move');
+    byId('evaluation').textContent=data.practice?data.goal:data.training?
+      (!latest?'Earlier position':data.phase==='white-to-move'?'Your turn':data.phase==='finished'?'Game complete':'Training limit reached'):
+      (active.evaluation||'Not scored');
+    byId('perspective').textContent=data.practice||data.training?'':active.evaluation?(active.POV?'Perspective: '+active.POV:'Score perspective not supplied'):'No engine score for this position.';
+    byId('perspective').hidden=data.practice||data.training;
+    const hint=byId('practiceHint');hint.hidden=!data.practice&&!data.training;
+    hint.textContent=data.practice?'Tell your assistant the move you’d play. It can check your attempt without showing the answer first.':
+      !data.training?'':!latest?'Use Last to return to the latest position. Replay does not change the game.':
+      data.phase==='white-to-move'?'You play White. Tell your assistant your next move in chat, like “knight to f3”. Nothing is submitted from this board.':
+      data.phase==='finished'?'You played White. Use the replay controls to revisit the game.':
+      'You played White. This session’s move limit has been reached. Ask your assistant to start a new game.';
     const variations=document.createDocumentFragment();
     for(const move of active.variation){const span=document.createElement('span');span.className='variation-move';span.textContent=move;variations.append(span);}
     byId('variation').replaceChildren(variations);byId('line').hidden=active.variation.length===0;
@@ -197,7 +222,7 @@
   byId('last').addEventListener('click',()=>select(data.rows.length-1));
   byId('flip').addEventListener('click',()=>{flipped=!flipped;render();});
   byId('review').addEventListener('keydown',e=>{
-    if(!data||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    if(!data||data.practice||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
     e.preventDefault();
     const onTimeline=byId('timeline').contains(e.target);
     select(e.key==='Home'?0:e.key==='End'?data.rows.length-1:index+(e.key==='ArrowRight'?1:-1));
@@ -207,11 +232,19 @@
     if(result?.isError){status('Analysis could not be completed. See the chat for details.');return;}
     const s=normalize(result?.structuredContent);
     if(!s){status('No valid replay positions were returned. See the chat for the analysis.');return;}
-    data=s;index=0;
+    data=s;index=s.training?s.rows.length-1:0;flipped=false;
     byId('status').hidden=true;byId('review').hidden=false;
-    const src=byId('source');src.textContent=s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=false;
+    byId('title').textContent=s.practice?'Practice':s.training?'Training game':'Game replay';
+    byId('brand').textContent=s.practice?'OpenChess · Exercise':s.training?'OpenChess · Play':'OpenChess · Review';
+    byId('insights').setAttribute('aria-label',s.practice?'Practice instructions':s.training?'Training status and move history':'Analysis and reviewed positions');
+    byId('boardArea').setAttribute('aria-label',s.practice?'Practice board and orientation':'Game board and replay controls');
+    byId('controls').setAttribute('aria-label',s.practice?'Board orientation':'Replay controls');
+    byId('controls').dataset.practice=String(s.practice);
+    for(const id of ['first','previous','next','last','timeline','timelineLabel'])byId(id).hidden=s.practice;
+    const src=byId('source');src.textContent=s.practice?'':s.training?'You play White'+(s.engine?' · Opponent: '+s.engine:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
     const summary=byId('summary');summary.textContent=s.summary;summary.hidden=!s.summary;
-    buttons=s.rows.map((row,i)=>{
+    byId('timelineLabel').textContent=s.training?'Move history':'Reviewed positions';
+    buttons=s.practice?[]:s.rows.map((row,i)=>{
       const b=document.createElement('button');b.type='button';b.textContent=label(row);b.addEventListener('click',()=>select(i));return b;
     });
     byId('timeline').replaceChildren(...buttons);

@@ -107,3 +107,63 @@ test('sender, origin, errors and malformed replay positions fail closed',()=>{
   assert.match(n.status.textContent,/could not be completed/);
   assert.ok(!n.status.textContent.includes('untrusted'));
 });
+
+test('one-position practice has actionable copy and never inserts answer-bearing fields',()=>{
+  const c=mount(),n=c.nodes;
+  connect(c);
+  report(c,{
+    exerciseId:'ex-123', goal:'mate-in-one',engine:'ENGINE_SENTINEL',summary:'SOLUTION_SENTINEL',
+    positions:[{...result.positions[0],san:'ANSWER_SENTINEL',
+      evaluation:{label:'EVAL_SENTINEL',perspective:'POV_SENTINEL'},variation:['LINE_SENTINEL']}],
+  });
+  assert.equal(n.title.textContent,'Practice');
+  assert.equal(n.board.children.length,64);
+  assert.equal(n.move.textContent,'Your turn');
+  assert.equal(n.evaluation.textContent,'Find mate in one move.');
+  assert.match(n.practiceHint.textContent,/Tell your assistant/);
+  assert.equal(n.timeline.hidden,true);
+  assert.equal(n.timeline.children.length,0);
+  assert.equal(n.first.hidden,true);
+  assert.equal(n.source.hidden,true);
+  assert.equal(n.summary.textContent,'');
+  assert.equal(n.variation.children.length,0);
+  report(c,{...result,exerciseId:'ex-123'});
+  assert.equal(n.review.hidden,true);
+  report(c,result);
+  assert.equal(n.title.textContent,'Game replay');
+  assert.equal(n.first.hidden,false);
+  assert.equal(n.practiceHint.hidden,true);
+  assert.equal(n.timeline.children.length,2);
+});
+
+test('training opens at latest position, directs play to chat and preserves replay without exposing analysis',()=>{
+  const c=mount(),n=c.nodes;
+  connect(c);
+  const game={
+    mode:'human-vs-stockfish',phase:'white-to-move',engine:'Stockfish 19',
+    positions:[...result.positions,{ply:2,san:'e5',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',variation:['Nf3'],evaluation:{label:'NO_SCORE'}}],
+  };
+  report(c,game);
+  assert.equal(n.title.textContent,'Training game');
+  assert.equal(n.source.textContent,'You play White · Opponent: Stockfish 19');
+  assert.equal(n.move.textContent,'1… e5');
+  assert.equal(n.evaluation.textContent,'Your turn');
+  assert.equal(n.timelineLabel.textContent,'Move history');
+  assert.match(n.practiceHint.textContent,/next move in chat/);
+  assert.equal(n.variation.children.length,0);
+  n.first.listeners.click();
+  assert.equal(n.move.textContent,'Start');
+  assert.equal(n.evaluation.textContent,'Earlier position');
+  assert.match(n.practiceHint.textContent,/latest position/);
+  n.last.listeners.click();
+  assert.equal(n.evaluation.textContent,'Your turn');
+  assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
+  for(const [phase,headline] of [['finished','Game complete'],['limit-reached','Training limit reached']]){
+    report(c,{...game,phase});
+    assert.equal(n.evaluation.textContent,headline);
+    assert.match(n.step.textContent,/Final position/);
+    assert.doesNotMatch(n.practiceHint.textContent,/your next move/);
+  }
+  report(c,{...game,positions:result.positions});
+  assert.equal(n.review.hidden,true); // live play must be at White's turn
+});
