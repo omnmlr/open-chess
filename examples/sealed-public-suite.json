@@ -1,0 +1,147 @@
+{
+  "source": "OpenChess published rules, tactics and Syzygy reference suite",
+  "provenance": "public",
+  "independentGroups": false,
+  "cases": [
+    {
+      "id": "legal-initial",
+      "group": "open",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    },
+    {
+      "id": "line-fools-mate",
+      "group": "open",
+      "domain": "calculation",
+      "kind": "line-calculation",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "plies": 4,
+      "acceptedLines": [
+        [
+          "f2f3",
+          "e7e5",
+          "g2g4",
+          "d8h4"
+        ]
+      ],
+      "evidenceSource": "Authored standard opening line"
+    },
+    {
+      "id": "count-bare-side",
+      "group": "count",
+      "domain": "board-state",
+      "kind": "board-count",
+      "fen": "7k/8/5K2/4R3/8/8/8/8 w - - 0 1"
+    },
+    {
+      "id": "classic-castling-state",
+      "group": "king-rook-rights",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
+    },
+    {
+      "id": "oc2-mate-contrast-1",
+      "group": "public-oc2-mate-contrast-1",
+      "domain": "tactics",
+      "kind": "mate-in-one",
+      "fen": "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1",
+      "evidenceSource": "OpenChess authored bounded puzzle from public curriculum bank"
+    },
+    {
+      "id": "oc2-pawn-win-1",
+      "group": "public-oc2-pawn-win-1",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "8/8/5K2/8/8/4k3/6P1/8 w - - 0 1",
+      "moveWdl5": {
+        "f6g7": 0,
+        "f6f7": 0,
+        "f6e7": 0,
+        "f6g6": 0,
+        "f6e6": 0,
+        "f6g5": 2,
+        "f6f5": 2,
+        "f6e5": 2,
+        "g2g3": 0,
+        "g2g4": 2
+      },
+      "evidenceSource": "Syzygy WDL root perspective; KPvK sha256 02fd2bdcd92821c869458f019f63524def1c9e7a2862ca8d2b16dc7712b16183"
+    },
+    {
+      "id": "oc2-rook-win-1",
+      "group": "public-oc2-rook-win-1",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "7r/8/8/7P/5K2/8/7k/8 b - - 0 1",
+      "moveWdl5": {
+        "h8g8": 0,
+        "h8f8": 0,
+        "h8e8": 0,
+        "h8d8": 0,
+        "h8c8": 0,
+        "h8b8": 0,
+        "h8a8": 0,
+        "h8h7": 0,
+        "h8h6": 0,
+        "h8h5": 2,
+        "h2h3": 2,
+        "h2g2": 0,
+        "h2h1": 0,
+        "h2g1": 0
+      },
+      "evidenceSource": "Syzygy WDL root perspective; KRvKP sha256 3968c2bfced3a5ecfbb54166ec13d4e7b70f3b03c495af4ae87cad2ec75a0749"
+    },
+    {
+      "id": "oc2-mate-contrast-2",
+      "group": "public-oc2-mate-contrast-2",
+      "domain": "tactics",
+      "kind": "mate-in-one",
+      "fen": "6k1/8/8/8/8/8/q4PPP/6K1 b - - 0 1",
+      "evidenceSource": "OpenChess authored bounded puzzle from public curriculum bank"
+    },
+    {
+      "id": "oc2-pawn-draw-2",
+      "group": "public-oc2-pawn-draw-2",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "8/5K2/8/8/8/8/3P1k2/8 b - - 0 1",
+      "moveWdl5": {
+        "f2g3": -2,
+        "f2f3": 0,
+        "f2g2": -2,
+        "f2e2": -2,
+        "f2g1": -2,
+        "f2f1": -2,
+        "f2e1": -2
+      },
+      "evidenceSource": "Syzygy WDL root perspective; KPvK sha256 02fd2bdcd92821c869458f019f63524def1c9e7a2862ca8d2b16dc7712b16183"
+    },
+    {
+      "id": "oc2-mate-two-2",
+      "group": "public-oc2-mate-two-2",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "8/8/8/8/6Q1/8/8/k2K4 w - - 0 1",
+      "evidenceSource": "OpenChess authored bounded puzzle from public curriculum bank"
+    },
+    {
+      "id": "oc2-rook-draw-2",
+      "group": "public-oc2-rook-draw-2",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "8/8/3r4/5K2/8/8/5P2/6k1 w - - 0 1",
+      "moveWdl5": {
+        "f5g5": -2,
+        "f5e5": -2,
+        "f5g4": -2,
+        "f5f4": -2,
+        "f5e4": -2,
+        "f2f3": -2,
+        "f2f4": 0
+      },
+      "evidenceSource": "Syzygy WDL root perspective; KRvKP sha256 3968c2bfced3a5ecfbb54166ec13d4e7b70f3b03c495af4ae87cad2ec75a0749"
+    }
+  ]
+}

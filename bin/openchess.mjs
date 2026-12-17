@@ -29,6 +29,12 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess match_submit -                  # read private request JSON from stdin
   openchess benchmark_pack '{"mode":"unassisted","seed":12}'
   openchess benchmark-grade pack.json responses.json conditions.json
+  openchess benchmark-key suite.json private-key.json
+  openchess benchmark-packet private-key.json prompts.json [--mode unassisted] [--format fen]
+  openchess benchmark-lock prompts.json replies.json locked.json
+  openchess benchmark-score private-key.json prompts.json locked.json new-report.json
+  openchess benchmark-evaluate private-key.json prompts.json locked.json conditions.json arm.json
+  openchess benchmark-compare arm-a.json arm-b.json --vary model
   openchess export new-file.json
   openchess backup new-file.sqlite
   openchess mcp-config claude-code
@@ -159,6 +165,49 @@ async function main(){
     if(!item)throw Error('Exercise not found');
     const pgn=buildStudyPgn([{fen:item.fen,solution:[item.solutions[0]],title:'OpenChess training'}]);
     writeFileSync(args[1],pgn,{flag:'wx',mode:0o600});print({file:args[1],externalUpload:false});return;
+  }
+  if(['benchmark-key','benchmark-packet','benchmark-lock','benchmark-score','benchmark-evaluate','benchmark-compare'].includes(command)){
+    const get=path=>JSON.parse(read(path));
+    const put=(path,value)=>writeFileSync(path,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
+    const seal=await import('../src/sealed-benchmark.mjs');
+    const pairs=await import('../src/paired-benchmark.mjs');
+    if(command==='benchmark-key'){
+      if(args.length!==2)throw Error('Use suite.json and a new owner-private key path.');
+      const key=seal.createSealedKey(get(args[0]));put(args[1],key);
+      print({file:args[1],suite:key.digest,private:true,share:'Never send this path or content to the participant.'});return;
+    }
+    if(command==='benchmark-packet'){
+      const {positionals,values}=parseArgs({args,allowPositionals:true,options:{mode:{type:'string'},format:{type:'string'}}});
+      if(positionals.length!==2)throw Error('Use private-key.json and a new prompts path.');
+      const packet=seal.sealedPacket(get(positionals[0]),values);
+      put(positionals[1],packet);print({file:positionals[1],packet:packet.digest,answerFree:true});return;
+    }
+    if(command==='benchmark-lock'){
+      if(args.length!==3)throw Error('Use prompts.json, replies.json and a new lock path.');
+      const locked=seal.lockSealedResponses(get(args[0]),get(args[1]));
+      put(args[2],locked);print({file:args[2],locked:locked.digest});return;
+    }
+    if(command==='benchmark-score'){
+      if(args.length!==4)throw Error('Use private-key.json, prompts.json, locked.json and a new report path.');
+      const [key,packet,locked]=args.slice(0,3).map(get);
+      const grade=seal.gradeSealedResponses(key,packet,locked);
+      put(args[3],{...grade,comparisonEligible:false,conditions:'not attested'});
+      print({file:args[3],totals:grade.totals,comparisonEligible:false,caveat:grade.caveat});return;
+    }
+    if(command==='benchmark-evaluate'){
+      if(args.length!==5)throw Error('Use private-key.json, prompts.json, locked.json, conditions.json and a new arm path.');
+      const [key,packet,locked,conditions]=args.slice(0,4).map(get);
+      const grade=seal.gradeSealedResponses(key,packet,locked);
+      if(conditions.assistance!==grade.mode||conditions.representation!==grade.format)throw Error('Conditions do not match the actual packet format or assistance mode.');
+      const manifest=pairs.lockPairManifest({cases:grade.cases,provenance:grade.provenance,independentGroups:grade.independentGroups,source:key.source+' | '+key.digest});
+      const arm=pairs.lockPairArm({manifest,conditions,attempts:grade.attempts});
+      put(args[4],{manifest,arm,packet:grade.packet,locked:grade.locked,totals:grade.totals});
+      print({file:args[4],totals:grade.totals,conditionsRecorded:true,caveat:grade.caveat});return;
+    }
+    const {positionals,values}=parseArgs({args,allowPositionals:true,options:{vary:{type:'string'}}});
+    if(positionals.length!==2||!values.vary)throw Error('Use two locked arms and one explicit --vary field.');
+    const [a,b]=positionals.map(get);if(a.manifest?.digest!==b.manifest?.digest)throw Error('Arms must be from the same manifest.');
+    print(pairs.compareBenchmarkPairs({manifest:a.manifest,armA:a.arm,armB:b.arm,comparison:{vary:values.vary}}));return;
   }
   if(command==='benchmark-grade'){
     if(args.length!==3)throw Error('Usage: openchess benchmark-grade pack.json responses.json conditions.json');
