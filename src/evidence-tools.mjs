@@ -38,10 +38,13 @@ export function evidenceTools({op,read,profile,scopeFor,starters,now=()=>Date.no
  }
  return {
   coach_evidence:op('Audit a single named rating pool, with separate coverage, position and game metrics.',auditSchema,read((db,x)=>{
+    if(x.windows){
+      try{summarizeEvidence({observations:[],windows:x.windows});}catch(e){stop(e.message);}
+    }
     const result=profile(db,x.player,x.source,x.timeControl,x.limit??10,x.rated);
     let report;
     try{report=summarizeEvidence({observations:result.evidence,windows:x.windows});}catch(e){stop(e.message);}
-    const coverage={games:result.games,examinedPlies:result.consideredPlies,skippedPlies:result.skippedPlies,abstainedChecks:result.abstainedChecks};
+    const coverage={sampling:'latest-matching-completed-games',gameLimit:x.limit??10,games:result.games,examinedPlies:result.consideredPlies,skippedPlies:result.skippedPlies,abstainedChecks:result.abstainedChecks};
     const id=randomUUID(),createdAt=now();
     ledger.saveAudit(db,{id,scopeId:scope(x),createdAt,condition:result.pool,coverage,observations:result.evidence,...(x.windows?{windows:x.windows}:{})});
     return {id,conditions:result.pool,coverage,report};

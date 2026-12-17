@@ -28,6 +28,9 @@ test('live CLI: scoped audit, durable assessment, exact retry and erase across n
  try{
    const file=join(dir,'sample.pgn');writeFileSync(file,pgn);
    assert.equal(cli('import',[file]).inserted,1);
+   assert.match(call('coach_evidence',{...player,windows:{earlier:{from:1,to:4},recent:{from:3,to:5}}},false),/disjoint/i);
+   const pre=join(dir,'before.json');cli('export',[pre]);
+   assert.equal(JSON.parse(readFileSync(pre,'utf8')).observations.length,0);
    const a=call('coach_evidence',player);
    assert.equal(a.coverage.games,1);assert.equal(a.report.strata.length,1);
    assert.equal(a.report.strata[0].firstEligible.misses,1);

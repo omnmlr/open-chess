@@ -18,7 +18,9 @@ node bin/openchess.mjs training_progress '{"player":"Ana","source":"lichess","ti
   eligible opportunities have different denominators. Wilson intervals
   describe the evaluated first opportunities; selection and unobserved
   candidates may still bias the result. `coach_evidence_latest` does not
-  reanalyze games; it retrieves the last same-pool receipt.
+  reanalyze games; it retrieves the last same-pool receipt. Date-window comparisons
+  only describe dates represented in the capped recent sample; they do not fill
+  each past window from the whole archive.
 - **Practice:** may show a motif and offers a recorded hint or answer via
   `training_cue`. Record the cue before communicating it. Asking twice
   resumes the pending assignment rather than presenting a second one. Use
@@ -34,7 +36,8 @@ node bin/openchess.mjs training_progress '{"player":"Ana","source":"lichess","ti
 
 Inputs and receipts stay in the same local SQLite store. Ordinary JSON export
 and SQLite backup include them; confirmed local erase removes them without
-erasing external copies. Relatedness unknown or a bounded history omitted
+erasing external copies. Use a Phase II build to erase Phase II records; an
+older build does not know about the new evidence tables. Relatedness unknown or a bounded history omitted
 means no clean novelty claim. Prefer relying on a consented, appropriately
 licensed, independently labeled test bank for any efficacy study.
 
@@ -43,3 +46,9 @@ The forecast comparison is reproducible with
 recent-only estimator appeared to improve when the position difficulty changed
 although simulated ability did not. This motivates keeping descriptive trends
 separate from ability inference, not a claim of better human training.
+
+On one local Node 24 / in-memory SQLite run, the archive backfill for 10,001
+synthetic 80-ply game records took 409 ms. In 200 warmed queries for the oldest
+inserted matching player, the index-only ID selection was 0.014 ms p50 and
+0.037 ms p95; the original import-order cap omitted that game entirely. These
+are synthetic component timings, not file-backed end-to-end latency.
