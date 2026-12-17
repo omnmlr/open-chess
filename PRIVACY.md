@@ -2,7 +2,9 @@
 
 Published: 17 December 2026
 
-This policy covers the free, open-source OpenChess toolkit maintained in [omnmlr/open-chess](https://github.com/omnmlr/open-chess) and the planned OpenChess-operated remote Model Context Protocol (MCP) preview. It does not govern independent installations operated by someone else or the separate services you connect to. The AWS deployment and Google Connected Apps integration are not live as of this revision.
+Updated: 17 December 2026 (AWS transport pilot)
+
+This policy covers the free, open-source OpenChess toolkit maintained in [omnmlr/open-chess](https://github.com/omnmlr/open-chess) and the OpenChess-operated remote Model Context Protocol (MCP) transport pilot. It does not govern independent installations operated by someone else or the separate services you connect to. The AWS backend has been installed for a limited HTTPS transport pilot; assistant-specific integration, including Google Connected Apps, is not yet publicly listed or verified.
 
 ## Using OpenChess locally
 
@@ -18,9 +20,9 @@ OpenChess uses these arguments to validate the chess input, run the local Stockf
 
 ## Storage, hosting and sharing
 
-The current remote backend processes submitted games in memory and does not save them to a player database, write game history to disk, or intentionally log request bodies. A bounded in-memory cache can retain standalone position analysis results for up to three minutes under the current implementation. It does not cache submitted PGNs. Training state is supplied back with subsequent tool calls rather than stored as a user profile. OpenChess does not sell submitted data, use it for advertising, or use it to train models.
+The current remote backend processes submitted games in memory and does not save them to a player database, write game history to disk, or intentionally log request bodies. The software supports an optional bounded, up-to-three-minute in-memory position analysis cache; that cache is disabled in this hosted pilot. It does not cache submitted PGNs. Training state is supplied back with subsequent tool calls rather than stored as a user profile. OpenChess does not sell submitted data, use it for advertising, or use it to train models.
 
-AWS is planned to provide infrastructure for the remote preview. If launched there, the public interface will use HTTPS. Network and operations components necessarily handle connection metadata, such as IP addresses and timestamps. Infrastructure may retain limited access and error metadata for security, abuse prevention, and reliability. The production region, actual log fields and retention settings have not been established. Before enabling public access, the operator must verify the deployed configuration, exclude chess inputs, request bodies, cookies and tokens from logs, and update this notice with the actual hosting and retention details. See the [technical deployment notes](docs/consumer-chat.md) and [AWS privacy notice](https://aws.amazon.com/privacy/).
+The pilot runs on a dedicated AWS EC2 instance in Stockholm, Sweden (eu-north-1), with encrypted local block storage. The backend binds to loopback and is exposed only through an HTTPS reverse proxy. The pilot uses a publicly trusted short-lived IP certificate; it is not an official assistant-directory release. Network and operations components necessarily process connection metadata, such as IP addresses and timestamps. The reverse proxy does not enable access logs, discards its runtime output, and removes authorization and cookie headers before forwarding requests. The service does not intentionally log request bodies or PGNs. Local service and operating-system journals are configured for up to seven days with a 64 MB persistent size limit (32 MB runtime); that is a retention configuration, not a promise about independent AWS infrastructure or security records. Certificate renewal and administrative audit records may also be retained by the relevant tools and AWS under their own settings. No paid application log shipping is enabled. OpenChess does not operate a remote player database or collect full chat transcripts. Material changes to these hosting or logging choices will be documented before public operation of the affected feature. See the [technical deployment notes](docs/consumer-chat.md) and [AWS privacy notice](https://aws.amazon.com/privacy/).
 
 ## Control your data or contact us
 
