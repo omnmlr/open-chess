@@ -1,9 +1,41 @@
-# OpenChess AWS pilot (not deployed)
+# OpenChess AWS pilot
 
 **Do not execute or provision this template without approval.** It creates a dedicated
 VPC and one continuously billable host, disk and IPv4, even with ingress disabled.
 It does not change an existing VPC or touch GitBall or SpiderzAI. It does not install
 software, authorize external testing, or publish an app.
+
+## Limited operator pilot — 17 December 2026
+
+An isolated ARM64 pilot was provisioned in Stockholm (`eu-north-1`) using this
+template. This is **not a public assistant-directory release**. The owner has
+the temporary HTTPS IP endpoint for authorized connector testing. The intended
+domain's DNS access and independent external/named-client qualification remain
+unverified.
+
+The deployed configuration uses the official Ubuntu ARM64 image, pinned
+Node.js 22.24.0, verified Stockfish 19 archive checksum, a single t4g.micro
+with Standard CPU credits, encrypted 12 GB gp3 storage, one static IPv4, and
+no SSH or public MCP backend port. Caddy proxies only POST /mcp over TLS;
+the direct health and administrative routes are not exposed. The HTTPS IP
+certificate is publicly issued by Let's Encrypt, with twice-daily renewal
+checks. The backend service is limited to 500 MiB, one CPU and 32 tasks;
+the reverse proxy to 128 MiB and half a CPU; total host egress is shaped to
+256 kbit/s. The global engine admission rate is five per minute, and there
+is no hosted position cache.
+
+The existing acceptance workflow passed twice through the real TLS proxy via
+loopback, including Stockfish known-mate verification, completed game review,
+concurrency rejection and training moves across fresh connections; the second
+run followed a service restart. An external managed environment could not
+validate the IP certificate through its egress proxy; these results therefore
+do not certify an external client or Gemini compatibility.
+
+At 730 hours, current Stockholm list pricing implies approximately $10.93
+gross monthly before taxes and additional transfer charges. Budgets and
+instance stop actions were configured; they are not guaranteed spending caps.
+The separate tagged-cost budget requires active cost allocation tagging.
+Do not assume that instance stop removes disk or IPv4 charges.
 
 ## Proposed order of operations
 
