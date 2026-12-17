@@ -1,0 +1,24 @@
+import {spawnSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import test from 'node:test';
+
+const script=fileURLToPath(new URL('../scripts/check-consumer-https.mjs',import.meta.url));
+function rejects(args,expected,env=process.env){
+  const result=spawnSync(process.execPath,[script,...args],{timeout:5000,encoding:'utf8',env});
+  assert.ifError(result.error);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,expected);
+  assert.equal(result.stdout,'');
+}
+test('live HTTPS acceptance requires explicit authorization before issuing requests',()=>{
+  rejects(['https://127.0.0.1/mcp'],/--authorized-test/);
+});
+test('live HTTPS acceptance rejects unsafe URLs and insecure certificate mode before issuing requests',()=>{
+  for(const url of ['http://127.0.0.1/mcp','https://127.0.0.1/not-mcp',
+    'https://test:test@127.0.0.1/mcp','https://127.0.0.1/mcp?q=x','https://127.0.0.1/mcp#x']){
+    rejects(['--authorized-test',url],/Use an HTTPS \/mcp URL/);
+  }
+  rejects(['--authorized-test','https://127.0.0.1/mcp'],/TLS checks must not be disabled/,
+    {...process.env,NODE_TLS_REJECT_UNAUTHORIZED:'0'});
+});
