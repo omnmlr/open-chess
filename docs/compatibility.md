@@ -1,15 +1,21 @@
 # Use OpenChess in your assistant
 
-Start with: **“Set up OpenChess from https://github.com/omnmlr/open-chess and
-review one of my completed games. Ask me before changing your settings or
-sending my data to another service.”**
+Choose the route by what your client can access, not just its name:
 
-The easiest route is a terminal-enabled assistant on the same machine as the
-checkout. Use the repository's installation instructions, then run
-`openchess doctor`. If an assistant can't start local processes, it can't run
-the local toolkit just from reading a link. You can still ask it for general
-coaching, or move the workflow to an environment with execution and file access.
-Don't commit a private game export to obtain access from a cloud environment.
+- **Local terminal:** Install OpenChess on the computer that holds the game
+  file. Run `node bin/openchess.mjs doctor` from the checkout before importing.
+- **Local assistant:** Use a terminal-enabled assistant on that same computer,
+  or connect a compatible client to an OpenChess MCP server you have already
+  set up. Confirm that commands and game files are local, not in a cloud
+  sandbox. Ask before changing client settings or sending any game data away.
+- **Hosted chat without a local connection:** A GitHub link alone does not
+  install the toolkit or open your local library. Even fetching the public
+  repo can fail in a particular chat. You can ask for general chess coaching,
+  but don't paste or upload a PGN there if it must stay on your device.
+  Never commit a private game export to make a cloud workflow work.
+
+For the copyable setup prompt and terminal commands, see
+[Get started](../README.md#get-started).
 
 ## Local MCP setup (optional)
 

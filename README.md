@@ -47,15 +47,23 @@ Free · MIT · Local-first · No OpenChess account
 
 ## Get started
 
-**Give your assistant the repository link and ask:**
+> [!IMPORTANT]
+> **Using regular ChatGPT on your phone?** Don't paste the setup prompt there.
+> A chat without access to a terminal or a connected local MCP server cannot
+> install OpenChess or run Stockfish from the repo link. Pasting a game into
+> hosted chat sends it to that service; it is not a local-only review.
 
-> Set up https://github.com/omnmlr/open-chess and review one of my completed
-> games with me. Keep my game history on this device, and ask before sending
-> it anywhere.
+**On your computer:** Install OpenChess in a local terminal, or use an
+assistant that can actually run commands on the computer that holds your files.
+A terminal in a remote sandbox is not your computer. If you already configured
+local MCP, connect your client to that server instead.
 
-Use a compatible assistant that can run local tools or connect to local MCP.
-An ordinary hosted chat can read the repository, but it cannot launch the
-engine or open your local game library by itself.
+**Ask a terminal-enabled assistant:**
+
+> On this computer, set up OpenChess from https://github.com/omnmlr/open-chess.
+> Run `node bin/openchess.mjs doctor` first. If you can't run local commands
+> or access the repo, stop and tell me what's missing. Do not ask me to upload
+> my PGN or send any game data elsewhere.
 
 <details>
 <summary><strong>Install manually</strong></summary>
