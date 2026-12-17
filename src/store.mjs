@@ -94,9 +94,9 @@ export function importHistory(db,entries){
   }catch(e){db.exec('ROLLBACK');throw e;}
   return {inserted,duplicates,rejected};
 }
-export function exportPlayer(db){
+export function exportPlayer(db,{includePrivateStudyNotes=false}={}){
   const complete=(table,order='DESC')=>db.prepare(`SELECT payload FROM ${table} ORDER BY rowid ${order}`).all().map(r=>JSON.parse(r.payload));
-  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations'),evidence:exportEvidenceStorage(db),repertoire:exportRepertoire(db),studyJournal:exportStudyJournal(db),studyMemory:exportAllStudyMemory(db,{includeNotes:true})};
+  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations'),evidence:exportEvidenceStorage(db),repertoire:exportRepertoire(db),studyJournal:exportStudyJournal(db),studyMemory:exportAllStudyMemory(db,{includeNotes:includePrivateStudyNotes===true})};
 }
 export function erasePlayer(db){
   db.exec('PRAGMA secure_delete=ON;BEGIN IMMEDIATE;');

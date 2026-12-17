@@ -36,7 +36,7 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess benchmark-score private-key.json prompts.json locked.json new-report.json
   openchess benchmark-evaluate private-key.json prompts.json locked.json conditions.json arm.json
   openchess benchmark-compare arm-a.json arm-b.json --vary model
-  openchess export new-file.json
+  openchess export new-file.json [--include-private-study-notes]
   openchess backup new-file.sqlite
   openchess mcp-config claude-code
   openchess erase --confirm
@@ -82,8 +82,11 @@ async function main(){
     print(previewMcpConfig({client:args[0],node:process.execPath,entry:resolve(process.argv[1])}));return;
   }
   if(command==='export'){
-    if(args.length!==1)throw Error('Usage: openchess export new-file.json');
-    writeFileSync(args[0],JSON.stringify(state(exportPlayer),null,2)+'\n',{flag:'wx',mode:0o600});print({file:args[0]});return;
+    const {positionals,values}=parseArgs({args,allowPositionals:true,options:{'include-private-study-notes':{type:'boolean'}}});
+    if(positionals.length!==1)throw Error('Usage: openchess export new-file.json [--include-private-study-notes]');
+    const includePrivateStudyNotes=values['include-private-study-notes']===true;
+    writeFileSync(positionals[0],JSON.stringify(state(db=>exportPlayer(db,{includePrivateStudyNotes})),null,2)+'\n',{flag:'wx',mode:0o600});
+    print({file:positionals[0],includesPrivateStudyNotes:includePrivateStudyNotes,warning:'Plaintext export can contain private game and repertoire data.'});return;
   }
   if(command==='erase'){
     if(args.length!==1||args[0]!=='--confirm')throw Error('Review openchess export first; erase requires --confirm');

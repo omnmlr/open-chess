@@ -24,7 +24,11 @@ test('CLI scopes goal/notes without ordinary disclosure and preserves correction
  const correction=tool('study_memory_save',{...scope,id:first.id,expectedVersion:first.version,kind:'goal',text:'Practice rook endgames',confirmLocal:true});
  assert.equal(correction.version,2);
  assert.equal(tool('study_memory_list',scope)[0].text,'Practice rook endgames');
- const exportPath=join(dir,'explicit-export.json');call('export',exportPath);
+ const ordinary=join(dir,'ordinary-export.json');
+ assert.equal(call('export',ordinary).includesPrivateStudyNotes,false);
+ assert.ok(!readFileSync(ordinary,'utf8').includes('Test private study note'));
+ const exportPath=join(dir,'explicit-export.json');
+ assert.equal(call('export',exportPath,'--include-private-study-notes').includesPrivateStudyNotes,true);
  const out=JSON.parse(readFileSync(exportPath,'utf8'));
  assert.ok(out.studyMemory.entries.some(x=>x.text==='Test private study note'));
  assert.equal(tool('study_memory_forget',{...scope,id:privateNote.id,expectedVersion:privateNote.version,confirmDelete:true}).deleted,true);

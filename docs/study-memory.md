@@ -24,3 +24,14 @@ A scoped erase does not touch other pools. An explicitly confirmed all-profile
 erase can remove all study entries. Deleting an entry is not a guarantee that
 external copies, SQLite journals, cloud backups, terminal logs, or storage
 snapshots are irrecoverably erased.
+
+The normal `openchess export new-file.json` omits private study notes. Use
+`--include-private-study-notes` only when making a deliberately sensitive
+plaintext export. Either export may include private games and repertoire data.
+SQLite backups contain everything.
+
+The scope separates records for a trusted local caller; it does not authenticate
+users. Do not connect an untrusted or remote multi-user client to your personal
+database. When a model-backed client requests `includeNotes:true`, it may send
+the returned notes to its model provider. That flag is not independent owner
+consent.
