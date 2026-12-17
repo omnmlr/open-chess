@@ -83,3 +83,8 @@ attestation of tool isolation, a named model score, or an estimate of model
 strength. The cases and rules are public and the sample was selected, not
 preregistered or representative. No claim about inference budgets or rating
 can be made from this pilot.
+
+The fingerprints in the pilot record identify the historical grading run.
+Fresh keys intentionally use different salts and prompt IDs. To reproduce the
+grades, map the supplied replies by public case and run a new packet; do not
+expect the historical fingerprints to repeat.

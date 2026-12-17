@@ -25,6 +25,10 @@ export function researchTools({op,withDb}){
     return {...db.lookupOpening(input),latestNamed:db.identifyOpening(input).latest};
   })),
   opening_find:op('Search pinned public opening names and ECO codes offline.',{query:z.string().min(1).max(120),limit:max},safe(async input=>(await modules()).findOpenings(input))),
+  opening_review:op('Compare outcomes by color from the pinned opening corpus and completed games in one local pool. No causal opening diagnosis.',{player:z.string().trim().min(1).max(80),source:z.enum(['pgn','lichess','chess.com']),timeControl:z.string().trim().min(1).max(80),rated:z.boolean().nullable(),query:z.string().trim().min(1).max(120).optional(),fromDate:z.iso.date().optional(),throughDate:z.iso.date().optional(),color:z.enum(['white','black','both']).optional(),limit:z.number().int().min(1).max(150).optional(),examples:z.number().int().min(0).max(15).optional()},safe(async input=>{
+    const {openingReview}=await import('./opening-review.mjs');
+    return withDb(db=>openingReview(db,input));
+  })),
   repertoire_remember:op('Save one verified line and optional private note to the local repertoire.',{name:z.string().min(1).max(160),side,fen:fen.optional(),moves:line.min(1),note:z.string().max(2000).optional(),confirmLocal:permit},safe(async ({confirmLocal,...input})=>{
     const r=await reps(); return withoutNote(withDb(db=>r.rememberLine(db,input)));
   })),
