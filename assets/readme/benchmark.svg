@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img">
+  <title>Benchmark</title>
+  <rect x=".5" y=".5" width="47" height="47" rx="11.5" fill="#151518" stroke="#A1A1AA"/>
+  <path d="M12.5 34h23M15 34V23h4v11m3 0V17h4v17m3 0V13h4v21" fill="none" stroke="#F5F5F5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 172" role="img" aria-labelledby="title desc">
+  <title id="title">OpenChess benchmark workflow</title>
+  <desc id="desc">Share positions without answers, lock the original model replies, then score them against a separate answer key.</desc>
+  <rect x=".5" y=".5" width="639" height="171" rx="18" fill="#0B0B0D" stroke="#38383D"/>
+  <g fill="#151518" stroke="#38383D">
+    <rect x="18" y="21" width="181" height="130" rx="12"/>
+    <rect x="230" y="21" width="180" height="130" rx="12"/>
+    <rect x="442" y="21" width="180" height="130" rx="12"/>
+  </g>
+  <g fill="none" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M204 86h21m-5-5 5 5-5 5m194-5h21m-5-5 5 5-5 5"/>
+    <rect x="97" y="47" width="23" height="29" rx="3"/><path d="M103 55h11m-11 6h11m-11 6h7"/>
+    <rect x="308" y="56" width="24" height="19" rx="3"/><path d="M313 56v-5a7 7 0 0 1 14 0v5m-7 7v5"/>
+    <path d="M519 49h25v28h-25z M525 62l4 4 9-10"/>
+  </g>
+  <g font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" text-anchor="middle">
+    <g fill="#F5F5F5" font-size="23" font-weight="650"><text x="108" y="109">Share prompts</text><text x="320" y="109">Lock replies</text><text x="532" y="109">Score replies</text></g>
+    <g fill="#C4C4CC" font-size="16"><text x="108" y="132">No answer key</text><text x="320" y="132">Keep the original</text><text x="532" y="132">Check offline</text></g>
+  </g>
+</svg>
