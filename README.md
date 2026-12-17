@@ -10,7 +10,7 @@ how models play under the same rules.
 
 Free · MIT · Local-first · No OpenChess account
 
-[Get started](#get-started) · [See the workflow](#from-game-to-practice) · [Assistant compatibility](#what-runs-where)
+[Get started](#get-started) · [See the workflow](#from-game-to-practice) · [Assistant compatibility](#what-runs-where) · [Privacy policy](PRIVACY.md)
 
 ## Learn. Analyze. Play. Benchmark.
 
