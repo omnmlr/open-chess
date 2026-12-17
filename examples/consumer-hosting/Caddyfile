@@ -1,0 +1,27 @@
+# Example only. Replace with an already approved, routable domain.
+openchess.example.org {
+  @mcp {
+    path /mcp
+    method POST
+  }
+  handle @mcp {
+    request_body {
+      max_size 32KB
+    }
+    reverse_proxy 127.0.0.1:8787 {
+      header_up Host {host}
+      header_up -X-Forwarded-For
+      header_up -Cookie
+      header_up -Authorization
+      transport http {
+        dial_timeout 1s
+        response_header_timeout 14s
+      }
+    }
+  }
+  handle /mcp {
+    header Allow POST
+    respond 405
+  }
+  respond 404
+}
