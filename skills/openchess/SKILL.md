@@ -14,11 +14,10 @@ before revealing the answer. Avoid promising a particular rating gain.
 
 - **Coach:** With permission, import the user's completed games or use a specific
   completed game, then follow [coaching and training](references/coaching.md).
-- **Analyze:** Ask for a PGN or a full FEN if context is missing. Confirm the side
-  to move, relevant move numbers and viewpoint. For adjudication, use complete
-  history where repetition matters; FEN alone does not encode prior occurrences.
-  Verify the line and alternatives through the engine or rules tools. Explain
-  the relevant threat, tradeoff, or plan in plain language.
+  Treat reported knowledge, audited play and delayed recall as separate.
+- **Analyze:** Use [analysis and preparation](references/analysis.md) for
+  completed-game review, candidate comparison, repertoire and endgames.
+  Ask for a PGN or full FEN only if necessary; FEN alone omits repetition.
 - **Play:** For a local training match, get the live position, legal moves,
   authorized seat and current revision from the controller. See
   [play and benchmarking](references/play-benchmark.md) for shared state and
