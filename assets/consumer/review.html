@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>OpenChess game review</title>
+<style>
+  :root{color-scheme:light dark;--paper:#fcfbf8;--card:#f1efe9;--ink:#201f1d;--muted:#585550;--line:#dad5ca;--accent:#41694d;--focus:#175e94;--bright:#dce7d4;--tile-l:#ebdfc5;--tile-d:#81937a;--trace:#f9e591}
+  @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#171a17;--card:#202620;--ink:#f5f3ec;--muted:#bdc3b8;--line:#3b463d;--accent:#a7d6a7;--focus:#82caff;--bright:#2e4632;--tile-l:#e9dbbd;--tile-d:#71866d;--trace:#f7de80}}
+  :root[data-theme=dark]{--paper:#171a17;--card:#202620;--ink:#f5f3ec;--muted:#bdc3b8;--line:#3b463d;--accent:#a7d6a7;--focus:#82caff;--bright:#2e4632;--tile-l:#e9dbbd;--tile-d:#71866d;--trace:#f7de80}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-width:0;background:transparent;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+  body{padding:6px 2px}
+  [hidden]{display:none!important}
+  .shell{max-width:920px;margin:0 auto;border:1px solid var(--line);border-radius:18px;padding:clamp(10px,2.3vw,20px);background:var(--paper)}
+  .headline{display:flex;gap:10px;align-items:center;min-width:0}
+  .badge{background:#2d4e37;color:#fff0cd;border-radius:10px;flex:0 0 38px;height:38px;display:grid;place-items:center}
+  .badge svg{width:26px;height:26px}
+  .brand{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--accent);font-weight:750}
+  h1{font-size:clamp(19px,5vw,26px);letter-spacing:-.035em;margin:0;line-height:1.2}
+  .source{font-size:12px;color:var(--muted);margin:9px 0 11px;overflow-wrap:anywhere}
+  #status{padding:14px 0 3px;color:var(--muted);margin:0}
+  .review{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+  @media(min-width:630px){.review{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:16px}}
+  .board-area,.insights{min-width:0}
+  .board{--square:var(--tile-l);overflow:hidden;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border-radius:11px;border:1px solid #4d6954;background:var(--tile-l)}
+  .square{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;min-height:0;background:var(--square);color:#32372c;user-select:none}
+  .square.dark{--square:var(--tile-d);color:#12180f}
+  .square.delta{box-shadow:inset 0 0 0 2px #8b6018;background:var(--trace)}
+  .square span{position:absolute;font-size:clamp(7px,1.8vw,11px);line-height:1;font-weight:850;z-index:1}
+  .rank{top:2px;left:3px}
+  .file{bottom:2px;right:3px}
+  .piece{width:86%;height:86%;max-width:67px;max-height:67px;overflow:visible}
+  .piece.white{fill:#fff7e5;stroke:#1c271e}
+  .piece.black{fill:#202b22;stroke:#fff1d4}
+  .controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:5px;margin-top:8px}
+  button{min-width:0;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;line-height:1.2;font-family:inherit;font-size:12px;font-weight:650;padding:5px 7px;cursor:pointer;touch-action:manipulation}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button:disabled{opacity:.46;cursor:default}
+  button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .arrow{font-size:18px;line-height:1;display:block}
+  .control-word{display:block;font-size:10px}
+  .info{border:1px solid var(--line);border-radius:11px;background:var(--card);padding:11px 12px}
+  .position{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+  #move{color:var(--ink);font-size:17px;font-weight:760;overflow-wrap:anywhere;min-width:0}
+  #evaluation{color:var(--accent);font-size:clamp(18px,6vw,26px);font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere;margin:4px 0 0}
+  #perspective{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+  .subtitle{margin:9px 0 4px;color:var(--muted);font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.1em}
+  #variation{display:flex;flex-wrap:wrap;gap:4px;max-height:92px;overflow:auto}
+  .variation-move{background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:3px 5px;font-size:12px;overflow-wrap:anywhere}
+  .timeline{max-height:187px;overflow-y:auto;scrollbar-gutter:stable;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(65px,100%),1fr));gap:5px;padding:3px}
+  .timeline button{font-size:12px;overflow-wrap:anywhere;padding:5px 4px}
+  .timeline button[aria-current=true]{background:var(--bright);border-color:var(--accent)}
+  .summary{font-size:13px;color:var(--muted);margin:10px 0 2px;overflow-wrap:anywhere}
+  .screen-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+<main class="shell" id="shell">
+  <header class="headline">
+    <div class="badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 38h30v5H9zM12 31c0-7 7-11 10-16l-7 3-7-4 8-8 1-4 6 3 3-2c8 2 14 9 14 19v14H12z" fill="currentColor"/><circle cx="21" cy="10" r="1.6" fill="#2d4e37"/></svg></div>
+    <div><div class="brand">OpenChess · Review</div><h1>Game replay</h1></div>
+  </header>
+  <p class="source" id="source" hidden></p>
+  <p id="status" role="status">Waiting for chess analysis…</p>
+  <div class="review" id="review" hidden>
+    <section class="board-area" aria-label="Game board and replay controls" id="boardArea">
+      <div class="board" id="board" aria-hidden="true"></div>
+      <details>
+        <summary>Position in text</summary><p id="positionText"></p>
+      </details>
+      <div class="controls" aria-label="Replay controls">
+        <button type="button" id="first" title="First reviewed position" aria-label="First reviewed position"><span class="arrow" aria-hidden="true">|‹</span><span class="control-word" aria-hidden="true">First</span></button>
+        <button type="button" id="previous" title="Previous reviewed position" aria-label="Previous reviewed position"><span class="arrow" aria-hidden="true">‹</span><span class="control-word" aria-hidden="true">Prev</span></button>
+        <button type="button" id="next" title="Next reviewed position" aria-label="Next reviewed position"><span class="arrow" aria-hidden="true">›</span><span class="control-word" aria-hidden="true">Next</span></button>
+        <button type="button" id="last" title="Last reviewed position" aria-label="Last reviewed position"><span class="arrow" aria-hidden="true">›|</span><span class="control-word" aria-hidden="true">Last</span></button>
+        <button type="button" id="flip" title="Flip board orientation" aria-label="Flip board orientation" aria-pressed="false">Flip ↻</button>
+      </div>
+    </section>
+    <section class="insights" aria-label="Analysis and reviewed positions">
+      <div class="info" aria-live="polite" aria-atomic="true">
+        <div class="position"><strong id="move"></strong><span id="step"></span></div>
+        <p id="evaluation"></p><div id="perspective"></div>
+        <div id="line" hidden><div class="subtitle">Engine continuation</div><div id="variation"></div></div>
+      </div>
+      <div class="subtitle" id="timelineLabel">Reviewed positions</div>
+      <div class="timeline" id="timeline" role="group" aria-labelledby="timelineLabel"></div>
+      <p class="summary" id="summary" hidden></p>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+(() => {
+  const byId=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
+  const names={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+  const glyphs={
+    p:['M11 38h26l-2-5c-5-3-7-7-7-12 3-2 4-5 4-8a8 8 0 0 0-16 0c0 3 1 6 4 8 0 5-2 9-7 12z','M9 38h30v5H9z'],
+    n:['M10 37c0-9 6-14 12-21l-7 3-7-5 7-9 2-4 7 4 3-2c9 3 13 10 13 20v14z','M8 37h33v6H8z'],
+    b:['M23.9 6c-1-4-6-4-6 0l1 3C12 17 11 23 18 28h12c6-5 5-10-1-17l-5 8-3-2 5-8z','M15 28h18v5l4 4v5H11v-5l4-4z'],
+    r:['M9 7h7v6h5V7h6v6h5V7h7v13l-6 4v11l5 3v5H10v-5l5-3V24l-6-4z','M15 24h18M13 36h22'],
+    q:['M7 12l8 8 1-11 8 10 8-10 1 11 8-8-6 22H13z','M13 34h22l4 5v4H9v-4z','M5 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0m8-3a2 2 0 1 0 4 0 2 2 0 1 0-4 0m9-4a2 2 0 1 0 4 0 2 2 0 1 0-4 0m9 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0m8 3a2 2 0 1 0 4 0 2 2 0 1 0-4 0'],
+    k:['M22 3h4v5h6v4h-6v5h-4v-5h-6V8h6z','M24 22c-3-10-17-9-17-1 0 5 5 7 8 11h18c3-4 8-6 8-11 0-8-14-9-17 1z','M15 32h18v4l5 3v4H10v-4l5-3z']
+  };
+  function cleanText(x,max) { return typeof x==='string'?x.slice(0,max).replace(/[\u0000-\u001f\u007f]/g,' ').trim():''; }
+  function parseFen(fen) {
+    if(typeof fen!=='string'||fen.length>120)return null;
+    const fields=fen.trim().split(/ +/);
+    if(fields.length!==6||!['w','b'].includes(fields[1])||!/^(?:-|K?Q?k?q?)$/.test(fields[2])||!/^(?:-|[a-h][36])$/.test(fields[3])||
+      !/^\d{1,8}$/.test(fields[4])||!/^\d{1,8}$/.test(fields[5])||Number(fields[5])<1)return null;
+    const ranks=fields[0].split('/');
+    if(ranks.length!==8)return null;
+    const board=[];
+    for(const row of ranks){
+      if(!/^[prnbqkPRNBQK1-8]+$/.test(row))return null;
+      const squares=Array.from(row).flatMap(x=>x>='1'&&x<='8'?Array(Number(x)).fill(''):x);
+      if(squares.length!==8)return null;
+      board.push(...squares);
+    }
+    if(board.filter(x=>x==='K').length!==1||board.filter(x=>x==='k').length!==1)return null;
+    return {board, side:fields[1]==='w'?'White':'Black', fullmove:Number(fields[5])};
+  }
+  function normalize(s){
+    if(!s||!Array.isArray(s.positions)||!s.positions.length||s.positions.length>257) return null;
+    const rows=[];let last=-1;
+    for(const x of s.positions){
+      const p=parseFen(x?.fen);
+      if(!p||!Number.isSafeInteger(x.ply)||x.ply<=last||x.ply>10000)return null;
+      last=x.ply;
+      const evaluation=cleanText(x.evaluation?.label,48), POV=cleanText(x.evaluation?.perspective,64);
+      rows.push({...p,ply:x.ply,san:cleanText(x.san,22),evaluation,POV,
+        variation:Array.isArray(x.variation)?x.variation.slice(0,16).map(v=>cleanText(v,18)).filter(Boolean):[]});
+    }
+    return {rows,engine:cleanText(s.engine,100),summary:cleanText(s.summary,600)};
+  }
+  function piece(code){
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 48 48');svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('class','piece '+(code===code.toUpperCase()?'white':'black'));
+    svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');
+    for(const d of glyphs[code.toLowerCase()]){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);svg.append(p);}
+    if(code.toLowerCase()==='n'){const c=document.createElementNS(ns,'circle');c.setAttribute('cx','21');c.setAttribute('cy','10');c.setAttribute('r','1.4');c.setAttribute('fill','none');svg.append(c);}
+    return svg;
+  }
+  const letters='abcdefgh';
+  const coord=i=>letters[i%8]+(8-(i>>3));
+  let data=null,index=0,flipped=false, buttons=[];
+  function label(row){
+    if(row.ply===0)return 'Start';
+    if(!row.san)return 'Ply '+row.ply;
+    const previousWhite=row.side==='Black';
+    return Math.max(1,row.fullmove-(previousWhite?0:1))+(previousWhite?'. ':'… ')+row.san;
+  }
+  function status(text) { byId('status').textContent=text;byId('status').hidden=false;byId('review').hidden=true;byId('source').hidden=true;data=null;}
+  function render(){
+    if(!data)return;
+    const active=data.rows[index], before=data.rows[index-1];
+    const diff=before&&before.ply+1===active.ply?active.board.map((p,i)=>p!==before.board[i]):[];
+    const board=document.createDocumentFragment();
+    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+      const i=flipped?63-vr*8-vc:vr*8+vc,r=i>>3,c=i%8,x=document.createElement('div');
+      x.className='square'+((r+c)%2?' dark':'')+(diff[i]?' delta':'');
+      if(vc===0){const a=document.createElement('span');a.className='rank';a.textContent=String(8-r);x.append(a);}
+      if(vr===7){const a=document.createElement('span');a.className='file';a.textContent=letters[c];x.append(a);}
+      const item=active.board[i];if(item)x.append(piece(item));board.append(x);
+    }
+    byId('board').replaceChildren(board);
+    const pieces={White:[],Black:[]};
+    active.board.forEach((p,i)=>{if(p)pieces[p===p.toUpperCase()?'White':'Black'].push(names[p.toLowerCase()]+' '+coord(i));});
+    byId('positionText').textContent='White: '+pieces.White.join(', ')+'. Black: '+pieces.Black.join(', ')+'. '+active.side+' to move in this position.';
+    byId('move').textContent=label(active);
+    byId('step').textContent=(index+1)+' / '+data.rows.length+' · '+active.side+' to move';
+    byId('evaluation').textContent=active.evaluation||'Not scored';
+    byId('perspective').textContent=active.evaluation?(active.POV?'Perspective: '+active.POV:'Score perspective not supplied'):'No engine score for this position.';
+    const variations=document.createDocumentFragment();
+    for(const move of active.variation){const span=document.createElement('span');span.className='variation-move';span.textContent=move;variations.append(span);}
+    byId('variation').replaceChildren(variations);byId('line').hidden=active.variation.length===0;
+    byId('first').disabled=byId('previous').disabled=index===0;
+    byId('last').disabled=byId('next').disabled=index===data.rows.length-1;
+    byId('flip').setAttribute('aria-pressed',String(flipped));
+    buttons.forEach((button,i)=>{if(i===index)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
+  }
+  function select(i){
+    if(!data)return;
+    const previous=document.activeElement;
+    index=Math.max(0,Math.min(i,data.rows.length-1));
+    render();
+    if(previous?.disabled){
+      const replacement=previous===byId('first')||previous===byId('last')?byId('flip'):previous===byId('next')?byId('previous'):byId('next');
+      replacement?.focus();
+    }
+  }
+  byId('first').addEventListener('click',()=>select(0));
+  byId('previous').addEventListener('click',()=>select(index-1));
+  byId('next').addEventListener('click',()=>select(index+1));
+  byId('last').addEventListener('click',()=>select(data.rows.length-1));
+  byId('flip').addEventListener('click',()=>{flipped=!flipped;render();});
+  byId('review').addEventListener('keydown',e=>{
+    if(!data||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const onTimeline=byId('timeline').contains(e.target);
+    select(e.key==='Home'?0:e.key==='End'?data.rows.length-1:index+(e.key==='ArrowRight'?1:-1));
+    if(onTimeline)buttons[index]?.focus();
+  });
+  function show(result){
+    if(result?.isError){status('Analysis could not be completed. See the chat for details.');return;}
+    const s=normalize(result?.structuredContent);
+    if(!s){status('No valid replay positions were returned. See the chat for the analysis.');return;}
+    data=s;index=0;
+    byId('status').hidden=true;byId('review').hidden=false;
+    const src=byId('source');src.textContent=s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=false;
+    const summary=byId('summary');summary.textContent=s.summary;summary.hidden=!s.summary;
+    buttons=s.rows.map((row,i)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label(row);b.addEventListener('click',()=>select(i));return b;
+    });
+    byId('timeline').replaceChildren(...buttons);
+    render();size();
+  }
+  const requestId='openchess-review-init';
+  let connected=false,parentOrigin=null,waiting=null,lastHeight=0;
+  function send(msg){if(window.parent!==window)window.parent.postMessage({jsonrpc:'2.0',...msg},parentOrigin&&parentOrigin!=='null'?parentOrigin:'*');}
+  function theme(context){
+    if(context?.theme==='dark'||context?.theme==='light')document.documentElement.dataset.theme=context.theme;
+  }
+  function size(){
+    const height=Math.ceil(byId('shell').getBoundingClientRect().bottom+6);
+    if(!connected||height===lastHeight||height<0||height>1600)return;
+    lastHeight=height;send({method:'ui/notifications/size-changed',params:{height}});
+  }
+  let observer;
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent||window.parent===window||connected&&event.origin!==parentOrigin)return;
+    const msg=event.data;
+    if(!msg||typeof msg!=='object'||msg.jsonrpc!=='2.0')return;
+    if(!connected){
+      if(msg.id!==requestId||!msg.result||typeof msg.result.protocolVersion!=='string')return;
+      connected=true;parentOrigin=event.origin;clearTimeout(waiting);theme(msg.result.hostContext);
+      send({method:'ui/notifications/initialized'});size();return;
+    }
+    if(msg.method==='ui/notifications/tool-result'&&msg.id===undefined)show(msg.params);
+    else if(msg.method==='ui/notifications/tool-cancelled'&&msg.id===undefined)status('Analysis was cancelled.');
+    else if(msg.method==='ui/notifications/host-context-changed'&&msg.id===undefined)theme(msg.params);
+    else if(msg.method==='ping'&&msg.id!==undefined)send({id:msg.id,result:{}});
+    else if(msg.method==='ui/resource-teardown'&&msg.id!==undefined){observer?.disconnect();send({id:msg.id,result:{}});}
+  });
+  if(typeof ResizeObserver==='function'){observer=new ResizeObserver(size);observer.observe(byId('shell'));}
+  if(window.parent!==window){
+    waiting=setTimeout(()=>{if(!connected)status('This chat did not connect the OpenChess review.');},10000);
+    send({id:requestId,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'OpenChess review',version:'0.1.0'},appCapabilities:{availableDisplayModes:['inline']}}});
+  }else status('Open this review with OpenChess in a compatible chat.');
+})();
+</script>
+</body>
+</html>
