@@ -26,6 +26,10 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess match_create '{"match":"training"}'
   openchess match_view '{"match":"training"}'
   openchess bot-inspect bot-plan.json     # owner-local, reads an existing BOT game only
+  openchess bot-preview bot-plan.json     # local validation; no network or state write
+  openchess bot-dispatch bot-plan.json    # owner-local exact approval; one write at most
+  openchess bot-reconcile bot-plan.json   # owner-local read-only move confirmation
+  openchess bot-session owner             # one browser sign-in; approve each proposed operation
   openchess study_memory_list '{"player":"name","source":"pgn","timeControl":"unclassified","rated":null}'
   openchess match_submit -                  # read private request JSON from stdin
   openchess benchmark_pack '{"mode":"unassisted","seed":12}'
@@ -90,7 +94,7 @@ async function main(){
   }
   if(command==='erase'){
     if(args.length!==1||args[0]!=='--confirm')throw Error('Review openchess export first; erase requires --confirm');
-    state(erasePlayer);print({playerDataCleared:true,notRemoved:['matches','backups','export files','external copies']});return;
+    state(erasePlayer);print({playerDataCleared:true,notRemoved:['matches','BOT safety journal','backups','export files','external copies']});return;
   }
   if(command==='fetch-history'){
     const {fetchHistory}=await import('../src/platforms.mjs');
@@ -98,6 +102,81 @@ async function main(){
     if(positionals.length!==2)throw Error('Usage: openchess fetch-history lichess|chess.com username [--limit 30]');
     const [platform,username]=positionals;const entries=await fetchHistory({platform,username,...(values.limit?{limit:Number(values.limit)}:{})});
     print({retrieved:entries.length,...state(db=>importHistory(db,entries))});return;
+  }
+  if(['bot-preview','bot-dispatch','bot-reconcile'].includes(command)){
+    if(args.length!==1)throw Error('Supply one local exact BOT plan JSON file. Never pass credentials.');
+    const raw=JSON.parse(read(args[0],8192));
+    const {prepareBotPlan,runBotPlan}=await import('../src/bot-operator.mjs');
+    const binding=prepareBotPlan(raw);
+    if(command==='bot-preview'){print(binding);return;}
+    if(command==='bot-reconcile'&&raw.action!=='move')throw Error('Read-only reconciliation applies to a previously approved move.');
+    if(!process.stdin.isTTY||!process.stderr.isTTY)throw Error('Run this in the BOT owner’s interactive terminal.');
+    const {createInterface}=await import('node:readline/promises');
+    const {authorizeLichessBot}=await import('../src/lichess-auth.mjs');
+    const {openBotJournal,botWirePause}=await import('../src/bot-dispatch-journal.mjs');
+    const rl=createInterface({input:process.stdin,output:process.stderr});
+    const abort=new AbortController(),cancel=()=>abort.abort();
+    process.once('SIGINT',cancel);
+    const journalPath=join(dirname(defaultDb()),'bot-dispatch.sqlite');
+    let db;
+    try{
+      process.stderr.write(JSON.stringify(binding,null,2)+'\n');
+      const reconcile=command==='bot-reconcile';
+      const commandText=reconcile?'READ '+binding.intent.gameId:'APPROVE '+binding.digest;
+      const typed=await rl.question((reconcile?'Read only. ':'This may affect an externally visible BOT game. No automatic retries. ')+
+        'Type '+commandText+' or press Enter to cancel: ',{signal:abort.signal});
+      if(typed!==commandText)throw Error('BOT operation cancelled.');
+      db=openBotJournal(journalPath);
+      const pause=botWirePause(db);if(pause){print(pause);return;}
+      const auth=await authorizeLichessBot({expectedAccount:binding.intent.owner,signal:abort.signal,
+        onAuthorizationUrl:url=>process.stderr.write('Open this URL in the browser on this computer. Never paste credentials in chat.\n'+url+'\n')});
+      print(await runBotPlan(db,{binding,token:auth.accessToken,signal:abort.signal,reconcile}));return;
+    }finally{process.removeListener('SIGINT',cancel);rl.close();db?.close();}
+  }
+  if(command==='bot-session'){
+    if(args.length!==1||!/^[A-Za-z0-9_-]{2,30}$/.test(args[0])||!process.stdin.isTTY||!process.stderr.isTTY)
+      throw Error('Run bot-session with one existing BOT owner in that owner’s interactive terminal.');
+    const owner=args[0].toLowerCase(), {createInterface}=await import('node:readline');
+    const {authorizeLichessBot}=await import('../src/lichess-auth.mjs');
+    const {openBotJournal,botWirePause}=await import('../src/bot-dispatch-journal.mjs');
+    const {prepareBotPlan,runBotPlan}=await import('../src/bot-operator.mjs');
+    const abort=new AbortController(),cancel=()=>abort.abort();
+    process.once('SIGINT',cancel);
+    let db,io,expire;
+    try{
+      io=createInterface({input:process.stdin,output:process.stderr,terminal:true,historySize:0,crlfDelay:Infinity});
+      io.on('SIGINT',cancel);
+      abort.signal.addEventListener('abort',()=>io.close(),{once:true});
+      db=openBotJournal(join(dirname(defaultDb()),'bot-dispatch.sqlite'));
+      const pause=botWirePause(db);if(pause){print(pause);return;}
+      const auth=await authorizeLichessBot({expectedAccount:owner,signal:abort.signal,
+        onAuthorizationUrl:url=>process.stderr.write('Open this URL here in your browser. Do not send it or the credential to either assistant.\n'+url+'\n')});
+      expire=setTimeout(cancel,30*60*1000);
+      let pending, operations=0;const prompt=()=>process.stderr.write('Paste one JSON BOT plan (prefix READ to reconcile a move), or EXIT: ');
+      process.stderr.write('Signed in for up to 30 minutes locally. No action runs without its own confirmation.\n');
+      prompt();
+      for await(const line of io){
+        if(abort.signal.aborted||line==='EXIT')break;
+        try{
+          if(pending){
+            const exact= pending.reconcile?'READ '+pending.binding.intent.gameId:'APPROVE '+pending.binding.digest;
+            if(line===exact&&performance.now()<pending.until){
+              print(await runBotPlan(db,{...pending,token:auth.accessToken,signal:abort.signal}));
+              if(++operations>=200)break;
+            }else process.stderr.write('Operation cancelled or confirmation expired.\n');
+            pending=null;prompt();continue;
+          }
+          if(Buffer.byteLength(line)>8192)throw Error('Plan is too large.');
+          const reconcile=line.startsWith('READ ');
+          const raw=JSON.parse(reconcile?line.slice(5):line), binding=prepareBotPlan(raw);
+          if(binding.intent.owner!==owner||reconcile&&raw.action!=='move')throw Error('Plan owner or read-only operation does not match this session.');
+          pending={binding,reconcile,until:performance.now()+60_000};
+          process.stderr.write(JSON.stringify(binding,null,2)+'\n');
+          process.stderr.write('Type '+(reconcile?'READ '+binding.intent.gameId:'APPROVE '+binding.digest)+' exactly, or press Enter to cancel: ');
+        }catch{pending=null;process.stderr.write('BOT operation refused or unavailable. Do not repeat any potentially dispatched write.\n');prompt();}
+      }
+      return;
+    }finally{clearTimeout(expire);io?.close();process.removeListener('SIGINT',cancel);db?.close();}
   }
   if(command==='bot-inspect'){
     if(args.length!==1)throw Error('Supply one local bot-plan JSON file. Never pass credentials.');
@@ -110,16 +189,25 @@ async function main(){
     const {createInterface}=await import('node:readline/promises');
     const {authorizeLichessBot}=await import('../src/lichess-auth.mjs');
     const {createLichessBotHttp}=await import('../src/lichess-bot-http.mjs');
+    const {openBotJournal,botWirePause,guardedBotWire}=await import('../src/bot-dispatch-journal.mjs');
     const rl=createInterface({input:process.stdin,output:process.stderr});
     const abort=new AbortController(), cancel=()=>abort.abort();process.once('SIGINT',cancel);
+    let db,guard;
     try{
       const command='READ '+input.gameId;
       const asked=await rl.question('Read only BOT '+input.owner+' vs '+input.opponent+' in Lichess game '+input.gameId+'. Type '+command+' to continue: ',{signal:abort.signal});
       if(asked!==command)throw Error('BOT read cancelled.');
+      db=openBotJournal(join(dirname(defaultDb()),'bot-dispatch.sqlite'));
+      const pause=botWirePause(db);if(pause){print(pause);return;}
       const auth=await authorizeLichessBot({expectedAccount:input.owner,signal:abort.signal,
         onAuthorizationUrl:url=>process.stderr.write('Open this URL in the browser on this same computer. Never paste credentials in chat.\n'+url+'\n')});
-      print(await createLichessBotHttp().openGame({token:auth.accessToken,owner:input.owner,opponent:input.opponent,gameId:input.gameId,signal:abort.signal}));return;
-    }finally{process.removeListener('SIGINT',cancel);rl.close();}
+      guard=guardedBotWire(db,{signal:abort.signal});
+      if(!guard){print(botWirePause(db)??{status:'refused',code:'provider-operation-in-progress'});return;}
+      const r=await createLichessBotHttp({fetchImpl:guard.request}).openGame({token:auth.accessToken,
+        owner:input.owner,opponent:input.opponent,gameId:input.gameId,signal:abort.signal});
+      const cooldown=guard.cooldown();
+      print(cooldown?{...r,retryAfterSeconds:cooldown.retryAfterSeconds}:r);return;
+    }finally{process.removeListener('SIGINT',cancel);rl.close();guard?.release();db?.close();}
   }
   if(['study-preview','study-status','study-publish','study-reconcile'].includes(command)){
     if(args.length!==1)throw Error('Use one local plan file or plan ID. Never pass credentials.');

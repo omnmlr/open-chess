@@ -56,7 +56,8 @@ file unless you choose to export or share them.
   assistant. OpenCode v2.5.1 discovered the tools in a real local client; model
   usage through it is not yet qualified. An optional [private Lichess study flow](docs/private-lichess-study.md)
   needs owner-local authorisation and has not yet been verified against a live
-  user account. No automatic Lichess bot moves or challenges are enabled.
+  user account. [Operator-approved BOT play](docs/play.md#experimental-operator-approved-bot-invitations-and-moves)
+  is experimental and has not been verified with live BOT accounts.
 - Keep [study goals and notes](docs/study-memory.md) in the selected player pool.
   Private notes are omitted from ordinary summaries.
 - [Verification and test evidence](docs/verification.md) distinguishes rules
