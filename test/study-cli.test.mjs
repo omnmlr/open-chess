@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+const entry=fileURLToPath(new URL('../bin/openchess.mjs',import.meta.url));
+test('owner-local study preview persists, but attempting publish through a pipe does not authorize or dispatch',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'study CLI '));t.after(()=>rmSync(dir,{force:true,recursive:true}));
+ const env={...process.env,OPENCHESS_DB:join(dir,'library.sqlite')};
+ const run=(...args)=>spawnSync(process.execPath,[entry,...args],{encoding:'utf8',env,timeout:10000});
+ const file=join(dir,'plan.json');
+ const fixture={owner:'local-owner',title:'Offline sample',chapterTitle:'Example',fen:'6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',moves:['a1a8'],permitted:true};
+ writeFileSync(file,JSON.stringify(fixture));
+ const a=run('study-preview',file);assert.equal(a.status,0,a.stderr);
+ const plan=JSON.parse(a.stdout);assert.equal(plan.state,'draft');assert.equal(plan.preview.visibility,'private');
+ const denied=run('study-publish',plan.id);assert.notEqual(denied.status,0);assert.match(denied.stderr,/owner.s local terminal/);
+ assert.equal(JSON.parse(run('study-status',plan.id).stdout).state,'draft');
+ writeFileSync(file,JSON.stringify({...fixture,accessToken:'no-secrets'}));
+ const secret=run('study-preview',file);assert.notEqual(secret.status,0);assert.doesNotMatch(secret.stdout+secret.stderr,/no-secrets/);
+});
