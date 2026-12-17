@@ -4,3 +4,5 @@
 - [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk), MIT; [Zod](https://github.com/colinhacks/zod), MIT. Locked dependencies retain their upstream notices.
 - [Stockfish](https://github.com/official-stockfish/Stockfish), GPL-3.0. OpenChess runs a separately installed executable over UCI and does not distribute Stockfish, its weights or its source. Redistributors of Stockfish must satisfy the engine's licensing requirements.
 - Initial project fixtures are authored for verification, except where an individual file records a source. No dependency on a proprietary chess corpus.
+
+- The [Lichess opening-name corpus](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) is CC0-1.0. The deterministic index, provenance hashes and [CC0 text](data/openings/CC0-1.0.txt) are packaged separately from original toolkit code.

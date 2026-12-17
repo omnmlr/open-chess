@@ -44,3 +44,31 @@ export function pushUci(board,move){
   if(toUci(played)!==move){board.undo();throw new TypeError('UCI promotion suffix does not match the legal move');}
   return played;
 }
+
+/** Four FEN fields identify positions for repetition, with legal en passant only. */
+export const repetitionKey = board => board.fen().split(' ').slice(0,4).join(' ');
+
+/** FIDE automatic endings only; threefold and fifty moves remain claimable. */
+export function automaticTermination(board, occurrences=1) {
+  if (board.isCheckmate()) return 'checkmate';
+  if (board.isStalemate()) return 'stalemate';
+  if (board.isInsufficientMaterial()) return 'insufficient-material';
+  if (Number(board.fen().split(' ')[4]) >= 150) return 'seventy-five-moves';
+  if (occurrences >= 5) return 'fivefold-repetition';
+  return null;
+}
+
+export function createReplay(fen) {
+  const board=checkedBoard(fen);
+  const repetitions=new Map([[repetitionKey(board),1]]);
+  const terminal=()=>automaticTermination(board,repetitions.get(repetitionKey(board))??0);
+  function play(move) {
+    const ended=terminal();
+    if(ended) throw new TypeError('Move after automatic termination: '+ended);
+    const result=pushUci(board,move);
+    const key=repetitionKey(board);
+    repetitions.set(key,1+(repetitions.get(key)??0));
+    return result;
+  }
+  return {board,play,terminal,repetitions};
+}

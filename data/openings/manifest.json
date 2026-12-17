@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "source": "https://github.com/lichess-org/chess-openings",
+  "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+  "license": "CC0-1.0",
+  "entries": 3865,
+  "positions": 7983,
+  "payloadSha256": "b6f17946daf6ea1cd1a047d4328a5e711116572c285c4ad967f794b5afb7bb01",
+  "chunks": [
+    "index-00.b64",
+    "index-01.b64",
+    "index-02.b64",
+    "index-03.b64",
+    "index-04.b64"
+  ]
+}
