@@ -1,0 +1,236 @@
+import { Chess } from 'chess.js';
+
+const LICHESS = 'https://lichess.org';
+const CHESSCOM = 'https://api.chess.com';
+const USER_AGENT = 'OpenChess (https://github.com/omnmlr/open-chess)';
+const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_PGN_CHARS = 64 * 1024;
+const MAX_ARCHIVES = 6;
+const SINCE_MIN = 1356998400070;
+const USERNAME = /^[a-zA-Z0-9_-]{1,32}$/u;
+const TIME_CLASSES = new Set(['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence', 'daily']);
+const LICHESS_FINISHED = new Set(['mate', 'resign', 'stalemate', 'timeout', 'draw', 'outoftime', 'insufficientMaterialClaim']);
+const busy = new Set();
+const retryAt = new Map();
+
+export class HistoryError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = 'HistoryError';
+  }
+}
+
+async function getText(url, accept, fetchImpl, signal, key) {
+  const remaining = (retryAt.get(key) ?? 0) - Date.now();
+  if (remaining > 0) throw new HistoryError('The provider rate-limited this process; retry after ' + Math.ceil(remaining / 1000) + ' seconds.');
+  signal.throwIfAborted();
+  const response = await fetchImpl(url, {
+    method: 'GET',
+    redirect: 'error',
+    credentials: 'omit',
+    signal,
+    headers: { 'User-Agent': USER_AGENT, Accept: accept },
+  });
+  const close = () => { void response.body?.cancel().catch(() => {}); };
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('retry-after');
+    const seconds = retryAfter && /^[0-9]{1,10}$/u.test(retryAfter) ? Number(retryAfter) : NaN;
+    const serverDelay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter ?? '') - Date.now();
+    const waitMs = Math.max(60_000, Number.isFinite(serverDelay) ? serverDelay : 0);
+    retryAt.set(key, Date.now() + waitMs);
+    close();
+    throw new HistoryError('The provider rate-limited public history. Retry after ' + Math.ceil(waitMs / 1000) + ' seconds.');
+  }
+  if (!response.ok || response.redirected || (response.url && response.url !== url)) {
+    close();
+    throw new HistoryError('Public history request failed (HTTP ' + response.status + ' or unexpected redirect).');
+  }
+  const type = (response.headers.get('content-type') ?? '').split(';', 1)[0].trim().toLowerCase();
+  if (!type || (type !== accept && !(accept === 'application/json' && type === 'application/ld+json'))) {
+    close();
+    throw new HistoryError('The provider did not return the requested history format.');
+  }
+  if (Number(response.headers.get('content-length')) > MAX_BYTES) {
+    close();
+    throw new HistoryError('The provider response exceeded the history size limit.');
+  }
+  if (response.body === null) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const chunks = [];
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_BYTES) throw new HistoryError('The provider response exceeded the history size limit.');
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+    chunks.push(decoder.decode());
+    return chunks.join('');
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
+}
+
+function acceptablePgn(pgn) {
+  // The core's PGN parser still performs full legality/content validation.
+  if (typeof pgn !== 'string' || pgn.length === 0 || pgn.length > MAX_PGN_CHARS) return false;
+  return /^\[Result\s+"(?:1-0|0-1|1\/2-1\/2)"\][ \t]*\r?$/mu.test(pgn);
+}
+
+function addGame(games, seen, { pgn, source, sourceId, playedAt, timeClass, rated }) {
+  if (!acceptablePgn(pgn) || (sourceId && seen.has(sourceId))) return;
+  if (sourceId) seen.add(sourceId);
+  games.push({
+    pgn,
+    source,
+    ...(sourceId ? { sourceId } : {}),
+    ...(Number.isSafeInteger(playedAt) && playedAt >= 0 ? { playedAt } : {}),
+    ...(TIME_CLASSES.has(timeClass) ? { timeClass } : {}),
+    ...(typeof rated === 'boolean' ? { rated } : {}),
+  });
+}
+
+async function lichessHistory({ username, limit, since, get }) {
+  const params = new URLSearchParams({
+    max: String(limit), pgnInJson: 'true', ongoing: 'false', finished: 'true',
+    clocks: 'true', opening: 'true', sort: 'dateDesc',
+    perfType: 'ultraBullet,bullet,blitz,rapid,classical,correspondence',
+  });
+  if (since !== undefined && since >= SINCE_MIN) params.set('since', String(since));
+  const ndjson = await get(LICHESS + '/api/games/user/' + username + '?' + params, 'application/x-ndjson');
+  const games = [];
+  const seen = new Set();
+  for (const line of ndjson.split('\n')) {
+    if (!line.trim()) continue;
+    const game = JSON.parse(line);
+    if (!game || typeof game !== 'object' || Array.isArray(game)) throw new HistoryError('The Lichess history was malformed.');
+    if (game.variant !== 'standard' || !LICHESS_FINISHED.has(game.status)) continue;
+    if (since !== undefined && !(Number.isSafeInteger(game.createdAt) && game.createdAt >= since)) continue;
+    addGame(games, seen, {
+      pgn: game.pgn,
+      source: 'lichess',
+      sourceId: typeof game.id === 'string' && /^[a-zA-Z0-9]{8}$/u.test(game.id) ? game.id : null,
+      playedAt: game.createdAt,
+      timeClass: game.speed ?? game.perf,
+      rated: game.rated,
+    });
+  }
+  return games.slice(0, limit);
+}
+
+function chesscomId(value) {
+  if (typeof value !== 'string') return null;
+  const match = /^https:\/\/www\.chess\.com\/(?:game\/(live|daily)|(live|daily)\/game)\/(\d{1,20})\/?$/u.exec(value);
+  return match ? (match[1] ?? match[2]) + '/' + match[3] : null;
+}
+
+async function chesscomHistory({ username, limit, since, get }) {
+  const base = CHESSCOM + '/pub/player/' + username + '/games';
+  const archiveList = JSON.parse(await get(base + '/archives', 'application/json'));
+  if (!Array.isArray(archiveList?.archives)) throw new HistoryError('The Chess.com archive list was malformed.');
+  const months = new Set();
+  const sinceMonth = since !== undefined ? new Date(since).toISOString().slice(0, 7).replace('-', '/') : undefined;
+  for (const url of archiveList.archives) {
+    if (typeof url !== 'string' || !url.startsWith(base + '/')) continue;
+    const month = url.slice(base.length + 1);
+    if (!/^\d{4}\/(?:0[1-9]|1[0-2])$/u.test(month) || (sinceMonth && month < sinceMonth)) continue;
+    months.add(month);
+  }
+  if (archiveList.archives.length && months.size === 0 && since === undefined) {
+    throw new HistoryError('No usable Chess.com archive paths were returned.');
+  }
+  const games = [];
+  const seen = new Set();
+  for (const month of [...months].sort().reverse().slice(0, MAX_ARCHIVES)) {
+    const archive = JSON.parse(await get(base + '/' + month, 'application/json'));
+    if (!Array.isArray(archive?.games)) throw new HistoryError('A Chess.com monthly archive was malformed.');
+    const eligible = archive.games.filter((g) => g && g.rules === 'chess' && Number.isInteger(g.end_time) && Number.isSafeInteger(g.end_time * 1000) && g.end_time >= 0);
+    // Ties preserve the service's order within that same end timestamp.
+    eligible.sort((a, b) => b.end_time - a.end_time);
+    for (const game of eligible) {
+      const playedAt = game.end_time * 1000;
+      if (since !== undefined && playedAt < since) continue;
+      addGame(games, seen, {
+        pgn: game.pgn, source: 'chess.com', sourceId: chesscomId(game.url), playedAt,
+        timeClass: game.time_class, rated: game.rated,
+      });
+      if (games.length >= limit) return games;
+    }
+  }
+  return games;
+}
+
+/** Read recent completed publicly available games. No authentication or writes. */
+export async function fetchHistory({ platform, username, limit = 30, since, fetchImpl = globalThis.fetch } = {}) {
+  if (platform === 'chesscom') platform = 'chess.com';
+  if (platform !== 'lichess' && platform !== 'chess.com') throw new HistoryError('Use platform "lichess" or "chess.com".');
+  if (typeof username !== 'string' || !USERNAME.test(username)) throw new HistoryError('Provide a platform username, not a URL.');
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) throw new HistoryError('History limit must be 1 to 200 games.');
+  if (since !== undefined && (!Number.isSafeInteger(since) || since < 0 || since > Date.UTC(9999, 11, 31))) {
+    throw new HistoryError('History since must be a Unix timestamp in milliseconds.');
+  }
+  if (typeof fetchImpl !== 'function') throw new HistoryError('History fetch transport is unavailable.');
+  if (busy.has(platform)) throw new HistoryError('A history request is already in progress for this platform.');
+  const signal = AbortSignal.timeout(30_000);
+  const get = (url, accept) => getText(url, accept, fetchImpl, signal, platform);
+  busy.add(platform);
+  try {
+    const input = { username: username.toLowerCase(), limit, since, get };
+    return await (platform === 'lichess' ? lichessHistory(input) : chesscomHistory(input));
+  } catch (error) {
+    if (error instanceof HistoryError) throw error;
+    if (signal.aborted) throw new HistoryError('Public history request timed out. Retry later or import PGN.');
+    throw new HistoryError('The public history could not be read. Retry later or import PGN.');
+  } finally {
+    busy.delete(platform);
+  }
+}
+
+function plainText(value, fallback, max) {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string') throw new HistoryError('Study title and note must be plain text.');
+  // Remove PGN delimiters and all control/format characters, including line breaks.
+  return value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}"\\{}\[\]%]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, max) || fallback;
+}
+
+/** Create a local, reviewable PGN; the caller decides whether to share it. */
+export function buildStudyPgn(exercises) {
+  if (!Array.isArray(exercises) || exercises.length < 1 || exercises.length > 64) {
+    throw new HistoryError('Provide 1 to 64 validated exercises for the study.');
+  }
+  return exercises.map((exercise, index) => {
+    const { fen, solution, title, note } = exercise ?? {};
+    if (typeof fen !== 'string' || fen.length > 160 || !/^[\w /-]+$/u.test(fen) ||
+        !Array.isArray(solution) || solution.length < 1 || solution.length > 20) {
+      throw new HistoryError('Exercise ' + (index + 1) + ' requires a FEN and 1 to 20 solution plies.');
+    }
+    let board;
+    try {
+      board = new Chess(fen);
+    } catch {
+      throw new HistoryError('Exercise ' + (index + 1) + ' has an invalid position.');
+    }
+    for (const [name, value] of Object.entries({
+      Event: plainText(title, 'OpenChess exercise ' + (index + 1), 100),
+      Site: '?', Date: '????.??.??', Round: '?', White: '?', Black: '?', Result: '*',
+    })) board.setHeader(name, value);
+    const startNote = plainText(note, '', 500);
+    if (startNote) board.setComment(startNote);
+    for (let ply = 0; ply < solution.length; ply++) {
+      const move = solution[ply];
+      if (typeof move !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/u.test(move)) {
+        throw new HistoryError('Exercise ' + (index + 1) + ' has an invalid UCI move at ply ' + (ply + 1) + '.');
+      }
+      try {
+        board.move({ from: move.slice(0, 2), to: move.slice(2, 4), ...(move[4] ? { promotion: move[4] } : {}) });
+      } catch {
+        throw new HistoryError('Exercise ' + (index + 1) + ' has an illegal move at ply ' + (ply + 1) + '.');
+      }
+    }
+    return board.pgn({ maxWidth: 80, newline: '\n' }).trim();
+  }).join('\n\n\n') + '\n';
+}
