@@ -81,7 +81,7 @@ function attemptState(items,attempts,exposures,cutoff,scopeId){
       if(!item||time>cutoff){excluded++;continue;}
       if(kind==='attempt'&&(!['correct','incorrect'].includes(row.result)||!Number.isSafeInteger(row.hintsUsed)||row.hintsUsed<0||row.hintsUsed>100))throw new TypeError('Invalid curriculum attempt outcome');
       if(kind==='exposure'&&((row.answerSeen!==undefined&&typeof row.answerSeen!=='boolean')||(row.cueSeen!==undefined&&typeof row.cueSeen!=='boolean')))throw new TypeError('Invalid exposure answerSeen');
-      events.push({kind,item,time,sequence,result:row.result,hintsUsed:row.hintsUsed,answerSeen:row.answerSeen===true||row.cueSeen===true});
+      events.push({kind,item,time,sequence,result:row.result,hintsUsed:row.hintsUsed,evidence:row.evidence,answerSeen:row.answerSeen===true||row.cueSeen===true});
     }
   }
   // Same-time recorded exposures win ties, conservatively. Exact duplicated
@@ -90,7 +90,7 @@ function attemptState(items,attempts,exposures,cutoff,scopeId){
   const answers=new Set(), attemptedFamilies=new Set(), inspectedFamilies=new Map(), unique=new Set();
   for(const event of events){
     const {item}=event, k=item.family;
-    const u=JSON.stringify([event.kind,item.id,event.time,event.result,event.hintsUsed,event.answerSeen]);
+    const u=JSON.stringify([event.kind,item.id,event.time,event.result,event.hintsUsed,event.evidence,event.answerSeen]);
     if(unique.has(u))continue;
     unique.add(u);
     if(!perSkill.has(item.skill))perSkill.set(item.skill,{uncued:[],correctFamilies:new Set(),latest:null,lastFour:[],familyCount:0});
@@ -102,7 +102,8 @@ function attemptState(items,attempts,exposures,cutoff,scopeId){
       seen.add(k);
       continue;
     }
-    const uncued=!attemptedFamilies.has(k)&&!answers.has(k)&&event.hintsUsed===0&&
+    const independentReceipt=event.evidence===undefined||['uncued-practice','unseen-assessment'].includes(event.evidence);
+    const uncued=independentReceipt&&!attemptedFamilies.has(k)&&!answers.has(k)&&event.hintsUsed===0&&
       (!inspectedFamilies.has(k)||inspectedFamilies.get(k)===item.id)&&
       ['diagnostic','independent-practice','transfer'].includes(item.kind);
     const entry={...event,uncued};
@@ -127,7 +128,7 @@ function reviewAfter(last){
  */
 export function planCurriculum({
   items,assessment,attempts=[],exposures=[],goal='balanced',minutes=20,now=Date.now(),
-  level='intermediate',scopeId=assessment?.scopeId??null,strategy='adaptive'
+  level='intermediate',scopeId=assessment?.scopeId??null,strategy='adaptive',dueByItem
 }={}){
   if(!Object.hasOwn(GOALS,goal)||!Object.hasOwn(LEVELS,level)||!['adaptive','fixed','miss-frequency'].includes(strategy))throw new TypeError('Unknown curriculum goal, level or strategy');
   if(!Number.isSafeInteger(minutes)||minutes<1||minutes>120)throw new RangeError('Practice budget must be 1–120 minutes');
@@ -166,7 +167,7 @@ export function planCurriculum({
     const lastIndependent=practice?.uncued.slice(-4)??[];
     const failures=lastIndependent.filter(x=>x.result==='incorrect').length;
     const target=Math.max(1,Math.min(3,LEVELS[level]+(lastIndependent.length>=3&&failures===0?1:failures>=2||hintCount>=2?-1:0)));
-    const due=last&&cutoff-last.time>=reviewAfter(last);
+    const due=dueByItem instanceof Map?dueByItem.get(item.id)===true:last&&cutoff-last.time>=reviewAfter(last);
     let activity=item.kind;
     if(due)activity='delayed-review';
     else if(last)continue;

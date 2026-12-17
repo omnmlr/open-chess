@@ -6,3 +6,5 @@
 - Initial project fixtures are authored for verification, except where an individual file records a source. No dependency on a proprietary chess corpus.
 
 - The [Lichess opening-name corpus](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) is CC0-1.0. The deterministic index, provenance hashes and [CC0 text](data/openings/CC0-1.0.txt) are packaged separately from original toolkit code.
+
+- Curriculum puzzle **00sHx** is from the [Lichess CC0 puzzle database](https://database.lichess.org/#puzzles). Source data and verification boundaries are documented in [the exercise catalogue](docs/curriculum-bank.md). No Syzygy files or GPL verification libraries are bundled.

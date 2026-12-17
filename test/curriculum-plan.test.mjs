@@ -89,3 +89,20 @@ test('scoped planning rejects anonymous events and future audit reports',()=>{
  assert.throws(()=>planCurriculum({items,assessment:report([]),attempts:[a('mate',.1)],now}),/scope/);
  assert.throws(()=>planCurriculum({items,assessment:{...report([]),asOf:now+1},now}),/cutoff/);
 });
+
+
+test('durable rehearsal and non-novel assessment stay out of prerequisite evidence',()=>{
+ const items=[i('x','legal-move','independent-practice'),i('y','legal-move','independent-practice'),
+  i('end','endgame','independent-practice',{prerequisites:['legal-move']})];
+ const attempts=[a('x',1,{evidence:'rehearsal'}),a('y',2,{evidence:'assessment-not-novel'})];
+ const p=planCurriculum({items,attempts,goal:'endgame',now});
+ assert.deepEqual(p.notices.missingPrerequisites,['legal-move']);
+});
+
+test('trusted durable review receipts supersede the standalone sketch schedule',()=>{
+ const items=[i('test','mate','independent-practice')];
+ const attempts=[a('test',1.1)];
+ const due=planCurriculum({items,attempts,now,dueByItem:new Map([['test',true]])});
+ assert.equal(due.activities[0].activity,'delayed-review');
+ assert.equal(planCurriculum({items,attempts:[a('test',4)],now,dueByItem:new Map([['test',false]])}).activities.length,0);
+});

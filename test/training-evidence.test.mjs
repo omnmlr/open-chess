@@ -23,7 +23,7 @@ const schedule = (attempts, issue, date) => getTrainingReview({
 test('assessment is neutral and emits an exposure on issue before any attempt',()=>{
   const a=issue('opa-1',0,'assessment');
   assert.equal(a.record.novelty,'unseen-in-record');
-  assert.deepEqual(Object.keys(a.view).sort(),['assignedAt','fen','goal','id','instruction','mode']);
+  assert.deepEqual(Object.keys(a.view).sort(),['assignedAt','fen','goal','id','instruction','mode','objective']);
   assert.equal(a.view.goal,'mate');
   assert.equal(a.exposure.assignmentId,a.view.id);
   assert.equal(a.exposure.familyId,'pair-a');

@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { summarizeEvidence } from './evidence-model.mjs';
 import * as ledger from './evidence-storage.mjs';
 import * as policy from './training-evidence.mjs';
+import {curriculumOptions,loadCurriculum,personalize} from './curriculum-tools.mjs';
+import {curriculumSupports} from './curriculum-plan.mjs';
+import {curriculumCatalog} from './curriculum-bank.mjs';
 import { PublicMcpError } from './mcp.mjs';
 
 const poolFields={player:z.string().trim().min(1).max(80),source:z.enum(['pgn','lichess','chess.com']),timeControl:z.string().max(80).min(1),rated:z.boolean().nullable()};
@@ -13,7 +16,7 @@ const move=z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 const stop=message=>{throw new PublicMcpError(message);};
 function keyOf(fen){return fen.split(' ').slice(0,4).join(' ');}
 function asCatalogItem(item){
-  return {...item,version:'direct-tactics-v1',goal:item.motif==='check-evasion-concedes-mate'?'avoid-mate':'mate',
+  return {...item,version:item.version??'direct-tactics-v1',goal:item.goal??(item.motif==='check-evasion-concedes-mate'?'avoid-mate':'mate'),
     // Relatedness is curator-supplied. Game positions have known game provenance
     // but unclassified family, so they cannot create positive novelty claims.
     familyId:item.familyId??null,sourceGroup:item.gameId??item.sourceGroup??null};
@@ -53,21 +56,33 @@ export function evidenceTools({op,read,profile,scopeFor,starters,now=()=>Date.no
     const a=ledger.recentAudit(db,scope(x));
     return a?{id:a.id,createdAt:a.createdAt,conditions:a.condition,coverage:a.coverage,report:summarizeEvidence({observations:a.observations,windows:a.windows})}:null;
   })),
-  training_assign:op('Issue a durable local exercise. Assessment hides the motif and solutions; ask for a practice or review if assistance is desired.',{...poolFields,mode:z.enum(['practice','review','assessment']).optional()},read((db,x)=>{
+  training_assign:op('Issue a durable local exercise. Assessment hides the motif and solutions; ask for a practice or review if assistance is desired.',{...poolFields,mode:z.enum(['practice','review','assessment']).optional(),...curriculumOptions},read((db,x)=>{
     const s=scope(x), at=now(), mode=x.mode??'practice', prior=ledger.loadScopedEvidence(db,s);
     if(prior.pending){
       if(prior.pending.mode!==mode)stop('An unfinished assignment exists in this pool. Finish it or skip it first.');
       return {...policy.viewTrainingAssignment(prior.pending),resumed:true};
     }
     if(prior.omitted.assignments||prior.omitted.attempts)stop('History exceeds the bounded training selector; no novelty or schedule was inferred.');
+    const planned=x.goal!==undefined||x.level!==undefined||x.minutes!==undefined;
     const recent=mode==='assessment'?null:profile(db,x.player,x.source,x.timeControl,10,x.rated);
     const gameItems=(recent?.catalog??[]).map(asCatalogItem), bank=starters.map(asCatalogItem);
     const seen=new Set(prior.assignments.map(a=>a.item.positionKey));
-    let choices;
+    let choices, hideMotif=false;
     if(mode==='review'){
       const unique=new Map(prior.assignments.map(a=>[a.item.positionKey,a.item]));
       choices=[...unique.values()].map(item=>({item,review:policy.getTrainingReview({attempts:dated(prior.attempts),positionKey:item.positionKey,playerScope:s,now:at})}))
         .filter(x=>x.review.due).sort((a,b)=>a.review.dueAt.localeCompare(b.review.dueAt)).map(x=>x.item);
+    }else if(planned&&mode==='practice'){
+      const personalItems=ledger.recentAudit(db,s)?personalize(gameItems):[];
+      const {plan,items}=loadCurriculum(db,s,{...x,now:at,personalItems});
+      const eligible=plan.activities.filter(a=>a.activity!=='delayed-review');
+      choices=eligible.map(a=>items.find(item=>item.id===a.itemId)).filter(Boolean).map(asCatalogItem);
+      hideMotif=!!eligible[0]&&['diagnostic','independent-practice','familiar-practice','transfer'].includes(eligible[0].activity);
+    }else if(planned&&mode==='assessment'){
+      const audience=x.level==='novice'?'beginner':x.level;
+      choices=curriculumCatalog({track:'assessment',audience}).map(asCatalogItem)
+        .filter(a=>curriculumSupports(x.goal??'balanced',a.skill??a.motif)&&(x.minutes===undefined||(a.minutes??3)<=x.minutes))
+        .filter(a=>!seen.has(keyOf(a.fen)) && !prior.assignments.some(p=>p.item.familyId&&p.item.familyId===a.familyId));
     }else{
       // Assessment is kept separate from game-derived practice. The tiny public
       // bank is a workflow fixture, not independent evidence of transfer.
@@ -75,7 +90,7 @@ export function evidenceTools({op,read,profile,scopeFor,starters,now=()=>Date.no
       choices=[...candidates.filter(a=>!seen.has(keyOf(a.fen))),...candidates.filter(a=>seen.has(keyOf(a.fen)))];
     }
     if(!choices.length)return null;
-    const prepared=policy.createTrainingAssignment({id:randomUUID(),playerScope:s,mode,item:choices[0],now:at,
+    const prepared=policy.createTrainingAssignment({id:randomUUID(),playerScope:s,mode,item:choices[0],now:at,hideMotif,
       priorExposures:prior.assignments.map(exposure),priorAttempts:dated(prior.attempts)});
     const saved=ledger.saveAssignment(db,{...prepared.record,scopeId:s,createdAt:at},{onePending:true});
     if(saved.assignment.mode!==mode)stop('An unfinished assignment exists in this pool. Finish it or skip it first.');
