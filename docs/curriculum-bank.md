@@ -51,3 +51,7 @@ Use `table.probe_wdl(board)` at each listed FEN. For each legal root move,
 push it and negate the result of `probe_wdl`: the child describes the *other*
 side. Compare the full move map with `proof.moveWdl5`. Never include analysis
 proof or its outcomes in a participant-facing assessment prompt.
+
+See the [advanced supplement](advanced-training.md) for nine additional exact
+rook endgame positions and five ungraded positional candidate studies. The
+adaptive planner and the assessment selector both use the expanded bank.

@@ -14,6 +14,7 @@ import {PublicMcpError} from './mcp.mjs';
 import {evidenceTools} from './evidence-tools.mjs';
 import {curriculumTools} from './curriculum-tools.mjs';
 import {studyMemoryTools} from './study-memory-tools.mjs';
+import {saveReviewPage,reviewsForGame,conversionReview,removeGameReview} from './review-journal.mjs';
 import {researchTools} from './research-tools.mjs';
 import {factTools,boundedSignal,boundedGamePage,turningPoints} from './analysis-tools.mjs';
 
@@ -136,7 +137,7 @@ export function service({withDb,matchPath}){
       const {analyzeCandidates}=await import('./engine.mjs');
       return engineCall(()=>analyzeCandidates({...x,signal:boundedSignal(signal,30_000)}));
     }),
-    analyze_game:op('Review each move of a completed game in bounded pages, or select specific plies.',{id,plies:z.array(z.number().int().min(1)).min(1).max(16).optional(),fromPly:z.number().int().min(1).optional(),pageSize:z.number().int().min(1).max(16).optional(),permitted,...opts},async (x,{signal}={})=>{
+    analyze_game:op('Review each move of a completed game in bounded pages, or select specific plies.',{id,plies:z.array(z.number().int().min(1)).min(1).max(16).optional(),fromPly:z.number().int().min(1).optional(),pageSize:z.number().int().min(1).max(16).optional(),saveLocal:z.literal(true).optional(),permitted,...opts},async (x,{signal}={})=>{
       const g=withDb(db=>s.game(db,x.id));if(!g)say('Game not found');if(!g.complete)say('Game has no completed result');
       if(x.plies&&(x.fromPly||x.pageSize))say('Select explicit plies or use a page, not both.');
       const fromPly=x.fromPly??1;
@@ -152,9 +153,16 @@ export function service({withDb,matchPath}){
         const m=g.plies[p-1];
         evidence.push({ply:p,side:m.turn,san:m.san,analysis:await engineCall(()=>analyzePlayed({fen:g.startFen,moves:g.plies.slice(0,p-1).map(y=>y.uci),played:m.uci,nodes:x.nodes??10000,signal:abort}))});
       }
+      const recorded=x.saveLocal?withDb(db=>{
+        try{return saveReviewPage(db,{game:g,rows:evidence});}
+        catch(e){if(/Review journal is full/.test(e.message))say(e.message);throw e;}
+      }):null;
       const nextPly=!x.plies&&chosen.at(-1)<g.plies.length?chosen.at(-1)+1:null;
-      return {id:g.id,totalPlies:g.plies.length,examinedPlies:evidence.length,nextPly,budget,turningPoints:turningPoints(evidence),evidence};
+      return {id:g.id,totalPlies:g.plies.length,examinedPlies:evidence.length,nextPly,budget,turningPoints:turningPoints(evidence),recorded,evidence};
     }),
+    review_history:op('Retrieve optional prior local engine receipts from one completed game; returns no private study notes.',{id,limit:z.number().int().min(1).max(100).optional()},read((db,x)=>reviewsForGame(db,x.id,x.limit??40))),
+    review_conversion:op('Find completed losses or draws where a saved local search estimated an advantage for the selected player. Not proof of a win or full archive coverage.',{player:name,source:src,timeControl:name,rated:z.boolean().nullable(),minCp:z.number().int().min(100).max(2000).optional(),limit:z.number().int().min(1).max(40).optional()},read((db,x)=>conversionReview(db,x))),
+    review_forget:op('Delete saved local analysis receipts for exactly one game. Does not delete the game.',{id,confirmDelete:permitted},read((db,x)=>removeGameReview(db,x.id))),
     coach_assess:op('Audit verified immediate mating and defensive opportunities in completed games for this player. Sparse evidence is not a diagnosis.',{player:name,source:src.optional(),timeControl:name.optional(),rated:z.boolean().nullable().optional(),limit:z.number().int().min(1).max(30).optional()},read((db,x)=>{
       const {catalog,attemptScope,evidence,...summary}=profileObservations(db,x.player,x.source,x.timeControl,x.limit??10,x.rated);return summary;
     })),

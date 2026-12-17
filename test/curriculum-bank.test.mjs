@@ -58,7 +58,7 @@ test('CC0 setup move, all mate-two alternatives and immediate defense proof are 
 
 test('tablebase snapshots cover every legal move and accept every WDL-preserving alternative',()=>{
   const rows=all().filter(x=>x.proof.status==='pinned-syzygy-wdl-snapshot');
-  assert.equal(rows.length,4);
+  assert.equal(rows.length,13);
   for(const x of rows){
     assert.equal(x.proof.perspective,'root-side-to-move');
     assert.equal(x.proof.rootHalfmoveClock,0);

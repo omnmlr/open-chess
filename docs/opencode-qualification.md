@@ -39,3 +39,23 @@ updates and an unreachable non-loopback proxy target. OpenCode's ephemeral
 local server password stayed in the local harness. This result qualifies
 named-client **MCP discovery**, not use of OpenChess tools by a live model or
 availability in OpenCode web/desktop, another version, or another platform.
+
+## Exact V1 checkpoint: real client tool dispatch
+
+The same Linux client repeated discovery with the exact generated
+`mcp-config opencode-v2` output from OpenChess
+`7820bf11ad726bbdfdcb1b92e505477831643118`: the first cold check reported no
+servers; three later checks showed `openchess connected`.
+
+A separate named-client test used OpenCode's official
+[direct-tool mode](https://opencode.ai/docs/tools/#extensions)
+(`codemode:false`, only in the test) and its
+[OpenAI-compatible package](https://opencode.ai/docs/providers/#packages)
+against a scripted HTTP server on loopback. The script requested
+`openchess_doctor {}`. The real OpenCode client dispatched it through stdio,
+received the genuine OpenChess response (Node 24.24.0, local CLI and stdio
+MCP, no Stockfish on that fixture's PATH), and delivered the result back to
+the script, which emitted `FIXTURE_TOOL_RESULT_RECEIVED`. The test used no
+external provider access, inference, personal data or account credentials.
+It verifies client transport and tool invocation, not capability, natural
+tool selection or quality of any OpenCode model.

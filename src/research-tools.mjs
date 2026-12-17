@@ -18,6 +18,8 @@ const reps=()=>import('./repertoire.mjs');
 const withoutNote=({note,...line})=>line;
 export function researchTools({op,withDb}){
  return {
+  positional_study_list:op('List original ungraded position studies for comparing plausible plans and verified counterplay.',{},async ()=>(await import('./advanced-training.mjs')).positionalStudyCatalog()),
+  positional_study_compare:op('Investigate one original positional study with legal lines and bounded comparable engine searches; not a unique strategic answer.',{id:z.string().min(1).max(80),permitted:permit,nodes:z.number().int().min(1000).max(500000).optional()},safe(async(input,context)=>(await import('./advanced-training.mjs')).comparePositionalStudy({...input,signal:context?.signal}))),
   opening_lookup:op('Identify named opening positions and official corpus lines from a permitted position. Transpositions can have aliases; corpus moves are not a prediction or best move.',{fen:fen.optional(),moves:z.array(uci).max(256).optional(),limit:max,permitted:permit},safe(async input=>{
     const db=await modules();
     return {...db.lookupOpening(input),latestNamed:db.identifyOpening(input).latest};

@@ -39,7 +39,8 @@ file unless you choose to export or share them.
 
 - **Coach: Learn from your mistakes.** “Find a recurring tactical mistake in my rapid games and plan 15
   minutes of practice.” [Audit evidence, practice and review](docs/curriculum.md)
-  without confusing repeats with progress or combining rating pools.
+  without confusing repeats with progress or combining rating pools. Try the
+  [advanced rook and strategy studies](docs/advanced-training.md).
 - **Analyze: Understand every move.** “Compare these two candidate moves and show me the strongest
   reply.” [Inspect verified lines, opening transpositions and endgames](docs/professional-analysis.md).
   Save your repertoire privately, and approve any optional external tablebase query.
@@ -53,8 +54,9 @@ file unless you choose to export or share them.
 ## Integrations and boundaries
 
 - The local CLI and stdio MCP are usable independently of a particular
-  assistant. OpenCode v2.5.1 discovered the tools in a real local client; model
-  usage through it is not yet qualified. An optional [private Lichess study flow](docs/private-lichess-study.md)
+  assistant. [OpenCode v2.5.1](docs/opencode-qualification.md) discovered and
+  called a real local tool in an offline client test; live model usage is not
+  qualified. An optional [private Lichess study flow](docs/private-lichess-study.md)
   needs owner-local authorisation and has not yet been verified against a live
   user account. [Operator-approved BOT play](docs/play.md#experimental-operator-approved-bot-invitations-and-moves)
   is experimental and has not been verified with live BOT accounts.

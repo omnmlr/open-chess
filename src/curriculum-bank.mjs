@@ -1,3 +1,4 @@
+import {advancedTrainingCatalog} from './advanced-training.mjs';
 import { checkedBoard, toUci } from './rules.mjs';
 import { exactMate } from './puzzles.mjs';
 import { scanDirectTactics } from './diagnostics.mjs';
@@ -96,7 +97,7 @@ function evaluate(row) {
  */
 export function curriculumCatalog({track='practice',audience}={}) {
   if(!tracks.has(track)||audience!==undefined&&!audiences.includes(audience))throw new TypeError('Unknown curriculum track or audience.');
-  return records.filter(r=>r.track===track&&(audience===undefined||audiences[r.tier-1]===audience)).map(row=>{
+  const base=records.filter(r=>r.track===track&&(audience===undefined||audiences[r.tier-1]===audience)).map(row=>{
     const {solutions,proof}=evaluate(row);
     const provenance=row.provenance??(row.check==='tablebase'?{...own,
       verificationUrl:SYZYGY+row.table+'.rtbw'}:own);
@@ -110,4 +111,5 @@ export function curriculumCatalog({track='practice',audience}={}) {
       prerequisites:row.id==='oc2-pawn-win-1'?['legal-move']:[],source:row.provenance?.sourceUrl??provenance.verificationUrl??'OpenChess original exercise',
     };
   });
+  return [...base,...advancedTrainingCatalog({track,audience})];
 }
