@@ -1,0 +1,56 @@
+/**
+ * Shared bounded, read-only consumer extension registration.
+ * Only operator-supplied modules can register capabilities; HTTP inputs never
+ * select implementation, network destinations, commands or arbitrary files.
+ */
+import {readFileSync} from 'node:fs';
+
+const MIME='text/html;profile=mcp-app';
+const TEXT_LIMIT=7_000;
+const RESULT_LIMIT=96*1024;
+const error=(message)=>({content:[{type:'text',text:message}],isError:true});
+const boundedText=(s)=>typeof s==='string'?s.slice(0,TEXT_LIMIT):'See the structured evidence returned by OpenChess.';
+
+export function registerConsumerExtensions(server,extension,{appMeta,signal,admit,context}){
+  if(!extension||typeof extension.register!=='function')return;
+  const resources=new Set(),tools=new Set();
+  const registerResource=({name,uri,title,asset})=>{
+    if(!/^ui:\/\/openchess\/[a-z][a-z0-9-]{1,70}\.html$/.test(uri)||resources.has(uri)||
+      !/^[a-z][a-z0-9-]{1,70}\.html$/.test(asset))throw new TypeError('Invalid OpenChess extension resource.');
+    const html=readFileSync(new URL('../assets/consumer/'+asset,import.meta.url),'utf8');
+    if(Buffer.byteLength(html)>512*1024)throw new RangeError('Extension UI resource exceeds the transport limit.');
+    resources.add(uri);
+    server.registerResource(name,uri,{title,mimeType:MIME},async()=>({contents:[{uri,mimeType:MIME,text:html,_meta:appMeta}]}));
+  };
+  const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,run,textResult})=>{
+    if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||tools.has(name)||typeof run!=='function'||
+      !['light','engine'].includes(cost)||resourceUri&&!resources.has(resourceUri))
+      throw new TypeError('Invalid OpenChess extension tool.');
+    tools.add(name);
+    const meta=resourceUri?{ui:{resourceUri,...(widget?{visibility:['model','app']}:{} )},
+      'openai/outputTemplate':resourceUri,...(widget?{'openai/widgetAccessible':true}:{})}:undefined;
+    server.registerTool(name,{title,description,inputSchema,annotations:{
+      title,readOnlyHint:true,destructiveHint:false,idempotentHint:idempotent,openWorldHint:false,
+    },...(meta?{_meta:meta}:{})},async(args,extra)=>{
+      if(signal.aborted||extra?.signal?.aborted)return error('This OpenChess request was cancelled.');
+      const acquired=admit(cost);
+      if(!acquired)return error(cost==='engine'?'OpenChess is at its review limit. Wait one minute and try again.':'OpenChess is at its learning or insights limit. Try again shortly.');
+      try{
+        const timeout=AbortSignal.timeout(cost==='engine'?12_000:4_000);
+        const safeSignal=AbortSignal.any([signal,timeout,...(extra?.signal?[extra.signal]:[])]);
+        const result=await run(args,{...context,signal:safeSignal});
+        if(safeSignal.aborted)return error('The operation was cancelled or its time budget expired.');
+        if(!result||Array.isArray(result)||typeof result!=='object'||Buffer.byteLength(JSON.stringify(result))>RESULT_LIMIT)
+          return error('OpenChess could not return bounded evidence for this request. Try a smaller page or input.');
+        const text=textResult?textResult(result):result.summary;
+        return {content:[{type:'text',text:boundedText(text)}],structuredContent:result};
+      }catch(err){
+        // User inputs, stack traces, provider responses and session tokens must
+        // never be echoed from unexpected exceptions.
+        const cancelled=signal.aborted||extra?.signal?.aborted||err?.name==='AbortError'||err?.name==='TimeoutError';
+        return error(cancelled?'The operation was cancelled or timed out.':'OpenChess could not safely complete that operation. Check the input and use a smaller request if needed.');
+      }finally{acquired();}
+    });
+  };
+  extension.register({registerResource,registerTool});
+}

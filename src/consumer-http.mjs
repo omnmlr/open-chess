@@ -13,6 +13,7 @@ import {ConsumerPracticeError,startPractice,checkPractice} from './consumer-prac
 import {ConsumerReviewError,CONSUMER_REVIEW_LIMITS,CONSUMER_SEARCH_NODES_MAX,compareOfflineMove,reviewGame,reviewPosition} from './consumer-review.mjs';
 
 import {createPositionCache} from './consumer-position-cache.mjs';
+import {registerConsumerExtensions} from './consumer-extension-host.mjs';
 
 const URI='ui://openchess/game-review-v1.html';
 const MIME='text/html;profile=mcp-app';
@@ -59,7 +60,7 @@ async function requestBody(req){
 // A public origin only accepts the matching Host; use an approved TLS reverse proxy.
 export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
   requestsPerMinute=180,reviewsPerMinute=12,maxConcurrentReviews=1,now=()=>performance.now(),
-  reviewNodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,trainingNodes=8000,positionCacheEntries=0}={}){
+  reviewNodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,trainingNodes=8000,positionCacheEntries=0,extension=null}={}){
   const domain=domainOf(publicOrigin);
   if(enginePath!==undefined&&!isAbsolute(enginePath))throw new TypeError('Engine path must be operator-controlled and absolute.');
   if(![requestsPerMinute,reviewsPerMinute,maxConcurrentReviews].every(n=>Number.isSafeInteger(n)&&n>0&&n<=1000)||
@@ -68,7 +69,7 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
   if(!domain&&allowedOrigins.length)throw new TypeError('Browser origins require an approved public deployment.');
   const origins=new Set(allowedOrigins), requestSlot=limiter(requestsPerMinute,now), reviewSlot=limiter(reviewsPerMinute,now);
   const positionCache=createPositionCache({entries:positionCacheEntries,now});
-  const practiceSlot=limiter(30,now);
+  const practiceSlot=limiter(30,now), extensionSlot=limiter(30,now);
   let active=0, totalInFlight=0;
   const html=readFileSync(new URL('../assets/consumer/review.html',import.meta.url),'utf8');
   const appMeta={ui:{prefersBorder:true,csp:{connectDomains:[],resourceDomains:[],frameDomains:[]},
@@ -81,6 +82,7 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
       'The server does not save games or expose personal history, shared matches, accounts or external writes. Training play is a replaceable, stateless game against the local engine.',
       'Scores are bounded Stockfish estimates; omitted positions are not engine-reviewed.',
       'Practice is a verified public exercise, not a hidden benchmark or progress record. Offer the goal without giving the answer, and grade only the move the user actually chose.',
+      ...(extension?['For a new learner, discover the guided lesson and diagnostic tools, not an answer key. For career questions, request only completed games provided with permission; distinguish source evidence, incomplete coverage, and hypotheses. Respect each tool’s supported inputs and pagination. Do not infer a player’s internal reasoning or suggest help during live competition.']:[]),
     ].join(' ')});
     server.registerResource('OpenChess review board',URI,{title:'OpenChess review board',mimeType:MIME},
       async()=>({contents:[{uri:URI,mimeType:MIME,text:html,_meta:appMeta}]}));
@@ -231,6 +233,15 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
           out.summary.passed+' of '+out.summary.total+' passed. Illegal moves were not repaired. '+out.limitation}]};
       }catch{return safeMessage('Provide the original packet fields and the unmodified response for each task you attempted.');}
     });
+    registerConsumerExtensions(server,extension,{appMeta,signal,context:{enginePath,reviewNodes,trainingNodes},
+      admit(cost){
+        if(cost==='engine'){
+          if(active>=maxConcurrentReviews||!reviewSlot())return null;
+          active++;return ()=>{active--;};
+        }
+        if(!extensionSlot())return null;
+        return ()=>{};
+      }});
     return server;
   }
   const server=createServer({requestTimeout:15_000,headersTimeout:7_000,keepAliveTimeout:3_000,maxHeaderSize:8192},
