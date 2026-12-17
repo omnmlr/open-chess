@@ -1,0 +1,83 @@
+{
+  "schema": "openchess-public-pilot-v1",
+  "study": "One actual fresh assistant, eight deliberately selected public supplement cases, rendered to FEN",
+  "conditions": {
+    "modelRevision": null,
+    "client": "internal fresh assistant session",
+    "requestedToolPolicy": "model reasoning only; no tools, upstream retrieval or previous conversation",
+    "toolIsolationAttested": false,
+    "taskInstructions": "Restated prompts with same scoring rules; preceded by instructions to use exact IDs and provide UCI/count or UCI arrays. The board-count prompt provided the final FEN only.",
+    "publication": "public, non-independent, selected rather than random; no comparative or population inference"
+  },
+  "score": {
+    "presented": 8,
+    "passed": 7,
+    "incorrect": 1,
+    "notPresented": 28
+  },
+  "originalGradingDigests": {
+    "suite": "2f7ec31ac7ed73bb34283b22c0e652ce5b0076b1e0197672a6f1fce34d708c15",
+    "packet": "d6409ebb6a8fe6d51434b7339b0d74457e88205b9443a63ecd551adf930a79a0",
+    "locked": "c31184d2e241e80028298bb2dc294f8617139a009ddbf48dbe339f4329844cf9"
+  },
+  "cases": [
+    {
+      "case": "legal-evasion-4",
+      "fen": "8/Kq6/7n/3k4/8/8/R7/8 w - - 0 1",
+      "task": "Submit one legal next move in UCI.",
+      "response": "a7b7",
+      "verdict": "passed"
+    },
+    {
+      "case": "count-ruy-exchange",
+      "fen": "r1b1kbnr/1pp2ppp/p1p5/8/4q3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 7",
+      "task": "Submit the number of pieces (not pawns) currently on the board for the side to move, including its king.",
+      "response": "8",
+      "verdict": "incorrect"
+    },
+    {
+      "case": "forced-two-2",
+      "fen": "8/8/3r4/8/8/k7/8/2K5 b - - 0 1",
+      "task": "Submit a first move in UCI that forces checkmate within two moves against every legal reply.",
+      "response": "a3b3",
+      "verdict": "passed"
+    },
+    {
+      "case": "forced-two-6",
+      "fen": "3K4/2r3P1/2k5/8/2n5/8/8/8 b - - 0 1",
+      "task": "Submit a first move in UCI that forces checkmate within two moves against every legal reply.",
+      "response": "c4d6",
+      "verdict": "passed"
+    },
+    {
+      "case": "mating-line-1",
+      "fen": "2Q5/8/r7/6K1/8/8/8/k7 w - - 0 1",
+      "task": "Submit a legal UCI line ending in checkmate of either side in exactly the requested number of plies. This tests a cooperative line, not a forcing proof against all defenses.",
+      "response": "c8c7 a6a2 c7c1",
+      "verdict": "passed",
+      "plies": 3
+    },
+    {
+      "case": "mating-line-5",
+      "fen": "7k/8/8/1p6/4K3/8/8/5R2 w - - 0 1",
+      "task": "Submit a legal UCI line ending in checkmate of either side in exactly the requested number of plies. This tests a cooperative line, not a forcing proof against all defenses.",
+      "response": "e4f5 b5b4 f5g6 b4b3 f1f8",
+      "verdict": "passed",
+      "plies": 5
+    },
+    {
+      "case": "tablebase-2",
+      "fen": "8/8/7k/8/8/1QK5/1r6/8 b - - 0 1",
+      "task": "Submit one legal UCI move preserving the best verified root win/draw/loss category.",
+      "response": "b2b3",
+      "verdict": "passed"
+    },
+    {
+      "case": "tablebase-6",
+      "fen": "8/8/8/5r2/8/8/k4P2/4KR2 b - - 0 1",
+      "task": "Submit one legal UCI move preserving the best verified root win/draw/loss category.",
+      "response": "a2b3",
+      "verdict": "passed"
+    }
+  ]
+}

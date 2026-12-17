@@ -32,6 +32,7 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess bot-session owner             # one browser sign-in; approve each proposed operation
   openchess study_memory_list '{"player":"name","source":"pgn","timeControl":"unclassified","rated":null}'
   openchess match_submit -                  # read private request JSON from stdin
+  openchess tournament --plan tournament.json
   openchess benchmark_pack '{"mode":"unassisted","seed":12}'
   openchess benchmark-grade pack.json responses.json conditions.json
   openchess benchmark-key suite.json private-key.json
@@ -66,6 +67,10 @@ function print(x){process.stdout.write(JSON.stringify(x,null,2)+'\n');}
 const args=process.argv.slice(2);const command=args.shift()??'help';
 async function main(){
   if(['help','--help','-h'].includes(command)){console.log(usage);return;}
+  if(command==='tournament'){
+    const {runTournamentCommand}=await import('../src/tournament-cli.mjs');
+    print(await runTournamentCommand(args));return;
+  }
   if(command==='doctor'){
     const {doctor}=await import('../src/service.mjs');
     print({...doctor(),state:defaultDb()});return;

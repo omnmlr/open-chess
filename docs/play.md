@@ -111,3 +111,7 @@ replace state or infer failure from the absence of an incoming event.
 Operator calls on the same journal serialize and honor Lichess's documented
 429 cooldown for at least 60 seconds or a longer Retry-After. Other devices and
 provider clients do not share the local safety journal.
+
+For a repeatable local set of color-swapped reference games, use the
+[offline tournament CLI](tournament.md). It can use separately installed
+Stockfish and does not authenticate to Lichess or contact any model provider.

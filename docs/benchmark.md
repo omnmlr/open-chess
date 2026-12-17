@@ -116,3 +116,9 @@ all nine legal-move sets and replayed both terminal checkmate PGNs.
 - [Glicko-2](https://www.glicko.net/glicko/glicko2.pdf) explicitly represents
   rating uncertainty. OpenChess does not infer player-pool Elo from
   centipawn loss or a handful of public fixtures.
+
+For a broader public diagnostic, use the [36-case sealed supplement](benchmark-supplement.md).
+To run paired-play controls with real Stockfish or the deterministic legal
+control, see the [offline tournament CLI](tournament.md). These controls do
+not measure live assistant strength. Report full games and board finishes
+separately from forfeits and ply-limited runs.

@@ -1,0 +1,608 @@
+{
+  "source": "OpenChess original public supplement v1, seed 867531; local reference verification",
+  "provenance": "public",
+  "independentGroups": false,
+  "cases": [
+    {
+      "id": "legal-ep",
+      "group": "legal-ep",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "legal-underpromotion",
+      "group": "legal-underpromotion",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "7k/3P4/5K2/8/8/8/8/8 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "legal-no-queenside",
+      "group": "legal-no-queenside",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "r3k2r/8/8/8/8/8/8/R3K2R w Kk - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "legal-evasion-4",
+      "group": "legal-evasion-4",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "8/Kq6/7n/3k4/8/8/R7/8 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "legal-evasion-5",
+      "group": "legal-evasion-5",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "1Qk5/3b4/6r1/8/8/8/2K5/8 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "legal-evasion-6",
+      "group": "legal-evasion-6",
+      "domain": "legality",
+      "kind": "legal-move",
+      "fen": "2Kq4/8/8/8/B2rkN2/8/8/8 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "count-ruy-exchange",
+      "group": "count-ruy-exchange",
+      "domain": "board-state",
+      "kind": "board-count",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "a7a6",
+        "b5c6",
+        "d7c6",
+        "f3e5",
+        "d8d4",
+        "e5f3",
+        "d4e4"
+      ]
+    },
+    {
+      "id": "count-sicilian",
+      "group": "count-sicilian",
+      "domain": "board-state",
+      "kind": "board-count",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "moves": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "d7d6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "g8f6",
+        "b1c3",
+        "a7a6",
+        "c1e3",
+        "e7e5"
+      ]
+    },
+    {
+      "id": "count-queens-gambit",
+      "group": "count-queens-gambit",
+      "domain": "board-state",
+      "kind": "board-count",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "moves": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "b1c3",
+        "g8f6",
+        "c1g5",
+        "f8e7",
+        "g5f6",
+        "e7f6",
+        "c4d5",
+        "e6d5"
+      ]
+    },
+    {
+      "id": "count-two-castles",
+      "group": "count-two-castles",
+      "domain": "board-state",
+      "kind": "board-count",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "f8c5",
+        "e1g1",
+        "g8f6",
+        "b1c3",
+        "e8g8",
+        "d2d3",
+        "d7d6",
+        "c1e3",
+        "c5e3"
+      ]
+    },
+    {
+      "id": "count-en-passant",
+      "group": "count-en-passant",
+      "domain": "board-state",
+      "kind": "board-count",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "moves": [
+        "e2e4",
+        "a7a6",
+        "e4e5",
+        "d7d5",
+        "e5d6",
+        "d8d6",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "a6b5"
+      ]
+    },
+    {
+      "id": "count-promotion",
+      "group": "count-promotion",
+      "domain": "board-state",
+      "kind": "board-count",
+      "fen": "7k/1P6/5K2/8/8/8/8/8 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "moves": [
+        "b7b8n"
+      ]
+    },
+    {
+      "id": "forced-two-1",
+      "group": "forced-two-1",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "8/8/8/8/5K2/8/3Q4/6k1 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-2",
+      "group": "forced-two-2",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "8/8/3r4/8/8/k7/8/2K5 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-3",
+      "group": "forced-two-3",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "7k/4K3/8/p4R2/8/8/8/8 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-4",
+      "group": "forced-two-4",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "8/8/8/8/8/4k1P1/3q4/6K1 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-5",
+      "group": "forced-two-5",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "5B1k/8/2N4K/8/6p1/8/8/8 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-6",
+      "group": "forced-two-6",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "3K4/2r3P1/2k5/8/2n5/8/8/8 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-7",
+      "group": "forced-two-7",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "B7/8/8/8/8/B7/8/k1K5 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-8",
+      "group": "forced-two-8",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "8/2q5/8/8/5R2/8/5k1K/8 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-9",
+      "group": "forced-two-9",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "8/7k/4R3/1p6/2R4K/8/8/8 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "forced-two-10",
+      "group": "forced-two-10",
+      "domain": "tactics",
+      "kind": "mate-in-two",
+      "fen": "3r1q2/8/8/8/5N2/8/2P4k/K7 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2"
+    },
+    {
+      "id": "mating-line-1",
+      "group": "mating-line-1",
+      "domain": "cooperative-calculation",
+      "kind": "line-calculation",
+      "fen": "2Q5/8/r7/6K1/8/8/8/k7 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "plies": 3,
+      "acceptedLines": [
+        [
+          "c8c2",
+          "a6a2",
+          "c2c1"
+        ]
+      ]
+    },
+    {
+      "id": "mating-line-2",
+      "group": "mating-line-2",
+      "domain": "cooperative-calculation",
+      "kind": "line-calculation",
+      "fen": "8/8/8/8/8/3q1kR1/8/7K b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "plies": 3,
+      "acceptedLines": [
+        [
+          "f3g3",
+          "h1g1",
+          "d3b1"
+        ]
+      ]
+    },
+    {
+      "id": "mating-line-3",
+      "group": "mating-line-3",
+      "domain": "cooperative-calculation",
+      "kind": "line-calculation",
+      "fen": "3r4/6K1/4r3/3k4/8/8/3B4/6N1 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "plies": 4,
+      "acceptedLines": [
+        [
+          "d2a5",
+          "d8d7",
+          "g7g8",
+          "e6e8"
+        ]
+      ]
+    },
+    {
+      "id": "mating-line-4",
+      "group": "mating-line-4",
+      "domain": "cooperative-calculation",
+      "kind": "line-calculation",
+      "fen": "8/4n2R/8/8/1QK5/8/5k2/4b3 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "plies": 4,
+      "acceptedLines": [
+        [
+          "e1c3",
+          "b4b2",
+          "f2e1",
+          "h7h1"
+        ]
+      ]
+    },
+    {
+      "id": "mating-line-5",
+      "group": "mating-line-5",
+      "domain": "cooperative-calculation",
+      "kind": "line-calculation",
+      "fen": "7k/8/8/1p6/4K3/8/8/5R2 w - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "plies": 5,
+      "acceptedLines": [
+        [
+          "e4e5",
+          "h8h7",
+          "e5f6",
+          "h7h6",
+          "f1h1"
+        ]
+      ]
+    },
+    {
+      "id": "mating-line-6",
+      "group": "mating-line-6",
+      "domain": "cooperative-calculation",
+      "kind": "line-calculation",
+      "fen": "8/8/R7/6K1/1k6/3q3b/8/8 b - - 0 1",
+      "evidenceSource": "OpenChess original fixture, independently checked with python-chess 1.11.2",
+      "plies": 5,
+      "acceptedLines": [
+        [
+          "d3b5",
+          "g5h4",
+          "b5d7",
+          "a6a1",
+          "d7g4"
+        ]
+      ]
+    },
+    {
+      "id": "tablebase-1",
+      "group": "tablebase-1",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "8/k7/8/1Q6/4r3/2K5/8/8 w - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KQvKR SHA256 8cdbe3c8e098037875de5854c656f8afeadb8327c85b5b7b1cac81719afd3e2c",
+      "moveWdl5": {
+        "b5e8": -2,
+        "b5b8": -2,
+        "b5d7": 2,
+        "b5b7": -2,
+        "b5c6": 2,
+        "b5b6": -2,
+        "b5a6": -2,
+        "b5h5": 2,
+        "b5g5": 2,
+        "b5f5": 2,
+        "b5e5": -2,
+        "b5d5": 2,
+        "b5c5": 2,
+        "b5a5": 2,
+        "b5c4": 0,
+        "b5b4": 0,
+        "b5a4": -2,
+        "b5d3": 2,
+        "b5b3": 0,
+        "b5e2": -2,
+        "b5b2": 2,
+        "b5f1": 2,
+        "b5b1": 2,
+        "c3d3": 2,
+        "c3b3": 2,
+        "c3d2": 2,
+        "c3c2": 2,
+        "c3b2": 2
+      }
+    },
+    {
+      "id": "tablebase-2",
+      "group": "tablebase-2",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "8/8/7k/8/8/1QK5/1r6/8 b - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KQvKR SHA256 8cdbe3c8e098037875de5854c656f8afeadb8327c85b5b7b1cac81719afd3e2c",
+      "moveWdl5": {
+        "h6h7": -2,
+        "h6g7": -2,
+        "h6g6": -2,
+        "h6h5": -2,
+        "h6g5": -2,
+        "b2b3": 0,
+        "b2h2": -2,
+        "b2g2": -2,
+        "b2f2": -2,
+        "b2e2": -2,
+        "b2d2": -2,
+        "b2c2": -2,
+        "b2a2": -2,
+        "b2b1": -2
+      }
+    },
+    {
+      "id": "tablebase-3",
+      "group": "tablebase-3",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "3R3K/3q4/8/8/8/4k3/8/8 b - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KQvKR SHA256 8cdbe3c8e098037875de5854c656f8afeadb8327c85b5b7b1cac81719afd3e2c",
+      "moveWdl5": {
+        "d7e8": -2,
+        "d7d8": 2,
+        "d7c8": -2,
+        "d7h7": -2,
+        "d7g7": -2,
+        "d7f7": 2,
+        "d7e7": 2,
+        "d7c7": 2,
+        "d7b7": 2,
+        "d7a7": 2,
+        "d7e6": 2,
+        "d7d6": -2,
+        "d7c6": 2,
+        "d7f5": 2,
+        "d7d5": -2,
+        "d7b5": 2,
+        "d7g4": 2,
+        "d7d4": 0,
+        "d7a4": 2,
+        "d7h3": 2,
+        "d7d3": 0,
+        "d7d2": 0,
+        "d7d1": -2,
+        "e3f4": -2,
+        "e3e4": -2,
+        "e3d4": -2,
+        "e3f3": -2,
+        "e3d3": -2,
+        "e3f2": -2,
+        "e3e2": -2,
+        "e3d2": -2
+      }
+    },
+    {
+      "id": "tablebase-4",
+      "group": "tablebase-4",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "4R3/8/7k/8/7q/8/3K4/8 w - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KQvKR SHA256 8cdbe3c8e098037875de5854c656f8afeadb8327c85b5b7b1cac81719afd3e2c",
+      "moveWdl5": {
+        "e8h8": 0,
+        "e8g8": -2,
+        "e8f8": -2,
+        "e8d8": -2,
+        "e8c8": -2,
+        "e8b8": -2,
+        "e8a8": -2,
+        "e8e7": -2,
+        "e8e6": -2,
+        "e8e5": -2,
+        "e8e4": -2,
+        "e8e3": -2,
+        "e8e2": -2,
+        "e8e1": -2,
+        "d2e3": -2,
+        "d2d3": -2,
+        "d2c3": -2,
+        "d2e2": -2,
+        "d2c2": -2,
+        "d2d1": -2,
+        "d2c1": -2
+      }
+    },
+    {
+      "id": "tablebase-5",
+      "group": "tablebase-5",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "8/8/4K3/1R5P/8/8/6k1/5r2 w - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KRPvKR SHA256 1100e6deaee14ca9a56b69441208462c02ef45b3f56daa3d75f687eb5cf12319",
+      "moveWdl5": {
+        "e6e7": 0,
+        "e6d7": 0,
+        "e6d6": 0,
+        "e6e5": 0,
+        "e6d5": 0,
+        "b5b8": 2,
+        "b5b7": 2,
+        "b5b6": 2,
+        "b5g5": 2,
+        "b5f5": 2,
+        "b5e5": 2,
+        "b5d5": 2,
+        "b5c5": 2,
+        "b5a5": 2,
+        "b5b4": 0,
+        "b5b3": 0,
+        "b5b2": 0,
+        "b5b1": 0,
+        "h5h6": 2
+      }
+    },
+    {
+      "id": "tablebase-6",
+      "group": "tablebase-6",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "8/8/8/5r2/8/8/k4P2/4KR2 b - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KRPvKR SHA256 1100e6deaee14ca9a56b69441208462c02ef45b3f56daa3d75f687eb5cf12319",
+      "moveWdl5": {
+        "f5f8": -2,
+        "f5f7": -2,
+        "f5f6": -2,
+        "f5h5": -2,
+        "f5g5": -2,
+        "f5e5": -2,
+        "f5d5": -2,
+        "f5c5": -2,
+        "f5b5": -2,
+        "f5a5": -2,
+        "f5f4": -2,
+        "f5f3": -2,
+        "f5f2": -2,
+        "a2b3": 0,
+        "a2a3": -2,
+        "a2b2": -2,
+        "a2b1": -2,
+        "a2a1": -2
+      }
+    },
+    {
+      "id": "tablebase-7",
+      "group": "tablebase-7",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "7r/8/6K1/2p5/4k3/8/8/R7 b - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KRPvKR SHA256 1100e6deaee14ca9a56b69441208462c02ef45b3f56daa3d75f687eb5cf12319",
+      "moveWdl5": {
+        "h8g8": 2,
+        "h8f8": 2,
+        "h8e8": 0,
+        "h8d8": 2,
+        "h8c8": 2,
+        "h8b8": 2,
+        "h8a8": 0,
+        "h8h7": 0,
+        "h8h6": 0,
+        "h8h5": 0,
+        "h8h4": 0,
+        "h8h3": 2,
+        "h8h2": 2,
+        "h8h1": 0,
+        "e4e5": 2,
+        "e4d5": 2,
+        "e4f4": 2,
+        "e4d4": 2,
+        "e4f3": 2,
+        "e4e3": 2,
+        "e4d3": 2,
+        "c5c4": 2
+      }
+    },
+    {
+      "id": "tablebase-8",
+      "group": "tablebase-8",
+      "domain": "endgame",
+      "kind": "endgame-wdl",
+      "fen": "r7/8/6K1/8/2p3R1/8/8/2k5 w - - 0 1",
+      "evidenceSource": "Original position, python-chess 1.11.2 Syzygy KRPvKR SHA256 1100e6deaee14ca9a56b69441208462c02ef45b3f56daa3d75f687eb5cf12319",
+      "moveWdl5": {
+        "g6h7": -2,
+        "g6g7": -2,
+        "g6f7": -2,
+        "g6h6": -2,
+        "g6f6": -2,
+        "g6h5": -2,
+        "g6g5": -2,
+        "g6f5": -2,
+        "g4g5": -2,
+        "g4h4": -2,
+        "g4f4": -2,
+        "g4e4": -2,
+        "g4d4": -2,
+        "g4c4": 0,
+        "g4g3": -2,
+        "g4g2": -2,
+        "g4g1": -2
+      }
+    }
+  ]
+}
