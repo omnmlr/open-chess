@@ -76,7 +76,7 @@ test('whole journal uses the real HTTP adapter with a scripted official response
 
 ${moves}
 `;
- const blank=build(ids.blank,'Chapter 1','*'), lesson=build(ids.lesson,chapter,'1. e4 e5 *');
+ const blank=build(ids.blank,'Chapter 1','*'), lesson=build(ids.lesson,chapter,'1. e4 e5 *').replace('[Result "*"]','[Result "*"]\n[ChapterMode "gamebook"]');
  const json=data=>new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});
  const pgn=data=>new Response(data,{headers:{'content-type':'application/x-chess-pgn'}});
  const replies=[json({id:ids.study}),pgn(blank),pgn(blank),new Response('',{status:401}),

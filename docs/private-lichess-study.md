@@ -37,7 +37,7 @@ They are not written to the player database or tool output.
 
 Before transmitting a lesson, OpenChess checks the new study has an exact
 blank owner-authenticated chapter that returns HTTP 401 anonymously. After
-import it verifies the exact legal content and anonymous denial for that
+import it verifies the exact legal content, gamebook mode and anonymous denial for that
 chapter. The Lichess platform still receives the proposed position and may
 add your account as the study's annotator. The preview/approval window is
 short-lived. A lost or ambiguous write freezes rather than retries; inspect

@@ -107,3 +107,17 @@ test('short deadline and operator cancellation shut down without provider calls'
   const ac=new AbortController();
   await assert.rejects(authorizeLichess({expectedAccount,fetchImpl:never,signal:ac.signal,onAuthorizationUrl:()=>ac.abort()}),assertCode('ABORTED'));
 });
+
+test('cancellation settles even if provider fetch or body ignores the signal without leaking credentials',async()=>{
+ for(const fetchImpl of [
+   ()=>new Promise(()=>{}),
+   ()=>new Response(new ReadableStream({pull(){return new Promise(()=>{});}}),{
+     headers:{'content-type':'application/json','x-oauth-scopes':scopes},
+   }),
+ ]){
+   const ac=new AbortController();
+   const pending=lichessAccountPreflight({accessToken:token,expectedAccount,fetchImpl,signal:ac.signal});
+   setTimeout(()=>ac.abort(),8);
+   await assert.rejects(pending,assertCode('ABORTED'));
+ }
+});

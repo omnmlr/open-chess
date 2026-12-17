@@ -49,30 +49,41 @@ function deadline(external, timeoutMs) {
   return { signal, reason };
 }
 
+async function bounded(value,signal){
+  if(signal.aborted)throw new Error('cancelled');
+  let abort;
+  const rejectOnAbort=new Promise((_,reject)=>{
+    abort=()=>reject(new Error('cancelled'));
+    signal.addEventListener('abort',abort,{once:true});
+  });
+  try{return await Promise.race([value,rejectOnAbort]);}
+  finally{signal.removeEventListener('abort',abort);}
+}
+const discard=body=>{if(body)void Promise.resolve().then(()=>body.cancel()).catch(()=>{});};
 async function json(path, { fetchImpl, signal, reason, options }) {
   if (signal.aborted) fail(reason());
   let response;
   try {
-    response = await fetchImpl(ORIGIN + path, {
+    response = await bounded(fetchImpl(ORIGIN + path, {
       ...options, credentials: 'omit', redirect: 'error', cache: 'no-store', signal,
       headers: { 'User-Agent': AGENT, Accept: 'application/json', ...options.headers }
-    });
+    }),signal);
   } catch {
     fail(signal.aborted ? reason() : 'NETWORK');
   }
   if (signal.aborted) fail(reason());
   if (!response || response.redirected || (response.url && response.url !== ORIGIN + path)) {
-    await response?.body?.cancel().catch(()=>{});
+    discard(response?.body);
     fail('BAD_RESPONSE');
   }
   if (!response.ok) {
-    await response.body?.cancel().catch(()=>{});
+    discard(response.body);
     fail('REJECTED');
   }
   const kind = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
   const length = response.headers.get('content-length');
   if (kind !== 'application/json' || !response.body || (length && (!/^\d+$/.test(length) || Number(length) > MAX_REPLY))) {
-    await response.body?.cancel().catch(()=>{});
+    discard(response.body);
     fail('BAD_RESPONSE');
   }
   const reader = response.body.getReader();
@@ -80,7 +91,7 @@ async function json(path, { fetchImpl, signal, reason, options }) {
   let data = '', bytes = 0;
   try {
     for (;;) {
-      const {done,value} = await reader.read();
+      const {done,value} = await bounded(reader.read(),signal);
       if (signal.aborted) fail(reason());
       if (done) break;
       bytes += value.byteLength;
@@ -94,7 +105,7 @@ async function json(path, { fetchImpl, signal, reason, options }) {
     if (e instanceof LichessAuthError) throw e;
     fail('BAD_RESPONSE');
   } finally {
-    void reader.cancel().catch(()=>{});
+    discard(reader);
   }
 }
 

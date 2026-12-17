@@ -225,7 +225,9 @@ export function createLichessStudyHttp({fetchImpl=globalThis.fetch,timeoutMs=500
       !chapters.some(x=>x.chapterId===blankChapterId&&isBlank(x)))return uncertain('import-shape-unconfirmed',{studyId});
     const matches=chapters.filter(x=>x.chapterId!==blankChapterId&&x.chapterId!==a.token&&x.tags.ChapterName===input.chapterTitle);
     if(matches.length!==1)return uncertain('import-marker-unconfirmed',{studyId});
-    const match=matches[0],parsed=parsePgn(match.text);
+    const match=matches[0];
+    if(match.tags.ChapterMode!=='gamebook')return uncertain('import-gamebook-mode-unconfirmed',{studyId});
+    const parsed=parsePgn(match.text);
     if(parsed.rejected.length||parsed.games.length!==1||parsed.games[0].startFen!==g.startFen||
       JSON.stringify(parsed.games[0].plies.map(x=>x.uci))!==JSON.stringify(g.moves))return uncertain('import-content-unconfirmed',{studyId});
     if((await read(input,studyId,match.chapterId,null))?.status!==401)return uncertain('import-privacy-unconfirmed',{studyId});

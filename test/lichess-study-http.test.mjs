@@ -11,7 +11,7 @@ const pg=(chapterId,name,body='*',extra='')=>
   '[ChapterName "'+name+'"]\n[ChapterURL "'+origin+'/study/'+study+'/'+chapterId+'"]\n'+
   '[Annotator "'+origin+'/@/myplayer"]\n'+extra+'\n'+body+'\n';
 const blankPg=pg(blank,'Chapter 1');
-const chapterPg=pg(imported,chapterTitle,'1. e4 e5 *');
+const chapterPg=pg(imported,chapterTitle,'1. e4 e5 *','[ChapterMode "gamebook"]\n');
 const response=(body,status=200,type='application/json')=>new Response(body,{status,headers:{'content-type':type}});
 const json=o=>response(JSON.stringify(o)), pgn=body=>response(body,200,'application/x-chess-pgn');
 
@@ -116,6 +116,14 @@ test('reconciliation uses exact owner marker and independently checks actual mov
   const {api:no}=mock([duplicate,pgn(blankPg+'\n\n'+pg(imported,chapterTitle,'1. d4 d5 *'))]);
   assert.equal((await no.readCreatedByMarker(ctx)).status,'uncertain');
   assert.equal((await no.readImportedChapter({...ctx,studyId:study,blankChapterId:blank,chapterTitle,...payload})).status,'uncertain');
+});
+
+test('an otherwise matching private chapter must actually report gamebook mode',async()=>{
+ for(const wrong of [chapterPg.replace('[ChapterMode "gamebook"]\n',''),chapterPg.replace('"gamebook"','"practice"')]){
+   const {calls,api}=mock([pgn(blankPg+'\n\n'+wrong)]);
+   const result=await api.readImportedChapter({...ctx,studyId:study,blankChapterId:blank,chapterTitle,...payload});
+   assert.equal(result.status,'uncertain');assert.equal(calls.length,1);
+ }
 });
 
 test('bounds provider payloads, does not turn authorization/network errors into raw output',async()=>{
