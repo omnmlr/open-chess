@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img">
+  <title>Analyze</title>
+  <rect x=".5" y=".5" width="47" height="47" rx="11.5" fill="#151518" stroke="#A1A1AA"/>
+  <g fill="none" stroke="#F5F5F5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="21.75" cy="21.75" r="8.75"/>
+    <path d="m28.2 28.2 6.6 6.6"/>
+    <rect x="17.75" y="17.75" width="8" height="8" rx=".6"/>
+    <path d="M21.75 17.75v8m-4-4h8"/>
+  </g>
+</svg>

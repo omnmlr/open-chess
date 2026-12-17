@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img">
+  <title>Play</title>
+  <rect x=".5" y=".5" width="47" height="47" rx="11.5" fill="#151518" stroke="#A1A1AA"/>
+  <g fill="none" stroke="#F5F5F5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="16.5" cy="18" r="3"/>
+    <path d="M14.1 23.6c-.3 2.1-1.2 3.3-2.6 4.3v3.4h10v-3.4c-1.4-1-2.3-2.2-2.6-4.3Z"/>
+    <circle cx="31.5" cy="18" r="3"/>
+    <path d="M29.1 23.6c-.3 2.1-1.2 3.3-2.6 4.3v3.4h10v-3.4c-1.4-1-2.3-2.2-2.6-4.3Z"/>
+  </g>
+</svg>
