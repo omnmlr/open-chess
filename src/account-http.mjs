@@ -1,5 +1,6 @@
 import {createServer} from 'node:http';
 import {performance} from 'node:perf_hooks';
+import {readFileSync} from 'node:fs';
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {z} from 'zod';
@@ -7,6 +8,9 @@ import {ACCOUNT_SCOPES,AccountError,bearerToken} from './account-auth.mjs';
 
 const MAX_BODY=64*1024;
 const MAX_ACTIVE=8;
+const ACCOUNT_INSIGHTS='ui://openchess/account-insights-v1.html';
+const ACCOUNT_LEARNING='ui://openchess/account-learning-v1.html';
+const UI_MIME='text/html;profile=mcp-app';
 const id=z.string().regex(/^[a-f0-9]{32}$/);
 const version=z.number().int().min(1).max(Number.MAX_SAFE_INTEGER-1);
 const prefs=z.strictObject({
@@ -26,7 +30,58 @@ const WRITE_TOOLS=new Set(['create_player_profile','update_player_preferences','
 function toolResult(value,summary){
   return {structuredContent:value,content:[{type:'text',text:summary}]};
 }
-function makeAccountMcp(account,signal,oauth){
+function profileText(value){
+  if(!value.enrolled)return 'No saved player profile yet. Continue anonymously or create one only if you ask.';
+  const p=value.profile,c=p.counts??{},pref=p.preferences??{};
+  return ['Your authenticated OpenChess profile.',
+    'Saved games: '+(c.games??0)+'; repertoire lines: '+(c.lines??0)+'; practice attempts: '+(c.practice??0)+'.',
+    p.learningSaved?'A saved lesson can be resumed.':'No saved lesson yet.',
+    pref.studyMinutes?'Study time preference: '+pref.studyMinutes+' minutes.':null,
+    'Profile preferences are user-reported, not skill measurements.'].filter(Boolean).join(' ');
+}
+function careerText(r){
+  const o=r.overall??{},coverage=r.coverage??{},saved=r.savedCollection??{};
+  const lines=[(coverage.eligibleGames??0)+' eligible saved games: '+(o.wins??0)+' wins, '+(o.draws??0)+' draws, '+(o.losses??0)+' losses.',
+    'Selected '+(saved.selectedGames??0)+' of '+(saved.totalSaved??0)+' saved games; '+(coverage.clockMoves??0)+' estimable clock intervals. Composition and provenance are available in the report.'];
+  for(const p of (r.pools??[]).slice(0,8))lines.push(p.timeClass+': '+p.games+' games, '+(p.scorePercentage??'unavailable')+'% score; '+(p.clock?.moves??0)+' observed clock intervals.');
+  for(const pair of (r.rapidVsBlitz??[]).slice(0,3)){
+    lines.push('Rapid versus blitz:');
+    for(const observation of (pair.observations??[]).slice(0,4))
+      lines.push(typeof observation==='string'?observation:JSON.stringify(observation));
+  }
+  for(const x of (r.trainingPlan??[]).slice(0,4))lines.push('Practice: '+x.title+'. '+x.reason+' '+x.practice);
+  lines.push(...(r.limitations??[]).slice(0,6));
+  return lines.join('\n').slice(0,9000);
+}
+function savedLessonView(value){
+  if(!value.learning)return {...value,kind:'account-learning-unavailable',readOnly:true,
+    message:value.message??'No saved lesson yet. Ask your assistant to start one if you want to keep progress.'};
+  // Retain the established account response wrapper and expose the validated
+  // step shape for the read-only widget. The store never returns its sealed
+  // continuation to this transport, even for a write-authorized account.
+  const {session:sealedNeverExpose,...step}=value.learning;
+  return {...value,learning:step,...step,kind:'learning-step',readOnly:true};
+}
+function savedLessonText(value){
+  if(!value.learning)return value.message??'No saved lessons yet.';
+  const l=value.learning,choices=l.interaction?.choices??[];
+  return [l.title,l.summary,l.goal,...choices.map(c=>c.id+') '+c.label),
+    l.interaction?.type==='move'?'Use the supplied board position; ask the learner for their actual move.':null,
+    'This is a read-only saved lesson view. Continue through your assistant, which uses the current saved version; never paste a continuation token.',
+    l.accountAttribution].filter(Boolean).join('\n').slice(0,5000);
+}
+function savedEvidenceView(value){
+  if(!value.saved)return {...value,kind:'learning-evidence',readOnly:true,withheld:true,limitation:'No saved learning evidence yet.'};
+  const e=value.latestEvidence??{};
+  return {...value,...e,kind:'learning-evidence',readOnly:true,
+    limitation:[e.limitation,value.accountAttribution,'Earlier archived snapshots remain separate; do not sum them.'].filter(Boolean).join(' ')};
+}
+function savedEvidenceText(value){
+  if(!value.saved||value.withheld)return value.limitation;
+  return ['Observed first-attempt actions: '+(value.independentFirstCorrect??0)+' correct of '+(value.independentFirstAttempts??0)+'.',
+    'Guided completions: '+(value.guidedCompletions??0)+'; assisted: '+(value.assistedCompletions??0)+'.',value.limitation].filter(Boolean).join(' ');
+}
+function makeAccountMcp(account,signal,oauth,assets){
   const server=new McpServer({name:'OpenChess account preview',version:'0.1.0'},{instructions:[
     'Optional authenticated private player model. This is a separate endpoint from anonymous chess analysis.',
     'Never request or accept an access token, account ID, password, or credential in a conversation or tool argument; identity is enforced outside tools.',
@@ -34,10 +89,25 @@ function makeAccountMcp(account,signal,oauth){
     'Verify that games are completed and assistance is permitted. A submitted game result is not certified by a chess platform and a recorded practice grade is not proof of independent player performance.',
     'Never infer identity from a chess username. Provide a consent-based save workflow. Full account export and erasure require a separate human-controlled management path.',
   ].join(' ')});
-  function register(name,title,description,schema,run,summary,{write=false,destructive=false,idempotent=true}={}){
+  const assetMeta={ui:{prefersBorder:true,domain:new URL(oauth.resource).origin,csp:{connectDomains:[],resourceDomains:[],frameDomains:[]}},
+    'openai/widgetCSP':{connect_domains:[],resource_domains:[],redirect_domains:[]}};
+  function resource(name,uri,title,html){
+    server.registerResource(name,uri,{title,mimeType:UI_MIME},async()=>({contents:[
+      {uri,mimeType:UI_MIME,text:html,_meta:assetMeta},
+    ]}));
+  }
+  // Resources are static code only and are served through the same authorized
+  // transport. Only the scoped tool response contains the requested data.
+  resource('Saved player insights',ACCOUNT_INSIGHTS,'Private OpenChess player insights',assets.insights);
+  if(account.learningEnabled)resource('Saved learning viewer',ACCOUNT_LEARNING,'Read-only saved chess learning',assets.review);
+  function register(name,title,description,schema,run,summary,{write=false,destructive=false,idempotent=true,resourceUri}={}){
     if(write&&!account.scopes.includes(ACCOUNT_SCOPES.write))return;
     server.registerTool(name,{title,description,inputSchema:schema,_meta:{securitySchemes:[{type:'oauth2',
-      scopes:write?[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]:[ACCOUNT_SCOPES.read]}]},annotations:{
+      scopes:write?[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]:[ACCOUNT_SCOPES.read]}],
+      // Even write-authorized host tools are model-only. Widgets never receive
+      // OAuth credentials and are not allowed to call any account tool.
+      ui:{visibility:['model'],...(resourceUri?{resourceUri}:{})},
+      'openai/widgetAccessible':false,...(resourceUri?{'openai/outputTemplate':resourceUri}:{})},annotations:{
       readOnlyHint:!write,destructiveHint:destructive,openWorldHint:false,idempotentHint:idempotent,
     }},async args=>{
       if(signal.aborted)return {isError:true,content:[{type:'text',text:'Request cancelled.'}]};
@@ -54,8 +124,8 @@ function makeAccountMcp(account,signal,oauth){
     });
   }
   register('get_player_profile','Read my OpenChess player profile','Find the current authenticated player profile and saved-data counts. No player identity argument is accepted.',z.strictObject({}),
-    ()=>account.hasProfile()?{enrolled:true,profile:account.getProfile()}:{enrolled:false},
-    v=>v.enrolled?'Authenticated player profile is available.':'No saved player profile yet. Continue anonymously or create one only if the user asks.');
+    ()=>account.hasProfile()?{kind:'account-profile',readOnly:true,enrolled:true,profile:account.getProfile()}:{kind:'account-profile',readOnly:true,enrolled:false},
+    profileText,{resourceUri:ACCOUNT_INSIGHTS});
   register('create_player_profile','Create my private player profile','Only after the user explicitly asks to save a profile. Optional preferences are user-reported, not skill measurements or identity.',z.strictObject({preferences:prefs.optional(),saveConfirmed:confirm}),
     a=>account.enroll(a.preferences??{}),'Your private player profile was created.',{write:true,idempotent:false});
   register('update_player_preferences','Update my player preferences','Replace all preferences for the authenticated player at the given current version. Preserve desired existing values and get explicit user consent.',
@@ -68,7 +138,7 @@ function makeAccountMcp(account,signal,oauth){
     z.strictObject({player:z.string().min(1).max(160).optional(),limit:z.number().int().min(1).max(200).optional(),
       from:z.number().int().nonnegative().optional(),through:z.number().int().nonnegative().optional(),
       timeClasses:z.array(z.enum(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily','unclassified'])).min(1).max(8).optional(),balanced:z.boolean().optional()}),
-    a=>account.careerReport(a),v=>v.savedCollection.selectedGames+' saved games selected; the report identifies evidence, sample sizes and limits.');
+    a=>({...account.careerReport(a),readOnly:true}),careerText,{resourceUri:ACCOUNT_INSIGHTS});
   register('save_completed_game','Save my completed chess game','Save exactly one completed, standard-chess PGN the user expressly wants stored, only when assistance is allowed. Comments and variations are discarded.',
     z.strictObject({pgn:z.string().min(1).max(49152),completedAndPermitted:confirm,saveConfirmed:confirm}),
     a=>account.saveCompletedGame(a.pgn),v=>v.duplicate?(v.enriched?'Existing game updated with missing evidence or flagged disagreements.':'Game was already saved.'):'Completed game was legally replayed and saved; completion is user-reported.',{write:true});
@@ -87,21 +157,21 @@ function makeAccountMcp(account,signal,oauth){
     const focus=z.enum(['balanced','beginner','tactics','defense','endgame','opening','time-pressure','calculation','material']);
     const lessonOptions=z.strictObject({mode:z.enum(['beginner','diagnostic','practice']).optional(),focus:focus.optional(),
       minutes:z.number().int().min(1).max(120).optional(),exerciseId:id.optional(),timedSeconds:z.number().int().min(10).max(300).optional()});
-    const lessonSummary=v=>v.learning?.summary??v.message??(v.saved?'Saved learning information is available.':'No saved lessons yet.');
     register('resume_saved_learning','Resume my saved chess learning','Retrieve this authenticated profile’s current lesson, board or question without a conversational continuation token.',
-      z.strictObject({}),()=>account.getLearning(),lessonSummary);
+      z.strictObject({}),()=>savedLessonView(account.getLearning()),savedLessonText,{resourceUri:ACCOUNT_LEARNING});
     register('start_saved_learning','Begin or switch my saved chess lesson','Start a beginner journey, assessment or practice for the current profile. For an existing session use its latest version; a reset is allowed only for an expired or incompatible continuation after the user requests it.',
       z.strictObject({options:lessonOptions.optional(),expectedVersion:version.optional(),resetExpired:z.boolean().optional(),saveConfirmed:confirm}),
-      a=>account.startLearning(a.options??{},{expectedVersion:a.expectedVersion,resetExpired:a.resetExpired}),lessonSummary,{write:true,idempotent:false});
+      a=>savedLessonView(account.startLearning(a.options??{},{expectedVersion:a.expectedVersion,resetExpired:a.resetExpired})),savedLessonText,{write:true,idempotent:false,resourceUri:ACCOUNT_LEARNING});
     register('advance_saved_learning','Continue my saved lesson or practice','Submit the user’s actual move or choice, request a hint, skip, or advance. Use only the current version, and do not invent an assessment answer. The service grades actions; host or external assistance is not independently observable.',
       z.strictObject({action:z.enum(['move','answer','hint','next','skip']),move:z.string().max(5).optional(),answer:z.string().max(2).optional(),
         expectedVersion:version,saveConfirmed:confirm}),
-      ({saveConfirmed,...a})=>account.advanceLearning(a),lessonSummary,{write:true});
+      ({saveConfirmed,...a})=>savedLessonView(account.advanceLearning(a)),savedLessonText,{write:true,resourceUri:ACCOUNT_LEARNING});
     register('plan_saved_learning','Plan my next chess lesson','Use the current profile’s service-graded learning history to select activities for the requested study time. Do not treat reported actions as independent ability or rating.',
       z.strictObject({minutes:z.number().int().min(1).max(120).optional(),focus:focus.optional(),days:z.union([z.literal(1),z.literal(7)]).optional()}),
-      a=>account.planLearning(a),v=>v.summary);
+      a=>({...account.planLearning(a),readOnly:true}),v=>[v.summary,...(v.activities??[]).map(x=>x.title+': '+x.plannedMinutes+' min. '+x.reason),
+        ...(v.week??[]).map(d=>d.date+': '+d.plannedMinutes+' planned minutes.'),v.accountAttribution].filter(Boolean).join('\n'),{resourceUri:ACCOUNT_INSIGHTS});
     register('get_saved_learning_evidence','Inspect my saved learning evidence','Retrieve the latest observed practice/assessment evidence and separately archived expired-session snapshots for this authenticated profile. Never sum snapshots or infer independent ability.',
-      z.strictObject({}),()=>account.getLearningEvidence(),v=>v.saved?'Authenticated profile’s latest recorded learning evidence.':'No saved learning evidence yet.');
+      z.strictObject({}),()=>savedEvidenceView(account.getLearningEvidence()),savedEvidenceText,{resourceUri:ACCOUNT_INSIGHTS});
     register('erase_saved_learning','Delete my saved learning progress','Remove only the current authenticated profile’s lesson and saved learning summaries after the user explicitly requests deletion.',
       z.strictObject({expectedVersion:version,deleteConfirmed:confirm}),a=>account.eraseLearning(a.expectedVersion),'Saved learning progress was deleted.',{write:true,destructive:true});
   }
@@ -148,6 +218,10 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
   if(!oauth?.metadata||typeof oauth.challenge!=='function'||typeof store.authenticateOAuth!=='function')
     throw new TypeError('A configured OAuth account store is required.');
   const resource=new URL(oauth.resource),meta=new URL(oauth.metadataUrl);
+  const assets=Object.freeze({
+    insights:readFileSync(new URL('../assets/consumer/insights.html',import.meta.url),'utf8'),
+    review:readFileSync(new URL('../assets/consumer/review.html',import.meta.url),'utf8'),
+  });
   if(resource.protocol!=='https:'||resource.pathname!=='/account/mcp'||meta.origin!==resource.origin)
     throw new TypeError('Use the separate HTTPS /account/mcp resource and its protected-resource metadata.');
   if(!Array.isArray(allowedOrigins)||allowedOrigins.some(origin=>{
@@ -215,7 +289,7 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
           return error(res,403,'Profile write authorization is required.',{'www-authenticate':oauth.challenge('insufficient_scope',ACCOUNT_SCOPES.read+' '+ACCOUNT_SCOPES.write)});
         if(body.method==='tools/call'&&body.params?.name==='analyze_saved_career'&&!careerSlot())
           return error(res,429,'Saved career analysis is rate limited.',{'retry-after':'60'});
-        serverMcp=makeAccountMcp(account,ctrl.signal,oauth);
+        serverMcp=makeAccountMcp(account,ctrl.signal,oauth,assets);
         const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
         await serverMcp.connect(transport);
         await transport.handleRequest(req,res,body);

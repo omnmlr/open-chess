@@ -145,7 +145,7 @@ try{
   };
   const call=(client,name,args={})=>client.callTool({name,arguments:args});
   const c1=await sdk(a1),c2=await sdk(a2),cB=await sdk(b1),cRead=await sdk(read);
-  assert.deepEqual((await call(c1,'get_player_profile')).structuredContent,{enrolled:false});
+  assert.deepEqual((await call(c1,'get_player_profile')).structuredContent,{kind:'account-profile',readOnly:true,enrolled:false});
   assert.equal((await call(c1,'create_player_profile',{preferences:{goal:'Endgame study',chessComUsername:'FixtureA'},saveConfirmed:true})).structuredContent.version,1);
   const rapid='[White "FixtureA"]\n[Black "Fictional opponent"]\n[Date "2026.10.01"]\n[TimeControl "600+0"]\n[Result "1-0"]\n\n1. e4 {[%clk 0:09:55]} e5 2. Nf3 {[%clk 0:09:49]} Nc6 1-0';
   const blitz='[White "Fictional opponent"]\n[Black "FixtureA"]\n[Date "2026.10.02"]\n[TimeControl "180+0"]\n[Result "1-0"]\n\n1. d4 d5 {[%clk 0:02:48]} 2. c4 e6 {[%clk 0:02:39]} 1-0';

@@ -24,9 +24,53 @@ The current remote backend processes submitted games in memory and does not save
 
 The pilot runs on a dedicated AWS EC2 instance in Stockholm, Sweden (eu-north-1), with encrypted local block storage. The backend binds to loopback and is exposed only through an HTTPS reverse proxy. The pilot uses a publicly trusted short-lived IP certificate; it is not an official assistant-directory release. Network and operations components necessarily process connection metadata, such as IP addresses and timestamps. The reverse proxy does not enable access logs, discards its runtime output, and removes authorization and cookie headers before forwarding requests. The service does not intentionally log request bodies or PGNs. Local service and operating-system journals are configured for up to seven days with a 64 MB persistent size limit (32 MB runtime); that is a retention configuration, not a promise about independent AWS infrastructure or security records. Certificate renewal and administrative audit records may also be retained by the relevant tools and AWS under their own settings. No paid application log shipping is enabled. OpenChess does not operate a remote player database or collect full chat transcripts. Material changes to these hosting or logging choices will be documented before public operation of the affected feature. See the [technical deployment notes](docs/consumer-chat.md) and [AWS privacy notice](https://aws.amazon.com/privacy/).
 
+## Optional development features, not active on the current remote pilot
+
+A separately staged candidate contains optional anonymous learning and public
+history retrieval. If enabled by an operator, a learning tool may return an
+encrypted, authenticated continuation that the assistant keeps and sends with
+future lesson actions. It is not an account or proof of identity. It can hold
+bounded learning history, attempts and, for an explicitly requested personal
+exercise, an exact board and validated teaching answer. It is intended to
+expire after the configured period (31 days for the anonymous candidate). The host still sees the displayed board,
+the player's submitted moves, and the opaque continuation it carries. Do not
+publish or log continuation values. Independent host copies remain governed
+by that host's settings.
+
+The optional public-history helper contacts Lichess or Chess.com's public
+game API with the selected player handle and scope only when requested.
+These providers receive that request under their own policies. The helper
+keeps completed report jobs temporarily in memory for up to ten minutes;
+where the user explicitly requests engine enrichment, it also retains a
+bounded public-game snapshot in memory for the same job. The snapshot is
+passed only through a private local socket to the main process for legal
+replay and bounded native engine measurement; the public tool returns
+aggregated evidence and selected findings, not the raw collection. Cancel the
+job to remove its saved in-memory result/snapshot, or wait for expiry. An
+in-progress engine call has its own cancellation and timeout. The helper
+does not access a private chess account, request account passwords, or save
+an anonymous history to a database. Temporary job tokens are not identity.
+
+An additional, separate authenticated account service is in development
+staging. **It is not enabled on the current public pilot.** If a future
+operator activates it, it uses an explicitly configured identity provider
+and verified issuer/subject and scopes, not a chess username or conversation
+ID. It can store consented player profile/preferences, completed game moves
+and selected clock/termination fields, repertoire and learning activity in
+an account-owned SQLite database. OAuth access/refresh tokens are not stored
+in the account database; an identity provider independently processes login
+and authorization. The database and backups are operator-controlled and
+are not encrypted by SQLite itself. Separate scoped management operations
+support export, erasure and session revocation; backup restoration requires
+an explicit survivor list rather than reviving erased accounts or sessions.
+No production retention schedule, provider deployment, cross-client account
+linkage or public login is represented as available today. Before enabling
+the account route publicly, the operator must document the actual provider,
+storage/backup retention, management and deletion access, and deployment.
+
 ## Control your data or contact us
 
-You can stop remote processing by not invoking the tool or by disconnecting it in your assistant. OpenChess has no remote game library to browse or delete. Use the host's settings to remove any copy in your conversation history; deleting a local file does not delete the host's copy.
+You can stop remote processing by not invoking the tool or by disconnecting it in your assistant. The current public pilot has no remote game library to browse or delete. Use the host's settings to remove any copy in your conversation history; deleting a local file does not delete the host's copy.
 
 For privacy questions, access or deletion requests relating to data OpenChess itself holds, contact the project maintainers through [OpenChess on GitHub](https://github.com/omnmlr/open-chess/issues). You can ask for a private follow-up there without posting your identity documents, private PGNs, tokens or other sensitive information. See [Security and privacy](SECURITY.md) for private vulnerability reporting.
 

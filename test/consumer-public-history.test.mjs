@@ -107,3 +107,16 @@ test('public job can explicitly request operator-enabled engine evidence; disabl
   assert.equal(input.kind,'public-career-input');assert.equal(input.entries[0].pgn,'public completed game fixture');assert.equal(input.selection.player,'tester');
   await ask(selected,'/cancel',{jobToken:job.jobToken});assert.equal((await ask(selected,'/evidence',{jobToken:job.jobToken})).status,404);
 });
+
+test('public-history caps distinguish latest overall from balanced and smaller engine snapshot',async t=>{
+  const {server,calls}=makeFixture();
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/career/start';
+  const ask=body=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({platform:'lichess',username:'tester',permitted:true,...body})});
+  for(const wrong of [{latestLimit:100,timeClasses:['rapid']},{latestLimit:100,perPoolLimit:50},{latestLimit:101},{perPoolLimit:51,timeClasses:['rapid','blitz']},{latestLimit:41,engineSample:true}])
+    assert.equal((await ask(wrong)).status,400);
+  assert.equal(calls(),0);
+  const response=await ask({latestLimit:100});assert.equal(response.status,202);
+  const job=await response.json();assert.ok(job.jobToken);assert.equal(calls(),1);
+});

@@ -123,7 +123,7 @@ async function lichessHistory({ username, limit, since, through, timeClasses, ge
       rated: game.rated,
     });
   }
-  return games.slice(0, limit);
+  return games.sort((a,b)=>(b.playedAt??-1)-(a.playedAt??-1)).slice(0, limit);
 }
 
 function chesscomId(value) {

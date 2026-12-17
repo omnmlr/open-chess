@@ -13,22 +13,34 @@ const OUTPUT_LIMIT=96*1024;
 const PRIVATE_EVIDENCE_LIMIT=3*1024*1024;
 const PLATFORMS=new Set(['lichess','chess.com']);
 const CLASSES=new Set(['ultraBullet','bullet','rapid','blitz','classical','correspondence','daily']);
-const FIELDS=new Set(['platform','username','perPoolLimit','timeClasses','since','through','permitted','engineSample']);
+const FIELDS=new Set(['platform','username','perPoolLimit','timeClasses','since','through','permitted','engineSample','latestLimit']);
 function parseArgs(value){
   if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).some(k=>!FIELDS.has(k))||
     value.permitted!==true||(value.engineSample!==undefined&&value.engineSample!==true)||!PLATFORMS.has(value.platform)||typeof value.username!=='string'||
     !/^[A-Za-z0-9_-]{1,32}$/.test(value.username))throw new TypeError('invalid public history request');
-  const timeClasses=value.timeClasses??['rapid','blitz'];
-  const perPoolLimit=value.perPoolLimit??10;
-  if(!Array.isArray(timeClasses)||!timeClasses.length||timeClasses.length>2||
-    new Set(timeClasses).size!==timeClasses.length||timeClasses.some(x=>!CLASSES.has(x))||
-    !Number.isSafeInteger(perPoolLimit)||perPoolLimit<1||perPoolLimit>20)
-    throw new TypeError('invalid public history limits');
+  const latest=value.latestLimit;
+  const useLatest=latest!==undefined;
+  let timeClasses,perPoolLimit,requestedTotal;
+  if(useLatest){
+    if(!Number.isSafeInteger(latest)||latest<1||latest>100||value.timeClasses!==undefined||value.perPoolLimit!==undefined)throw new TypeError('invalid latest public history limit');
+    requestedTotal=latest;
+  }else{
+    timeClasses=value.timeClasses??['rapid','blitz'];
+    perPoolLimit=value.perPoolLimit??10;
+    if(!Array.isArray(timeClasses)||!timeClasses.length||timeClasses.length>2||
+      new Set(timeClasses).size!==timeClasses.length||timeClasses.some(x=>!CLASSES.has(x))||
+      !Number.isSafeInteger(perPoolLimit)||perPoolLimit<1||perPoolLimit*timeClasses.length>100)
+      throw new TypeError('invalid public history limits');
+    requestedTotal=perPoolLimit*timeClasses.length;
+  }
+  // Keep actual engine snapshots at the independently staged sample size.
+  // A broader statistics-only report can still cover 100 games on approval.
+  if(value.engineSample===true&&requestedTotal>40)throw new TypeError('engine snapshot exceeds 40 public games');
   const time=x=>Number.isSafeInteger(x)&&x>=0&&x<=Date.UTC(9999,11,31);
   if(value.since!==undefined&&!time(value.since)||value.through!==undefined&&!time(value.through)||
     value.since!==undefined&&value.through!==undefined&&value.since>value.through)
     throw new TypeError('invalid time bounds');
-  return {platform:value.platform,username:value.username,perPoolLimit,timeClasses,since:value.since,through:value.through,...(value.engineSample===true?{engineSample:true}:{})};
+  return {platform:value.platform,username:value.username,...(useLatest?{latestLimit:latest}:{perPoolLimit,timeClasses}),since:value.since,through:value.through,...(value.engineSample===true?{engineSample:true}:{})};
 }
 function json(res,status,object,maxBytes=OUTPUT_LIMIT){
   const bytes=Buffer.from(JSON.stringify(object));

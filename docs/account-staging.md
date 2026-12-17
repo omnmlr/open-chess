@@ -248,3 +248,11 @@ One measured Linux x64, Node 24.24.0 managed shared-host run (9 logical CPUs ava
 | Whole process peak RSS | 237,940,736 bytes (~227 MiB) |
 
 The result is a deterministic synthetic resource experiment, **not** actual player behavior or a production concurrency/capacity estimate. Whole-process peak RSS includes fixture generation, runtime libraries, input collection, database, and report processing; it is not an incremental per-request memory requirement. Real provider latency, concurrent clients and Stockfish are excluded. The separately gated anonymous public-history job service and hosted pilot require their own capacity qualification.
+
+### Read-only account views
+
+The staged account MCP endpoint advertises separate, static `account-insights-v1` and `account-learning-v1` MCP Apps resources using the shared OpenChess visual assets. An authenticated profile, saved career/clock report, saved learning evidence or weekly plan can be rendered by a compatible host. The saved lesson viewer projects only the scoped, validated learning step; it never receives the sealed continuation. It displays read-only prompts, positions, choices, progress and feedback. Continue via the assistant's authorized account tools, which use the current record version, rather than by direct widget requests.
+
+All account tools are marked model-only (`ui.visibility: ["model"]`, legacy `openai/widgetAccessible: false`), even when a write-authorized host invokes a tool whose result displays a widget. Account UI CSP allows no external connections, remote resources, frames or redirects. Resource reads return static HTML rather than private profile content; the authenticated tool result supplies the requested account data. The model/host already receives the authorized tool result, so a sandbox does not substitute for the operator's identity, consent or retention controls. Private aliases and free-text goals are not displayed by default in the profile card. No direct widget edits or OAuth credential access are enabled.
+
+All user-facing tools have text/structured fallback. SDK discovery/resource tests establish that the resources, scoped tool metadata and read-only result contracts work locally; named consumer clients must still qualify the actual account OAuth and widget integration before public activation.

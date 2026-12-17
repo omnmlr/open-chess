@@ -3,7 +3,7 @@ import {fetchHistory} from './platforms.mjs';
 import {archivePlayedTime} from './archive-index.mjs';
 import {CAREER_TIME_CLASSES,careerTimeClass} from './career-clocks.mjs';
 
-export const CAREER_HISTORY_LIMITS=Object.freeze({games:400,plies:80_000,pgnBytes:2*1024*1024,perPool:100});
+export const CAREER_HISTORY_LIMITS=Object.freeze({games:400,plies:80_000,pgnBytes:2*1024*1024,perPool:100,latest:100});
 const CLASSES = ['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily'];
 const SOURCES=new Set(['pgn','lichess','chess.com']);
 export const careerGameKey=g=>g.sourceId && g.source!=='pgn'?`${g.source}:${g.sourceId}`:`pgn:${g.id}`;
@@ -14,10 +14,13 @@ export function normalizeCareerPgns(pgn) { return normalizeCareerEntries([{pgn,s
 
 /** Provider entries must be from an actual authorized fetch or the local archive, never caller-supplied trust labels. */
 export function normalizeCareerEntries(entries) {
+  const {games,rejected}=normalizeCareerRecords(entries);return {games,rejected};
+}
+function normalizeCareerRecords(entries) {
   if(!Array.isArray(entries)||!entries.length||entries.length>CAREER_HISTORY_LIMITS.games)
     throw new RangeError('Provide one to 400 game imports.');
   let bytes=0, frames=0, plies=0, tokens=0;
-  const games=[],rejected=[],seen=new Set();
+  const games=[],rejected=[],acceptedEntries=[],seen=new Set();
   for(const [index,e] of entries.entries()) {
     if(!e||typeof e.pgn!=='string'||!SOURCES.has(e.source??'pgn'))throw new TypeError('Provide bounded PGN text.');
     bytes+=Buffer.byteLength(e.pgn);
@@ -25,10 +28,10 @@ export function normalizeCareerEntries(entries) {
     const parsed=framePgn(e.pgn);
     frames+=parsed.length;
     if(frames>CAREER_HISTORY_LIMITS.games)throw new RangeError('Career input exceeds 400 games. Split the collection.');
+    if((e.sourceId||(e.source??'pgn')!=='pgn')&&parsed.length!==1){rejected.push({input:index+1,reason:'One provider entry must identify exactly one game'});continue;}
     for(const [i,f] of parsed.entries()) {
       tokens+=f.moves.length;
       if(tokens>CAREER_HISTORY_LIMITS.plies*3)throw new RangeError('Career input exceeded the bounded move token budget.');
-      if(e.sourceId&&parsed.length!==1){rejected.push({input:index+1,game:i+1,reason:'One source ID must identify one game'});continue;}
       try {
         const game=parseFrame(f,e.source??'pgn',e.sourceId??null);
         if(!game.complete){rejected.push({input:index+1,game:i+1,reason:'Unfinished game'});continue;}
@@ -39,32 +42,58 @@ export function normalizeCareerEntries(entries) {
         }
         const key=careerGameKey(game);
         if(seen.has(key)){rejected.push({input:index+1,game:i+1,reason:'Duplicate game'});continue;}
-        seen.add(key);plies+=game.plies.length;games.push(game);
+        seen.add(key);plies+=game.plies.length;games.push(game);acceptedEntries.push(e);
       } catch(error){rejected.push({input:index+1,game:i+1,reason:String(error.message).slice(0,160)});}
       if(plies>CAREER_HISTORY_LIMITS.plies)throw new RangeError('Career input exceeds 80,000 half-moves. Split the collection.');
     }
   }
-  return {games,rejected};
+  return {games,rejected,acceptedEntries};
 }
 
-/** Explicit public completed-game import. No login, private data, or background syncing. */
-export async function fetchCareerHistory({platform,username,perPoolLimit=30,timeClasses=['rapid','blitz'],since,through,fetchImpl,signal}={}) {
-  if(!Array.isArray(timeClasses)||timeClasses.length<1||timeClasses.length>2||new Set(timeClasses).size!==timeClasses.length||
-    timeClasses.some(x=>!CLASSES.includes(x))||!Number.isSafeInteger(perPoolLimit)||perPoolLimit<1||perPoolLimit>CAREER_HISTORY_LIMITS.perPool)
-    throw new RangeError('Select one or two time classes, up to 100 completed games per class.');
+/** Explicit public completed-game import. No login, private data, or background syncing.
+ * Choose latest across all provider standard classes, or a balanced one/two-class sample. */
+export async function fetchCareerHistory({platform,username,latestLimit,perPoolLimit,timeClasses,since,through,fetchImpl,signal}={}) {
+  if(platform==='chesscom')platform='chess.com';
+  if(platform!=='lichess'&&platform!=='chess.com')throw new RangeError('Use provider lichess or chess.com.');
+  const latest=latestLimit!==undefined;
+  if(latest){
+    if(perPoolLimit!==undefined||timeClasses!==undefined)throw new RangeError('Choose latestLimit or a balanced per-class selection, not both.');
+    if(!Number.isSafeInteger(latestLimit)||latestLimit<1||latestLimit>CAREER_HISTORY_LIMITS.latest)throw new RangeError('Latest completed-game limit must be 1–100.');
+  }else{
+    if(perPoolLimit===undefined)perPoolLimit=30;if(timeClasses===undefined)timeClasses=['rapid','blitz'];
+    if(!Array.isArray(timeClasses)||timeClasses.length<1||timeClasses.length>2||new Set(timeClasses).size!==timeClasses.length||
+      timeClasses.some(x=>!CLASSES.includes(x))||!Number.isSafeInteger(perPoolLimit)||perPoolLimit<1||perPoolLimit>CAREER_HISTORY_LIMITS.perPool)
+      throw new RangeError('Select one or two time classes, up to 100 completed games per class.');
+  }
   const common={platform,username,since,through,fetchImpl,signal};
   let entries=[];
-  if(platform==='chess.com'||platform==='chesscom') {
+  if(latest){
+    // No class quota, so this is the newest returned set across all standard
+    // time controls rather than a rapid/blitz sample with artificial balance.
+    entries=await fetchHistory({...common,limit:latestLimit});
+  }else if(platform==='chess.com'){
     entries=await fetchHistory({...common,timeClasses,perTimeClassLimit:perPoolLimit,limit:perPoolLimit*timeClasses.length});
-  } else {
+  }else{
     // Lichess limits by time class, serial requests only. Avoid a recent blitz
     // burst silently crowding rapid out of a comparison.
     for(const timeClass of timeClasses)entries.push(...await fetchHistory({...common,timeClasses:[timeClass],limit:perPoolLimit}));
   }
-  const parsed=entries.length?normalizeCareerEntries(entries):{games:[],rejected:[]};
-  return {...parsed,entries,coverage:{requestedPerClass:perPoolLimit,timeClasses:[...timeClasses],received:entries.length,
-    eligible:parsed.games.length,scope:'bounded public completed-game sample, not an exhaustive account history',
-    ...(platform==='chess.com'||platform==='chesscom'?{archiveMonthsAtMost:6}:{}),
+  const parsed=entries.length?normalizeCareerRecords(entries):{games:[],rejected:[],acceptedEntries:[]};
+  const selected=selectCareerGames({games:parsed.games,player:username,from:since,through,...(latest?{}:{timeClasses})});
+  const games=[...selected.games].sort((a,b)=>(archivePlayedTime(b)??-1)-(archivePlayedTime(a)??-1));
+  const byGame=new Map(parsed.games.map((game,i)=>[game,parsed.acceptedEntries[i]]));
+  const selectedEntries=games.map(game=>byGame.get(game));
+  const classesOf=(xs,key)=>Object.fromEntries(CAREER_TIME_CLASSES.map(c=>[c,xs.filter(x=>key(x)===c).length]).filter(([,n])=>n));
+  const requestedTotal=latest?latestLimit:perPoolLimit*timeClasses.length;
+  const timeframe=since!==undefined||through!==undefined?{from:since??null,through:through??null}:null;
+  return {games,rejected:parsed.rejected,entries:selectedEntries,coverage:{source:platform,
+    selection:latest?'latest-completed':'balanced-time-classes',requestedTotal,
+    ...(latest?{requestedLatestGames:latestLimit,timeClasses:platform==='lichess'?['ultraBullet','bullet','blitz','rapid','classical','correspondence']:['bullet','blitz','rapid','daily']}: {requestedPerClass:perPoolLimit,timeClasses:[...timeClasses]}),
+    received:entries.length,eligible:games.length,rejected:entries.length-games.length,normalizationRejected:parsed.rejected.length,selectionSkipped:selected.skipped,
+    receivedByClass:classesOf(entries,x=>CAREER_TIME_CLASSES.includes(x.timeClass)?x.timeClass:'unclassified'),eligibleByClass:classesOf(games,x=>careerTimeClass(x).name),
+    filledRequestedCount:games.length===requestedTotal,timeframe,
+    scope:latest?'Bounded latest completed standard-game sample returned by the provider; rejected or otherwise unavailable records are not backfilled and this is not exhaustive history.':'Bounded per-class public completed-game sample, not an exhaustive account history.',
+    ...(platform==='chess.com'?{archiveMonthsAtMost:6}:{}),
     // Lichess dates refer to creation; Chess.com dates to completion as reported by their public APIs.
     dateBasis:platform==='lichess'?'game-created':'game-ended'}};
 }

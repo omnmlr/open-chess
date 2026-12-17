@@ -150,3 +150,62 @@ test('actual engine distinguishes an objectively favorable recorded flag positio
  const after=buildCareerReport({games:[game],player:'Bob',engineEvidence:receipt}).overall.engine;
  assert.equal(receipt.measuredFinalPositions,1);assert.equal(after.flaggedFinalPositionsMeasured,1);assert.equal(after.flaggedWithFinalPositionAdvantage,1);assert.equal(after.flaggedFinalPositionAdvantageRate,100);
 });
+
+test('latest history is one cross-class Lichess export, ranked by source date without a quota',async()=>{
+ const calls=[];const game=(id,timeClass,day,extra={})=>({id,pgn:pgn({date:`2026.12.${String(day).padStart(2,'0')}`}),variant:'standard',status:'resign',speed:timeClass,rated:true,createdAt:Date.UTC(2026,11,day),...extra});
+ const r=await fetchCareerHistory({platform:'lichess',username:'Alice',latestLimit:3,fetchImpl:async(url,opts)=>{
+  calls.push(url);const u=new URL(url);assert.equal(u.searchParams.get('max'),'3');assert.equal(u.searchParams.get('sort'),'dateDesc');assert.equal(u.searchParams.get('ongoing'),'false');assert.equal(u.searchParams.get('finished'),'true');assert.match(u.searchParams.get('perfType'),/bullet,blitz,rapid,classical,correspondence/);assert.equal(opts.credentials,'omit');
+  return ndjson([game('rapid001','rapid',1),game('blitz006','blitz',6),game('bullet05','bullet',5),game('blitz007','blitz',7),game('variant8','rapid',8,{variant:'chess960'}),game('ongoing9','rapid',9,{status:'started'})]);
+ }});
+ assert.equal(calls.length,1);assert.deepEqual(r.games.map(g=>g.sourceId),['blitz007','blitz006','bullet05']);
+ assert.deepEqual(r.entries.map(e=>e.sourceId),r.games.map(g=>g.sourceId));assert.equal(r.coverage.selection,'latest-completed');
+ assert.equal(r.coverage.requestedLatestGames,3);assert.equal(r.coverage.requestedPerClass,undefined);assert.equal(r.coverage.requestedTotal,3);assert.equal(r.coverage.filledRequestedCount,true);
+ assert.deepEqual(r.coverage.eligibleByClass,{bullet:1,blitz:2});assert.equal(r.coverage.dateBasis,'game-created');
+});
+
+test('latest mode rejects conflicting selections and invalid limits without network activity',async()=>{
+ const common={platform:'lichess',username:'Alice',fetchImpl:()=>assert.fail('unexpected request')};
+ for(const selection of [{latestLimit:0},{latestLimit:101},{latestLimit:1.5},{latestLimit:'5'},{latestLimit:null},{latestLimit:2,perPoolLimit:2},{latestLimit:2,timeClasses:['blitz']},{latestLimit:2,timeClasses:null},{perPoolLimit:null},{timeClasses:null}]){
+  await assert.rejects(fetchCareerHistory({...common,...selection}),/limit|Limit|class|selection/i);
+ }
+});
+
+test('latest coverage separates adapter entries, invalid replay and mismatched player; it never backfills',async()=>{
+ const make=(id,pgnText,day)=>({id,pgn:pgnText,variant:'standard',status:'resign',speed:'rapid',rated:true,createdAt:Date.UTC(2026,11,day)});
+ let requests=0;
+ const r=await fetchCareerHistory({platform:'lichess',username:'Alice',latestLimit:3,fetchImpl:async()=>{
+  requests++;return ndjson([make('other003',pgn({white:'Carol',black:'Dan'}),3),make(undefined,pgn()+'\n\n'+pgn({date:'2026.12.02'}),2),make('valid001',pgn(),1)]);
+ }});
+ assert.equal(requests,1);assert.equal(r.games.length,1);assert.equal(r.entries.length,1);assert.equal(r.entries[0].sourceId,'valid001');
+ assert.equal(r.coverage.received,3);assert.equal(r.coverage.eligible,1);assert.equal(r.coverage.rejected,2);assert.equal(r.coverage.normalizationRejected,1);assert.equal(r.coverage.selectionSkipped.otherPlayer,1);assert.equal(r.coverage.filledRequestedCount,false);
+ assert.match(r.coverage.scope,/not backfilled/);
+});
+
+test('Chess.com latest mode spans recent archive months in descending order without time-class quotas',async()=>{
+ const base='https://api.chess.com/pub/player/alice/games',calls=[];
+ const game=(id,cls,end)=>({url:'https://www.chess.com/game/live/'+id,rules:'chess',time_class:cls,end_time:end/1000,rated:true,pgn:pgn({date:new Date(end).toISOString().slice(0,10).replaceAll('-','.')})});
+ const r=await fetchCareerHistory({platform:'chess.com',username:'Alice',latestLimit:4,through:Date.UTC(2026,11,20),fetchImpl:async url=>{
+  calls.push(url);
+  if(url.endsWith('/archives'))return json({archives:[base+'/2026/10',base+'/2026/11',base+'/2026/12']});
+  if(url.endsWith('/2026/12'))return json({games:[game(1,'blitz',Date.UTC(2026,11,1)),game(2,'blitz',Date.UTC(2026,11,19)),game(3,'rapid',Date.UTC(2026,11,25))]});
+  if(url.endsWith('/2026/11'))return json({games:[game(4,'daily',Date.UTC(2026,10,30)),game(5,'bullet',Date.UTC(2026,10,28)),game(6,'rapid',Date.UTC(2026,10,27))]});
+  assert.fail('unexpected older archive');
+ }});
+ assert.deepEqual(calls,[base+'/archives',base+'/2026/12',base+'/2026/11']);assert.deepEqual(r.games.map(g=>g.sourceId),['live/2','live/1','live/4','live/5']);
+ assert.deepEqual(r.coverage.eligibleByClass,{bullet:1,blitz:2,daily:1});assert.equal(r.coverage.archiveMonthsAtMost,6);assert.equal(r.coverage.dateBasis,'game-ended');assert.equal(r.coverage.filledRequestedCount,true);
+});
+
+test('latest 100 with six provider classes and three rating statuses stays below report cap without dropping pools or totals',()=>{
+ const classes=['ultraBullet','bullet','blitz','rapid','classical','correspondence'];
+ const controls=['15+0','60+0','300+0','600+0','1800+0','1/86400'];
+ const entries=[];
+ for(let i=0;i<100;i++){
+  const k=i%6,playedAt=Date.UTC(2024,Math.floor(i/6),i%6+1),date=new Date(playedAt).toISOString().slice(0,10).replaceAll('-','.');
+  entries.push({source:'lichess',sourceId:'x'+String(i).padStart(7,'0'),playedAt,timeClass:classes[k],rated:[true,false,undefined][Math.floor(i/6)%3],pgn:pgn({date,black:'Opponent'+i,control:controls[k],opening:'Named opening '+i+' '+ 'x'.repeat(130),moves:'1.e4 e5'})});
+ }
+ const {games}=normalizeCareerEntries(entries);const report=buildCareerReport({games,player:'Alice'});
+ assert.equal(report.overall.games,100);assert.equal(report.wrapped.games,100);assert.equal(report.pools.length,18);
+ assert.equal(report.pools.reduce((n,x)=>n+x.games,0),100);assert.equal(report.rapidVsBlitz.length,3);
+ assert.equal(report.coverage.detailTrimmed,true);assert.ok(Buffer.byteLength(JSON.stringify(report))<=72*1024);
+ for(const pool of report.pools){assert.ok(pool.clock);assert.equal(pool.engine.games,0);assert.equal(pool.engine.largeLossPercentage,null);}
+});

@@ -24,10 +24,13 @@ configure a random operator secret of at least 32 bytes through a protected
 environment file if anonymous continuation must survive a restart. Do not
 share that secret or treat the continuation as an authenticated identity.
 
-The enhanced tool families include guided learning, diagnostic/practice
-continuation, tactical and scheduled plans, supplied completed-PGN career
-insights, paginated same-root Stockfish game review, MultiPV and adaptive
-offline training. Never classify live competitive games as permitted study.
+The enhanced tool families include guided learning (28 steps and a guided
+game), fresh diagnostic/practice, 42 verified practice drills plus exact
+personal missed-mate practice, daily/seven-day plans, supplied completed-PGN
+career insights, paginated same-root Stockfish review, MultiPV, adaptive
+offline training, transposition-aware opening preparation and exact local
+K+P/R/Q versus K endgame reference. The user-facing local CLI/stdio tools
+also work independently of the opt-in consumer component. Never classify live competitive games as permitted study.
 The host must explicitly send `permitted:true` for review/analysis/import.
 
 ## Separately gated public history retrieval
@@ -82,8 +85,19 @@ and Caddy stayed active, no persistent staging files or ports remained. This
 prompted the shared-engine architecture above, not an increase in AWS spend.
 Use `node scripts/overnight-host-smoke.mjs --port 18787 --public-sample`
 and add `--engine-sample` on a private staging candidate that supports the
-short-lived evidence route; never expose the helper itself publicly. Final
-production capacity and a real consumer connector still require qualification.
+short-lived evidence route; never expose the helper itself publicly. The corrected architecture was tested on the same native ARM64 AWS host at
+commit `561d6e10b9dfc2e1558a421dcd271ed0818372ed`: a real public Lichess job
+returned four completed games and 115 observed clock intervals, then the
+private snapshot yielded 12 actual Stockfish-measured own moves across all
+four games in 5.525 seconds. The final report remained 48,216 JSON bytes
+(measured through the lightweight client); a beginner lesson returned in 14
+ms and a real local KQK lookup classified all 23 legal moves in 114 ms.
+Both stable services remained active. Aggregate candidate cgroup peak was
+356,610,048 bytes (~340 MiB) under the unchanged 350 MiB cap, CPU quota 60%;
+the test consumed 16.23 CPU seconds with 263 throttled periods. This is a
+small isolated single-user acceptance, not evidence of production capacity
+or a named consumer app. Keep the public endpoint on its stable revision
+until the owner approves activation.
 
 For larger batches the existing local archive remains the appropriate path;
 the public pilot is bounded by the 32 KiB MCP input, 96 KiB structured result,

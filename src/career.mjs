@@ -309,7 +309,7 @@ export function compactCareerReport(report,maxBytes=72*1024){
         medianRelativeOpponentRating:p.medianRelativeOpponentRating,engine:{games:p.engine.games,moves:p.engine.moves,comparableMoves:p.engine.comparableMoves,
           medianCpLoss:p.engine.medianCpLoss,largeLossPercentage:p.engine.largeLossPercentage,underTimeTrouble:p.engine.underTimeTrouble,
           outsideTimeTrouble:p.engine.outsideTimeTrouble,winningPositionGames:p.engine.winningPositionGames,winningPositionOutcomes:p.engine.winningPositionOutcomes,
-          flaggedAfterEarlierAdvantage:p.engine.flaggedAfterEarlierAdvantage,flaggedFinalPositionsMeasured:p.engine.flaggedFinalPositionsMeasured,flaggedWithFinalPositionAdvantage:p.engine.flaggedWithFinalPositionAdvantage,flaggedFinalPositionAdvantageRate:p.engine.flaggedFinalPositionAdvantageRate},
+          flaggedLosses:p.engine.flaggedLosses,flaggedAfterEarlierAdvantage:p.engine.flaggedAfterEarlierAdvantage,flaggedFinalPositionsMeasured:p.engine.flaggedFinalPositionsMeasured,flaggedWithFinalPositionAdvantage:p.engine.flaggedWithFinalPositionAdvantage,flaggedFinalPositionAdvantageRate:p.engine.flaggedFinalPositionAdvantageRate},
         openings:[],trends:[],ratings:[],notableWins:[]};
     }
   }
@@ -327,6 +327,55 @@ export function compactCareerReport(report,maxBytes=72*1024){
   for(const stage of [{openings:6,trends:12,ratings:20,highlights:2},{openings:3,trends:6,ratings:10,highlights:1},{openings:1,trends:3,ratings:4,highlights:0}]){
     trim(stage);if(size(out)<=maxBytes)return out;
   }
+  // A genuine latest-100 sample may span all provider classes and rated/casual
+  // pools at once. Do not require narrowing solely because empty engine detail
+  // and repeated method explanations consumed the transport budget.
+  out.coverage.detailProfile='broad-pool-summary';
+  const compactClock=c=>({...c,method:'See overall.clock.method.',timeTroubleRule:'See overall.clock.timeTroubleRule.',longestObservedMoves:[]});
+  const compactRecords=r=>({games:r.games,wins:r.wins,draws:r.draws,losses:r.losses,scorePercentage:r.scorePercentage});
+  const compactEngine=e=>{
+    if(e.games||e.moves)return {...e,method:'See overall.engine.method.',...(e.decisionComplexity?{decisionComplexity:{...e.decisionComplexity,method:'See overall.engine.decisionComplexity.method.'}}:{}),...(e.mateInOne?{mateInOne:{...e.mateInOne,definition:'See overall.engine.mateInOne.definition.'}}:{})};
+    return {games:0,moves:0,comparableMoves:0,nonComparableMoves:0,expectedScoreComparableMoves:0,meanExpectedScoreLoss:null,
+      largeLosses:0,largeLossPercentage:null,medianCpLoss:null,flaggedLosses:e.flaggedLosses,flaggedFinalPositionsMeasured:0,
+      flaggedAfterEarlierAdvantage:0,flaggedWithFinalPositionAdvantage:0,flaggedFinalPositionAdvantageRate:null,
+      winningPositionGames:0,earlierDisadvantageGames:0,sampledMateMissGames:0,mateInOne:{games:0,handled:0,missed:0,handledPercentage:null},
+      evidenceStatus:'not-measured',examples:[],tacticalExamples:[],measuredOutcomeExamples:[]};
+  };
+  for(const p of out.pools){
+    p.clock=compactClock(p.clock);p.engine=compactEngine(p.engine);
+    p.ratingMeaning='See report rating limitations.';p.streaks.limitation='See overall.streaks.limitation.';
+    p.familiarity={repeated:compactRecords(p.familiarity.repeated),notYetRepeated:compactRecords(p.familiarity.notYetRepeated),method:'Prior dated same-pool, same-color opening encounters; three prior games.'};
+    p.colors={white:compactRecords(p.colors.white),black:compactRecords(p.colors.black)};
+    p.openings=p.openings.slice(0,1);p.trends=p.trends.slice(-1);p.ratings=samplePoints(p.ratings,2);
+  }
+  for(const c of out.rapidVsBlitz){
+    for(const key of ['rapid','blitz']){
+      c[key].clock=compactClock(c[key].clock);c[key].engine=compactEngine(c[key].engine);
+    }
+    c.matched.rapidClock=compactClock(c.matched.rapidClock);c.matched.blitzClock=compactClock(c.matched.blitzClock);
+  }
+  for(const a of out.wrapped.ratingSeries)a.points=samplePoints(a.points,2);
+  out.limitations.push('Broad pool summary: unmeasured engine detail is omitted with an explicit not-measured status; method definitions are in the overall record. The per-pool latest rating points and all pool totals remain represented.');
+  if(size(out)<=maxBytes)return out;
+  // Missing provider rating-status metadata creates a third pool status. Keep
+  // even this unusually broad sample useful without inflating the envelope.
+  out.coverage.detailProfile='wide-pool-summary';
+  const wideClock=c=>{const {phases,method,timeTroubleRule,longestObservedMoves,...metrics}=c;return metrics;};
+  const wideEngine=e=>e.games||e.moves?e:{games:0,moves:0,comparableMoves:0,largeLossPercentage:null,medianCpLoss:null,
+    meanExpectedScoreLoss:null,flaggedLosses:e.flaggedLosses,flaggedFinalPositionsMeasured:0,flaggedWithFinalPositionAdvantage:0,flaggedFinalPositionAdvantageRate:null,evidenceStatus:'not-measured'};
+  for(const p of out.pools){
+    p.clock=wideClock(p.clock);p.engine=wideEngine(p.engine);
+    delete p.familiarity.method;delete p.streaks.limitation;delete p.ratingMeaning;
+    p.trends=[];
+  }
+  for(const c of out.rapidVsBlitz){
+    for(const key of ['rapid','blitz']){
+      const p=c[key];c[key]={source:p.source,timeClass:p.timeClass,rated:p.rated,games:p.games,wins:p.wins,draws:p.draws,losses:p.losses,scorePercentage:p.scorePercentage,
+        scoreInterval95:p.scoreInterval95,clock:wideClock(p.clock),engine:wideEngine(p.engine),ratingSummary:p.ratingSummary};
+    }
+    c.matched.rapidClock=wideClock(c.matched.rapidClock);c.matched.blitzClock=wideClock(c.matched.blitzClock);
+  }
+  out.limitations.push('Wide pool summary: the overall record retains method definitions, optional duplicated phase totals and monthly lists are omitted per pool, and unmeasured engine metrics remain unavailable; per-pool phase medians, counts and exact comparisons remain.');
   if(size(out)>maxBytes)throw new RangeError('Career report exceeded its compact response budget. Select a narrower date range, source or time class.');
   return out;
 }

@@ -50,8 +50,8 @@ export function overnightLocalTools({op,withDb}){
       const parsed=normalizeCareerPgns(x.pgn);
       return {...await enrich(parsed.games,x,signal),importCoverage:{received:parsed.games.length,rejected:parsed.rejected.length,scope:'supplied PGN'}};
     }),
-    analyze_public_chess_history:tool('Retrieve an explicitly chosen PUBLIC Lichess or Chess.com player history and analyze completed games by time-control pools. Does not authenticate a profile or save data unless saveLocal is expressly requested.',{
-      platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),perPoolLimit:z.number().int().min(1).max(100).optional(),
+    analyze_public_chess_history:tool('Retrieve an explicitly chosen PUBLIC Lichess or Chess.com player history. Use latestLimit for the newest completed standard games across time controls, or perPoolLimit and timeClasses for a balanced sample. Does not authenticate a profile or save data unless saveLocal is expressly requested.',{
+      platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),latestLimit:z.number().int().min(1).max(100).optional(),perPoolLimit:z.number().int().min(1).max(100).optional(),
       timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(2).optional(),since:epoch.optional(),through:epoch.optional(),saveLocal:z.literal(true).optional(),permitted,...engineScope
     },async(x,{signal}={})=>{
       const parsed=await fetchCareerHistory({...x,signal});
