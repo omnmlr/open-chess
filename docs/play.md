@@ -52,8 +52,62 @@ owner, opponent and eight-character game ID in a local JSON file, with
 `permitted:true`, then invokes `openchess bot-inspect path.json` locally.
 The authenticated account must have BOT status and exactly `bot:play`.
 The observer checks the identities and legal history against the bounded
-official game stream. It does not generate a challenge, submit remote moves,
+official game stream. That read command does not generate a challenge, submit remote moves,
 use a human account, or change either account. Mock move acknowledgments
 and positive stream confirmations are separate in the fixture harness.
 There has not been a live account qualification. The local timed match
 and manual cross-host options are independent of this remote path.
+
+### Experimental operator-approved BOT invitations and moves
+
+OpenChess also has an **offline-verified, live-account-unqualified** operator
+path for two explicitly approved existing Lichess BOT accounts. It is never a
+tool for a human account or a competitive human game. It does not grant a BOT
+title, automate challenges or run an unattended game.
+
+- Both owners can pre-authenticate in separate terminals using
+  `openchess bot-session BOT_NAME`. This uses official loopback OAuth and a
+  short-lived local session; never give a token or authorization URL to an
+  assistant. Each session is private and asks its owner to approve each write.
+- Exchange the exact invitation ID and public game URL, not credentials. A
+  directed standard unrated realtime challenge can expire in about 20 seconds
+  without keep-alive. If it expires or acceptance is ambiguous, don't ask the
+  tool to blindly repeat it. Manual acceptance through an authorized provider
+  client is an alternative if the strict preview timing cannot be met.
+- A read from `bot-inspect` shows authoritative turn, prefix hash and game
+  history. An assistant can propose the move in UCI; the owner reviews the plan
+  and dispatches it through the local session, or separately through
+  `bot-dispatch plan.json`. Acknowledgement is not a confirmed move. On
+  ambiguous outcomes use read-only `bot-reconcile plan.json` or prefix the
+  same JSON plan with `READ ` in the owner session. An unobserved move is not
+  proof that a retry is safe.
+- Only one controller may control a seat. Lichess does not expose a conditional
+  move or conditional accept operation. No simultaneous use through another
+  tool or tab is supported. Match visibility is not private.
+
+Example move plan (the empty prefix is for a fresh game where White is to move;
+replace both BOT names and the ID):
+
+```json
+{"action":"move","owner":"mybot","opponent":"otherbot","gameId":"a1B2c3D4","seat":"white","expectedPly":0,"prefixHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","uci":"e2e4","permitted":true}
+```
+
+For a creation plan use `action:"create"`, owner and opponent names,
+`operationId` (unique local 16–64 character alphanumeric nonce), explicit
+`challengerColor` (`white` or `black`), `limitSeconds`, `incrementSeconds`,
+and `permitted:true`. For acceptance use `action:"accept"`, swap owner and
+opponent from the creator's perspective, retain the challenger color and
+clock, and add the exact `challengeId`. Use `bot-preview` to inspect the
+normalization before signing in. See [invitation boundaries](bot-invitations.md)
+and [move settlement](bot-moves.md).
+
+The separate owner-local `bot-dispatch.sqlite` is a safety journal. Retain it
+at a consistent location; don't remove or move it to retry a write. It holds
+hashes, timestamps and sanitized status receipts, not tokens or game text.
+Create attempts with unknown outcomes block fresh requests to that directed
+opponent; reconcile through the authorized provider client first. Do not
+replace state or infer failure from the absence of an incoming event.
+
+Operator calls on the same journal serialize and honor Lichess's documented
+429 cooldown for at least 60 seconds or a longer Retry-After. Other devices and
+provider clients do not share the local safety journal.
