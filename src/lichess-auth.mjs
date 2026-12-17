@@ -6,12 +6,15 @@ const CLIENT_ID = 'openchess-cli';
 const AGENT = 'OpenChess (https://github.com/omnmlr/open-chess)';
 const PATH = '/openchess/lichess/callback';
 const SCOPE = Object.freeze(['study:read', 'study:write']);
+const BOT_SCOPE=Object.freeze(['bot:play']);
 const TOKEN = /^[A-Za-z0-9_]{1,1024}$/;
 const ACCOUNT = /^[A-Za-z0-9_-]{1,32}$/;
 const MAX_REPLY = 32 * 1024;
 const MSG = Object.freeze({
   BAD_INPUT: 'Lichess authorization requires a valid expected account and local operator callback.',
   BAD_TOKEN: 'The Lichess authorization credential is invalid.',
+  NOT_BOT: 'This workflow requires an existing Lichess BOT account; OpenChess does not upgrade accounts.',
+  BOT_SCOPE_MISMATCH: 'Use a credential scoped to exactly bot:play.',
   BAD_RESPONSE: 'Lichess returned an unexpected authorization response.',
   NETWORK: 'Lichess authorization could not reach the official endpoint.',
   REJECTED: 'Lichess did not accept the authorization request.',
@@ -110,7 +113,7 @@ async function json(path, { fetchImpl, signal, reason, options }) {
 }
 
 /** Read only the authenticated public account id and the narrow scope header. */
-export async function lichessAccountPreflight({accessToken,expectedAccount,fetchImpl=globalThis.fetch,signal}={}) {
+async function accountPreflight({accessToken,expectedAccount,fetchImpl=globalThis.fetch,signal}={},bot=false) {
   if (!validAccount(expectedAccount) || typeof fetchImpl !== 'function') fail('BAD_INPUT');
   if (!validToken(accessToken)) fail('BAD_TOKEN');
   const over = deadline(signal, 8000);
@@ -121,11 +124,15 @@ export async function lichessAccountPreflight({accessToken,expectedAccount,fetch
   if (!body || !validAccount(body.id) || !validAccount(body.username) ||
       body.id.toLowerCase() !== body.username.toLowerCase()) fail('BAD_RESPONSE');
   if (body.id.toLowerCase() !== expectedAccount.toLowerCase()) fail('ACCOUNT_MISMATCH');
+  const expected=bot?BOT_SCOPE:SCOPE;
   const list = headers.get('x-oauth-scopes')?.split(',').map(x=>x.trim());
-  if (!list || list.length !== SCOPE.length || !SCOPE.every(scope=>list.includes(scope))) fail('SCOPE_MISMATCH');
-  return {id:body.id.toLowerCase(),username:body.username,scopes:[...SCOPE]};
+  if (!list || list.length !== expected.length || !expected.every(scope=>list.includes(scope))) fail(bot?'BOT_SCOPE_MISMATCH':'SCOPE_MISMATCH');
+  if(bot&&body.title!=='BOT')fail('NOT_BOT');
+  return {id:body.id.toLowerCase(),username:body.username,scopes:[...expected],...(bot?{title:'BOT'}:{})};
 }
 
+export const lichessAccountPreflight=input=>accountPreflight(input,false);
+export const lichessBotPreflight=input=>accountPreflight(input,true);
 function reply(res,status,body){
   res.writeHead(status, {
     'Content-Type':'text/plain; charset=utf-8', 'Content-Length':Buffer.byteLength(body),
@@ -134,7 +141,7 @@ function reply(res,status,body){
   });
   res.end(body);
 }
-function receiveCode({expectedAccount,onAuthorizationUrl,state,verifier,signal,reason}){
+function receiveCode({expectedAccount,onAuthorizationUrl,state,verifier,signal,reason,scopes}){
   return new Promise((resolve,reject)=>{
     let issuedPort, settled=false;
     const abort = () => settle(reason());
@@ -184,7 +191,7 @@ function receiveCode({expectedAccount,onAuthorizationUrl,state,verifier,signal,r
       url.search = new URLSearchParams({
         response_type:'code',client_id:CLIENT_ID,redirect_uri:callbackURI(issuedPort),
         code_challenge_method:'S256',code_challenge:createHash('sha256').update(verifier).digest('base64url'),
-        scope:SCOPE.join(' '),state,username:expectedAccount
+        scope:scopes.join(' '),state,username:expectedAccount
       }).toString();
       try {
         Promise.resolve(onAuthorizationUrl(url.href)).catch(()=>settle('PRESENT'));
@@ -197,11 +204,11 @@ function receiveCode({expectedAccount,onAuthorizationUrl,state,verifier,signal,r
  * Start operator-only browser consent. Secrets live only in process memory.
  * Do not place this helper or its result on an agent/MCP tool surface.
  */
-export async function authorizeLichess({expectedAccount,onAuthorizationUrl,fetchImpl=globalThis.fetch,signal,timeoutMs=120000}={}) {
+async function authorize({expectedAccount,onAuthorizationUrl,fetchImpl=globalThis.fetch,signal,timeoutMs=120000}={},bot=false) {
   if (!validAccount(expectedAccount) || typeof onAuthorizationUrl!=='function' || typeof fetchImpl!=='function' ||
       !Number.isSafeInteger(timeoutMs) || timeoutMs<50 || timeoutMs>300000) fail('BAD_INPUT');
   const over = deadline(signal,timeoutMs), state = random(), verifier = random();
-  const {code,redirectUri} = await receiveCode({expectedAccount,onAuthorizationUrl,state,verifier,...over});
+  const {code,redirectUri} = await receiveCode({expectedAccount,onAuthorizationUrl,state,verifier,scopes:bot?BOT_SCOPE:SCOPE,...over});
   const {body} = await json('/api/token',{
     fetchImpl,...over,
     options:{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
@@ -211,10 +218,13 @@ export async function authorizeLichess({expectedAccount,onAuthorizationUrl,fetch
       !Number.isSafeInteger(body.expires_in) || body.expires_in<1 || body.expires_in>2*366*24*3600){
     fail('BAD_RESPONSE');
   }
-  const account = await lichessAccountPreflight({expectedAccount,accessToken:body.access_token,fetchImpl,signal:over.signal})
+  const account = await accountPreflight({expectedAccount,accessToken:body.access_token,fetchImpl,signal:over.signal},bot)
     .catch(error=>{
       if (over.signal.aborted) fail(over.reason());
       throw error;
     });
   return {accessToken:body.access_token,expiresAt:Date.now()+body.expires_in*1000,account};
 }
+
+export const authorizeLichess=input=>authorize(input,false);
+export const authorizeLichessBot=input=>authorize(input,true);

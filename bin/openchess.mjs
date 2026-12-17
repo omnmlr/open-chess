@@ -25,6 +25,7 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess study-reconcile plan-id         # owner-local read-only provider check
   openchess match_create '{"match":"training"}'
   openchess match_view '{"match":"training"}'
+  openchess bot-inspect bot-plan.json     # owner-local, reads an existing BOT game only
   openchess match_submit -                  # read private request JSON from stdin
   openchess benchmark_pack '{"mode":"unassisted","seed":12}'
   openchess benchmark-grade pack.json responses.json conditions.json
@@ -87,6 +88,28 @@ async function main(){
     if(positionals.length!==2)throw Error('Usage: openchess fetch-history lichess|chess.com username [--limit 30]');
     const [platform,username]=positionals;const entries=await fetchHistory({platform,username,...(values.limit?{limit:Number(values.limit)}:{})});
     print({retrieved:entries.length,...state(db=>importHistory(db,entries))});return;
+  }
+  if(command==='bot-inspect'){
+    if(args.length!==1)throw Error('Supply one local bot-plan JSON file. Never pass credentials.');
+    const input=JSON.parse(read(args[0],16000));
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['owner','opponent','gameId','permitted'].includes(k))||
+      input.permitted!==true||!['owner','opponent'].every(k=>typeof input[k]==='string'&&/^[A-Za-z0-9_-]{2,30}$/.test(input[k]))||
+      input.owner.toLowerCase()===input.opponent.toLowerCase()||typeof input.gameId!=='string'||!/^[A-Za-z0-9]{8}$/.test(input.gameId))
+      throw Error('Specify the existing BOT owner, distinct BOT opponent, eight-character game ID, and permission.');
+    if(!process.stdin.isTTY||!process.stderr.isTTY)throw Error('Run this read in the BOT account owner’s local terminal.');
+    const {createInterface}=await import('node:readline/promises');
+    const {authorizeLichessBot}=await import('../src/lichess-auth.mjs');
+    const {createLichessBotHttp}=await import('../src/lichess-bot-http.mjs');
+    const rl=createInterface({input:process.stdin,output:process.stderr});
+    const abort=new AbortController(), cancel=()=>abort.abort();process.once('SIGINT',cancel);
+    try{
+      const command='READ '+input.gameId;
+      const asked=await rl.question('Read only BOT '+input.owner+' vs '+input.opponent+' in Lichess game '+input.gameId+'. Type '+command+' to continue: ',{signal:abort.signal});
+      if(asked!==command)throw Error('BOT read cancelled.');
+      const auth=await authorizeLichessBot({expectedAccount:input.owner,signal:abort.signal,
+        onAuthorizationUrl:url=>process.stderr.write('Open this URL in the browser on this same computer. Never paste credentials in chat.\n'+url+'\n')});
+      print(await createLichessBotHttp().openGame({token:auth.accessToken,owner:input.owner,opponent:input.opponent,gameId:input.gameId,signal:abort.signal}));return;
+    }finally{process.removeListener('SIGINT',cancel);rl.close();}
   }
   if(['study-preview','study-status','study-publish','study-reconcile'].includes(command)){
     if(args.length!==1)throw Error('Use one local plan file or plan ID. Never pass credentials.');

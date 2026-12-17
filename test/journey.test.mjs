@@ -92,3 +92,28 @@ test('Stockfish reviews an entire imported game across successive bounded pages'
    assert.deepEqual([...first.evidence,...second.evidence].map(x=>x.san),['e4','e5','Nf3']);assert.equal(second.nextPly,null);
  }finally{x.close();}
 });
+
+test('actual two-client timed match persists declared assistance and hides legal move lists',async()=>{
+ const x=config(),clients=[];
+ try{
+   for(let i=0;i<2;i++){
+     const client=new Client({name:'openchess-clock-'+i,version:'1'});
+     clients.push(client);
+     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,'mcp'],env:x.env,stderr:'pipe'}));
+   }
+   const match='timed';
+   const {seats,view}=x.cli(['match_create',JSON.stringify({match,timeControl:{initialSeconds:60,incrementSeconds:2},assistance:'unassisted'})]);
+   assert.equal(view.assistance,'unassisted');assert.equal(view.legalMovesDisclosed,false);
+   assert.ok(view.clock);
+   const call=async(i,name,args)=>{
+     const r=await clients[i].callTool({name,arguments:args});assert.ok(!r.isError,r.content[0].text);return JSON.parse(r.content[0].text);
+   };
+   const white=await call(0,'match_submit',{match,seat:seats.white,expectedSequence:0,move:'e2e4'});
+   assert.equal(white.sequence,1);assert.equal(white.legalMovesDisclosed,false);
+   const black=await call(1,'match_view',{match});
+   assert.equal(black.sequence,1);assert.equal(black.turn,'black');assert.deepEqual(black.legalMoves,[]);
+   const played=await call(1,'match_submit',{match,seat:seats.black,expectedSequence:1,move:'e7e5'});
+   assert.equal(played.sequence,2);
+   const resumed=x.cli(['match_view',JSON.stringify({match})]);assert.equal(resumed.sequence,2);assert.ok(resumed.clock);assert.equal(resumed.assistance,'unassisted');
+ }finally{for(const c of clients)await c.close();x.close();}
+});
