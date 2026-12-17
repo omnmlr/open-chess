@@ -118,3 +118,31 @@ Billing separately; the script does not guess billing coverage. Do not
 share passwords, authorization codes, AWS keys, or session tokens. For a
 separate operator, use a scoped [IAM Identity Center session](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
 when already configured, rather than adding long-lived keys.
+
+## Verify the authorized HTTPS pilot
+
+From a separate operator machine with Node 22.16+ and the repository's
+locked dependencies, test only the endpoint you control and have approved:
+
+```sh
+npm ci --ignore-scripts
+node scripts/check-consumer-https.mjs --authorized-test https://APPROVED_HOST/mcp
+```
+
+Run once after a quiet minute so the five-admissions-per-minute pilot can
+serve up to five engine requests. The script uses normal certificate
+validation, does not follow redirects, sends only synthetic chess inputs
+and runs no writes or scans. It verifies routing (no public /healthz and
+POST-only MCP), tool and board-resource discovery, refusal without
+permission, completed game replay, two concurrent known-mate requests and
+legal training play reconstructed over a fresh connection. At least one
+parallel request must produce a correct Stockfish result; the other may
+return the engine-limit response. If both succeed, the concurrency policy
+was not necessarily exercised because the searches may have serialized.
+
+The JSON receipt is transport and engine evidence, not proof of provider UI,
+rate-limit exhaustion or sustained capacity. Check systemd resource ceilings,
+imposed rate limits, no public engine/admin listeners and absence of PGN in
+operator logs separately. To qualify service recovery, repeat the acceptance
+once the operator has deliberately restarted the service and allowed its
+budget to refill. Test each named client separately with synthetic inputs.
