@@ -41,11 +41,11 @@ test('live CLI: scoped audit, durable assessment, exact retry and erase across n
    assert.ok(!('solutions' in assignment)&&!('motif' in assignment));
    assert.equal(call('training_assign',{...player,mode:'assessment'}).id,assignment.id);
    assert.match(call('training_cue',{...player,id:assignment.id,cue:'answer'},false),/disabled/i);
-   assert.match(call('training_attempt',{...player,rated:false,id:assignment.id,move:'a1a8'},false),/No assignment/);
-   const first=call('training_attempt',{...player,id:assignment.id,move:'a1a8'});
+   assert.match(call('training_attempt',{...player,rated:false,id:assignment.id,move:'d4e3'},false),/No assignment/);
+   const first=call('training_attempt',{...player,id:assignment.id,move:'d4e3'});
    assert.equal(first.result,'correct');
-   assert.equal(call('training_attempt',{...player,id:assignment.id,move:'a1a8'}).replayed,true);
-   assert.match(call('training_attempt',{...player,id:assignment.id,move:'a1a7'},false),/different attempt/);
+   assert.equal(call('training_attempt',{...player,id:assignment.id,move:'d4e3'}).replayed,true);
+   assert.match(call('training_attempt',{...player,id:assignment.id,move:'f4e3'},false),/different attempt/);
    assert.equal(call('training_progress',player).attempts,1);
    const practice=call('training_assign',player);
    assert.equal(call('training_skip',{...player,id:practice.id}).skipped,true);

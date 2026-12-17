@@ -32,3 +32,12 @@ and keep its UUID for `training_attempt`; never invent an answer or advance a
 review by retrying. For an assessment, don't reveal the family, answer, engine
 line or introductory example from the same position. A neutral assessment
 from a public bank is not a test of real-world transfer.
+
+For a short curriculum, ask for the available minutes only if unclear.
+Use `curriculum_plan` against the same scoped evidence and respect the
+remaining unfilled budget. A serious player can ask for one repertoire
+position and show candidate lines before you run the engine. For a new
+player, demonstrate the rule and ask what would make a similar move illegal.
+A plan is not a prediction of rating gain. Strategic discussion is not
+automatically graded by one engine line. If an opening task needs a note,
+explicitly ask before showing private repertoire notes to a hosted host.

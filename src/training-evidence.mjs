@@ -49,7 +49,7 @@ function normalizeItem(item) {
     throw new TypeError('All catalog solutions must be legal canonical UCI.');
   }
   const goal = item.goal ?? 'best-move';
-  if (!['best-move', 'mate', 'avoid-mate', 'convert', 'hold-draw'].includes(goal)) {
+  if (!['best-move', 'mate', 'avoid-mate', 'convert', 'hold-draw', 'castle-kingside', 'capture-en-passant', 'promote-to-knight', 'mate-within-two'].includes(goal)) {
     throw new TypeError('Unknown neutral goal.');
   }
   return {
@@ -114,11 +114,21 @@ export function getTrainingReview({attempts = [], positionKey, playerScope, now 
   return {stage, credited, dueAt:due == null ? null : iso(due), due:due != null && cutoff >= due};
 }
 
+const objectives={
+  mate:'Find a move that checkmates immediately.',
+  'mate-within-two':'Find a first move that forces mate within two moves, against every legal defense.',
+  'avoid-mate':'Escape check without allowing immediate mate on the next move.',
+  convert:'Find a first move that preserves the verified win.',
+  'hold-draw':'Find a first move that preserves the verified draw.',
+  'castle-kingside':'Make a legal kingside castle.',
+  'capture-en-passant':'Make a legal en passant capture.',
+  'promote-to-knight':'Make a legal move that promotes to a knight.',
+};
 export function viewTrainingAssignment(assignment) {
   const {id, mode, item, assignedAt} = assignment;
   return {
-    id, mode, assignedAt, fen:item.fen, goal:item.goal, instruction:NEUTRAL_INSTRUCTION,
-    ...(mode === 'practice' && item.motif ? {motif:item.motif} : {}),
+    id, mode, assignedAt, fen:item.fen, goal:item.goal, objective:objectives[item.goal]??NEUTRAL_INSTRUCTION, instruction:NEUTRAL_INSTRUCTION,
+    ...(mode === 'practice' && item.motif && assignment.hideMotif!==true ? {motif:item.motif} : {}),
   };
 }
 
@@ -128,7 +138,7 @@ export function viewTrainingAssignment(assignment) {
  * serialize reveal+submit, and read attempt/exposure rows from the same scope.
  */
 export function createTrainingAssignment({
-  id, playerScope, mode = 'practice', item, now = Date.now(), priorExposures = [], priorAttempts = [],
+  id, playerScope, mode = 'practice', item, now = Date.now(), priorExposures = [], priorAttempts = [], hideMotif=false,
 } = {}) {
   string(id, 'assignment ID'); string(playerScope, 'playerScope');
   if (!MODES.has(mode)) throw new TypeError('Unknown assignment mode.');
@@ -139,7 +149,7 @@ export function createTrainingAssignment({
   const due = getTrainingReview({attempts:priorAttempts,positionKey:normalized.positionKey,playerScope,now:time});
   const record = {
     id, playerScope, mode, assignedAt, item:normalized, novelty, reviewDueAt:due.dueAt,
-    cueAt:null, answerAt:null,
+    cueAt:null, answerAt:null, hideMotif:hideMotif===true,
   };
   const exposure = {
     assignmentId:id, playerScope, positionKey:normalized.positionKey,
@@ -179,7 +189,7 @@ export function submitTrainingAttempt({assignment, move, now = Date.now(), exist
   if (!boardEvidence(assignment.item.fen).legal.has(move)) throw new TypeError('Move is illegal in this position.');
   const cued = assignment.cueAt !== null || assignment.answerAt !== null;
   // An explicit motif is itself scaffolding and never makes an assessment.
-  const motifVisible = assignment.mode === 'practice' && assignment.item.motif != null;
+  const motifVisible = assignment.mode === 'practice' && assignment.item.motif != null && assignment.hideMotif!==true;
   if (cued && [assignment.cueAt,assignment.answerAt].some(x => x != null && instant(x)>time)) {
     throw new Error('An attempt cannot predate a recorded cue.');
   }
