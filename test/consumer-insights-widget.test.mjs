@@ -147,3 +147,16 @@ test('career display separates learning observations from game-derived measures'
  assert.match(text(n.skills),/Uncued first attempts/);assert.match(text(n.skills),/44\.4%/);
  assert.match(text(n.skills),/Insufficient evidence/);
 });
+
+test('account profile read-only card shows safe counts and allowlisted settings, not aliases or goal text',()=>{
+ const c=mount(),n=c.nodes;connect(c);
+ report(c,{kind:'account-profile',readOnly:true,enrolled:true,profile:{learningSaved:true,version:2,counts:{games:4,lines:2,practice:7},
+  preferences:{experience:'beginner',theme:'dark',studyMinutes:15,boardOrientation:'auto',reducedMotion:false,
+    lichessUsername:'ALIAS_SENTINEL',chessComUsername:'ALIAS2',goal:'GOAL_SENTINEL'}}});
+ assert.equal(n.title.textContent,'Your OpenChess profile');assert.match(text(n.learningReport),/Saved games/);
+ assert.match(text(n.learningReport),/15 minutes/);assert.match(text(n.learningReport),/learning record is saved/);
+ assert.doesNotMatch(text(n.learningReport),/ALIAS|GOAL_SENTINEL/);
+ assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
+ report(c,{kind:'account-profile',readOnly:true,enrolled:false});
+ assert.match(text(n.learningReport),/No saved profile/);
+});

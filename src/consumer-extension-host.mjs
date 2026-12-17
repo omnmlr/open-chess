@@ -24,7 +24,7 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
   };
   const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,readOnly=true,run,textResult,textLimit=TEXT_LIMIT})=>{
     if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||tools.has(name)||typeof run!=='function'||
-      !['light','engine','network'].includes(cost)||!Number.isSafeInteger(textLimit)||textLimit<1||textLimit>24_000||resourceUri&&!resources.has(resourceUri))
+      !['light','engine','network','poll'].includes(cost)||!Number.isSafeInteger(textLimit)||textLimit<1||textLimit>24_000||resourceUri&&!resources.has(resourceUri))
       throw new TypeError('Invalid OpenChess extension tool.');
     tools.add(name);
     const meta=resourceUri?{ui:{resourceUri,...(widget?{visibility:['model','app']}:{} )},
@@ -36,7 +36,7 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
       const acquired=admit(cost);
       if(!acquired)return error(cost==='engine'?'OpenChess is at its review limit. Wait one minute and try again.':cost==='network'?'Public history retrieval is busy. Retry shortly or provide completed game records.':'OpenChess is at its learning or insights limit. Try again shortly.');
       try{
-        const timeout=AbortSignal.timeout(cost==='light'?4_000:12_000);
+        const timeout=AbortSignal.timeout(cost==='light'?4_000:cost==='poll'?10_500:12_000);
         const safeSignal=AbortSignal.any([signal,timeout,...(extra?.signal?[extra.signal]:[])]);
         const result=await run(args,{...context,signal:safeSignal});
         if(safeSignal.aborted)return error('The operation was cancelled or its time budget expired.');

@@ -10,6 +10,7 @@ import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-a
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
 import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
 import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
+import {listTeachingGames,getTeachingGame,TEACHING_GAME_THEMES,TEACHING_GAME_DIFFICULTIES} from './teaching-games.mjs';
 
 const name=z.string().min(1).max(160);
 const permitted=z.literal(true);
@@ -34,7 +35,15 @@ export function overnightLocalTools({op,withDb}){
   let learning;
   const getLearning=()=>learning??=createConsumerLearning({secret:process.env.OPENCHESS_LEARNING_SECRET});
   const tool=(description,parameters,run,annotations=readonly)=>({...op(description,parameters,run),annotations});
+  const maia=process.env.OPENCHESS_MAIA_ENABLED==='1'&&process.env.OPENCHESS_MAIA_EXECUTABLE&&process.env.OPENCHESS_MAIA_CHECKPOINT;
+  const rating=z.number().int().min(500).max(3000).optional(),temperature=z.union([z.literal(0),z.literal(1)]).optional();
+  const optIn=z.literal(true).describe('The user chose the optional configured local Maia-3 model for offline training.');
+  const modelRuntime=signal=>({enabled:true,executable:process.env.OPENCHESS_MAIA_EXECUTABLE,checkpointPath:process.env.OPENCHESS_MAIA_CHECKPOINT,signal});
   return {
+    ...(maia?{
+      predict_maia_policy:tool('Estimate likely human moves in a permitted offline position using the locally installed Maia-3 policy. Rating conditions are model inputs, not calibrated ratings.',{fen:fen.optional(),moves:z.array(move).max(512).optional(),selfElo:rating,opponentElo:rating,topK:z.number().int().min(1).max(5).optional(),temperature,permitted,localModelOptIn:optIn},async(x,{signal}={})=>(await import('./maia-policy.mjs')).predictMaiaPolicy(x,modelRuntime(signal))),
+      play_maia_training_turn:tool('Play a local offline turn with the explicitly configured Maia-3 human-move policy, as either color from a custom or normal starting board.',{startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),modelRating:rating,humanRating:rating,temperature,permitted,localModelOptIn:optIn},async(x,{signal}={})=>(await import('./consumer-maia-training.mjs')).playMaiaTrainingTurn(x,modelRuntime(signal)),{...readonly,idempotentHint:false})
+    }:{}),
     career_report:tool('Analyze the locally owned archive for this player, including rapid versus blitz, clock patterns, ratings, openings, performance and training recommendations. Optionally measure a bounded Stockfish sample of completed games.',{
       ...scope,...engineScope,source:z.enum(['pgn','lichess','chess.com']).optional(),limit:z.number().int().min(1).max(400).optional()
     },async(x,{signal}={})=>{
@@ -93,6 +102,8 @@ export function overnightLocalTools({op,withDb}){
       pgn:z.string().min(1).max(64*1024),fen:fen.optional(),moves:z.array(move).max(64).optional(),player:z.string().min(1).max(128).optional(),playerColor:z.enum(['white','black','both']).optional(),onTurn:z.enum(['any','player','opponent']).optional(),maxOpeningPlies:z.number().int().min(1).max(64).optional(),limit:z.number().int().min(1).max(12).optional(),permitted
     },prepareOpeningFromGames),
     probe_three_piece_endgame:tool('Look up exact supported offline K+P/R/Q versus K Syzygy reference; zero-clock WDL, rounded DTZ, legal preserving moves and current-clock limitations.',{fen,moves:z.array(move).max(512).optional(),permitted},probeThreePieceEndgame),
+    list_teaching_games:tool('Find sourced classic chess teaching games by player, theme or difficulty.',{query:z.string().max(80).optional(),theme:z.enum(TEACHING_GAME_THEMES).optional(),difficulty:z.enum(TEACHING_GAME_DIFFICULTIES).optional(),limit:z.number().int().min(1).max(5).optional()},listTeachingGames),
+    show_teaching_game:tool('Replay the verified moves and lessons of a sourced classic game.',{id:z.string().min(1).max(96)},getTeachingGame),
     play_adaptive_training_turn:tool('Continue or start a legal offline custom training game at gentle, balanced or strong engine policy; not a human rating.',{
       startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),difficulty:z.enum(['gentle','balanced','strong']).optional(),
       nodes:z.number().int().min(1000).max(50_000).optional(),permitted

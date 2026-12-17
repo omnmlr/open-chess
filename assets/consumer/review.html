@@ -34,6 +34,29 @@
   .square[data-choice=origin],.square[data-choice=target]{box-shadow:inset 0 0 0 3px #245ec4;background:var(--selection)}
   #moveEntry{margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   #moveEntry button{min-height:44px}
+  .clock-panel{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px;margin:0 0 10px;display:grid;gap:9px}
+  .clock-header{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
+  .clock-header strong{font-size:13px}
+  .clock-header span{color:var(--muted);font-size:11px}
+  .clock-settings{margin:0}
+  .clock-settings>summary{min-height:28px;cursor:pointer;padding:3px 0;color:var(--muted);font-size:12px}
+  .clock-config{display:flex;flex-wrap:wrap;gap:7px;align-items:end;padding-top:4px}
+  .clock-help{margin:0}
+  .clock-help>summary{min-height:28px;cursor:pointer;padding:3px 0;color:var(--muted);font-size:12px}
+  .clock-config label{display:grid;gap:4px;flex:1 1 90px;min-width:0;color:var(--muted);font-size:11px}
+  .clock-config select,.clock-config input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;color:var(--ink);background:var(--paper)}
+  .clock-config select:focus-visible,.clock-config input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .clock-faces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .clock-face{border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--paper)}
+  .clock-face[data-active=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .clock-face[data-flag=true]{border-color:var(--loss)}
+  .clock-face p{font-size:11px;color:var(--muted);margin:0}
+  .clock-face strong{display:block;font-size:clamp(23px,6vw,30px);font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.045em;line-height:1.2;margin-top:4px}
+  .clock-face[data-flag=true] strong{color:var(--loss)}
+  .clock-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .clock-actions button{flex:1 1 80px}
+  #clockStart:not(:disabled){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  #clockStatus,#engineTime,#clockPolicy{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
   .training-actions{display:flex;gap:6px;margin-top:8px}
   .training-actions button{flex:1 1 0;font-size:12px}
   #submitMove:not(:disabled){background:var(--bright);border-color:var(--accent)}
@@ -120,6 +143,16 @@
   #lessonActions button{flex:1 1 90px}
   #lessonNext:not(:disabled){background:var(--ink);color:var(--paper);border-color:var(--ink)}
   .lesson-only{grid-template-columns:minmax(0,1fr)!important}
+  .teaching-panel{margin-top:12px;border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--card);display:grid;gap:9px}
+  .teaching-panel h2{font-size:16px;margin:0;letter-spacing:-.02em}
+  .teaching-panel h3{font-size:14px;margin:0}
+  .teaching-panel p{font-size:13px;margin:0;overflow-wrap:anywhere}
+  .teaching-panel .teaching-evidence{font-size:12px;color:var(--muted)}
+  .teaching-moments{display:grid;gap:5px;max-height:200px;overflow:auto}
+  .teaching-moments button{text-align:left;padding:8px 10px}
+  .teaching-moments button[aria-current=true]{border-color:var(--accent);background:var(--bright)}
+  #teachingExplanation{border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+  #teachingExplanation summary{font-weight:650;color:var(--ink)}
   .move-evidence{margin:9px 0 0;border-top:1px solid var(--line);padding:10px 0 0;display:grid;gap:5px}
   .move-evidence strong{font-size:14px}
   .move-evidence .signal{color:var(--loss);font-size:12px;font-weight:650}
@@ -146,6 +179,36 @@
   <div class="review" id="review" hidden>
     <section class="board-area" aria-label="Game board and replay controls" id="boardArea">
       <div class="board-head"><strong><i class="turn-dot" id="turnDot" aria-hidden="true"></i><span id="turnLabel"></span></strong><button type="button" id="toggleArrows" aria-pressed="true" hidden>Last move</button></div>
+      <section class="clock-panel" id="clockPanel" aria-label="Optional local offline training clock" hidden>
+        <div class="clock-header"><strong>Training clocks</strong><span>Local · Not rated</span></div>
+        <details class="clock-settings" id="clockSettings">
+          <summary id="clockSettingsLabel">Time control · Untimed</summary>
+          <div class="clock-config" id="clockConfig">
+          <label>Time control
+            <select id="clockPreset">
+              <option value="off" selected>Untimed</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="custom">Custom</option>
+            </select>
+          </label>
+          <label id="clockCustomLabel" hidden>Minutes
+            <input id="clockCustom" type="number" inputmode="numeric" min="1" max="120" step="1" value="5">
+          </label>
+          <label id="clockIncrementLabel" hidden>Increment (sec)
+            <input id="clockIncrement" type="number" inputmode="numeric" min="0" max="60" step="1" value="0">
+          </label>
+          </div>
+        </details>
+        <div id="clockFaces" class="clock-faces" hidden>
+          <div class="clock-face" id="clockWhiteFace"><p id="clockWhiteLabel">White</p><strong role="timer" aria-live="off" id="clockWhite">5:00</strong></div>
+          <div class="clock-face" id="clockBlackFace"><p id="clockBlackLabel">Black</p><strong role="timer" aria-live="off" id="clockBlack">5:00</strong></div>
+        </div>
+        <div class="clock-actions" id="clockActions" role="group" aria-label="Training timer controls" hidden>
+          <button type="button" id="clockStart">Start</button><button type="button" id="clockPause">Pause</button><button type="button" id="clockReset">Reset clock</button>
+        </div>
+        <p id="clockStatus" role="status"></p><p id="engineTime" hidden></p>
+        <details class="clock-help" id="clockHelp" hidden><summary>How local timing works</summary>
+          <p id="clockPolicy">Human time is measured in this browser. Engine time uses reported engine run wall time on a verified reply; setup may be included, browser/network waiting is not. Local timer only; no rated or server-authoritative result.</p>
+        </details>
+      </section>
       <div class="board-wrap"><div class="board" id="board" aria-hidden="true"></div><svg id="boardOverlay" class="board-overlay" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
       <div id="moveEntry" role="group" aria-label="Submit a chess move" hidden>
         <button id="submitMove" type="button" disabled>Play move</button>
@@ -202,6 +265,12 @@
         </div>
         <p id="lessonTiming" class="summary" hidden></p>
         <p id="lessonStatus" class="summary" role="status"></p>
+      </section>
+      <section class="teaching-panel" id="teachingPanel" hidden aria-labelledby="teachingTitle">
+        <h2 id="teachingTitle">Teaching moments</h2><p id="teachingSource" class="teaching-evidence"></p>
+        <div class="teaching-moments" id="teachingMoments" role="group" aria-label="Select a teaching moment"></div>
+        <h3 id="teachingMomentTitle"></h3><p id="teachingQuestion"></p>
+        <details id="teachingExplanation" hidden><summary>Reveal the explanation</summary><p id="teachingReason"></p><p id="teachingEvidence" class="teaching-evidence"></p></details>
       </section>
       <section class="chart-section" id="chartSection" hidden aria-labelledby="chartTitle">
         <div class="chart-head"><h2 id="chartTitle">Evaluation over time</h2><span id="chartCoverage"></span></div>
@@ -271,7 +340,8 @@
   }
   const squareIndex=c=>typeof c==='string'&&/^[a-h][1-8]$/.test(c)?'abcdefgh'.indexOf(c[0])+(8-Number(c[1]))*8:null;
   function normalizeLearning(s){
-    if(!s||typeof s.session!=='string'||s.session.length>50000||!/^oclearn1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{22}$/.test(s.session)||
+    const readOnly=s?.readOnly===true;
+    if(!s||(readOnly?s.session!==undefined&&s.session!==null:typeof s.session!=='string'||s.session.length>50000||!/^oclearn1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{22}$/.test(s.session))||
       !s.interaction||!['move','choice','next','complete'].includes(s.interaction.type)||
       !Array.isArray(s.positions)||s.positions.length>120||
       s.interaction.type==='move'&&!s.positions.length)return null;
@@ -296,8 +366,8 @@
       text:cleanText(s.hint.text,900),highlights:Array.isArray(s.hint.highlights)?s.hint.highlights.slice(0,64).map(squareIndex).filter(i=>i!==null):[],
       arrows:Array.isArray(s.hint.arrows)?s.hint.arrows.slice(0,8).map(a=>[squareIndex(a?.from),squareIndex(a?.to)]).filter(p=>p.every(i=>i!==null)):[]
     }:null;
-    return {learning:true,practice:false,training:false,opening:false,comparison:false,branches:[],openingMoves:[],rows,mainRows:rows,session:s.session,exerciseId:id,
-      interaction:{type,choices,canHint:!diagnostic&&s.interaction.canHint===true,canSkip:s.interaction.canSkip===true},
+    return {learning:true,readOnly,practice:false,training:false,opening:false,comparison:false,branches:[],openingMoves:[],rows,mainRows:rows,session:readOnly?null:s.session,exerciseId:id,
+      interaction:{type,choices,canHint:!readOnly&&!diagnostic&&s.interaction.canHint===true,canSkip:!readOnly&&s.interaction.canSkip===true},
       title:cleanText(s.title,160)||'Guided chess',goal:cleanText(s.goal,850),topic:cleanText(progress.topic,100)||'Learn chess',
       completed,total,diagnostic,hint,
       feedback:typeof s.feedback?.message==='string'?{message:diagnostic?'Response recorded. Diagnostic results appear when the assessment ends.':cleanText(s.feedback.message,800),correct:diagnostic?null:typeof s.feedback.correct==='boolean'?s.feedback.correct:null}:null,
@@ -316,7 +386,7 @@
     const movePhase=humanColor.toLowerCase()+'-to-move';
     const difficulty=adaptive&&['gentle','balanced','strong'].includes(s.difficulty)?s.difficulty:null;
     const opening=s.mode==='opening-reference';
-    const reviewPage=s.kind==='completed-game-review-page',deep=s.kind==='deep-position';
+    const reviewPage=s.kind==='completed-game-review-page',deep=s.kind==='deep-position',teaching=s.kind==='teaching-game';
     const comparison=s.coverage?.method==='same-root-bounded-candidate-comparison'&&!practice&&!training&&!opening;
     const listMoves=items=>Array.isArray(items)?items.slice(0,16).map(v=>cleanText(v,18)).filter(Boolean):[];
     const openingName=opening?cleanText(s.opening?.name,120):'';
@@ -325,7 +395,7 @@
     const candidate=comparison?{san:cleanText(s.candidate?.san,22),label:cleanText(s.candidate?.evaluation?.label,48),
       variation:listMoves(s.candidate?.variation)}:null;
     const phase=training&&typeof s.phase==='string'?s.phase:null;
-    if(practice&&(training||opening||typeof s.exerciseId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(s.exerciseId)||s.positions.length!==1))return null;
+    if(teaching&&(practice||training||opening)||practice&&(training||opening||typeof s.exerciseId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(s.exerciseId)||s.positions.length!==1))return null;
     if(training&&(![movePhase,'finished','limit-reached'].includes(phase)||adaptive&&(!difficulty||!parseFen(s.startFen)||!['white','black'].includes(s.humanColor))))return null;
     const rows=[];let last=-1;
     const pageEvidence=reviewPage&&Array.isArray(s.moveEvidence)?s.moveEvidence.slice(0,16):[];
@@ -333,12 +403,12 @@
       const p=parseFen(x?.fen);
       if(!p||!Number.isSafeInteger(x.ply)||x.ply<=last||x.ply>10000)return null;
       last=x.ply;
-      const evaluation=practice||training||opening?'':cleanText(x.evaluation?.label,48), POV=practice||training||opening?'':cleanText(x.evaluation?.perspective,64);
+      const evaluation=practice||training||opening||teaching?'':cleanText(x.evaluation?.label,48), POV=practice||training||opening||teaching?'':cleanText(x.evaluation?.perspective,64);
       rows.push({...p,fen:x.fen,ply:x.ply,uci:x.uci,san:practice?'':cleanText(x.san,22),
         lastMove:validUci(x.uci)?x.uci:validUci(x.lastMove)?x.lastMove:null,
-        evaluation:evaluation||(practice||training||opening?'':scoreLabel(x.evaluation)),
-        POV,score:practice||training||opening?null:scoreInfo(x.evaluation),
-        variation:practice||training||opening?[]:listMoves(x.variation),
+        evaluation:evaluation||(practice||training||opening||teaching?'':scoreLabel(x.evaluation)),
+        POV,score:practice||training||opening||teaching?null:scoreInfo(x.evaluation),
+        variation:practice||training||opening||teaching?[]:listMoves(x.variation),
         played:reviewPage&&!practice&&!training&&!opening&&validUci(x.playedMove?.uci)&&cleanText(x.playedMove?.san,22)?{
           san:cleanText(x.playedMove.san,22),label:cleanText(x.playedMove.evaluation?.label,48)||scoreLabel(x.playedMove.evaluation),
           loss:Number.isSafeInteger(x.playedMove.comparison?.cpLoss)&&x.playedMove.comparison.cpLoss>=0?x.playedMove.comparison.cpLoss:null,
@@ -368,7 +438,7 @@
       &&rows[0].ply===0&&s.moves.every((m,i)=>validUci(m)&&rows[i+1].ply===i+1&&rows[i+1].uci===m)?s.moves.slice():null;
     // Only render replayable branches with actual bounded position evidence from this root.
     const branches=[];
-    if(!practice&&!training&&!opening&&Array.isArray(s.alternatives)&&rows.length===1){
+    if(!practice&&!training&&!opening&&!teaching&&Array.isArray(s.alternatives)&&rows.length===1){
       for(const alternative of s.alternatives.slice(0,5)){
         if(!alternative||!Array.isArray(alternative.positions)||alternative.positions.length<2||
           alternative.positions.length>33||alternative.positions[0]?.fen!==rows[0].fen||!validUci(alternative.uci))continue;
@@ -391,9 +461,19 @@
         branches.push({san,label,rows:branchRows});
       }
     }
-    return {rows,mainRows:rows,branches,practice,training,opening,deep,reviewPage,openingName,openingEco,openingMoves,comparison,candidate,phase,movePhase,humanColor,adaptive,difficulty,startFen:adaptive?s.startFen:null,moves,exerciseId:practice?s.exerciseId:null,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
+    const teachingEvidenceKinds={'exhaustive-forced-mate':'Rule-verified forced-mate enumeration at this position.',
+      'observed-replay':'Observed in the supplied legal game replay.','board-facts':'Observable board geometry and legal moves.'};
+    const lessonMoments=teaching&&Array.isArray(s.highlights)?s.highlights.slice(0,24).filter(h=>h&&Number.isSafeInteger(h.ply)&&rows.some(r=>r.ply===h.ply)&&cleanText(h.title,160))
+      .map(h=>({ply:h.ply,title:cleanText(h.title,160),question:cleanText(h.question,600),explanation:cleanText(h.explanation,1100),
+        evidence:[teachingEvidenceKinds[h.evidence?.kind]||'',cleanText(typeof h.evidence==='string'?h.evidence:h.evidence?.basis,520)].filter(Boolean).join(' ')})):[];
+    const gameName=teaching?(cleanText(s.game?.title,140)||cleanText(s.title,140)||[cleanText(s.game?.white,100),cleanText(s.game?.black,100)].filter(Boolean).join(' vs ')):'';
+    const teachingSource=teaching?[cleanText(s.game?.site??s.game?.event,120),
+      Number.isSafeInteger(s.game?.year)&&s.game.year>=1400&&s.game.year<=2200?String(s.game.year):cleanText(s.game?.date,80),
+      cleanText(typeof s.source==='string'?s.source:s.source?.title??s.source?.name,160),
+      cleanText(s.source?.author,120),cleanText(s.source?.edition,100),cleanText(s.source?.locator,160),cleanText(s.source?.url,220)].filter(Boolean).join(' · '):'';
+    return {rows,mainRows:rows,branches,practice,training,opening,deep,reviewPage,teaching,lessonMoments,gameName,teachingSource,openingName,openingEco,openingMoves,comparison,candidate,phase,movePhase,humanColor,adaptive,difficulty,startFen:adaptive?s.startFen:null,moves,exerciseId:practice?s.exerciseId:null,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
       page:!practice&&!training&&!opening&&Number.isInteger(s.totalPlies)&&Number.isInteger(s.positionStartPly)&&Number.isInteger(s.positionEndPly)&&s.positionStartPly===rows[0].ply&&s.positionEndPly===rows.at(-1).ply&&s.totalPlies>=s.positionEndPly?{start:s.positionStartPly,end:s.positionEndPly,total:s.totalPlies,next:Number.isInteger(s.nextPly)?s.nextPly:null}:null,
-      engine:practice?'':cleanText(adaptive?s.engine?.name:s.engine,100),summary:practice?'':cleanText(adaptive?s.qualification:s.summary,600)};
+      engine:practice?'':cleanText(adaptive?s.engine?.name:s.engine,100),summary:practice?'':cleanText(adaptive?cleanText(s.qualification,600).replace('Clocks and authenticated results are not tracked.','Server-side clocks and authenticated results are not tracked. The optional timer is local to this view.'):teaching?[s.summary,s.limitation].filter(Boolean).join(' '):s.summary,600)};
   }
   function piece(code){
     const svg=document.createElementNS(ns,'svg');
@@ -407,7 +487,7 @@
   const letters='abcdefgh';
   const coord=i=>letters[i%8]+(8-(i>>3));
   let data=null,index=0,flipped=false,buttons=[],squares=[],arrowOn=true,dragFrom=null,branchIndex=-1,previousRender=null;
-  let selected=null,destination=null,promote='',focusSquare=52,busy=null,feedback='';
+  let selected=null,destination=null,promote='',focusSquare=52,busy=null,feedback='',teachingPly=null;
   const promotionOptions={queen:'q',rook:'r',bishop:'b',knight:'n'};
   const svg=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
   function drawArrow(root,from,to,color='#b18332'){
@@ -459,7 +539,7 @@
       bar.setAttribute('aria-label',score.kind==='mate'?`White-relative forced mate estimate: ${score.white}`:`White-relative engine evaluation: ${score.white/100} pawns. Advantage scale, not win probability.`);
     }
     const rows=data.rows,available=rows.filter(r=>r.score?.exact);
-    byId('chartSection').hidden=data.learning||data.practice||data.training||data.opening||data.deep||rows.length<2||available.length===0;
+    byId('chartSection').hidden=data.learning||data.practice||data.training||data.opening||data.deep||data.teaching||rows.length<2||available.length===0;
     const plot=byId('scorePlot');plot.replaceChildren();
     if(byId('chartSection').hidden)return;
     byId('chartCoverage').textContent=available.length+' / '+rows.length+' scored';
@@ -478,6 +558,21 @@
       prev=row;
     }
     plot.setAttribute('aria-label',available.length+' exact engine evaluations from White’s perspective. Use the move timeline to inspect individual scores.');
+  }
+  function renderTeaching(active){
+    const panel=byId('teachingPanel');panel.hidden=!data.teaching;if(!data.teaching)return;
+    byId('teachingSource').textContent=data.teachingSource||'Historical replay · no engine evaluation claimed.';
+    const list=byId('teachingMoments'),previous=document.activeElement,focused=list.contains(previous)?Array.from(list.children).indexOf(previous):-1;
+    list.replaceChildren(...data.lessonMoments.map(m=>{
+      const b=document.createElement('button');b.type='button';b.textContent='Ply '+m.ply+' · '+m.title;
+      if(m.ply===active.ply)b.setAttribute('aria-current','true');b.addEventListener('click',()=>select(data.rows.findIndex(r=>r.ply===m.ply)));return b;
+    }));
+    if(focused>=0)list.children[focused]?.focus();
+    const current=data.lessonMoments.find(h=>h.ply===active.ply),explain=byId('teachingExplanation');
+    if(teachingPly!==active.ply){explain.open=false;teachingPly=active.ply;}
+    byId('teachingMomentTitle').textContent=current?.title||'Replay and reflect';
+    byId('teachingQuestion').textContent=current?.question||'Play through the game, or choose a teaching moment.';
+    explain.hidden=!current?.explanation;byId('teachingReason').textContent=current?.explanation||'';byId('teachingEvidence').textContent=current?.evidence||'';
   }
   function renderBranches(){
     const list=byId('alternativeCards'),previous=document.activeElement,focused=list.contains(previous);
@@ -507,8 +602,158 @@
   }
   const legacy=()=>typeof window.openai?.callTool==='function';
   const canCall=()=>Boolean(capabilities?.serverTools||legacy());
-  const interactive=()=>Boolean(data&&canCall()&&(data.learning?data.interaction.type==='move'&&data.rows.length:
-    data.practice?Boolean(data.exerciseId):data.training&&data.moves&&index===data.rows.length-1&&data.phase===data.movePhase));
+  const monotonic=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():null;
+  let clock={mode:'off'},clockTimer=null;
+  const clockAvailable=()=>Boolean(data?.adaptive&&data.moves&&canCall()&&(data.phase===data.movePhase||timed())&&Number.isFinite(monotonic())&&!tornDown);
+  const liveHumanTurn=()=>Boolean(data?.adaptive&&data.phase===data.movePhase&&index===data.rows.length-1);
+  const timed=()=>clock.mode!=='off';
+  const clearClockTimer=()=>{if(clockTimer!==null)clearTimeout(clockTimer);clockTimer=null;};
+  const clockSide=()=>data?.humanColor||'White';
+  const engineSide=()=>clockSide()==='White'?'Black':'White';
+  function clockOff(){
+    clearClockTimer();clock={mode:'off'};
+    byId('clockPreset').value='off';byId('clockCustom').value='5';byId('clockIncrement').value='0';
+    byId('clockSettings').open=false;byId('clockHelp').open=false;
+  }
+  function clockTime(ms){
+    if(!Number.isFinite(ms)||ms<=0)return '0:00';
+    if(ms<10000){const tenths=Math.ceil(ms/100);return '0:'+String(Math.floor(tenths/10)).padStart(2,'0')+'.'+tenths%10;}
+    const seconds=Math.ceil(ms/1000);
+    return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  }
+  function resetTimedClock(mode,minutes,inc,note=''){
+    clearClockTimer();
+    const base=minutes*60_000;
+    clock={mode,minutes,inc,remaining:{White:base,Black:base},phase:'ready',startedAt:null,flagged:null,
+      engineMeasured:0,engineUnmeasured:0,engineLastMs:null,note};
+  }
+  function configureClock(){
+    if(!clockAvailable()||!liveHumanTurn()||busy||timed()&&!['ready','flag','complete'].includes(clock.phase))return;
+    const mode=byId('clockPreset').value;
+    if(mode==='off'){clockOff();clearChoice();render();return;}
+    if(!['1','3','5','10','15','custom'].includes(mode))return;
+    const minutes=mode==='custom'?Number(byId('clockCustom').value):Number(mode),inc=Number(byId('clockIncrement').value);
+    if(!Number.isInteger(minutes)||minutes<1||minutes>120||!Number.isInteger(inc)||inc<0||inc>60){
+      byId('clockPreset').value=timed()?clock.mode:'off';
+      byId('clockCustom').value=String(timed()?clock.minutes:5);byId('clockIncrement').value=String(timed()?clock.inc:0);
+      if(timed())clock.note='Choose whole minutes (1–120) and increment seconds (0–60).';
+      render();return;
+    }
+    resetTimedClock(mode,minutes,inc);byId('clockCustom').value=String(minutes);byId('clockIncrement').value=String(inc);
+    clearChoice();render();
+  }
+  function flagClock(side){
+    clearClockTimer();clock.remaining[side]=0;clock.phase='flag';clock.flagged=side;clock.startedAt=null;clearChoice();dragFrom=null;
+  }
+  function consumeHuman(){
+    if(!timed()||clock.phase!=='running')return true;
+    const now=monotonic();
+    if(now===null||!Number.isFinite(now)){clearClockTimer();clock.phase='paused';clock.note='The browser timer is unavailable.';clock.startedAt=null;return false;}
+    const delta=Math.max(0,now-clock.startedAt);
+    clock.remaining[clockSide()]=Math.max(0,clock.remaining[clockSide()]-delta);clock.startedAt=now;
+    if(clock.remaining[clockSide()]<=0){flagClock(clockSide());return false;}
+    return true;
+  }
+  function armClock(){
+    clearClockTimer();
+    if(!timed()||clock.phase!=='running')return;
+    const current=clock;
+    clockTimer=setTimeout(()=>{
+      clockTimer=null;
+      if(clock!==current||clock.phase!=='running'||tornDown)return;
+      if(!consumeHuman()){render();return;}
+      renderClock();armClock();
+    },100);
+  }
+  function startClock(){
+    if(!clockAvailable()||!liveHumanTurn()||busy||!timed()||!['ready','paused'].includes(clock.phase))return;
+    const now=monotonic();if(!Number.isFinite(now))return;
+    clock.phase='running';clock.startedAt=now;clock.note='';byId('clockSettings').open=false;armClock();render();
+    if(interactive())squares[focusSquare]?.focus();
+  }
+  function pauseClock(note=''){
+    if(!timed()||clock.phase!=='running'||busy)return false;
+    if(!consumeHuman()){render();return false;}
+    clearClockTimer();clock.phase='paused';clock.startedAt=null;clock.note=note;render();return true;
+  }
+  function resetClockHere(note='Clocks reset at this position. Start when ready.'){
+    if(!timed()||busy)return;
+    const {mode,minutes,inc}=clock;resetTimedClock(mode,minutes,inc,note);clearChoice();dragFrom=null;
+  }
+  function beginTimedTurn(){
+    if(!data?.adaptive||!timed())return true;
+    if(clock.phase!=='running'||!consumeHuman()){render();return false;}
+    clearClockTimer();clock.phase='pending';clock.startedAt=null;clock.note='';return true;
+  }
+  function resumeFailedTimedTurn(){
+    if(!timed()||clock.phase!=='pending')return;
+    const now=monotonic();
+    if(!Number.isFinite(now)){clock.phase='paused';clock.note='The browser timer is unavailable.';return;}
+    clock.phase='running';clock.startedAt=now;clock.note='Your clock is running again. Unaccepted move: no increment or engine time charged.';armClock();
+  }
+  function applyTimedTurn(game,raw,hasReply){
+    if(!timed()||clock.phase!=='pending')return;
+    const human=clockSide(),engine=engineSide();
+    clock.remaining[human]+=clock.inc*1000;
+    if(hasReply){
+      const ms=raw?.engine?.wallMs;
+      if(typeof ms==='number'&&Number.isFinite(ms)&&ms>=0&&ms<=120_000){
+        clock.engineMeasured++;clock.engineLastMs=ms;
+        clock.remaining[engine]=Math.max(0,clock.remaining[engine]-ms);
+        if(clock.remaining[engine]===0){flagClock(engine);return;}
+        clock.remaining[engine]+=clock.inc*1000;
+      }else{
+        clock.engineUnmeasured++;clock.engineLastMs=null;
+        if(game.phase===game.movePhase){clock.phase='paused';clock.note='Engine duration was not supplied for this reply; its clock was unchanged. Resume when ready.';return;}
+      }
+    }
+    if(game.phase!==game.movePhase){clock.phase='complete';clock.startedAt=null;clock.note='';return;}
+    const now=monotonic();
+    if(!Number.isFinite(now)){clock.phase='paused';clock.note='The browser timer is unavailable.';return;}
+    clock.phase='running';clock.startedAt=now;clock.note='';armClock();
+  }
+  function renderClock(){
+    const panel=byId('clockPanel'),available=clockAvailable();
+    panel.hidden=!available;if(!available)return;
+    const on=timed(),latest=liveHumanTurn(),phase=on?clock.phase:'off';
+    byId('clockFaces').hidden=byId('clockActions').hidden=byId('clockHelp').hidden=!on;
+    byId('clockSettingsLabel').textContent='Time control · '+(on?clock.minutes+' min + '+clock.inc+' sec':'Untimed');
+    byId('clockCustomLabel').hidden=!on||clock.mode!=='custom';byId('clockIncrementLabel').hidden=!on;
+    const locked=Boolean(busy)||on&&['running','paused','pending'].includes(phase)||!latest;
+    byId('clockPreset').disabled=byId('clockCustom').disabled=byId('clockIncrement').disabled=locked;
+    byId('clockStart').disabled=!on||!latest||Boolean(busy)||!['ready','paused'].includes(phase);
+    byId('clockStart').textContent=phase==='paused'?'Resume':'Start';
+    byId('clockPause').disabled=!on||Boolean(busy)||phase!=='running';
+    byId('clockReset').disabled=!on||Boolean(busy)||!latest;
+    byId('clockWhiteLabel').textContent='White · '+(clockSide()==='White'?'You':'Stockfish');
+    byId('clockBlackLabel').textContent='Black · '+(clockSide()==='Black'?'You':'Stockfish');
+    let status=on?clock.note||'':'Open time control to enable a clock. Untimed play is unchanged.';
+    if(on){
+      for(const side of ['White','Black']){
+        const face=byId('clock'+side+'Face'),value=byId('clock'+side);
+        face.dataset.active=String(phase==='running'&&side===clockSide()||phase==='pending'&&side===engineSide());
+        face.dataset.flag=String(phase==='flag'&&side===clock.flagged);
+        const label=clockTime(clock.remaining[side]);if(value.textContent!==label)value.textContent=label;
+        value.setAttribute('aria-label',side+' clock '+label);
+      }
+      if(!status)status=phase==='ready'?'Clock ready. Start to enable moves.':phase==='running'?'Your clock is running.':
+        phase==='paused'?'Paused. Resume to play.':phase==='pending'?'Your clock is stopped while Stockfish replies.':
+        phase==='flag'?(clock.flagged===clockSide()?'Your clock expired. Local timed training stopped.':'Engine’s reported run time exhausted its clock. Local timed training stopped; the returned position remains reviewable.'):
+        'Training game ended. Clocks stopped.';
+      if(phase==='flag')status=clock.flagged===clockSide()?'Your clock expired. Local timed training stopped.':'Engine’s reported run time exhausted its clock. Local timed training stopped; the returned position remains reviewable.';
+    }
+    if(byId('clockStatus').textContent!==status)byId('clockStatus').textContent=status;
+    const timing=on&&clock.engineMeasured+clock.engineUnmeasured>0;
+    byId('engineTime').hidden=!timing;
+    if(timing)byId('engineTime').textContent=clock.engineMeasured+' engine replies timed'+(clock.engineLastMs!==null?' · last '+Math.round(clock.engineLastMs)+' ms':'')+
+      (clock.engineUnmeasured?' · '+clock.engineUnmeasured+' unmeasured (not charged)':'')+'.';
+  }
+  for(const id of ['clockPreset','clockCustom','clockIncrement'])byId(id).addEventListener('change',configureClock);
+  byId('clockStart').addEventListener('click',startClock);
+  byId('clockPause').addEventListener('click',()=>pauseClock());
+  byId('clockReset').addEventListener('click',()=>{if(!clockAvailable()||!liveHumanTurn()||busy)return;resetClockHere();render();});
+  const interactive=()=>Boolean(data&&canCall()&&(data.learning?!data.readOnly&&data.interaction.type==='move'&&data.rows.length:
+    data.practice?Boolean(data.exerciseId):data.training&&data.moves&&index===data.rows.length-1&&data.phase===data.movePhase&&(!data.adaptive||!timed()||clock.phase==='running')));
   const ownSquare=(row,i)=>Boolean(row.board[i]&&((row.board[i]===row.board[i].toUpperCase())===(row.side==='White')));
   const promoting=()=>selected!==null&&destination!==null&&data?.rows[index].board[selected]?.toLowerCase()==='p'&&[0,7].includes(destination>>3);
   function moveStatus(value){feedback=value;byId('moveStatus').textContent=value;byId('moveStatus').hidden=!value;}
@@ -550,13 +795,15 @@
     data.rows=data.rows.slice(0,target+1);data.mainRows=data.rows;
     data.moves=data.moves.slice(0,target);data.phase=data.movePhase;
     index=target;clearChoice();dragFrom=null;previousRender=null;
-    moveStatus(restart?'Training restarted from its first human turn.':'Last training turn undone. Your move.');
+    const wasTimed=timed();if(wasTimed)resetClockHere('Training history rewound. Both local clocks were reset.');
+    moveStatus(restart?'Training restarted from its first human turn.':'Last training turn undone.'+(wasTimed?' Start the clock again.':' Your move.'));
     buildTimeline();render();
     if(interactive())squares[focusSquare]?.focus();
   }
   byId('undoTurn').addEventListener('click',()=>rewindTraining(false));
   byId('restartTraining').addEventListener('click',()=>rewindTraining(true));
   function updateEntry(){
+    renderClock();
     const enabled=interactive(),pair=selected!==null&&destination!==null,promotion=promoting();
     byId('moveEntry').hidden=!enabled;byId('promotion').hidden=!enabled||!promotion;
     const targets=trainingRewindTargets();
@@ -596,30 +843,33 @@
     feedbackEl.dataset.correct=data.feedback?.correct===null?'unknown':String(data.feedback?.correct);
     hintEl.textContent=data.hint?.text||'';hintEl.hidden=!data.hint;
     const a=data.interaction;
-    choicesEl.hidden=a.type!=='choice';choicesEl.replaceChildren(...a.choices.map(c=>{
-      const b=document.createElement('button');b.type='button';b.textContent=c.label;b.disabled=Boolean(busy)||!canCall();
-      b.addEventListener('click',()=>learningAction('answer',{answer:c.id}));return b;
+    choicesEl.hidden=a.type!=='choice';choicesEl.setAttribute('aria-label',data.readOnly?'Answer options, continue in chat':'Choose your answer');
+    choicesEl.replaceChildren(...a.choices.map(c=>{
+      const b=document.createElement(data.readOnly?'p':'button');b.textContent=c.label;
+      if(!data.readOnly){b.type='button';b.disabled=Boolean(busy)||!canCall();b.addEventListener('click',()=>learningAction('answer',{answer:c.id}));}
+      else b.className='variation-move';
+      return b;
     }));
     for(const [id,show] of [['lessonHintButton',a.canHint],['lessonSkip',a.canSkip],['lessonNext',a.type==='next']]){
-      const b=byId(id);b.hidden=!show;b.disabled=Boolean(busy)||!canCall();
+      const b=byId(id);b.hidden=!show||data.readOnly===true;b.disabled=Boolean(busy)||!canCall()||data.readOnly===true;
     }
     byId('lessonTiming').hidden=!data.timing;
     byId('lessonTiming').textContent=data.timing?`Practice target: ${data.timing.target}s · ${data.timing.elapsed}s observed`+(data.timing.expired?' · target passed':'')+'. Includes tool/network delay.':'';
-    byId('lessonStatus').textContent=busy?'Checking your response…':feedback||(!canCall()&&a.type!=='complete'?
+    byId('lessonStatus').textContent=busy?'Checking your response…':feedback||(data.readOnly&&a.type!=='complete'?'Continue privately through your assistant. This is a read-only lesson view.':!canCall()&&a.type!=='complete'?
       'Continue with your assistant in chat. This client does not expose interactive lesson tools.':'');
   }
   byId('lessonHintButton').addEventListener('click',()=>learningAction('hint'));
   byId('lessonSkip').addEventListener('click',()=>learningAction('skip'));
   byId('lessonNext').addEventListener('click',()=>learningAction('next'));
-  function status(text) { byId('status').textContent=text;byId('status').hidden=false;byId('review').hidden=true;byId('source').hidden=true;data=null;busy=null;clearChoice();moveStatus('');}
+  function status(text) { clockOff();byId('clockPanel').hidden=true;byId('status').textContent=text;byId('status').hidden=false;byId('review').hidden=true;byId('source').hidden=true;data=null;busy=null;clearChoice();moveStatus('');}
   function render(){
     if(!data)return;
     renderLesson();
     const active=data.rows[index], before=data.rows[index-1];
     if(!active){
-      byId('trainingActions').hidden=true;byId('board').replaceChildren();byId('boardOverlay').replaceChildren();
+      byId('trainingActions').hidden=true;byId('clockPanel').hidden=true;byId('board').replaceChildren();byId('boardOverlay').replaceChildren();
       byId('positionText').textContent='';byId('chartSection').hidden=true;byId('scorebar').hidden=true;
-      byId('alternatives').hidden=true;return;
+      byId('alternatives').hidden=true;byId('teachingPanel').hidden=true;return;
     }
     const diff=before&&before.ply+1===active.ply?active.board.map((p,i)=>p!==before.board[i]):[];
     const animation=previousRender&&before&&previousRender.fen===before.fen&&previousRender.flipped===flipped&&!data.practice&&!data.learning?
@@ -696,28 +946,30 @@
     boardElement.replaceChildren(board);
     if(restoreFocus){if(interactiveNow)squares[focusSquare].focus();else byId('flip').focus();}
     updateEntry();
-    const turnLabel=data.training&&index===data.rows.length-1&&data.phase!==data.movePhase?'Game ended':active.side+' to move';
+    const turnLabel=data.adaptive&&timed()&&clock.phase==='flag'&&index===data.rows.length-1?'Local clock expired':data.training&&index===data.rows.length-1&&data.phase!==data.movePhase?'Game ended':active.side+' to move';
     byId('turnLabel').textContent=turnLabel;byId('turnDot').dataset.side=active.side;
-    overlay(active,before);chart(active);renderBranches();
+    overlay(active,before);chart(active);renderBranches();renderTeaching(active);
     const pieces={White:[],Black:[]};
     active.board.forEach((p,i)=>{if(p)pieces[p===p.toUpperCase()?'White':'Black'].push(names[p.toLowerCase()]+' '+coord(i));});
     byId('positionText').textContent='White: '+pieces.White.join(', ')+'. Black: '+pieces.Black.join(', ')+'. '+active.side+' to move in this position.';
     const latest=index===data.rows.length-1;
     byId('move').textContent=data.practice?'Your turn':label(active);
     byId('step').textContent=(data.practice?'':(index+1)+' / '+data.rows.length+' · ')+
-      (data.training&&latest&&data.phase!==data.movePhase?'Final position':active.side+' to move');
-    byId('evaluation').hidden=data.opening;
-    byId('evaluation').textContent=data.opening?'':data.practice?data.goal:data.training?
-      (!latest?'Earlier position':data.phase===data.movePhase?'Your turn':data.phase==='finished'?'Game complete':'Training limit reached'):
+      (data.adaptive&&latest&&timed()&&clock.phase==='flag'?'Local clock expired':data.training&&latest&&data.phase!==data.movePhase?'Final position':active.side+' to move');
+    byId('evaluation').hidden=data.opening||data.teaching;
+    byId('evaluation').textContent=data.opening||data.teaching?'':data.practice?data.goal:data.training?
+      (!latest?'Earlier position':data.adaptive&&timed()&&clock.phase==='flag'?'Clock expired':data.adaptive&&timed()&&clock.phase==='pending'?'Stockfish is thinking':data.phase===data.movePhase?'Your turn':data.phase==='finished'?'Game complete':'Training limit reached'):
       (active.evaluation||'Not scored');
     byId('perspective').textContent=data.practice||data.training?'':active.evaluation?(active.POV?'Perspective: '+active.POV:'Score perspective not supplied'):'No engine score for this position.';
-    byId('perspective').hidden=data.practice||data.training||data.opening;
+    byId('perspective').hidden=data.practice||data.training||data.opening||data.teaching;
     const hint=byId('practiceHint');hint.hidden=!data.practice&&!data.training;
     hint.textContent=data.practice?(interactiveNow?'Choose a piece and destination, then check your move.':
       'Tell your assistant the move you’d play. It can check your attempt without showing the answer first.'):
 
       !data.training?'':!latest?'Use Last to return to the latest position. Replay does not change the game.':
       data.phase===data.movePhase?(interactiveNow?'You play '+data.humanColor+'. Choose a piece and destination, then play your move. This board has its own training history.':
+        data.adaptive&&timed()?(clock.phase==='flag'?'Local timed training stopped. Undo or reset the clock to practise again.':
+          clock.phase==='pending'?'Waiting for the verified engine reply.':'Start or resume the local clock to enable your move.'):
         'You play '+data.humanColor+'. Tell your assistant your next move in chat. Nothing is submitted from this board.'):
 
       data.phase==='finished'?'You played '+data.humanColor+'. Use the replay controls to revisit the game.':
@@ -745,15 +997,17 @@
     showMoves('playedVariation',index===0?candidate?.variation??[]:[]);
     byId('openingLine').hidden=!data.openingMoves.length||!latest;
     showMoves('openingMoves',latest?data.openingMoves:[]);
-    byId('first').disabled=byId('previous').disabled=index===0;
-    byId('last').disabled=byId('next').disabled=index===data.rows.length-1;
+    const replayLocked=Boolean(data.adaptive&&timed()&&busy);
+    byId('first').disabled=byId('previous').disabled=replayLocked||index===0;
+    byId('last').disabled=byId('next').disabled=replayLocked||index===data.rows.length-1;
     byId('flip').setAttribute('aria-pressed',String(flipped));
-    buttons.forEach((button,i)=>{if(i===index)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
+    buttons.forEach((button,i)=>{button.disabled=replayLocked;if(i===index)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
   }
   function select(i){
-    if(!data)return;
-    const previous=document.activeElement;
-    index=Math.max(0,Math.min(i,data.rows.length-1));clearChoice();
+    if(!data||data.adaptive&&timed()&&busy)return;
+    const previous=document.activeElement,nextIndex=Math.max(0,Math.min(i,data.rows.length-1));
+    if(data.adaptive&&timed()&&clock.phase==='running'&&nextIndex!==data.rows.length-1)pauseClock('Paused while replaying. Return to the latest position to resume.');
+    index=nextIndex;clearChoice();
     render();
     if(previous?.disabled){
       const replacement=previous===byId('first')||previous===byId('last')?byId('flip'):previous===byId('next')?byId('previous'):byId('next');
@@ -766,7 +1020,7 @@
   byId('last').addEventListener('click',()=>select(data.rows.length-1));
   byId('flip').addEventListener('click',()=>{flipped=!flipped;render();});
   byId('review').addEventListener('keydown',e=>{
-    if(!data||data.practice||data.learning||byId('board').contains(e.target)||byId('promotion').contains(e.target)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    if(!data||data.practice||data.learning||byId('board').contains(e.target)||byId('promotion').contains(e.target)||byId('clockPanel').contains(e.target)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
     e.preventDefault();
     const onTimeline=byId('timeline').contains(e.target);
     select(e.key==='Home'?0:e.key==='End'?data.rows.length-1:index+(e.key==='ArrowRight'?1:-1));
@@ -774,24 +1028,28 @@
   });
   function show(result,{continuation=false}={}){
     if(result?.isError){status('Analysis could not be completed. See the chat for details.');return;}
+    if(result?.structuredContent?.kind==='account-learning-unavailable'&&result.structuredContent.readOnly===true){
+      status(cleanText(result.structuredContent.message,400)||'No saved learning session is available. Continue privately through your assistant.');return;
+    }
     const s=normalize(result?.structuredContent);
     if(!s){status('No valid replay positions were returned. See the chat for the analysis.');return;}
-    data=s;previousRender=null;index=s.training||s.learning?Math.max(0,s.rows.length-1):0;busy=null;clearChoice();branchIndex=-1;dragFrom=null;
+    if(!continuation)clockOff();
+    data=s;previousRender=null;teachingPly=null;index=s.training||s.learning?Math.max(0,s.rows.length-1):0;busy=null;clearChoice();branchIndex=-1;dragFrom=null;
     if(!continuation){flipped=(s.practice||s.learning)&&s.rows[0]?.side==='Black'||s.adaptive&&s.humanColor==='Black'||false;focusSquare=flipped?12:52;moveStatus('');}
     byId('credit').hidden=false;
     byId('status').hidden=true;byId('review').hidden=false;
     byId('title').textContent=s.learning?'Learn chess':s.practice?'Practice':s.training?'Training game':s.opening?(s.openingName||'Opening reference'):
-      s.deep?'Position analysis':s.reviewPage?'Game review':s.comparison?'Move comparison':'Game replay';
-    byId('brand').textContent=s.learning?'OpenChess · Learning':s.practice?'OpenChess · Exercise':s.training?'OpenChess · Play':s.opening?'OpenChess · Openings':'OpenChess · Review';
-    byId('insights').setAttribute('aria-label',s.learning?'Guided lesson':s.practice?'Practice instructions':s.training?'Training status and move history':s.opening?'Opening reference and move history':s.comparison?'Played move and engine alternative':'Analysis and reviewed positions');
+      s.teaching?'Teaching game':s.deep?'Position analysis':s.reviewPage?'Game review':s.comparison?'Move comparison':'Game replay';
+    byId('brand').textContent=s.learning?'OpenChess · Learning':s.practice?'OpenChess · Exercise':s.training?'OpenChess · Play':s.opening?'OpenChess · Openings':s.teaching?'OpenChess · Learn':'OpenChess · Review';
+    byId('insights').setAttribute('aria-label',s.learning?'Guided lesson':s.practice?'Practice instructions':s.training?'Training status and move history':s.opening?'Opening reference and move history':s.comparison?'Played move and engine alternative':s.teaching?'Teaching moments and reviewed positions':'Analysis and reviewed positions');
     byId('boardArea').setAttribute('aria-label',s.learning?'Learning board and orientation':s.practice?'Practice board and orientation':'Game board and replay controls');
     byId('controls').setAttribute('aria-label',s.learning?'Board orientation':s.practice?'Board orientation':'Replay controls');
     byId('controls').dataset.practice=String(s.practice||s.learning);
     for(const id of ['first','previous','next','last','timeline','timelineLabel'])byId(id).hidden=Boolean(s.practice||s.learning);
-    const src=byId('source');src.textContent=s.learning?'Guided lesson · Learn by doing':s.practice?'':s.training?'You play '+(s.humanColor||'White')+' · Opponent: '+(s.engine||'Stockfish')+(s.adaptive?' · '+s.difficulty:''):s.opening?'Lichess opening reference'+(s.openingEco?' · '+s.openingEco:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
+    const src=byId('source');src.textContent=s.learning?'Guided lesson · Learn by doing':s.practice?'':s.training?'You play '+(s.humanColor||'White')+' · Opponent: '+(s.engine||'Stockfish')+(s.adaptive?' · '+s.difficulty:''):s.teaching?'Classic game · '+(s.gameName||'Teaching replay'):s.opening?'Lichess opening reference'+(s.openingEco?' · '+s.openingEco:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
     const summary=byId('summary');summary.textContent=s.page?[s.summary,`Showing plies ${s.page.start}–${s.page.end} of ${s.page.total}.`,s.page.next!==null?`Ask your assistant to continue review at ply ${s.page.next}.`:''].filter(Boolean).join(' '):s.learning&&s.next?.length?[s.summary,...s.next].filter(Boolean).join(' '):s.summary;summary.hidden=!(s.summary||s.page||s.learning&&s.next?.length);
     if(s.learning&&s.interaction.type!=='complete'&&s.exerciseId!==null){const redundant=s.summary===s.goal||s.summary===s.hint?.text||s.summary===s.feedback?.message||s.diagnostic;if(redundant)summary.hidden=true;}
-    byId('timelineLabel').textContent=s.training?'Move history':s.opening?'Opening line':s.comparison?'Replay Stockfish alternative':'Reviewed positions';
+    byId('timelineLabel').textContent=s.training?'Move history':s.opening?'Opening line':s.comparison?'Replay Stockfish alternative':s.teaching?'Game moves':'Reviewed positions';
     buildTimeline();
     render();size();
   }
@@ -816,7 +1074,7 @@
     });
   }
   async function learningAction(action,args={}){
-    if(!data?.learning||!canCall()||busy||tornDown)return;
+    if(!data?.learning||data.readOnly||!canCall()||busy||tornDown)return;
     const before=data,allowed=(action==='move'&&before.interaction.type==='move'&&validUci(args.move)||
       action==='answer'&&before.interaction.type==='choice'&&before.interaction.choices.some(c=>c.id===args.answer)||
       action==='hint'&&before.interaction.canHint||action==='skip'&&before.interaction.canSkip||
@@ -828,7 +1086,7 @@
       if(busy!==token||tornDown||data!==before)return;
       if(!result||result.isError)throw Error();
       const after=normalize(result.structuredContent);
-      if(!after?.learning||after.session===before.session||
+      if(!after?.learning||after.readOnly||after.session===before.session||
         after.receipt?.action!==action||after.receipt.exerciseId!==before.exerciseId)throw Error();
       feedback='';show(result,{continuation:true});
       // Move focus to a relevant control without advancing a lesson automatically.
@@ -844,8 +1102,9 @@
     if(!interactive()||busy||byId('submitMove').disabled)return;
     if(data.learning)return learningAction('move',{move:coord(selected)+coord(destination)+promote});
     const before=data, move=coord(selected)+coord(destination)+promote, token={};
+    if(!beginTimedTurn())return;
     let applied=false;
-    busy=token;moveStatus('');updateEntry();
+    busy=token;moveStatus('');updateEntry();if(before.adaptive&&timed())render();
     try{
       const result=await callTool(before.practice?'check_practice_move':before.adaptive?'play_adaptive_training_turn':'play_training_turn',
         before.practice?{exerciseId:before.exerciseId,move}:before.adaptive?
@@ -867,11 +1126,13 @@
           !before.rows.every((row,i)=>row.fen===game.rows[i]?.fen))throw Error();
         const played=game.rows[length+1].san,reply=game.rows[length+2]?.san;
         if(!played||game.phase===game.movePhase&&!reply)throw Error();
+        if(before.adaptive)applyTimedTurn(game,result.structuredContent,Boolean(reply));
         moveStatus('You played '+played+(reply?'. Stockfish played '+reply:'')+'.');
         show(result,{continuation:true});applied=true;
       }
     }catch{
       if(busy!==token||tornDown)return;
+      if(before.adaptive)resumeFailedTimedTurn();
       moveStatus('That move couldn’t be completed. Check that it’s legal and try again, or continue in chat.');
     }finally{
       const ownsTurn=busy===token||applied;

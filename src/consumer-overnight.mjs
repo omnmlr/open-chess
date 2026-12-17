@@ -9,6 +9,7 @@ import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-a
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
 import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
 import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
+import {listTeachingGames,getTeachingGame,TEACHING_GAME_THEMES,TEACHING_GAME_DIFFICULTIES} from './teaching-games.mjs';
 
 const BOARD='ui://openchess/game-review-v1.html',INSIGHTS='ui://openchess/insights-v1.html';
 const move=z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
@@ -81,7 +82,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       cost:'network',idempotent:false,readOnly:false,run:publicHistoryJobs.start,textResult:r=>r.summary+'\nFor the assistant: keep this private continuation token exactly, do not display it to the player: '+r.jobToken});
       const jobSchema=schema({jobToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)});
       registerTool({name:'get_public_chess_history',title:'Check completed-game analysis progress or results',description:'Poll the exact opaque token returned by analyze_public_chess_history after its suggested interval. No result is complete until returned by this tool.',
-        inputSchema:jobSchema,resourceUri:INSIGHTS,run:publicHistoryJobs.status,textResult:r=>r.kind==='career-insights'?careerText(r)+(r.engineSampleAvailable?'\nA private engine sample is available. If requested, call analyze_public_history_positions with the existing job token.':''):r.summary});
+        inputSchema:jobSchema,resourceUri:INSIGHTS,cost:'poll',run:publicHistoryJobs.status,textResult:r=>r.kind==='career-insights'?careerText(r)+(r.engineSampleAvailable?'\nA private engine sample is available. If requested, call analyze_public_history_positions with the existing job token.':''):r.summary});
       if(publicHistoryEngine&&typeof publicHistoryJobs.evidence==='function'){
         async function publicEngineInputs(jobToken,ctx){
           const saved=await publicHistoryJobs.evidence({jobToken},ctx);
@@ -126,6 +127,8 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       run:prepareOpeningFromGames,textResult:r=>[r.summary,...r.observedContinuations.map(x=>JSON.stringify(x)),r.limitations].filter(Boolean).join('\n')});
     registerTool({name:'probe_three_piece_endgame',title:'Solve a supported three-piece endgame offline',description:'Exact local Syzygy reference for K+P, K+R or K+Q versus king. Explain zero-clock WDL and rounded distance to zeroing, not mate; nonzero clock and repetition limits are explicit. No external lookup.',
       inputSchema:schema({fen,moves:z.array(move).max(512).optional(),permitted}),run:probeThreePieceEndgame,textResult:r=>r.summary});
+    registerTool({name:'list_teaching_games',title:'Find a classic game to study',description:'Find complete sourced historical games by teaching theme or player. Use show_teaching_game for the actual replay and lesson.',inputSchema:schema({query:z.string().max(80).optional(),theme:z.enum(TEACHING_GAME_THEMES).optional(),difficulty:z.enum(TEACHING_GAME_DIFFICULTIES).optional(),limit:z.number().int().min(1).max(5).optional()}),run:listTeachingGames,textResult:r=>JSON.stringify(r)});
+    registerTool({name:'show_teaching_game',title:'Replay a classic teaching game',description:'Show a verified historical game with legal replay and source-backed reflection prompts.',inputSchema:schema({id:z.string().min(1).max(96)}),resourceUri:BOARD,run:getTeachingGame,textResult:r=>r.summary});
     registerTool({name:'play_adaptive_training_turn',title:'Play a custom chess training game against Stockfish',description:'Continue an offline game from a normal or chosen legal position, as either color, at gentle, balanced or strong difficulty. Difficulty is an engine policy, not a human Elo rating. Preserve exact returned move history.',
       inputSchema:schema({startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),difficulty:z.enum(['gentle','balanced','strong']).optional(),permitted}),
       resourceUri:BOARD,widget:true,cost:'engine',idempotent:false,run:(args,ctx)=>playAdaptiveTrainingTurn(args,{...engineRuntime(ctx),timeoutMs:6000}),textResult:r=>r.summary});

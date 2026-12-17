@@ -98,3 +98,20 @@ OPENCHESS_REVIEW_PUBLIC_FILES=/absolute/rapid.ndjson,/absolute/blitz.ndjson \
 - Actual SQLite backup and restored destination did not appear before their complete publication; opening a backup as live state fails, an existing canary destination was not overwritten, and a missing survivor request left no partial final output. Restoring the explicit survivor set preserved one account, discarded the erased one and restored zero local sessions. Interrupted-stage siblings remain private operator cleanup, not valid live DB paths.
 
 Hosted CI observation: draft PR [#25](https://github.com/omnmlr/open-chess/pull/25), remote head `561d6e10b9dfc2e1558a421dcd271ed0818372ed`, Verify run `50166356466`, both Node 22 and Node 24 jobs succeeded; Node 24 official native Stockfish install step succeeded. This is evidence for that exact hosted head, not a future commit or consumer-app qualification.
+
+## Actual named OpenCode local-client qualification
+
+The official [OpenCode v2.5.1 Linux x64 baseline release](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) archive was retrieved from its release asset and SHA-256 checked against the previously qualified exact digest: `44fb9fb3de611c98ea42a1f5b5fc016952044f69afafd392b86f867b64291def`. No binary is added to OpenChess. `opencode --version` reported `v2.5.1`.
+
+On an immutable candidate checkout `56dd67d13646696f437accdcfdcb619c27174601`, an actual OpenCode CLI and separate private loopback service used the candidate's generated `mcp-config opencode-v2` entry (`protocol: legacy`), with the documented test-only `codemode: false` direct-tool mode. An isolated project/HOME/XDG tree and test-only local DB were used. The configuration denies non-fixture provider use, denies tools except the selected test calls, disables updates and uses an unreachable proxy for non-loopback traffic. No external model credentials were supplied. The local auth password and encrypted lesson continuation were ephemeral and not logged in evidence. Both test services terminated afterward.
+
+Actual OpenCode `mcp list` reported `openchess connected`. A deterministic [OpenAI-compatible loopback provider](https://opencode.ai/docs/providers/#packages) observed these four tool definitions and explicitly directed actual OpenCode tool dispatch:
+
+| Real OpenCode tool invocation | Verified genuine result delivered back to responder |
+| --- | --- |
+| `openchess_start_learning` | Beginner first step, 0 completed, board-identification choice |
+| `openchess_advance_learning` | Exact previous continuation, the correct first board answer, 1 completed |
+| `openchess_import_pgn` | 2 synthetic completed legal games inserted in private local fixture archive |
+| `openchess_career_report` | 2 games, W1/L1, rapid score 100%, blitz score 0%, four player moves |
+
+Five scripted provider requests were observed, with a final explicit verification marker. The fixture is deliberately synthetic; its tiny rates are not skill estimates. Reproduce from an installed candidate dependency tree by setting `OPENCHESS_TEST_OPENCODE` to the verified release executable and running `node scripts/overnight-opencode-qualification.mjs`; optionally set `OPENCHESS_ACCEPTANCE_ROOT` for an isolated checkout. This verifies a named client, actual MCP discovery and local tool invocation. It does **not** show a live LLM chose appropriate tools, use paid model inference, qualify OpenCode desktop/web widgets or establish availability of another version/platform.

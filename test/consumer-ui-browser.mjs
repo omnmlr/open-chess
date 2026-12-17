@@ -12,6 +12,7 @@ import {pathToFileURL} from 'node:url';
 const chrome=process.env.OPENCHESS_TEST_CHROME,enginePath=process.env.OPENCHESS_TEST_STOCKFISH;
 if(!chrome?.startsWith('/')||!enginePath?.startsWith('/'))throw Error('Set absolute browser and Stockfish paths.');
 const load=(name,fallback)=>import(process.env[name]?pathToFileURL(resolve(process.env[name])).href:new URL(fallback,import.meta.url).href);
+const {getTeachingGame}=await import('../src/teaching-games.mjs');
 const {createConsumerLearning}=await load('OPENCHESS_UI_LEARNING_MODULE','../src/consumer-learning.mjs');
 const {analyzeDeepPosition,reviewCompletedGamePage}=await load('OPENCHESS_UI_ENGINE_MODULE','../src/consumer-advanced-analysis.mjs');
 const {playAdaptiveTrainingTurn}=await load('OPENCHESS_UI_ADAPTIVE_MODULE','../src/consumer-adaptive-play.mjs');
@@ -83,16 +84,23 @@ const probe=`<script>
    move:txt('move'),step:txt('step'),coverage:txt('chartCoverage'),score:txt('evaluation'),chart:visible('chartSection'),
    chartDots:by('scorePlot')?.querySelectorAll('circle').length??0,alternatives:by('alternativeCards')?.childElementCount??0,
    lessonTitle:txt('lessonTitle'),lessonFeedback:txt('lessonFeedback'),lessonHint:txt('lessonHint'),lessonProgress:txt('lessonProgress'),
-   toolBusy:txt('lessonStatus'),submitDisabled:by('submitMove')?.disabled,visibleLesson:visible('lesson'),moveStatus:txt('moveStatus'),summary:txt('summary'),
+   toolBusy:txt('lessonStatus'),moveEntry:visible('moveEntry'),clockPanel:visible('clockPanel'),clockSettingsOpen:by('clockSettings')?.open,clockFaces:visible('clockFaces'),clockStatus:txt('clockStatus'),clockWhite:txt('clockWhite'),clockBlack:txt('clockBlack'),engineTime:txt('engineTime'),clockPauseDisabled:by('clockPause')?.disabled,clockResetDisabled:by('clockReset')?.disabled,undoDisabled:by('undoTurn')?.disabled,submitDisabled:by('submitMove')?.disabled,visibleLesson:visible('lesson'),moveStatus:txt('moveStatus'),summary:txt('summary'),
    scope:txt('scope'),overview:visible('overview')?txt('overview'):'',compare:visible('compare')?txt('compare'):'',
    skills:visible('skills')?txt('skills'):'',wrapped:visible('wrapped')?txt('wrapped'):'',plan:visible('learningContent')?txt('learningReport'):'',planDays:document.querySelectorAll('.plan-day').length,shareText:document.querySelector('.share-summary')?.value??'',theme:document.documentElement.dataset.theme,
    shellHeight:by('shell')?.getBoundingClientRect().height??0,choiceCount:by('lessonChoices')?.childElementCount??0,
    lessonAction:visible('lessonNext'),positionInfo:visible('positionInfo')},'*');
  addEventListener('message',e=>{
   if(e.source!==parent)return;const m=e.data;
-  if(m?.method==='ui/notifications/tool-result'&&m.id===undefined)setTimeout(report,30);
+  if(m?.method==='ui/notifications/tool-result'&&m.id===undefined||typeof m?.id==='string'&&m.id.startsWith('openchess-action-')&&m.result)setTimeout(report,30);
   if(!m?.qaAction)return;
   const selector=m.qaAction;
+  if(selector==='snapshot'){report();return;}
+  if(selector.startsWith('clockConfig:')){
+   const [,mode,increment,minutes]=selector.split(':');
+   by('clockPreset').value=mode;by('clockIncrement').value=increment;
+   if(minutes)by('clockCustom').value=minutes;
+   by('clockPreset').dispatchEvent(new Event('change',{bubbles:true}));setTimeout(report,50);return;
+  }
   const element=selector==='firstChoice'?by('lessonChoices')?.children[0]:
     selector==='firstAlternative'?by('alternativeCards')?.children[1]:
     selector==='hidePlayer'?Array.from(by('wrapped').querySelectorAll('button')).find(b=>b.textContent==='Hide player name'):
@@ -113,6 +121,7 @@ const htmlFor=(resource,initial,actions,theme)=>`<!doctype html><html><head><met
    const expected=actions[window.calls.length];window.calls.push(m.params.name);
    const a=m.params.arguments,b=expected?.arguments;
    if(!expected||expected.name!==m.params.name||JSON.stringify(a)!==JSON.stringify(b)){window.failures.push('Unexpected call '+m.params.name);frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{isError:true}},'*');}
+   else if(expected.delayMs)setTimeout(()=>frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{structuredContent:expected.response}},'*'),expected.delayMs);
    else frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{structuredContent:expected.response}},'*');
   }
   if(m?.qa&&m.kind==='snapshot'){window.qa=m;frame.style.height=Math.ceil(Math.max(100,Math.min(1450,m.shellHeight+15)))+'px';}
@@ -193,6 +202,34 @@ try{
   assert.equal(ended.board,64);await screenshot('adaptive-training-mobile-light');
   const undone=await click('undoTurn',q=>q.moveStatus.includes('undone'));assert.match(undone.step,/Black to move/);
  });
+ await browserCase('timed-adaptive',reviewHtml,game,390,'dark',[
+  {name:'play_adaptive_training_turn',arguments:{startFen:game.startFen,moves:game.moves,humanColor:'black',difficulty:'gentle',move:'e7e5',permitted:true},response:replied,delayMs:1000},
+ ],async({initial,click,screenshot,waitFor})=>{
+  assert.equal(initial.clockPanel,true);assert.equal(initial.clockFaces,false);assert.equal(initial.moveEntry,true);
+  await click('clockSettingsLabel',q=>q.clockSettingsOpen);
+  await click('clockConfig:1:2',q=>q.clockFaces&&q.clockBlack==='1:00'&&!q.moveEntry);
+  await click('clockStart',q=>q.clockStatus==='Your clock is running.'&&!q.clockSettingsOpen);
+  await delay(1300);
+  const elapsed=await click('snapshot',q=>q.clockBlack!=='1:00'&&q.clockWhite==='1:00');assert.match(elapsed.clockBlack,/^0:5[6-9]$/);
+  const paused=await click('clockPause',q=>q.clockStatus.startsWith('Paused.'));
+  await delay(400);
+  const stable=await click('snapshot',q=>q.clockStatus.startsWith('Paused.'));assert.equal(stable.clockBlack,paused.clockBlack);assert.equal(stable.moveEntry,false);
+  await click('clockStart',q=>q.clockStatus==='Your clock is running.'&&q.moveEntry);
+  await click('square:e7',q=>q.board===64);await click('square:e5',q=>!q.submitDisabled);
+  const pending=await click('submitMove',(q,c)=>c.length===1&&q.clockStatus.includes('stopped while Stockfish'));
+  assert.equal(pending.clockPauseDisabled,true);assert.equal(pending.clockResetDisabled,true);assert.equal(pending.undoDisabled,true);
+  await click('clockReset',q=>q.clockStatus.includes('stopped while Stockfish'));
+  await click('undoTurn',q=>q.clockStatus.includes('stopped while Stockfish'));
+  const played=await waitFor((q,c)=>c.length===1&&q.moveStatus.includes('You played e5.')&&q.clockStatus==='Your clock is running.');
+  assert.ok(played.engineTime.includes(Math.round(replied.engine.wallMs)+' ms'));
+  await screenshot('timed-training-mobile-dark');
+  const reset=await click('undoTurn',q=>q.clockStatus.includes('Both local clocks were reset'));
+  assert.equal(reset.clockBlack,'1:00');assert.equal(reset.clockWhite,'1:00');assert.equal(reset.moveEntry,false);
+ });
+ await browserCase('read-only-learning',reviewHtml,{...lesson,session:undefined,readOnly:true},390,'light',[],async({initial,click,screenshot})=>{
+  assert.equal(initial.visibleLesson,true);assert.equal(initial.moveEntry,false);assert.match(initial.toolBusy,/read-only lesson view/);
+  await click('firstChoice',q=>q.toolBusy.includes('read-only lesson view'));await screenshot('account-learning-readonly-mobile-light');
+ });
  for(const [width,theme] of [[320,'light'],[390,'dark'],[800,'light']])await browserCase('insights',insightHtml,career,width,theme,[],async({initial,click,screenshot})=>{
   assert.match(initial.overview,/Completed games/);assert.match(initial.scope,/eligible games/);
   if(width===800)await screenshot('career-overview-desktop-light');
@@ -223,6 +260,15 @@ try{
  await browserCase('learning-progress',insightHtml,{kind:'learning-evidence',...weekly.evidence},390,'dark',[],async({initial,screenshot})=>{
   assert.equal(initial.title,'Your learning progress');assert.match(initial.plan,/Observed progress/);assert.match(initial.plan,/Guided completions/);
   await screenshot('learning-progress-mobile-dark');
+ });
+ await browserCase('account-profile',insightHtml,{kind:'account-profile',readOnly:true,enrolled:true,profile:{learningSaved:true,counts:{games:2,lines:1,practice:3},
+  preferences:{studyMinutes:15,theme:'dark',experience:'beginner',lichessUsername:'ALIAS_SENTINEL',goal:'GOAL_SENTINEL'}}},390,'light',[],async({initial,screenshot})=>{
+  assert.equal(initial.title,'Your OpenChess profile');assert.match(initial.plan,/Saved games/);assert.match(initial.plan,/15 minutes/);assert.doesNotMatch(initial.plan,/ALIAS_SENTINEL|GOAL_SENTINEL/);
+  await screenshot('account-profile-fixture-mobile-light');
+ });
+ await browserCase('historic-teaching-game',reviewHtml,getTeachingGame({id:'opera-1858'}),390,'dark',[],async({initial,screenshot})=>{
+  assert.equal(initial.title,'Teaching game');assert.equal(initial.board,64);
+  await screenshot('classic-opera-game-mobile-dark');
  });
  console.log('Actual Chromium sandboxed UI scenarios passed. Tool action replies are exact precomputed outputs from real services in this local harness; no consumer chat-platform compatibility claim.');
 }finally{

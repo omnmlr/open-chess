@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 const html=readFileSync(new URL('../assets/consumer/review.html',import.meta.url),'utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 
-function mount(openai){
+function mount(openai,{virtualClock=false}={}){
   let document;
   const classOf=(tag='div')=>({
     tag,children:[],attrs:{},style:{},dataset:{},listeners:{},hidden:false,disabled:false,textContent:'',
@@ -32,8 +32,12 @@ function mount(openai){
   const parent={postMessage:(message,target)=>sent.push({message,target})};
   const window={parent,openai,addEventListener:(event,h)=>{window[event]=h;}};
   const receive=(data,source=parent,origin='https://sandbox.example')=>window.message({data:{jsonrpc:'2.0',...data},source,origin});
-  runInNewContext(js,{window,document,setTimeout:()=>1,clearTimeout(){},ResizeObserver:null});
-  return {nodes,sent,document,receive,window};
+  let now=0,serial=0;const timers=new Map();
+  const setTimer=(fn,ms)=>{if(!virtualClock)return 1;const id=++serial;timers.set(id,{fn,at:now+ms});return id;};
+  const clearTimer=id=>timers.delete(id);
+  const advance=ms=>{now+=ms;for(const [id,t] of [...timers])if(timers.has(id)&&t.at<=now){timers.delete(id);t.fn();}};
+  runInNewContext(js,{window,document,setTimeout:setTimer,clearTimeout:clearTimer,ResizeObserver:null,...(virtualClock?{performance:{now:()=>now}}:{})});
+  return {nodes,sent,document,receive,window,advance};
 }
 
 const result={
@@ -416,4 +420,98 @@ test('closing a learning widget removes interactive state and prevents further c
  n.lessonHintButton.listeners.click();
  assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
  report(c,lesson);assert.equal(n.review.hidden,true);
+});
+
+const adaptiveClockGame=()=>{
+ const startFen=result.positions[0].fen;
+ const begun={kind:'adaptive-training-turn',mode:'stateless-offline-human-v-stockfish',startFen,humanColor:'black',difficulty:'gentle',phase:'black-to-move',
+  positions:[result.positions[0],{...result.positions[1],uci:'e2e4'}],moves:['e2e4'],engine:{name:'Stockfish test fixture'}};
+ const replied={...begun,moves:['e2e4','e7e5','g1f3'],positions:[...begun.positions,
+  {ply:2,san:'e5',uci:'e7e5',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'},
+  {ply:3,san:'Nf3',uci:'g1f3',fen:'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'},
+ ],engine:{name:'Stockfish test fixture',wallMs:450}};
+ return {begun,replied};
+};
+function configClock(c,inc='0',mode='1'){
+ const n=c.nodes;n.clockPreset.value=mode;n.clockIncrement.value=inc;n.clockPreset.listeners.change();return n;
+}
+test('timed adaptive training consumes monotonic human time, pauses, charges only measured engine and resets at undo',async()=>{
+ const c=mount(undefined,{virtualClock:true}),n=c.nodes;connect(c,{serverTools:{}});
+ const {begun,replied}=adaptiveClockGame();report(c,begun);
+ assert.equal(n.clockPanel.hidden,false);assert.equal(n.clockFaces.hidden,true);assert.equal(n.moveEntry.hidden,false);
+ configClock(c,'2');
+ assert.equal(n.clockWhite.textContent,'1:00');assert.equal(n.clockBlack.textContent,'1:00');assert.equal(n.moveEntry.hidden,true);
+ n.clockStart.listeners.click();c.advance(1200);
+ assert.equal(n.clockBlack.textContent,'0:59');assert.equal(n.clockWhite.textContent,'1:00');
+ n.clockPause.listeners.click();c.advance(3000);assert.equal(n.clockBlack.textContent,'0:59');assert.equal(n.moveEntry.hidden,true);
+ n.clockStart.listeners.click();c.advance(800);assert.equal(n.clockBlack.textContent,'0:58');
+ const pending=checkTurn(c,'e7','e5'),req=c.sent.at(-1).message;
+ assert.equal(n.clockPause.disabled,true);assert.equal(n.clockReset.disabled,true);assert.equal(n.undoTurn.disabled,true);
+ assert.match(n.clockStatus.textContent,/stopped while Stockfish/);
+ c.advance(4000);assert.equal(n.clockBlack.textContent,'0:58');assert.equal(n.clockWhite.textContent,'1:00');
+ n.clockReset.listeners.click();n.undoTurn.listeners.click();n.submitMove.listeners.click();
+ assert.equal(c.sent.filter(x=>x.message.method==='tools/call').length,1);
+ c.receive({id:req.id,result:{structuredContent:replied}});await pending;
+ assert.equal(n.clockBlack.textContent,'1:00');assert.equal(n.clockWhite.textContent,'1:02');
+ assert.match(n.engineTime.textContent,/1 engine replies timed.*450 ms/);
+ assert.equal(n.clockPause.disabled,false);
+ n.undoTurn.listeners.click();
+ assert.equal(n.clockBlack.textContent,'1:00');assert.equal(n.clockWhite.textContent,'1:00');assert.equal(n.moveEntry.hidden,true);
+ assert.match(n.clockStatus.textContent,/Both local clocks were reset/);
+ n.clockStart.listeners.click();n.first.listeners.click();assert.match(n.clockStatus.textContent,/Paused while replaying/);
+ n.last.listeners.click();assert.equal(n.moveEntry.hidden,true);n.clockStart.listeners.click();assert.equal(n.moveEntry.hidden,false);
+});
+test('local clock flags block move calls and reset explicitly; failed turns or unmeasured engine timing are not invented',async()=>{
+ const c=mount(undefined,{virtualClock:true}),n=c.nodes;connect(c,{serverTools:{}});
+ const {begun,replied}=adaptiveClockGame();report(c,begun);configClock(c,'3');n.clockStart.listeners.click();c.advance(61000);
+ assert.equal(n.clockBlack.textContent,'0:00');assert.match(n.clockStatus.textContent,/Your clock expired/);assert.equal(n.moveEntry.hidden,true);
+ n.submitMove.listeners.click();assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
+ n.clockReset.listeners.click();n.clockStart.listeners.click();c.advance(1500);
+ const pending=checkTurn(c,'e7','e5'),req=c.sent.at(-1).message;
+ c.advance(2500);c.receive({id:req.id,result:{isError:true}});await pending;
+ assert.equal(n.clockBlack.textContent,'0:59');assert.match(n.clockStatus.textContent,/no increment or engine time charged/i);
+ const retry=n.submitMove.listeners.click(),req2=c.sent.at(-1).message;
+ c.receive({id:req2.id,result:{structuredContent:{...replied,engine:{name:'Stockfish'}}}});await retry;
+ assert.equal(n.clockWhite.textContent,'1:00');assert.match(n.engineTime.textContent,/1 unmeasured/);
+ assert.match(n.clockStatus.textContent,/Engine duration was not supplied/);assert.equal(n.moveEntry.hidden,true);
+ n.clockStart.listeners.click();assert.equal(n.moveEntry.hidden,false);
+ report(c,begun);assert.equal(n.clockFaces.hidden,true);assert.equal(n.moveEntry.hidden,false);
+});
+test('measured local engine flag stops timed play without inventing a rated result; new report clears clocks',async()=>{
+ const c=mount(undefined,{virtualClock:true}),n=c.nodes;connect(c,{serverTools:{}});
+ const {begun,replied}=adaptiveClockGame();report(c,begun);configClock(c);n.clockStart.listeners.click();
+ const pending=checkTurn(c,'e7','e5'),req=c.sent.at(-1).message;
+ c.receive({id:req.id,result:{structuredContent:{...replied,engine:{name:'Stockfish',wallMs:60000}}}});await pending;
+ assert.equal(n.clockWhite.textContent,'0:00');assert.match(n.clockStatus.textContent,/Engine’s reported run time exhausted/);assert.equal(n.moveEntry.hidden,true);
+ assert.equal(n.clockWhiteFace.dataset.flag,'true');assert.equal(n.evaluation.textContent,'Clock expired');
+ n.clockReset.listeners.click();
+ n.clockPreset.value='custom';n.clockCustom.value='7';n.clockIncrement.value='5';n.clockPreset.listeners.change();
+ assert.equal(n.clockBlack.textContent,'7:00');assert.equal(n.clockWhite.textContent,'7:00');
+ c.receive({method:'ui/resource-teardown',id:'close'});assert.equal(n.clockPanel.hidden,true);c.advance(999999);
+});
+test('account read-only lesson has no continuation token or interactive tool calls even with a capable host',()=>{
+ const c=mount(),n=c.nodes;connect(c,{serverTools:{}});
+ const snapshot={...lesson,readOnly:true,session:undefined};
+ report(c,snapshot);
+ assert.equal(n.lesson.hidden,false);assert.equal(n.moveEntry.hidden,true);
+ assert.equal(n.lessonHintButton.hidden,true);assert.equal(n.lessonSkip.hidden,true);
+ assert.match(n.lessonStatus.textContent,/read-only lesson view/);
+ n.lessonHintButton.listeners.click();n.submitMove.listeners.click();assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
+ report(c,{kind:'account-learning-unavailable',readOnly:true,message:'No saved lesson yet.'});
+ assert.equal(n.review.hidden,true);assert.equal(n.status.textContent,'No saved lesson yet.');
+ report(c,{...snapshot,session:lesson.session});assert.equal(n.review.hidden,true);
+});
+
+test('classic teaching replay shows sourced question/explanation at the selected legal position, not engine analysis',()=>{
+ const c=mount(),n=c.nodes;connect(c,{serverTools:{}});
+ report(c,{kind:'teaching-game',game:{title:'Teaching fixture',event:'Historical event'},source:{title:'Source fixture',url:'https://example.invalid/source'},
+  positions:result.positions,highlights:[{ply:1,title:'Control the center',question:'Which pawn moved?',explanation:'e4 controls two central squares.',evidence:{basis:'Replay evidence'}},
+    {ply:99,title:'Invalid position',question:'Hidden'}]});
+ assert.equal(n.title.textContent,'Teaching game');assert.match(n.source.textContent,/Teaching fixture/);
+ assert.equal(n.teachingPanel.hidden,false);assert.equal(n.teachingMoments.children.length,1);
+ assert.equal(n.evaluation.hidden,true);assert.equal(n.perspective.hidden,true);assert.equal(n.chartSection.hidden,true);
+ n.teachingMoments.children[0].listeners.click();assert.equal(n.move.textContent,'1. e4');
+ assert.equal(n.teachingQuestion.textContent,'Which pawn moved?');assert.equal(n.teachingReason.textContent,'e4 controls two central squares.');
+ assert.equal(n.teachingExplanation.open,false);assert.match(n.teachingEvidence.textContent,/Replay evidence/);
+ assert.equal(n.moveEntry.hidden,true);assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
 });

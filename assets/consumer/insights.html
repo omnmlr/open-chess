@@ -139,7 +139,7 @@ li{margin:4px 0;overflow-wrap:anywhere}
 <div id="learningContent" hidden>
   <p class="lead sub" id="learningScope"></p>
   <section class="section plan-section" id="learningReport" aria-label="Training plan and progress"></section>
-  <footer class="footer">OpenChess · Observed learning evidence and provisional plans, not a rating.</footer>
+  <footer class="footer" id="learningFooter">OpenChess · Observed learning evidence and provisional plans, not a rating.</footer>
 </div>
 </main>
 <script>
@@ -349,6 +349,7 @@ function learningEvidence(e){
  if(e.withheld===true)return wrap('card stack',textEl('h3','Assessment in progress'),textEl('p',str(e.limitation,450)||'Results appear after this assessment ends.','sub'));
  const root=wrap('card stack',textEl('h2','Observed progress'));
  if(str(e.provenance,500))root.append(textEl('p',str(e.provenance,500),'note'));
+ if(str(e.accountAttribution,500))root.append(textEl('p',str(e.accountAttribution,500),'note'));
  const metrics=wrap('grid two');
  for(const [label,correct,attempted] of [
   ['Uncued first attempts',e.independentFirstCorrect,e.independentFirstAttempts],
@@ -392,10 +393,37 @@ function validPlanDay(day,budget){
   day.activities.every(a=>a&&str(a.title,160)&&integer(a.plannedMinutes)!==null&&a.plannedMinutes>0)&&
   day.activities.reduce((sum,a)=>sum+a.plannedMinutes,0)===day.plannedMinutes;
 }
+function showAccountProfile(s){
+ const root=byId('learningReport');root.replaceChildren();
+ byId('status').hidden=true;byId('status').textContent='';byId('content').hidden=true;byId('learningContent').hidden=false;
+ byId('brand').textContent='OpenChess · Account';byId('title').textContent='Your OpenChess profile';
+ byId('learningFooter').textContent='OpenChess · Read-only account view. No settings are changed here.';
+ byId('learningScope').textContent='Saved account settings and activity totals. Read-only view.';
+ if(!s.enrolled){root.append(empty('No saved profile is available. Basic analysis and training remain available without registration.'));size();return;}
+ const p=s.profile;if(!p||typeof p!=='object'||s.readOnly!==true)return fail('No valid account profile was returned. See chat for details.');
+ const counts=wrap('grid');for(const [label,key] of [['Saved games','games'],['Opening lines','lines'],['Practice records','practice']]){
+  if(integer(p.counts?.[key])!==null)counts.append(metric(label,fmt(p.counts[key])));
+ }
+ if(counts.childElementCount)root.append(counts);
+ const memory=wrap('card stack',textEl('h2','Learning continuity'),textEl('p',p.learningSaved===true?'A learning record is saved to this account.':p.learningSaved===false?'No learning record saved yet.':'Saved learning status not provided.'));
+ root.append(memory);
+ const prefs=p.preferences??{},preferences=wrap('card stack',textEl('h2','Your preferences'));
+ function preference(label,value){preferences.append(wrap('listrow',textEl('p',label),textEl('p',value,'sub')));}
+ for(const [label,key,allowed] of [['Experience','experience',['beginner','intermediate','advanced','unspecified']],
+  ['Theme','theme',['light','dark','system']],['Board orientation','boardOrientation',['white','black','auto']]]){
+  if(allowed.includes(prefs[key]))preference(label,topicName(prefs[key]));
+ }
+ if(integer(prefs.studyMinutes)!==null&&prefs.studyMinutes>=1&&prefs.studyMinutes<=180)preference('Daily study time',fmt(prefs.studyMinutes)+' minutes');
+ if(typeof prefs.reducedMotion==='boolean')preference('Reduced motion',prefs.reducedMotion?'On':'Off');
+ if(preferences.childElementCount>1)root.append(preferences);
+ root.append(textEl('p','Only recognized preferences and activity totals are shown here. Usernames, goals and other free text are omitted from this widget. Manage or change your account through your assistant.','note'));
+ size();
+}
 function showLearning(s){
  const root=byId('learningReport');root.replaceChildren();
  byId('status').hidden=true;byId('status').textContent='';byId('content').hidden=true;byId('learningContent').hidden=false;
  byId('brand').textContent='OpenChess · Coaching';
+ byId('learningFooter').textContent='OpenChess · Observed learning evidence and provisional plans, not a rating.';
  if(s.kind==='learning-evidence'){
   byId('title').textContent='Your learning progress';byId('learningScope').textContent='Actual observations from the supplied learning record.';
   root.append(learningEvidence(s));size();return;
@@ -475,6 +503,7 @@ function show(result){
  const s=result?.structuredContent;
  if(result?.isError)return fail('Analysis could not be completed. See chat for details.');
  if(s?.kind==='learning-plan'||s?.kind==='learning-evidence'){clearReport();return showLearning(s);}
+ if(s?.kind==='account-profile'&&s.readOnly===true&&typeof s.enrolled==='boolean'){clearReport();return showAccountProfile(s);}
  if(s?.kind==='career-import-job'){
   const progress=['completed','failed','cancelled','expired'].includes(s.status)?'The import finished or stopped.':'Your public game history is being prepared.';
   return fail(progress+' '+(str(s.summary,350)||'Ask your assistant to check the import status.'));
