@@ -1,0 +1,165 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Isolated, single-host OpenChess consumer pilot. Billable; do not deploy without owner approval.
+Parameters:
+  PinnedAmiId:
+    Type: AWS::EC2::Image::Id
+    Description: Region-specific, verified ARM64 Ubuntu Server 24.04 LTS AMI with SSM agent.
+  PilotPublicIngress:
+    Type: String
+    Default: disabled
+    AllowedValues: [disabled, enabled]
+    Description: Enable internet HTTP/HTTPS only after approving the HTTPS pilot.
+Conditions:
+  ExposePilot: !Equals [!Ref PilotPublicIngress, enabled]
+Resources:
+  PilotVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.34.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+  PilotSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      CidrBlock: 10.34.0.0/26
+      VpcId: !Ref PilotVpc
+      MapPublicIpOnLaunch: false
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+  InternetAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      InternetGatewayId: !Ref InternetGateway
+      VpcId: !Ref PilotVpc
+  PilotRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref PilotVpc
+  PilotInternetRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetAttach
+    Properties:
+      RouteTableId: !Ref PilotRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  PilotSubnetRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PilotRouteTable
+      SubnetId: !Ref PilotSubnet
+  PilotSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Pilot only; no public SSH or direct backend access
+      VpcId: !Ref PilotVpc
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: SSM and validated software sources over HTTPS
+  PublicHttp:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: ExposePilot
+    Properties:
+      GroupId: !Ref PilotSecurityGroup
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+      CidrIp: 0.0.0.0/0
+      Description: ACME HTTP-01 and HTTPS redirect
+  PublicHttps:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: ExposePilot
+    Properties:
+      GroupId: !Ref PilotSecurityGroup
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      CidrIp: 0.0.0.0/0
+      Description: TLS reverse proxy, never the raw MCP listener
+  PilotSsmRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SessionManagerOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:UpdateInstanceInformation
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: '*'
+  PilotProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref PilotSsmRole]
+  PilotLaunch:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref PinnedAmiId
+        InstanceType: t4g.micro
+        CreditSpecification:
+          CpuCredits: standard
+        Monitoring:
+          Enabled: false
+        IamInstanceProfile:
+          Arn: !GetAtt PilotProfile.Arn
+        MetadataOptions:
+          HttpEndpoint: enabled
+          HttpTokens: required
+          HttpPutResponseHopLimit: 1
+          InstanceMetadataTags: disabled
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: false
+            DeleteOnTermination: true
+            Groups: [!Ref PilotSecurityGroup]
+            SubnetId: !Ref PilotSubnet
+        BlockDeviceMappings:
+          - DeviceName: /dev/sda1
+            Ebs:
+              DeleteOnTermination: true
+              Encrypted: true
+              VolumeSize: 12
+              VolumeType: gp3
+        TagSpecifications:
+          - ResourceType: instance
+            Tags: [{Key: Application, Value: OpenChess}, {Key: Environment, Value: Pilot}]
+          - ResourceType: volume
+            Tags: [{Key: Application, Value: OpenChess}, {Key: Environment, Value: Pilot}]
+  PilotInstance:
+    Type: AWS::EC2::Instance
+    DependsOn: PilotInternetRoute
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref PilotLaunch
+        Version: !GetAtt PilotLaunch.LatestVersionNumber
+  PublicIp:
+    Type: AWS::EC2::EIP
+    DependsOn: InternetAttach
+    Properties:
+      Domain: vpc
+      Tags: [{Key: Application, Value: OpenChess}, {Key: Environment, Value: Pilot}]
+  PublicIpAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt PublicIp.AllocationId
+      InstanceId: !Ref PilotInstance
+Outputs:
+  InstanceId:
+    Value: !Ref PilotInstance
+  StaticPublicIp:
+    Value: !Ref PublicIp
