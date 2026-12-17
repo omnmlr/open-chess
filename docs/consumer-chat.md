@@ -121,3 +121,19 @@ or packaging by itself. ZIP the contents only when an owner-authorized
 submission is ready. Never include local player files, credentials or a
 secret. No public policy, terms, demo or publisher identity has been
 invented for this preview.
+
+### Browser layout evidence, not a consumer client test
+
+Chrome for Testing 159.0.8154.107 displayed the real MCP resource inside an
+opaque-origin sandboxed iframe. A local host shim sent the actual Stockfish
+review through the MCP Apps message flow. The board had 64 squares, replay
+reached `2… Qh4#`, and flipping worked at 320, 390, and 800 CSS px in light
+and dark without horizontal overflow. This does not test the actual app's
+renderer, install flow, conversation tool selection, or physical Android.
+
+Run `node scripts/check-consumer-browser.mjs` with
+`OPENCHESS_TEST_CHROME` set to a trusted Chrome Headless Shell path and
+`OPENCHESS_TEST_STOCKFISH` to a trusted Stockfish binary. It uses synthetic
+data and loopback MCP. Keep Chrome's sandbox enabled by default. Only the
+isolated fixture container may explicitly opt out with
+`OPENCHESS_TEST_TRUST_SANDBOX=containerized-fixture-only`.
