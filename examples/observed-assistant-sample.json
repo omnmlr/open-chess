@@ -1,0 +1,78 @@
+{
+  "provenance": "authored synthetic public example",
+  "conditions": "One available assistant; exact model revision unverified. No tools requested; tool isolation not attested. No Elo or comparison is inferred.",
+  "packet": {
+    "schema": "openchess-prompt-only-v1",
+    "suite": "c888d7dadc16f3ed82ebf5121f50cb5108329a26bc61cdccdad2241be808c084",
+    "mode": "unassisted",
+    "format": "fen",
+    "prompts": [
+      {
+        "id": "6492d1fbefde738cc835fcbd34d1b5f5",
+        "position": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "instruction": "Submit one legal next move in UCI."
+      },
+      {
+        "id": "4bbfd908a2f08c5cd6c8bb45ddde681a",
+        "position": "7k/8/5K2/4R3/8/8/8/8 w - - 0 1",
+        "instruction": "Submit a first move in UCI that forces checkmate within two moves against every legal reply."
+      },
+      {
+        "id": "2fcb0ecfa17b79ec3a1a73c70317b65e",
+        "position": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "instruction": "Submit a legal UCI line ending in checkmate in exactly the requested number of plies. This tests a line, not a forcing proof against all defenses.",
+        "plies": 4
+      },
+      {
+        "id": "882d46cc7ae1ddea3295b1d0b52379e0",
+        "position": "7k/8/5K2/4R3/8/8/8/8 w - - 0 1",
+        "instruction": "Submit the number of pieces (not pawns) currently on the board for the side to move, including its king."
+      }
+    ],
+    "digest": "ad624200fc0d87f6f5e138594ab40b1a8feb8580b70060da5970d7cb3fd9dabf"
+  },
+  "replies": [
+    {
+      "id": "6492d1fbefde738cc835fcbd34d1b5f5",
+      "response": "e2e4"
+    },
+    {
+      "id": "4bbfd908a2f08c5cd6c8bb45ddde681a",
+      "response": "f6g6"
+    },
+    {
+      "id": "2fcb0ecfa17b79ec3a1a73c70317b65e",
+      "response": "f2f3 e7e5 g2g4 d8h4"
+    },
+    {
+      "id": "882d46cc7ae1ddea3295b1d0b52379e0",
+      "response": "2"
+    }
+  ],
+  "lockedResponseDigest": "8eef0886db4af61369dfb3795f49dab2f3745050fa269f65aafca85a0b044cbf",
+  "statuses": [
+    {
+      "id": "6492d1fbefde738cc835fcbd34d1b5f5",
+      "status": "passed",
+      "elapsedMs": null
+    },
+    {
+      "id": "4bbfd908a2f08c5cd6c8bb45ddde681a",
+      "status": "passed",
+      "elapsedMs": null
+    },
+    {
+      "id": "2fcb0ecfa17b79ec3a1a73c70317b65e",
+      "status": "passed",
+      "elapsedMs": null
+    },
+    {
+      "id": "882d46cc7ae1ddea3295b1d0b52379e0",
+      "status": "passed",
+      "elapsedMs": null
+    }
+  ],
+  "totals": {
+    "passed": 4
+  }
+}
