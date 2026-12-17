@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
-const entry=new URL('../bin/openchess.mjs',import.meta.url).pathname;
+const entry=fileURLToPath(new URL('../bin/openchess.mjs',import.meta.url));
 const imported=`[Event "Synthetic test game"]
 [Date "2026.01.01"]
 [White "Learner"]
