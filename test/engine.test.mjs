@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { Chess, DEFAULT_POSITION } from 'chess.js';
-import { analyzePosition, analyzePlayed, checkedPosition } from '../src/engine.mjs';
+import { analyzePosition, analyzePlayed, analyzeCandidates, checkedPosition } from '../src/engine.mjs';
 import { exactMate } from '../src/puzzles.mjs';
 
 const multipleMate = '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1';
@@ -113,4 +114,116 @@ test('real Stockfish: reproduce a known mate, a black-to-move opening, and a poo
   const poor = await analyzePlayed({ enginePath: realPath, played: 'g2g4', nodes: 50000 });
   assert.ok(poor.cpLossLowerBound > 10, `expected evidence of a notable drop, got ${JSON.stringify(poor)}`);
   assert.equal(poor.forced.bestMove, 'g2g4');
+});
+
+test('replay refuses moves after an earlier automatic draw but not a claimable draw', () => {
+  const fifty='7k/8/8/8/8/8/R7/K7 w - - 99 1';
+  const seventyFive=fifty.replace('99','149');
+  const history=['a2b2','h8g8'];
+  assert.equal(checkedPosition(fifty,history).terminal(),null);
+  assert.equal(checkedPosition(seventyFive,history.slice(0,1)).terminal(),'seventy-five-moves');
+  assert.throws(()=>checkedPosition(seventyFive,history),/automatic termination: seventy-five-moves/);
+  const cycles=n=>Array(n).fill(['g1f3','g8f6','f3g1','f6g8']).flat();
+  assert.equal(checkedPosition(DEFAULT_POSITION,[...cycles(2),'a2a3']).terminal(),null);
+  assert.throws(()=>checkedPosition(DEFAULT_POSITION,[...cycles(4),'a2a3']),/automatic termination: fivefold-repetition/);
+});
+
+test('scripted mixed-depth frames do not masquerade as a coherent final ranking', {
+  skip:process.platform==='win32'?'The scripted fixture uses a POSIX shebang':false
+}, async t=>{
+  const enginePath=await mock(t,`
+    console.log('info depth 5 multipv 1 score cp 25 nodes 800 pv e2e4 e7e5');
+    console.log('info depth 5 multipv 2 score cp 14 nodes 800 pv d2d4 d7d5');
+    console.log('info depth 6 multipv 1 score cp 40 lowerbound nodes 1002 pv g1f3 d7d5');
+    console.log('info depth 5 multipv 2 score cp 18 nodes 1002 pv c2c4 e7e5');
+    console.log('bestmove g1f3');
+  `);
+  const r=await analyzePosition({enginePath,multiPv:2,nodes:1000});
+  assert.deepEqual(r.ranking,{depth:5,count:2,complete:true,rootMove:'e2e4',hasBounds:false});
+  assert.deepEqual(r.lines.map(x=>[x.depth,x.pv[0]]),[[5,'e2e4'],[5,'d2d4']]);
+  assert.equal(r.bestMove,'g1f3');
+  assert.equal(r.bestMoveEvidence.depth,6);
+  assert.equal(r.bestMoveEvidence.score.bound,'lowerbound');
+  assert.equal(r.resources.reportedNodes,1002);
+  assert.equal(r.resources.requestedNodes,1000);
+});
+
+test('scripted candidate analysis reuses one exact best, records fresh root probes, and refuses bad inputs pre-spawn',{
+  skip: process.platform==='win32'?'The scripted fixture uses a POSIX shebang':false
+},async t=>{
+  const enginePath=await mock(t,`
+    const move=command.split(' searchmoves ')[1] || 'e2e4';
+    console.log('info depth 4 score cp ' + (move==='e2e4'?'15':'-10 upperbound') + ' nodes 1001 pv '+move+' e7e5');
+    console.log('bestmove '+move);
+  `);
+  const r=await analyzeCandidates({enginePath,candidates:['e2e4','d2d4','a2a3'],nodes:1000});
+  assert.equal(r.perspective,'white');
+  assert.deepEqual(r.candidates.map(v=>v.reusedBest),[true,false,false]);
+  assert.equal(r.candidates[1].analysis.engine.rootMove,'d2d4');
+  assert.equal(r.candidates[1].comparison.cpLoss,null);
+  assert.equal(r.candidates[1].comparison.cpLossLowerBound,25);
+  assert.equal(r.resources.searches,3);
+  assert.equal(r.resources.requestedNodes,3000);
+  assert.equal(r.resources.reportedNodes,3003);
+  await assert.rejects(analyzeCandidates({enginePath:'/openchess-not-spawned',candidates:['e2e4','e2e4']}),/distinct/);
+  await assert.rejects(analyzeCandidates({enginePath:'/openchess-not-spawned',candidates:['e2e4','e2e5']}),/Invalid move/);
+  await assert.rejects(analyzeCandidates({enginePath:'/openchess-not-spawned',candidates:['e2e4','d2d4'],nodes:2_000_000}),/budget/);
+});
+
+test('cancellation during actual UCI search reaps process before returning capacity',{
+  skip: process.platform==='win32'?'The scripted fixture uses a POSIX shebang':false
+},async t=>{
+  const enginePath=await mock(t,`
+    require('node:fs').writeFileSync(__filename+'.pid',String(process.pid));
+    setInterval(()=>{},1000);
+  `);
+  const controller=new AbortController();
+  const work=analyzePosition({enginePath,signal:controller.signal});
+  const cancelled=assert.rejects(work,{name:'AbortError',message:/cancelled/});
+  let pid;
+  for(let i=0;i<100;++i) {
+    try { pid=Number(await readFile(enginePath+'.pid','utf8')); break; }
+    catch(e) { if(e.code!=='ENOENT') throw e; await delay(10); }
+  }
+  assert.ok(pid,'fixture entered go before cancellation');
+  const started=Date.now();
+  controller.abort();
+  await cancelled;
+  assert.ok(Date.now()-started<1500);
+  assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
+  await assert.rejects(analyzePosition({enginePath:'/openchess-not-spawned',signal:controller.signal}),{name:'AbortError'});
+  const quick=await mock(t,`
+    console.log('info depth 1 score cp 1 nodes 1000 pv e2e4');
+    console.log('bestmove e2e4');
+  `);
+  const follow=await Promise.all(Array.from({length:2},()=>analyzePosition({enginePath:quick,multiPv:1,nodes:1000})));
+  assert.ok(follow.every(r=>r.bestMove==='e2e4'));
+});
+
+test('real Stockfish low-node MultiPV returns coherent evidence at each completed reported depth',{
+ skip:!realPath&&'Set OPENCHESS_TEST_STOCKFISH to an independently installed real engine',
+},async()=>{
+  for(const nodes of [1000,5000]) {
+    const r=await analyzePosition({enginePath:realPath,nodes,multiPv:5});
+    assert.equal(r.lines.length,5);
+    assert.equal(new Set(r.lines.map(row=>row.depth)).size,1);
+    assert.equal(new Set(r.lines.map(row=>row.pv[0])).size,5);
+    assert.equal(r.ranking.depth,r.lines[0].depth);
+    assert.equal(r.bestMoveEvidence.pv[0],r.bestMove);
+    assert.equal(r.resources.requestedNodes,nodes);
+    assert.ok(r.resources.reportedNodes>=r.lines[0].nodes);
+  }
+});
+
+test('engine PV shows only the verified prefix when its search extends beyond automatic termination',{
+ skip:process.platform==='win32'
+},async t=>{
+ const path=await mock(t,`
+   console.log('info depth 3 score cp 5 nodes 1000 pv a2b2 h8g8');
+   console.log('bestmove a2b2');
+ `);
+ const r=await analyzePosition({fen:'7k/8/8/8/8/8/R7/K7 w - - 149 1',multiPv:1,nodes:1000,enginePath:path});
+ assert.deepEqual(r.lines[0].pv,['a2b2']);
+ assert.equal(r.lines[0].truncatedAtAutomaticTermination,'seventy-five-moves');
+ assert.equal(r.lines[0].omittedPlies,1);
 });

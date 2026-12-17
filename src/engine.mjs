@@ -1,11 +1,11 @@
+import { performance } from 'node:perf_hooks';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import { Chess, DEFAULT_POSITION } from 'chess.js';
-import {checkedBoard,pushUci,toUci} from './rules.mjs';
+import { DEFAULT_POSITION } from 'chess.js';
+import {createReplay,pushUci,toUci} from './rules.mjs';
 export {pushUci,toUci};
 
-const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const SAFE_FEN = /^[prnbqkPRNBQK1-8/]+ [wb] (-|[KQkq]{1,4}) (-|[a-h][36]) [0-9]{1,4} [1-9][0-9]{0,5}$/;
 
 export function boundedInteger(value, name, min, max) {
@@ -19,11 +19,11 @@ export function checkedPosition(fen = DEFAULT_POSITION, moves = []) {
   if (typeof fen !== 'string' || fen.length > 110 || !SAFE_FEN.test(fen)) {
     throw new TypeError('Provide a complete standard-chess FEN (six fields)');
   }
-  const board = checkedBoard(fen);
+  const replay = createReplay(fen);
   if (!Array.isArray(moves) || moves.length > 1024) throw new TypeError('Use at most 1024 UCI moves');
-  const start = board.fen();
-  for (const move of moves) pushUci(board, move);
-  return { start, board, moves: [...moves] };
+  const start = replay.board.fen();
+  for (const move of moves) replay.play(move);
+  return { start, board: replay.board, terminal: replay.terminal, moves: [...moves] };
 }
 
 function parseInfo(line, perspective) {
@@ -49,19 +49,39 @@ function parseInfo(line, perspective) {
 }
 
 function verifiedLine(row, position) {
-  const board = new Chess(position.start);
-  for (const move of position.moves) pushUci(board, move);
-  if (row.pv.length > 256) throw new Error('Stockfish PV outside supported bounds');
-  const san = row.pv.map(move => pushUci(board, move).san);
-  return { ...row, san };
+  const replay=createReplay(position.start);
+  for(const move of position.moves)replay.play(move);
+  if(row.pv.length>256)throw new Error('Stockfish PV outside supported bounds');
+  const san=[],pv=[];
+  // UCI search can continue an analysis assumption beyond a historical
+  // automatic draw. Only expose the valid prefix, with explicit truncation.
+  let terminal=null;
+  for(const move of row.pv){
+    terminal=replay.terminal();
+    if(terminal)break;
+    san.push(replay.play(move).san);pv.push(move);
+  }
+  return {...row,pv,san,...(pv.length<row.pv.length?{truncatedAtAutomaticTermination:terminal,omittedPlies:row.pv.length-pv.length}:{})};
+}
+
+class EngineAbortError extends Error {
+  constructor(){super('Stockfish analysis cancelled');this.name='AbortError';}
+}
+
+function throwIfAborted(signal) {
+  if(signal?.aborted) throw new EngineAbortError();
 }
 
 let active = 0;
-function runEngine({ executable, position, nodes, multiPv, rootMove }) {
+function runEngine({ executable, position, nodes, multiPv, rootMove, signal, deadline }) {
+  throwIfAborted(signal);
+  const wallLimitMs = Math.min(8000,Math.floor(deadline-performance.now()));
+  if(wallLimitMs<1) throw new Error('Stockfish timed out within its hard wall-clock limit');
   if (active >= 2) throw new Error('Stockfish analysis busy, please retry after a current analysis ends');
   ++active;
   return new Promise((resolve, reject) => {
     let child;
+    const startedAt=performance.now();
     try {
       child = spawn(executable, [], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     } catch (error) {
@@ -70,37 +90,59 @@ function runEngine({ executable, position, nodes, multiPv, rootMove }) {
       return;
     }
     let stage = 'uci';
-    let finished = false;
+    let failure = null;
     let buffer = '';
     let outputBytes = 0;
     let engineName;
     let final;
+    let actualNodes=0;
+    let snapshot=[];
+    let frame=[];
+    const primary = new Map();
     const options = new Set();
-    const rows = new Map();
-    const timer = setTimeout(() => fail(new Error('Stockfish timed out within its hard wall-clock limit')), 8000);
+    const onAbort=()=>fail(new EngineAbortError());
+    const timer = setTimeout(() => fail(new Error('Stockfish timed out within its hard wall-clock limit')), wallLimitMs);
     const send = (command) => child.stdin.write(command + '\n');
     function fail(error) {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
+      if (failure) return;
+      failure = error;
+      // The close event proves the child is gone before a slot is made available.
       child.kill('SIGKILL');
-      reject(error);
     }
+    signal?.addEventListener('abort',onAbort,{once:true});
+    if(signal?.aborted) onAbort();
     child.once('error', error => fail(error.code === 'ENOENT'
       ? new Error('Stockfish not found. Install it separately and set OPENCHESS_STOCKFISH to its absolute path.')
       : new Error(`Stockfish process failed: ${error.code ?? 'launch error'}`)));
     child.stdin.on('error', () => fail(new Error('Stockfish input pipe closed unexpectedly')));
-    child.once('close', () => {
+    child.once('close', (code,exitSignal) => {
       --active;
-      if (finished) return;
-      if (stage !== 'quit') {
-        fail(new Error('Stockfish exited before returning a complete analysis'));
-        return;
-      }
-      finished = true;
       clearTimeout(timer);
-      resolve(final);
+      signal?.removeEventListener('abort',onAbort);
+      if (failure) return reject(failure);
+      if (stage !== 'quit' || code!==0 || exitSignal) {
+        return reject(new Error('Stockfish exited before returning a complete analysis'));
+      }
+      resolve({...final,resources:{
+        requestedNodes:nodes,reportedNodes:actualNodes,wallMs:Math.round(performance.now()-startedAt),wallLimitMs,
+      }});
     });
+    function collect(row) {
+      actualNodes=Math.max(actualNodes,row.nodes);
+      if(row.rank===1) {
+        const firstMove=row.pv[0];
+        primary.set(firstMove,row);
+        frame=[row];
+      } else if(frame.length===row.rank-1 && frame[0].depth===row.depth && row.rank<=multiPv) {
+        frame.push(row);
+      } else {
+        frame=[];
+      }
+      if(frame.length===multiPv && new Set(frame.map(row=>row.pv[0])).size===multiPv &&
+        (!snapshot.length || frame[0].depth>=snapshot[0].depth)) {
+        snapshot=[...frame];
+      }
+    }
     function onLine(line) {
       if (line.startsWith('info string CRITICAL ERROR')) throw new Error('Stockfish rejected the position or command');
       if (stage === 'uci') {
@@ -124,22 +166,27 @@ function runEngine({ executable, position, nodes, multiPv, rootMove }) {
         send(`go nodes ${nodes}${rootMove ? ' searchmoves ' + rootMove : ''}`);
       } else if (stage === 'search') {
         const row = parseInfo(line, position.board.turn() === 'w' ? 'white' : 'black');
-        if (row && row.rank >= 1 && row.rank <= multiPv) rows.set(row.rank, row);
+        if (row && row.rank >= 1 && row.rank <= multiPv) collect(row);
         const bestmove = /^bestmove (\S+)(?: |$)/.exec(line)?.[1];
         if (bestmove) {
           const best = pushUci(position.board, bestmove);
           position.board.undo();
           if (rootMove && rootMove !== bestmove) throw new Error('Stockfish returned a move outside searchmoves');
-          const lines = [];
-          for (const lineRow of [...rows.values()].sort((a, b) => a.rank - b.rank)) {
-            if (rootMove && lineRow.pv[0] !== rootMove) throw new Error('Stockfish PV violated searchmoves');
-            lines.push(verifiedLine(lineRow, position));
-          }
-          if (!lines.some(lineRow => lineRow.rank === 1 && lineRow.pv[0] === bestmove)) {
+          const lines = snapshot.map(row=>verifiedLine(row,position));
+          const bestRow=primary.get(bestmove);
+          const bestMoveEvidence=bestRow ? verifiedLine(bestRow,position) : null;
+          if(multiPv===1 && !bestMoveEvidence) {
             throw new Error('Stockfish best move has no matching primary scored PV; retry with more nodes');
           }
+          // A final interrupted single-PV output is still useful; keep it distinct
+          // from the coherent frame whenever the reported root move changed.
+          if(rootMove && [...lines,...(bestMoveEvidence?[bestMoveEvidence]:[])].some(row=>row.pv[0]!==rootMove))
+            throw new Error('Stockfish PV violated searchmoves');
           final = {
             fen: position.board.fen(), bestMove: bestmove, bestSan: best.san, lines,
+            bestMoveEvidence,
+            ranking:{ depth:lines[0]?.depth??null, count:lines.length, complete:lines.length===multiPv,
+              rootMove:lines[0]?.pv[0]??null, hasBounds:lines.some(row=>row.score.bound!=='exact') },
             engine: { name: engineName, limit: { nodes }, threads: 1, hashMiB: 16, multiPv, rootMove: rootMove ?? null, freshProcess: true },
           };
           stage = 'quit';
@@ -149,7 +196,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove }) {
     }
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', chunk => {
-      if (finished) return;
+      if (failure) return;
       try {
         outputBytes += Buffer.byteLength(chunk);
         if (outputBytes > 1024 * 1024) throw new Error('Stockfish output exceeded 1 MiB');
@@ -164,7 +211,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove }) {
         if (buffer.length > 16384) throw new Error('Stockfish output line exceeded 16 KiB');
       } catch (error) { fail(error); }
     });
-    send('uci');
+    if(!failure) send('uci');
   });
 }
 
@@ -179,50 +226,71 @@ function executablePath(enginePath) {
   return existsSync('/usr/games/stockfish') ? '/usr/games/stockfish' : 'stockfish';
 }
 
-function terminal(board) {
-  if (board.isCheckmate()) return 'checkmate';
-  if (board.isStalemate()) return 'stalemate';
-  if (board.isInsufficientMaterial()) return 'insufficient-material';
-  const fen = board.fen();
-  if (Number(fen.split(' ')[4]) >= 150) return 'seventy-five-moves';
-  if (board.isThreefoldRepetition()) {
-    const key = value => value.split(' ').slice(0, 4).join(' ');
-    const current = key(fen);
-    let repetitions = 1;
-    for (const move of board.history({ verbose: true })) {
-      if (key(move.before) === current && ++repetitions === 5) return 'fivefold-repetition';
-    }
-  }
-  return null;
+function searchDeadline(timeoutMs) {
+  return performance.now()+boundedInteger(timeoutMs,'timeoutMs',1,30000);
 }
 
-export async function analyzePosition({ fen, moves, nodes = 50000, multiPv = 3, enginePath } = {}) {
+export async function analyzePosition({ fen, moves, nodes = 50000, multiPv = 3, enginePath, signal, timeoutMs=8000 } = {}) {
   boundedInteger(nodes, 'nodes', 1000, 2_000_000);
   boundedInteger(multiPv, 'multiPv', 1, 5);
+  throwIfAborted(signal);
+  const deadline=searchDeadline(timeoutMs);
   const position = checkedPosition(fen, moves);
-  const status = terminal(position.board);
+  const status = position.terminal();
   if (status) return { fen: position.board.fen(), terminal: status, bestMove: null, bestSan: null, lines: [], engine: null };
   const count = position.board.moves().length;
-  return runEngine({ executable: executablePath(enginePath), position, nodes, multiPv: Math.min(multiPv, count) });
+  return runEngine({ executable: executablePath(enginePath), position, nodes, multiPv: Math.min(multiPv, count),signal,deadline });
 }
 
-export async function analyzePlayed({ fen, moves, played, nodes = 50000, enginePath } = {}) {
-  boundedInteger(nodes, 'nodes', 1000, 2_000_000);
-  const position = checkedPosition(fen, moves);
-  if (terminal(position.board)) throw new Error('Position is already terminal');
-  const playedMove = pushUci(position.board, played);
-  position.board.undo();
-  const executable = executablePath(enginePath);
-  const best = await runEngine({ executable, position, nodes, multiPv: 1 });
-  const forced = best.bestMove === played ? best
-    : await runEngine({ executable, position, nodes, multiPv: 1, rootMove: played });
-  const bestScore = best.lines[0].score, playedScore = forced.lines[0].score;
-  const cpLoss = bestScore.kind === 'cp' && playedScore.kind === 'cp' &&
-    bestScore.bound === 'exact' && playedScore.bound === 'exact' && bestScore.value >= playedScore.value
-    ? bestScore.value - playedScore.value : null;
-  const rawLowerBound = bestScore.kind === 'cp' && playedScore.kind === 'cp' &&
-    bestScore.bound !== 'upperbound' && playedScore.bound !== 'lowerbound'
-    ? bestScore.value - playedScore.value : null;
-  const cpLossLowerBound = rawLowerBound !== null && rawLowerBound >= 0 ? rawLowerBound : null;
-  return { fen: best.fen, played, playedSan: playedMove.san, best, forced, cpLoss, cpLossLowerBound };
+function compare(best, forced) {
+  const bestScore = best.bestMoveEvidence.score, playedScore = forced.bestMoveEvidence.score;
+  const comparable=bestScore.kind==='cp' && playedScore.kind==='cp';
+  const cpLoss = comparable && bestScore.bound==='exact' && playedScore.bound==='exact' && bestScore.value>=playedScore.value
+    ? bestScore.value-playedScore.value : null;
+  const rawLowerBound = comparable && bestScore.bound!=='upperbound' && playedScore.bound!=='lowerbound'
+    ? bestScore.value-playedScore.value : null;
+  const cpLossLowerBound = rawLowerBound!==null && rawLowerBound>=0 ? rawLowerBound : null;
+  return {kind:'bounded-search-estimates',perspective:bestScore.perspective,cpLoss,cpLossLowerBound};
+}
+
+function receipt(searches, elapsed) {
+  return { searches:searches.length, requestedNodes:searches.reduce((sum,x)=>sum+x.resources.requestedNodes,0),
+    reportedNodes:searches.reduce((sum,x)=>sum+x.resources.reportedNodes,0), wallMs:Math.round(elapsed) };
+}
+
+export async function analyzeCandidates({fen,moves,candidates,nodes=50000,enginePath,signal,timeoutMs=30000}={}) {
+  const start=performance.now();
+  const deadline=searchDeadline(timeoutMs);
+  throwIfAborted(signal);
+  boundedInteger(nodes,'nodes',1000,2_000_000);
+  if(!Array.isArray(candidates)||candidates.length<1||candidates.length>5||new Set(candidates).size!==candidates.length)
+    throw new TypeError('Use one to five distinct legal candidate UCI moves');
+  if((1+candidates.length)*nodes>4_000_000) throw new RangeError('Candidate node budget exceeds 4,000,000 requested nodes');
+  const position=checkedPosition(fen,moves);
+  if(position.terminal()) throw new Error('Position is already terminal');
+  const verified=candidates.map(move=>{
+    const checked=pushUci(position.board,move);
+    position.board.undo();
+    return {move,san:checked.san};
+  });
+  const executable=executablePath(enginePath);
+  const config={executable,position,nodes,multiPv:1,signal,deadline};
+  const best=await runEngine(config);
+  const searches=[best], rows=[];
+  for(const v of verified) {
+    const reusedBest=v.move===best.bestMove;
+    const analysis=reusedBest ? best : await runEngine({...config,rootMove:v.move});
+    if(!reusedBest) searches.push(analysis);
+    rows.push({...v,reusedBest,analysis,comparison:compare(best,analysis)});
+  }
+  return {fen:best.fen,perspective:best.bestMoveEvidence.score.perspective,best,candidates:rows,
+    resources:receipt(searches,performance.now()-start)};
+}
+
+export async function analyzePlayed({ fen, moves, played, nodes = 50000, enginePath, signal, timeoutMs=16000 } = {}) {
+  const result=await analyzeCandidates({fen,moves,candidates:[played],nodes,enginePath,signal,timeoutMs});
+  const row=result.candidates[0];
+  const {cpLoss,cpLossLowerBound}=row.comparison;
+  return {fen:result.fen,played,playedSan:row.san,best:result.best,forced:row.analysis,cpLoss,cpLossLowerBound,
+    comparison:row.comparison,resources:result.resources};
 }
