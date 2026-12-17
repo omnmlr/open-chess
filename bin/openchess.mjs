@@ -13,6 +13,8 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess fetch-history lichess username [--limit 30]
   openchess analyze_position '{"fen":"…","permitted":true}'
   openchess analyze_game '{"id":"…","plies":[24,40],"permitted":true}'
+  openchess coach_evidence '{"player":"name","source":"pgn","timeControl":"unclassified","rated":null}'
+  openchess training_assign '{"player":"name","source":"pgn","timeControl":"unclassified","rated":null}'
   openchess coach_assess '{"player":"name"}'
   openchess coach_next '{"player":"name"}'
   openchess coach_attempt '{"id":"…","player":"name","move":"a1a8","hintsUsed":0}'

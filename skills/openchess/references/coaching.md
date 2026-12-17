@@ -25,3 +25,10 @@ and time control. Ratings are not comparable across pools.
 - Don't claim that spacing, a due algorithm, or a synthetic evaluation proves
   rating improvement. If asked about progress, report what changed, what data
   supports it and what has not yet been measured.
+
+When the evidence tools are available, use `coach_evidence` with a fixed
+player and pool. Quote the denominator and coverage. Use `training_assign`
+and keep its UUID for `training_attempt`; never invent an answer or advance a
+review by retrying. For an assessment, don't reveal the family, answer, engine
+line or introductory example from the same position. A neutral assessment
+from a public bank is not a test of real-world transfer.

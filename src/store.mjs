@@ -3,6 +3,8 @@ import {mkdirSync,openSync,closeSync,lstatSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {parsePgn,digest} from './history.mjs';
+import {initEvidenceStorage,exportEvidenceStorage,eraseEvidenceStorage} from './evidence-storage.mjs';
+import {initArchiveIndex,upsertArchiveGame,queryArchiveIds,archivePlayedTime} from './archive-index.mjs';
 const PLAYER_APPLICATION_ID=1329808208;
 export const defaultDb=()=>resolve(process.env.OPENCHESS_DB||join(homedir(),'.openchess','player.sqlite'));
 export function openStore(path=defaultDb()){
@@ -22,7 +24,10 @@ export function openStore(path=defaultDb()){
     CREATE TABLE IF NOT EXISTS sources(source TEXT NOT NULL, external_id TEXT NOT NULL, game TEXT NOT NULL REFERENCES games ON DELETE CASCADE, PRIMARY KEY(source,external_id));
     CREATE TABLE IF NOT EXISTS exercises(id TEXT PRIMARY KEY,payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS attempts(id INTEGER PRIMARY KEY,payload TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY,payload TEXT NOT NULL);COMMIT;`);
+    CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY,payload TEXT NOT NULL);`);
+    initEvidenceStorage(db);
+    initArchiveIndex(db);
+    db.exec('COMMIT');
     return db;
   }catch(error){db.close();throw error;}
 }
@@ -35,15 +40,9 @@ const joined=(db,g)=>{
   return {...g,provenance};
 };
 export const game=(db,id)=>joined(db,get(db,'games',id));
-export function playedTime(g){
-  if(Number.isFinite(g.playedAt)&&g.playedAt>=0)return g.playedAt;
-  const date=(g.headers.UTCDate??g.headers.Date??'').replaceAll('.','-');
-  const time=/^\d{2}:\d{2}:\d{2}$/.test(g.headers.UTCTime??'')?g.headers.UTCTime:'00:00:00';
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
-  const t=Date.parse(date+'T'+time+'Z');
-  return Number.isFinite(t)&&new Date(t).toISOString().startsWith(date+'T')?t:null;
-}
-export const games=(db,limit=10000)=>all(db,'games',10000).sort((a,b)=>(playedTime(b)??-Infinity)-(playedTime(a)??-Infinity)).slice(0,limit).map(g=>joined(db,g));
+export const playedTime=archivePlayedTime;
+export const filteredGames=(db,filters)=>queryArchiveIds(db,filters).map(id=>game(db,id));
+export const games=(db,limit=10000)=>filteredGames(db,{limit});
 export const exercise=(db,id)=>get(db,'exercises',id);
 export const exercises=db=>all(db,'exercises');
 export const attempts=db=>all(db,'attempts');
@@ -72,12 +71,14 @@ export function importHistory(db,entries){
         if(Number.isSafeInteger(e.playedAt) && e.playedAt>=0)g.playedAt=e.playedAt;
         if(typeof e.rated==='boolean')g.rated=e.rated;
         const n=put(db,'games',g.id,g);inserted+=n;duplicates+=1-n;
+        if(n)upsertArchiveGame(db,g);
         if(!n && e.sourceId){
           const previous=get(db,'games',g.id);
           if(previous.source==='pgn' && g.source!=='pgn'){
             previous.source=g.source;previous.sourceId=g.sourceId;
             previous.timeClass=g.timeClass;previous.playedAt=g.playedAt;previous.rated=g.rated;
             db.prepare('UPDATE games SET payload=? WHERE id=?').run(JSON.stringify(previous),g.id);
+            upsertArchiveGame(db,previous);
           }
         }
         if(e.sourceId)db.prepare('INSERT INTO sources VALUES(?,?,?)').run(g.source,e.sourceId,g.id);
@@ -89,10 +90,16 @@ export function importHistory(db,entries){
 }
 export function exportPlayer(db){
   const complete=(table,order='DESC')=>db.prepare(`SELECT payload FROM ${table} ORDER BY rowid ${order}`).all().map(r=>JSON.parse(r.payload));
-  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations')};
+  return {format:'openchess-player-v1',games:complete('games'),sources:db.prepare('SELECT source,external_id,game FROM sources ORDER BY source,external_id').all(),exercises:complete('exercises'),attempts:complete('attempts','ASC'),observations:complete('observations'),evidence:exportEvidenceStorage(db)};
 }
 export function erasePlayer(db){
-  db.exec('PRAGMA secure_delete=ON;BEGIN IMMEDIATE;DELETE FROM games;DELETE FROM exercises;DELETE FROM attempts;DELETE FROM observations;COMMIT;VACUUM;');
+  db.exec('PRAGMA secure_delete=ON;BEGIN IMMEDIATE;');
+  try{
+    db.exec('DELETE FROM games;DELETE FROM exercises;DELETE FROM attempts;DELETE FROM observations;');
+    eraseEvidenceStorage(db);
+    db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error;}
+  db.exec('VACUUM');
 }
 
 /** SQLite's consistent online backup; local output is explicitly created, never overwritten. */
