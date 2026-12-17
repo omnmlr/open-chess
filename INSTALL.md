@@ -24,8 +24,9 @@ In ChatGPT, look for the custom-add control in **the account and workspace you
 are testing**. If you previously connected another service, check where it was
 added and whether the same control is present now. OpenAI documents the current
 custom MCP creation route on eligible Business, Enterprise and Edu workspaces.
-A personal account may show different controls; check the actual UI rather than
-assuming every account can or cannot add a connection. Setup is documented on
+The [developer guide](https://developers.openai.com/api/docs/guides/custom-mcp-server)
+also describes where a resulting personal plugin appears; it does not establish
+which personal accounts have the custom-add control. Check the actual UI. Setup is documented on
 web; run the mobile test separately after connecting. Finding a connector or
 seeing the Add button is not proof that tools work.
 
