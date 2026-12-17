@@ -1,8 +1,8 @@
 # OpenChess in consumer chat: implementation and release gates
 
-This is the shared, read-only preview. It runs the existing Stockfish
+This is the shared stateless consumer preview. It runs the existing Stockfish
 supervisor and chess replay, without mounting the local player database or
-exposing play, saved history, or other local tools over HTTP. Desktop/CLI,
+exposing shared matches, saved history, or other local tools over HTTP. Desktop/CLI,
 MCP stdio, and self-hosted local workflows remain available as before.
 
 ## What qualifies an integration
@@ -137,3 +137,73 @@ Run `node scripts/check-consumer-browser.mjs` with
 data and loopback MCP. Keep Chrome's sandbox enabled by default. Only the
 isolated fixture container may explicitly opt out with
 `OPENCHESS_TEST_TRUST_SANDBOX=containerized-fixture-only`.
+
+## Practice and training play
+
+- `start_practice` supplies one verified catalog exercise, its goal and a public
+  item ID. No answer key, hints or engine lines enter the tool output or board.
+  `check_practice_move` checks only the legal move the user actually named.
+  It accepts all proven alternatives and saves no progress. This public
+  practice catalog is not an unseen evaluation dataset.
+- `play_training_turn` lets a user play White in standard chess against
+  Stockfish. The chat retains the explicit UCI history; each call replays it
+  locally and returns one verified Black reply. The board starts at the
+  latest position and accepts user moves by conversation, not automated clicks.
+  No user account, server-side game, scored match or competitive assistance
+  is involved. Histories are replaceable variations. The 120-ply limit is
+  an unfinished result, not a draw. A failed engine call saves nothing and
+  returns no partial turn.
+- Engine-backed review and training share the same global concurrency and
+  request budget. Practice does not spawn Stockfish. Read-only PGN/FEN tools,
+  practice and training do not auto-import external data or contact a platform.
+
+Authenticated cross-user games, durable player history, in-chat benchmark
+grading with separate operator-only keys, public infrastructure, and actual
+consumer install/Android qualification remain release gates for their
+respective features. The existing local toolkit still supports those local
+workflows independently of this preview.
+
+## Public diagnostic
+
+`make_chess_diagnostic` prepares reproducible answer-free prompts for a
+**separate assistant session**. `score_chess_diagnostic` reconstructs the
+exact public packet from its fixed fields and digest, then grades the
+original attempt. It reports illegal moves, timeouts, and missing answers
+as such. Unassisted packets do not include the legal-move list. This is
+the public smoke suite, not the local sealed benchmark or a claim about a
+model's rating or isolation. The server does not run competing models,
+spend inference credits, or expose sealed evaluation keys.
+
+## Operator-only pilot runbook
+
+1. Keep the service on loopback, as a dedicated non-root user. Install
+   pinned Node dependencies without lifecycle scripts and use a trusted
+   native Stockfish build. Expose only `/mcp` (and a private health check)
+   through an approved TLS reverse proxy. Restrict public routes, header and
+   body sizes, request duration, IP/connection budgets and p95/rate alerts
+   before opening access. Preserve the exact public Host expected by the app,
+   never trust a client-supplied forwarded IP as an authentication claim, and
+   do not log request or response payloads. There is no public state or
+   cross-user privilege in this preview.
+2. Apply OS memory, CPU, process-count and disk caps; disable outbound Internet
+   access for the worker. Verify service shutdown, resource use with a
+   full-size game and concurrent calls, short retention of any aggregate logs,
+   engine-binary provenance, and quota exhaustion. A kill switch should close
+   the proxy route without touching the on-device product. A request cap in
+   the app is not a spending cap at the host.
+3. Use known synthetic positions and an eligible test account. Prefer a
+   properly authorized named-client pilot over publishing a public listing as
+   a test. The managed environment discovered our endpoint through Codex
+   App Server v0.172.0-alpha.2 over loopback HTTP, including tool and UI
+   metadata. Direct tool invocation remained blocked by the managed app-server
+   sandbox socket before it could start an ephemeral thread; this was not a
+   token failure and is not a Codex live-call qualification.
+4. Review expected peak usage and documented bill ceilings, obtain owner
+   approval for a real public host and domain, then collect a real Android
+   session with a completed game, drill, and training move before submission.
+   Keep the preview in source; publish only after review and approval.
+
+Three independently checked synthetic training turns on loopback took
+**354–471 ms** wall time on the development machine. This is a small,
+single-machine result, not public availability, a cloud cost projection,
+nor a service guarantee.

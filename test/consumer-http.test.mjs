@@ -25,8 +25,8 @@ test('stateless HTTP serves only the approved read-only tools and a shared board
   const url=await open(t);
   const c=await client(t,url);
   const list=await c.listTools();
-  assert.deepEqual(list.tools.map(x=>x.name),['review_completed_game','analyze_offline_position']);
-  assert.ok(list.tools.every(x=>x.annotations.readOnlyHint&&x._meta.ui.resourceUri.startsWith('ui://')));
+  assert.deepEqual(list.tools.map(x=>x.name),['review_completed_game','analyze_offline_position','start_practice','check_practice_move','play_training_turn','make_chess_diagnostic','score_chess_diagnostic']);
+  assert.ok(list.tools.every(x=>x.annotations.readOnlyHint) && list.tools.filter(x=>x._meta?.ui?.resourceUri).length===4);
   const resource=await c.readResource({uri:list.tools[0]._meta.ui.resourceUri});
   assert.equal(resource.contents[0].mimeType,'text/html;profile=mcp-app');
   assert.deepEqual(resource.contents[0]._meta.ui.csp.connectDomains,[]);
@@ -69,4 +69,52 @@ test('remote game and FEN reviews use real Stockfish with board and text fallbac
   const limited=await c.callTool({name:'review_completed_game',arguments:{pgn,permitted:true}});
   assert.ok(limited.isError);
   assert.match(limited.content[0].text,/review limit/);
+});
+
+test('remote practice keeps the key hidden and grades only one agreed legal attempt',async t=>{
+  const c=await client(t,await open(t));
+  const start=await c.callTool({name:'start_practice',arguments:{difficulty:'beginner',skill:'mate'}});
+  assert.ok(!start.isError);
+  assert.match(start.content[0].text,/Position:/);
+  assert.ok(!JSON.stringify(start).match(/proof|solutions|bestMove/i));
+  const id=start.structuredContent.exerciseId;
+  assert.equal(start.structuredContent.positions.length,1);
+  const illegal=await c.callTool({name:'check_practice_move',arguments:{exerciseId:id,move:'e2e5'}});
+  assert.ok(illegal.isError);
+  const mate=await c.callTool({name:'check_practice_move',arguments:{exerciseId:id,move:'g6g7'}});
+  assert.ok(!mate.isError,JSON.stringify(mate));
+  assert.equal(mate.structuredContent.correct,true);
+  assert.equal(mate.structuredContent.playedSan,'Qg7#');
+  assert.ok(!JSON.stringify(mate).match(/proof|solutions|bestMove/i));
+});
+
+test('remote training opponent replies with real Stockfish and returns the replay, without saving it',{skip:!enginePath},async t=>{
+  const c=await client(t,await open(t,{enginePath}));
+  const first=await c.callTool({name:'play_training_turn',arguments:{moves:[],move:'e2e4',permitted:true}});
+  assert.ok(!first.isError,JSON.stringify(first));
+  assert.equal(first.structuredContent.mode,'human-vs-stockfish');
+  assert.equal(first.structuredContent.positions.length,3);
+  assert.equal(first.structuredContent.moves[0],'e2e4');
+  assert.match(first.structuredContent.engine,/Stockfish/);
+  assert.match(first.content[0].text,/Keep this UCI history/);
+  const illegal=await c.callTool({name:'play_training_turn',arguments:{moves:[],move:'e2e5',permitted:true}});
+  assert.ok(illegal.isError);
+  const bad=await c.callTool({name:'play_training_turn',arguments:{moves:['e2e4'],move:'g1f3',permitted:true}});
+  assert.ok(bad.isError);
+});
+
+test('remote public diagnostic keeps answers out, detects switched packet and does not fix illegal attempts',async t=>{
+  const c=await client(t,await open(t));
+  const p=await c.callTool({name:'make_chess_diagnostic',arguments:{mode:'unassisted',seed:3,limit:4}});
+  const packet=p.structuredContent;
+  assert.ok(!p.isError&&packet.tasks.length===4);
+  assert.ok(!JSON.stringify(packet).match(/legalMoves|answer|solutions/i));
+  const meta=(({mode,seed,limit,digest})=>({mode,seed,limit,digest}))(packet);
+  const replies=[{id:packet.tasks[0].id,move:'a1a8'},{id:packet.tasks[1].id,status:'timeout'}];
+  const altered=await c.callTool({name:'score_chess_diagnostic',arguments:{...meta,seed:4,responses:replies}});
+  assert.ok(altered.isError);
+  const score=await c.callTool({name:'score_chess_diagnostic',arguments:{...meta,responses:replies}});
+  assert.ok(!score.isError,JSON.stringify(score));
+  assert.deepEqual(score.structuredContent.results.map(x=>x.status),['illegal','timeout','missing','missing']);
+  assert.match(score.structuredContent.limitation,/not an Elo/);
 });

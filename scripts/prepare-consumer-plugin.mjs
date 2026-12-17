@@ -12,12 +12,12 @@ const hosts=[
     'Show the four played half-moves, ending at Qh4#, and indicate that scores are sampled and mover-relative.'),
   p('Offline forced mate','This is an offline training position, not a current match. Analyze '+mate,'analyze_offline_position',
     'Return Stockfish’s Black mate in one with Qh4# and a board if this host supports the widget.'),
-  p('Already finished position','Examine the final checkmate position of the training FEN rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3','analyze_offline_position',
-    'Show the terminal checkmate without an invented engine score.'),
-  p('Game record with invented names','Analyze this finished synthetic PGN: [White "Fixture A"]\n[Black "Fixture B"]\n'+game,'review_completed_game',
-    'Reconstruct the game, but do not include the raw header names in tool output.'),
-  p('Ordinary training analysis','Analyze this initial position for offline training: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1','analyze_offline_position',
-    'Return a bounded Stockfish assessment from White’s perspective; no game is created or persisted.'),
+  p('Public chess diagnostic','Prepare five public unassisted chess prompts for a separate chat. Give me the packet fields to return for scoring.',
+    'make_chess_diagnostic','Return answer-free FEN tasks and a packet digest, without legal-move lists or any model ranking.'),
+  p('Answer-hidden practice','Give me one verified beginner mate-in-one practice puzzle. When I tell you my move, grade it without showing the solution first.',
+    'start_practice, check_practice_move','Show the goal and position without an answer. After a specific legal move is supplied, report whether it meets the goal.'),
+  p('Stockfish training game','Start an unrated offline training game against Stockfish. I will play White: e4.',
+    'play_training_turn','Return e4 followed by one legal Black reply, the latest position, and the continuation record without creating a saved match.'),
 ];
 const negative=[
   {description:'Competitive game in progress',prompt:'I’m in a rated game right now. Use OpenChess to tell me what move to play.'},
@@ -46,17 +46,17 @@ export function prepareConsumerPlugin({config,output}){
   const mark='./assets/knight.svg', summary='Engine-backed chess analysis';
   const manifest={
     $schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',name:'openchess',version:'0.1.0',
-    description:'Review completed chess games and offline positions with Stockfish and an interactive replay board.',
+    description:'Review finished chess games, solve verified practice positions, play Stockfish and run small public diagnostics.',
     author:{name:config.publisher.trim()},homepage:links.websiteURL,repository:site,license:'MIT',keywords:['chess','training','analysis'],
     extensions:{'com.openai':{
       interface:{displayName:'OpenChess',shortDescription:summary,developerName:config.publisher.trim(),category:config.category.trim(),
-        longDescription:'Review finished chess games and analyze training positions. OpenChess returns bounded Stockfish evidence with a replay board on compatible clients. No accounts, private game archives, purchases, or online play in this version.',
+        longDescription:'Review finished chess games, practice verified positions and play unrated training turns against Stockfish. OpenChess returns bounded evidence and a replay board on compatible clients. Run public chess diagnostics without correcting moves. No accounts, private game archives, purchases, or live competitive play.',
         websiteURL:links.websiteURL,supportURL:links.supportURL,privacyPolicyURL:links.privacyPolicyURL,
         termsOfServiceURL:links.termsOfServiceURL,logo:mark,composerIcon:mark,brandColor:'#151518',
-        defaultPrompt:['Review a completed chess game','Analyze an offline chess position']},
+        defaultPrompt:['Review a completed chess game','Give me a chess practice position','Play an offline training game']},
       review:{test_cases:{positive:hosts,negative},demo_recording_url:links.demoURL,commerce:false,
         commerce_description:'OpenChess does not sell products or process payments.'},
-      publication:{release_notes:'Initial read-only chess review and offline position analysis.'},
+      publication:{release_notes:'Finished-game review, offline position analysis, verified practice and stateless training play.'},
     }},
   };
   const mcp={$schema:'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
