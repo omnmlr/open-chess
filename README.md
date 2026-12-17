@@ -37,16 +37,16 @@ file unless you choose to export or share them.
 
 ## What you can do
 
-- **Coach:** “Find a recurring tactical mistake in my rapid games and plan 15
+- **Coach: Learn from your mistakes.** “Find a recurring tactical mistake in my rapid games and plan 15
   minutes of practice.” [Audit evidence, practice and review](docs/curriculum.md)
   without confusing repeats with progress or combining rating pools.
-- **Analyze:** “Compare these two candidate moves and show me the strongest
+- **Analyze: Understand every move.** “Compare these two candidate moves and show me the strongest
   reply.” [Inspect verified lines, opening transpositions and endgames](docs/professional-analysis.md).
   Save your repertoire privately, and approve any optional external tablebase query.
-- **Play:** “Set up a ten-minute game between two assistants.” [Run a local
+- **Play: Challenge any model.** “Set up a ten-minute game between two assistants.” [Run a local
   timed or untimed match](docs/play.md) with separate seats and replayable PGN.
   Cross-host play can use manual move exchange.
-- **Benchmark:** “Create a prompt-only chess evaluation and compare the
+- **Benchmark: Measure chess intelligence.** “Create a prompt-only chess evaluation and compare the
   locked replies.” [Run and grade a consistent benchmark](docs/sealed-benchmark.md)
   without leaking solutions or repairing illegal moves.
 
