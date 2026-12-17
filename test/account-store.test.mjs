@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,mkdirSync,readFileSync,writeFileSync,symlinkSync,chmodSync} from 'node:fs';
+import {mkdtempSync,rmSync,mkdirSync,readFileSync,writeFileSync,symlinkSync,chmodSync,existsSync,readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
@@ -125,10 +125,10 @@ test('bounded validated input, deterministic deduplication, cursor pagination an
 test('migration from v1 preserves a valid private account and rejects non-account databases',t=>{
   const dir=fixture(t),path=join(dir,'legacy.sqlite');
   let store=openAccountStore(path);const a=owner(store,{studyMinutes:37});store.close();
-  let db=new DatabaseSync(path);db.exec('DROP TABLE account_record; PRAGMA user_version=1');db.close();
+  let db=new DatabaseSync(path);db.exec('DROP TABLE account_learning; DROP TABLE account_record; PRAGMA user_version=1');db.close();
   store=openAccountStore(path);t.after(()=>store.close());
   assert.equal(store.authenticateLocal(a.token).getProfile().preferences.studyMinutes,37);
-  let raw=new DatabaseSync(path,{readOnly:true});assert.equal(raw.prepare('PRAGMA user_version').get().user_version,2);raw.close();
+  let raw=new DatabaseSync(path,{readOnly:true});assert.equal(raw.prepare('PRAGMA user_version').get().user_version,3);raw.close();
   const unrelated=join(dir,'unrelated.sqlite');writeFileSync(unrelated,'',{mode:0o600});
   db=new DatabaseSync(unrelated);db.exec('CREATE TABLE unrelated(secret TEXT);');db.close();
   assert.throws(()=>openAccountStore(unrelated),/Not a supported OpenChess account database/);
@@ -145,12 +145,19 @@ test('consistent session-free backup and explicit survivor-only restore; old del
   const store=openAccountStore(p);t.after(()=>store.close());
   const a=owner(store),b=owner(store);
   a.scope.saveCompletedGame(pgn);b.scope.saveRepertoire(line);
-  const result=await store.backupTo(snapshot);assert.equal(result.sessionsIncluded,false);
+  const pendingBackup=store.backupTo(snapshot);
+  assert.equal(existsSync(snapshot),false,'partial snapshot must not be published');
+  const result=await pendingBackup;assert.equal(result.sessionsIncluded,false);
+  assert.throws(()=>openAccountStore(snapshot),/Not a supported/); // a backup is never a live account DB
   await assert.rejects(store.backupTo(snapshot),/EEXIST/);
   b.scope.eraseProfile({confirm:'DELETE MY OPENCHESS PROFILE'});
   await assert.rejects(restoreAccountBackup(snapshot,restored),/reconciled list/);
   await assert.rejects(restoreAccountBackup(snapshot,restored,{keepAccountIds:[req()]}),/not present/);
-  assert.deepEqual(await restoreAccountBackup(snapshot,restored,{keepAccountIds:[a.id]}),{restored:1,discarded:1,sessionsRestored:0});
+  assert.equal(existsSync(restored),false);
+  assert.ok(!readdirSync(dir).some(file=>file.startsWith('.openchess-account-partial-')));
+  const pendingRestore=restoreAccountBackup(snapshot,restored,{keepAccountIds:[a.id]});
+  assert.equal(existsSync(restored),false,'unreconciled restoration must not be published');
+  assert.deepEqual(await pendingRestore,{restored:1,discarded:1,sessionsRestored:0});
   const copy=openAccountStore(restored);t.after(()=>copy.close());
   assert.throws(()=>copy.authenticateLocal(a.token),byCode('invalid_token'));
   assert.throws(()=>copy.issueLocalSession(b.id),byCode('not_found'));
@@ -183,4 +190,18 @@ test('two independent clients share only an issuer-qualified subject after authe
   assert.equal(blank.hasProfile(),false);
   blank.enroll({});assert.equal(blank.getProfile().counts.games,0);
   assert.throws(()=>client2.getProfile(),byCode('invalid_token'));
+});
+
+test('legacy v2 session-free backup remains recoverable through explicit survivor reconciliation',async t=>{
+  const dir=fixture(t),path=join(dir,'primary.sqlite'),old=join(dir,'legacy-v2.sqlite'),restored=join(dir,'restored.sqlite');
+  const original=openAccountStore(path);t.after(()=>original.close());
+  const a=owner(original);a.scope.saveCompletedGame(pgn);
+  await original.backupTo(old);
+  const legacy=new DatabaseSync(old);legacy.exec('DROP TABLE account_learning; PRAGMA user_version=2; PRAGMA application_id=1329808209;');legacy.close();
+  const result=await restoreAccountBackup(old,restored,{keepAccountIds:[a.id]});
+  assert.equal(result.restored,1);
+  const migrated=openAccountStore(restored);t.after(()=>migrated.close());
+  assert.throws(()=>migrated.authenticateLocal(a.token),byCode('invalid_token'));
+  const session=migrated.issueLocalSession(a.id);
+  assert.equal(migrated.authenticateLocal(session.token).getProfile().counts.games,1);
 });

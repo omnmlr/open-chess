@@ -29,6 +29,7 @@ jobs:
           engine="$RUNNER_TEMP/stockfish/stockfish-linux-x86-64-universal"
           test -x "$engine"
           echo "OPENCHESS_TEST_STOCKFISH=$engine" >> "$GITHUB_ENV"
+          echo "OPENCHESS_TEST_NPM_CACHE=$(npm config get cache)" >> "$GITHUB_ENV"
       - run: npm test
       - name: Independent integrated user journeys
         if: matrix.node == '24'

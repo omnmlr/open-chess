@@ -35,7 +35,7 @@ The host must explicitly send `permitted:true` for review/analysis/import.
 A hosted public-history helper is an **opt-in staging design**, not enabled
 on the stable pilot. It binds a private Unix socket and accepts only a public
 Lichess/Chess.com handle, known pool(s), a bounded time window and sample.
-It returns aggregated evidence, not a generic fetch proxy or raw game data.
+Its public MCP tool returns aggregated evidence, not a generic fetch proxy or raw game data.
 The main stateless service retains loopback-only outbound policy. The main consumer admits job-start requests with a network budget; the helper independently serializes the actual asynchronous work. A returned running job is not a completed report. Keep engine workloads bounded separately. Do not ask the host
 to inject private credentials, access tokens or arbitrary URLs.
 
@@ -61,15 +61,29 @@ socket; it is not a named consumer chat-client test, production isolation audit
 or public activation. The temporary service and directory were removed; stable
 consumer and Caddy remained active. No new AWS resource was provisioned.
 
-The optional `OPENCHESS_PUBLIC_HISTORY_ENGINE=1` in both candidate consumer and
-helper advertises and enables an explicit `engineSample:true` request (maximum
-4 games/12 own moves, 4,000 requested nodes, 20-second engine budget). Keep this
-**off** until the helper receives an engine-appropriate memory/CPU limit and
-combined-host measurements. The standard 128 MiB helper preset is data-only.
-Use the separate loopback acceptance command
-`node scripts/overnight-host-smoke.mjs --port 18787 --public-sample`,
-adding `--engine-sample` only on an explicitly engine-capable private staging
-helper. This never creates a public route.
+The optional `OPENCHESS_PUBLIC_HISTORY_ENGINE=1` in both the consumer and
+helper allows a user-authorized public job to retain a **private, temporary
+public-game snapshot** (3 MiB max, four jobs, ten-minute expiry, cancellation
+deletes it). This is off by default. `engineSample:true` requests this
+snapshot; the normal status response remains aggregate-only and indicates
+availability. The assistant then calls `analyze_public_history_positions`
+with the exact job token, or `start_public_personal_practice` if the user wants
+a familiar, exactly gradable missed-mate exercise. The consumer verifies and
+replays the source data internally; no raw PGNs or source private credentials
+are returned by the private socket to the public MCP response. The main
+consumer uses its existing shared engine admission, max four games / twelve
+own moves, 4,000 nodes/search and 9.5-second budget. The network helper never
+launches an engine and remains data-only.
+
+A previous staging attempt at `b81cedb495f1f852ba21e65628df963e723a2687` ran the
+engine in the helper and exhausted its temporary 350 MiB aggregate cgroup:
+the kernel killed only that private staging Stockfish process. Public service
+and Caddy stayed active, no persistent staging files or ports remained. This
+prompted the shared-engine architecture above, not an increase in AWS spend.
+Use `node scripts/overnight-host-smoke.mjs --port 18787 --public-sample`
+and add `--engine-sample` on a private staging candidate that supports the
+short-lived evidence route; never expose the helper itself publicly. Final
+production capacity and a real consumer connector still require qualification.
 
 For larger batches the existing local archive remains the appropriate path;
 the public pilot is bounded by the 32 KiB MCP input, 96 KiB structured result,

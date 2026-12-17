@@ -7,6 +7,8 @@
 
 - The [Lichess opening-name corpus](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) is CC0-1.0. The deterministic index, provenance hashes and [CC0 text](data/openings/CC0-1.0.txt) are packaged separately from original toolkit code.
 
-- Curriculum puzzle **00sHx** is from the [Lichess CC0 puzzle database](https://database.lichess.org/#puzzles). Source data and verification boundaries are documented in [the exercise catalogue](docs/curriculum-bank.md). No Syzygy files or GPL verification libraries are bundled.
+- Curriculum puzzle **00sHx** is from the [Lichess CC0 puzzle database](https://database.lichess.org/#puzzles). Source data and verification boundaries are documented in [the exercise catalogue](docs/curriculum-bank.md). No raw Syzygy files or GPL verification libraries are bundled.
 
 - The 24 source positions in `data/learning/lichess-mates-v1.json` are drawn from the [Lichess CC0-1.0 puzzle database](https://database.lichess.org/#puzzles), with source range, digest and independent solution verification in [consumer learning](docs/consumer-learning.md). The three anonymized example games in `examples/overnight-public-game-fixtures.json` are from the [Lichess CC0-1.0 games archive](https://database.lichess.org/); the exact source archive and selection are recorded in the fixture.
+
+- `data/endgames/` contains a transformed, offline three-piece WDL/rounded DTZ lookup derived from Ronald de Man's [Syzygy generated tablebase data](https://github.com/syzygy1/tb#terms-of-use), whose terms explicitly permit redistribution of generated tablebase files. The source input digests, derivation, independent source-reader cross-check and limitations are recorded in [data/endgames/README.md](data/endgames/README.md). No upstream generator code or Python runtime dependency is bundled.

@@ -209,3 +209,67 @@ node examples/consumer-learning-demo.mjs
 The example uses scripted learner responses and a deterministic clock; it
 proves the software workflow and legal game replay, not that a real
 beginner learned chess or a particular consumer AI client can render it.
+
+## Practice from a reviewed completed game
+
+Career analysis can pass its **actual current-process engine receipt** and
+legal completed-game replay to the internal `startPersonal({games, player,
+engineEvidence, session?, minutes?, limit?, timedSeconds?})` service
+method. This is not a public schema accepting a host-generated position
+or answer key. The career receipt is bound to the selected player's
+canonical replay; a serialized or fabricated receipt is rejected.
+
+For each measured *missed mate in one*, OpenChess independently enumerates
+all legal immediate checkmates. It then seals only the minimal exercise
+descriptor (position, half-move number, exact legal accepted moves and
+an opaque position-derived ID). The learner sees the same ordinary
+interactive learning step with no reference solution or played game
+move, may request graduated hints, and submits a move for actual
+verification. These are **familiar practice**, since they are drawn from
+the selected player's previously completed games. No successes count
+toward first-independent or diagnostic evidence. The same due-recall
+planner can schedule them later.
+
+Bounded Stockfish candidate comparisons remain useful review references
+but are not single-answer personal drills: an approximate engine score
+does not prove that only one human move is acceptable. When the measured
+sample contains no missed immediate mate, the tool reports that absence
+rather than inventing an exercise. A sample of measured positions is
+not exhaustive game history, and a PGN result alone is not identity
+verification or proof of externally completed real-world play.
+
+The token retains at most six personal exercises, without player names,
+game IDs, PGN archives or conversation content. Older personal entries
+can be evicted; this is disclosed as truncated history. A bounded
+additional position-key ledger prevents an evicted board from later
+counting as fresh. Beyond its capacity the record conservatively
+withdraws novelty for move assessments. Public library results never
+include a user's personal exercises. Keep the sealed continuation
+private; the currently displayed board is intentionally shared with
+the host when the user invokes this workflow.
+
+Per-topic `assessmentObservation` summarizes the **diagnostic subset**
+only: raw attempts and correct answers, observed success percentage
+when sampled, Wilson 95% interval in percentage points, and
+insufficient/limited/observed sample status. This is a descriptive
+interval under an independent Bernoulli model, not a confidence
+interval for underlying chess intelligence. Small public exercise
+samples, correlated motifs and outside assistance limit inference.
+Ordinary practice and own-game rehearsal never improve these diagnostic
+counts.
+
+Reproduce the exact personal-practice acceptance tests with an installed
+Stockfish binary:
+
+```sh
+STOCKFISH_PATH=/path/to/stockfish node --test test/personal-learning.test.mjs
+```
+
+A synthetic legal completed game with a missed Qh4 checkmate supplies
+the real engine receipt. The test rehearses the original wrong move,
+requests hints, verifies Qh4#, retains the correction as familiar
+practice, schedules a delayed recall, rejects serialized/mismatched
+receipts, and tests token bounds and private history eviction across
+seven game positions. These are software acceptance tests using actual
+Stockfish computation, not a claim that a real named player made those
+moves.

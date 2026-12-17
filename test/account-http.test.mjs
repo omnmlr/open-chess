@@ -10,6 +10,7 @@ import {ACCOUNT_SCOPES,createAccountTokenVerifier,bearerToken} from '../src/acco
 import {openAccountStore} from '../src/account-store.mjs';
 import {createProtectedAccountServer} from '../src/account-http.mjs';
 import {createConsumerHttp} from '../src/consumer-http.mjs';
+import {createConsumerLearning} from '../src/consumer-learning.mjs';
 const issuer='https://identity.example',resource='https://chess.example/account/mcp',endpoint=issuer+'/introspect';
 const now=1_800_000_000_000;
 const claims={active:true,iss:issuer,aud:resource,sub:'opaque-alice',client_id:'fixture-client',token_type:'Bearer',exp:now/1000+60,
@@ -35,7 +36,7 @@ test('issuer- and audience-bound introspection rejects forged/missing, stale and
     {active:false},{active:'true'},{iss:'https://malicious.example'},{aud:'https://chess.example/mcp'},
     {aud:[resource,'https://wrong.example']},{exp:now/1000},{exp:'123'},{nbf:now/1000+2},{sub:''},{sub:'a\u0000'},
     {scope:'wrong\n'+ACCOUNT_SCOPES.read},{token_type:'DPoP'},{token_type:['Bearer']},{token_type:null},
-    {client_id:null},{client_id:'opaque-alice'},{grant_type:'client_credentials'},
+    {client_id:null},{client_id:'opaque-alice'},{grant_type:'client_credentials'},{cnf:{jkt:'sender-constrained'}},
   ]){
     response={...claims,...altered};
     await assert.rejects(verifier.verify('fixture-token'),byCode('invalid_token'));
@@ -68,7 +69,7 @@ async function runServer(t,server){
   t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
   return new URL('http://127.0.0.1:'+server.address().port);
 }
-async function fixture(t,opts={}){
+async function fixture(t,{learningService=null,...opts}={}){
   const dir=mkdtempSync(join(tmpdir(),'openchess-protected-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
   let checks=0;
   const tokens=new Map([
@@ -80,7 +81,7 @@ async function fixture(t,opts={}){
     checks++;assert.equal(url,endpoint);
     return Response.json(tokens.get(o.body.get('token'))??{active:false});
   }});
-  const store=openAccountStore(join(dir,'profiles.sqlite'),{oauthVerifier:verifier,now:()=>now});
+  const store=openAccountStore(join(dir,'profiles.sqlite'),{oauthVerifier:verifier,now:()=>now,learningService});
   t.after(()=>store.close());
   const base=await runServer(t,createProtectedAccountServer({store,...opts}));
   return {base,store,tokens,checks:()=>checks};
@@ -172,4 +173,42 @@ test('the separate anonymous service remains functional without credentials and 
   assert.ok(list.tools.some(x=>x.name==='review_completed_game'));
   assert.ok(!list.tools.some(x=>/(player_profile|saved_game|account|repertoire_line)/.test(x.name)));
   assert.equal((await fetch(new URL('/account/mcp',base))).status,404);
+});
+
+test('authenticated lesson actions and career reports remain account-bound in real MCP SDK sessions',async t=>{
+  const learningService=createConsumerLearning({secret:'private-account-fixture-secret'.repeat(2),now:()=>now,sessionTtlDays:730});
+  const {base}=await fixture(t,{learningService,perSubjectRequestsPerMinute:100});
+  const [a,b,same,read]=await Promise.all([
+    sdkClient(t,base,'client-a-token'),sdkClient(t,base,'client-b-token'),
+    sdkClient(t,base,'same-player-other-client'),sdkClient(t,base,'read-only'),
+  ]);
+  await call(a,'create_player_profile',{preferences:{chessComUsername:'FixturePlayer'},saveConfirmed:true});
+  await call(b,'create_player_profile',{preferences:{chessComUsername:'FixturePlayer'},saveConfirmed:true});
+  const lesson=(await call(a,'start_saved_learning',{options:{mode:'beginner'},saveConfirmed:true})).structuredContent;
+  assert.equal(lesson.saved,true);assert.equal(lesson.version,1);assert.ok(!JSON.stringify(lesson).includes('oclearn1.'));
+  assert.equal((await call(same,'resume_saved_learning')).structuredContent.version,1);
+  assert.equal((await call(b,'resume_saved_learning')).structuredContent.saved,false);
+  assert.ok((await call(b,'advance_saved_learning',{action:'skip',expectedVersion:1,saveConfirmed:true})).isError);
+  assert.ok((await call(a,'advance_saved_learning',{action:'skip',expectedVersion:1,session:'copied-token',saveConfirmed:true})).isError);
+  const advance=await call(same,'advance_saved_learning',{action:'skip',expectedVersion:1,saveConfirmed:true});
+  assert.ok(!advance.isError);assert.equal(advance.structuredContent.version,2);
+  assert.ok((await call(a,'advance_saved_learning',{action:'next',expectedVersion:1,saveConfirmed:true})).isError);
+  assert.equal((await call(read,'resume_saved_learning')).structuredContent.version,2);
+  const tools=(await read.listTools()).tools;
+  assert.ok(!tools.some(t=>t.name==='advance_saved_learning'));
+  assert.ok(tools.some(t=>t.name==='plan_saved_learning'));
+  assert.ok(!JSON.stringify(await call(a,'get_saved_learning_evidence')).includes('oclearn1.'));
+  const rapid='[White "FixturePlayer"]\n[Black "Opponent"]\n[Date "2026.10.01"]\n[TimeControl "600+0"]\n[Result "1-0"]\n\n1. e4 {[%clk 0:09:55]} e5 2. Nf3 {[%clk 0:09:49]} Nc6 1-0';
+  const blitz='[White "Opponent"]\n[Black "FixturePlayer"]\n[Date "2026.10.02"]\n[TimeControl "180+0"]\n[Result "1-0"]\n\n1. d4 d5 {[%clk 0:02:48]} 2. c4 e6 {[%clk 0:02:39]} 1-0';
+  for(const data of [rapid,blitz])assert.ok(!(await call(a,'save_completed_game',{pgn:data,completedAndPermitted:true,saveConfirmed:true})).isError);
+  const report=await call(same,'analyze_saved_career',{timeClasses:['rapid','blitz'],balanced:true,limit:2});
+  assert.ok(!report.isError,JSON.stringify(report));
+  assert.equal(report.structuredContent.coverage.eligibleGames,2);
+  assert.equal(report.structuredContent.coverage.clockMoves,2);
+  assert.equal(report.structuredContent.coverage.engineMoves,0);
+  assert.equal(report.structuredContent.rapidVsBlitz.length,1);
+  assert.equal(report.structuredContent.savedCollection.totalSaved,2);
+  const unrelated=await call(b,'analyze_saved_career',{player:'FixturePlayer'});
+  assert.equal(unrelated.structuredContent.coverage.eligibleGames,0);
+  assert.equal(unrelated.structuredContent.savedCollection.totalSaved,0);
 });

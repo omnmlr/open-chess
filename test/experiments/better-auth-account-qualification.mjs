@@ -20,6 +20,7 @@ const repo=resolve(process.env.OPENCHESS_REPO??'');
 const {openAccountStore}=await import(pathToFileURL(join(repo,'src/account-store.mjs')));
 const {createAccountTokenVerifier,ACCOUNT_SCOPES}=await import(pathToFileURL(join(repo,'src/account-auth.mjs')));
 const {createProtectedAccountServer}=await import(pathToFileURL(join(repo,'src/account-http.mjs')));
+const {createConsumerLearning}=await import(pathToFileURL(join(repo,'src/consumer-learning.mjs')));
 const require=createRequire(join(repo,'package.json'));
 const {Client}=require('@modelcontextprotocol/sdk/client/index.js');
 const {StreamableHTTPClientTransport}=require('@modelcontextprotocol/sdk/client/streamableHttp.js');
@@ -44,7 +45,9 @@ const close=server=>new Promise(ok=>{if(!server)return ok();server.close(ok);ser
 try{
   await listen(edge);
   const origin='https://127.0.0.1:'+edge.address().port,issuer=origin+'/api/auth',resource=origin+'/account/mcp',otherResource=origin+'/other-api';
-  const scopes=Object.values(ACCOUNT_SCOPES),all=scopes.join(' ');
+  const scopes=Object.values(ACCOUNT_SCOPES),all=scopes.join(' '),readWrite=[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write].join(' ');
+  const learningSecret=randomBytes(48);
+  const learning=()=>createConsumerLearning({secret:learningSecret,sessionTtlDays:730});
   const operatorEmail='fixture-operator@example.test';
   const operator=({user})=>user?.email===operatorEmail; // known seeded operator in this isolated fixture ONLY
   const auth=betterAuth({
@@ -74,25 +77,26 @@ try{
   }
   const admin=await signup('Fixture operation',operatorEmail);
   const alice=await signup('Fixture A','fixture-a@example.test'),bob=await signup('Fixture B','fixture-b@example.test');
-  const makeClient=async(name,{server=false,resources=[resource],scope=all}={})=>{
+  const makeClient=async(name,{server=false,resources=[resource],scope=readWrite}={})=>{
     const redirect='https://'+name+'.example/callback';
     const data=await auth.api.adminCreateOAuthClient({headers:new Headers({cookie:admin}),body:{
       redirect_uris:[redirect],scope,client_name:'Fixture '+name,token_endpoint_auth_method:server?'client_secret_basic':'none',
       grant_types:['authorization_code','refresh_token'],resources,require_pkce:true,subject_type:'public'}});
-    return {id:data.client_id,secret:data.client_secret,redirect};
+    return {id:data.client_id,secret:data.client_secret,redirect,scope};
   };
   const host1=await makeClient('host-one'),host2=await makeClient('host-two'),readHost=await makeClient('read-host',{scope:ACCOUNT_SCOPES.read});
   const otherHost=await makeClient('other-resource',{resources:[otherResource]});
-  const resourceClient=await makeClient('resource-server',{server:true});
+  const manageHost=await makeClient('management-ui',{scope:ACCOUNT_SCOPES.manage});
+  const resourceClient=await makeClient('resource-server',{server:true,scope:all});
   assert.ok(resourceClient.secret);
   const verifier=createAccountTokenVerifier({issuer,resource,introspectionEndpoint:issuer+'/oauth2/introspect',
     clientId:resourceClient.id,clientSecret:resourceClient.secret});
-  store=openAccountStore(records,{oauthVerifier:verifier});
+  store=openAccountStore(records,{oauthVerifier:verifier,learningService:learning()});
   backend=createProtectedAccountServer({store,requestsPerMinute:300,perSubjectRequestsPerMinute:150});await listen(backend);
   const resourceMeta=await fetch(verifier.metadataUrl);
   assert.equal(resourceMeta.status,200);assert.equal((await resourceMeta.json()).resource,resource);
 
-  async function authorize(client,cookie,{forResource=resource,requestScopes=all,wrongVerifier=false,checkReplay=false}={}){
+  async function authorize(client,cookie,{forResource=resource,requestScopes=client.scope,wrongVerifier=false,checkReplay=false}={}){
     const pkce=randomBytes(48).toString('base64url'),challenge=createHash('sha256').update(pkce).digest('base64url'),state=randomBytes(16).toString('hex');
     const q=new URLSearchParams({client_id:client.id,response_type:'code',redirect_uri:client.redirect,scope:requestScopes,
       resource:forResource,code_challenge:challenge,code_challenge_method:'S256',state});
@@ -125,11 +129,12 @@ try{
   await authorize(host1,alice,{wrongVerifier:true});
   await authorize(host1,alice,{checkReplay:true});
   const a1=await authorize(host1,alice),a2=await authorize(host2,alice),b1=await authorize(host1,bob),
-    read=await authorize(readHost,alice,{requestScopes:ACCOUNT_SCOPES.read}),wrong=await authorize(otherHost,alice,{forResource:otherResource});
+    read=await authorize(readHost,alice),wrong=await authorize(otherHost,alice,{forResource:otherResource}),manageToken=await authorize(manageHost,alice);
   outcomes.pkceAndReplayProtection=true;
   const a1Claim=await verifier.verify(a1),a2Claim=await verifier.verify(a2),b1Claim=await verifier.verify(b1);
   assert.equal(a1Claim.identity,a2Claim.identity);assert.notEqual(a1Claim.identity,b1Claim.identity);
-  assert.deepEqual(a1Claim.scopes,scopes);assert.deepEqual((await verifier.verify(read)).scopes,[ACCOUNT_SCOPES.read]);
+  assert.deepEqual(a1Claim.scopes,[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]);assert.deepEqual((await verifier.verify(read)).scopes,[ACCOUNT_SCOPES.read]);
+  assert.deepEqual((await verifier.verify(manageToken)).scopes,[ACCOUNT_SCOPES.manage]);
   await assert.rejects(verifier.verify(wrong),e=>e.code==='invalid_token');
   outcomes.audienceAndIdentityBinding=true;
   const sdk=async token=>{
@@ -141,21 +146,34 @@ try{
   const call=(client,name,args={})=>client.callTool({name,arguments:args});
   const c1=await sdk(a1),c2=await sdk(a2),cB=await sdk(b1),cRead=await sdk(read);
   assert.deepEqual((await call(c1,'get_player_profile')).structuredContent,{enrolled:false});
-  assert.equal((await call(c1,'create_player_profile',{preferences:{goal:'Endgame study'},saveConfirmed:true})).structuredContent.version,1);
-  const saved=(await call(c1,'save_completed_game',{pgn:'1. e4 e5 2. Nf3 Nc6 1-0',completedAndPermitted:true,saveConfirmed:true})).structuredContent.game;
+  assert.equal((await call(c1,'create_player_profile',{preferences:{goal:'Endgame study',chessComUsername:'FixtureA'},saveConfirmed:true})).structuredContent.version,1);
+  const rapid='[White "FixtureA"]\n[Black "Fictional opponent"]\n[Date "2026.10.01"]\n[TimeControl "600+0"]\n[Result "1-0"]\n\n1. e4 {[%clk 0:09:55]} e5 2. Nf3 {[%clk 0:09:49]} Nc6 1-0';
+  const blitz='[White "Fictional opponent"]\n[Black "FixtureA"]\n[Date "2026.10.02"]\n[TimeControl "180+0"]\n[Result "1-0"]\n\n1. d4 d5 {[%clk 0:02:48]} 2. c4 e6 {[%clk 0:02:39]} 1-0';
+  const saved=(await call(c1,'save_completed_game',{pgn:rapid,completedAndPermitted:true,saveConfirmed:true})).structuredContent.game;
+  await call(c1,'save_completed_game',{pgn:blitz,completedAndPermitted:true,saveConfirmed:true});
+  assert.deepEqual(saved.clockSeconds,[595,null,589,null]);
   assert.equal((await call(c2,'get_saved_game',{id:saved.id})).structuredContent.id,saved.id);
   assert.equal((await call(c2,'get_player_profile')).structuredContent.profile.preferences.goal,'Endgame study');
   assert.ok((await call(cB,'create_player_profile',{saveConfirmed:true})).structuredContent);
   assert.equal((await call(cB,'list_player_games')).structuredContent.entries.length,0);
   assert.ok((await call(cB,'get_saved_game',{id:saved.id})).isError);
   assert.ok((await cRead.listTools()).tools.every(tool=>tool.annotations.readOnlyHint));
+  const report=(await call(c2,'analyze_saved_career',{limit:2,timeClasses:['rapid','blitz'],balanced:true})).structuredContent;
+  assert.equal(report.coverage.eligibleGames,2);assert.equal(report.coverage.clockMoves,2);assert.equal(report.rapidVsBlitz.length,1);
+  const lesson=(await call(c1,'start_saved_learning',{options:{mode:'beginner'},saveConfirmed:true})).structuredContent;
+  assert.equal(lesson.version,1);assert.ok(!JSON.stringify(lesson).includes('oclearn1.'));
+  const progress=(await call(c2,'advance_saved_learning',{action:'skip',expectedVersion:1,saveConfirmed:true})).structuredContent;
+  assert.equal(progress.version,2);assert.equal((await call(cRead,'resume_saved_learning')).structuredContent.version,2);
+  assert.equal((await call(cB,'resume_saved_learning')).structuredContent.saved,false);
+  assert.ok((await call(cB,'advance_saved_learning',{action:'next',expectedVersion:2,saveConfirmed:true})).isError);
   outcomes.twoHostsAndTwoUsers=true;
   // Same provider tokens, entirely new resource server and store instance.
   await Promise.all(activeClients.splice(0).map(c=>c.close()));await close(backend);store.close();
-  store=openAccountStore(records,{oauthVerifier:verifier});
+  store=openAccountStore(records,{oauthVerifier:verifier,learningService:learning()});
   backend=createProtectedAccountServer({store,requestsPerMinute:300,perSubjectRequestsPerMinute:150});await listen(backend);
   const resumed=await sdk(a2);
-  assert.equal((await call(resumed,'get_player_profile')).structuredContent.profile.counts.games,1);
+  assert.equal((await call(resumed,'get_player_profile')).structuredContent.profile.counts.games,2);
+  assert.equal((await call(resumed,'resume_saved_learning')).structuredContent.version,2);
   assert.equal((await call(resumed,'get_saved_game',{id:saved.id})).structuredContent.id,saved.id);
   outcomes.durableReconnect=true;
   const revoke=await fetch(issuer+'/oauth2/revoke',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},
@@ -164,8 +182,11 @@ try{
   await assert.rejects(verifier.verify(a2),e=>e.code==='invalid_token');
   await assert.rejects(()=>call(resumed,'get_player_profile'),/401|authorization/i);
   outcomes.providerRevocation=true;
-  assert.equal((await store.authenticateOAuth(a1)).exportProfile().records.length,1);
-  const manage=await store.authenticateOAuth(a1);
+  const hostScope=await store.authenticateOAuth(a1);
+  assert.throws(()=>hostScope.exportProfile(),e=>e.code==='insufficient_scope');
+  const manage=await store.authenticateOAuth(manageToken);
+  assert.equal(manage.exportProfile().records.length,2);
+  assert.equal(manage.exportProfile().learning.version,2);
   manage.eraseProfile({confirm:'DELETE MY OPENCHESS PROFILE'});
   assert.equal((await store.authenticateOAuth(a1)).hasProfile(),false);
   assert.equal((await store.authenticateOAuth(b1)).hasProfile(),true);

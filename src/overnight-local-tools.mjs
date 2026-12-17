@@ -8,6 +8,8 @@ import {analyzeCareerGames} from './career-engine.mjs';
 import {createConsumerLearning,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_MODES,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
 import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-analysis.mjs';
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
+import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
+import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
 
 const name=z.string().min(1).max(160);
 const permitted=z.literal(true);
@@ -72,6 +74,14 @@ export function overnightLocalTools({op,withDb}){
       focus:z.enum(LEARNING_FOCI).optional(),difficulty:z.enum(['beginner','intermediate','advanced']).optional(),query:z.string().max(80).optional(),
       limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(500).optional()
     },x=>getLearning().library(x)),
+    start_personal_practice:tool('Practice exactly proven missed immediate checkmates from your completed games. The returned exercise is familiar practice, not a fresh independent assessment.',{
+      pgn:z.string().min(1).max(2*1024*1024),player:name,session:session.optional(),minutes:z.number().int().min(2).max(120).optional(),limit:z.number().int().min(1).max(6).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),permitted,...engineScope
+    },async({pgn,player,permitted,engineSample,maxGames,maxMoves,nodes,...opts},{signal}={})=>{
+      const {games}=normalizeCareerPgns(pgn);
+      const receipt=await analyzeCareerGames({games,player,maxGames:maxGames??6,maxMoves:maxMoves??60,nodes:nodes??6000,timeoutMs:120_000,signal});
+      try{return getLearning().startPersonal({games,player,engineEvidence:receipt,...opts});}
+      catch(err){if(err?.code!=='NO_PERSONAL_DRILL')throw err;return {kind:'personal-practice-unavailable',summary:err.message,coverage:{measuredMoves:receipt.measuredMoves}};}
+    },{...readonly,idempotentHint:false}),
     review_completed_game_page:tool('Analyze consecutive moves of a supplied completed game using same-root actual Stockfish search; page until nextPly is null.',{
       pgn:z.string().min(1).max(64*1024),fromPly:z.number().int().min(1).max(1000).optional(),pageSize:z.number().int().min(1).max(8).optional(),
       nodes:z.number().int().min(1000).max(50_000).optional(),permitted
@@ -79,6 +89,10 @@ export function overnightLocalTools({op,withDb}){
     analyze_deep_position:tool('Compare multiple legal Stockfish lines and evidence in a permitted offline position.',{
       fen:fen.optional(),moves:z.array(move).max(512).optional(),multiPv:z.number().int().min(1).max(5).optional(),nodes:z.number().int().min(1000).max(50_000).optional(),permitted
     },(x,{signal}={})=>analyzeDeepPosition(x,{nodes:x.nodes??16_000,timeoutMs:30_000,signal})),
+    prepare_opening_from_games:tool('Compare observed legal continuations from an exact opening position, including transpositions, in supplied permitted completed games.',{
+      pgn:z.string().min(1).max(64*1024),fen:fen.optional(),moves:z.array(move).max(64).optional(),player:z.string().min(1).max(128).optional(),playerColor:z.enum(['white','black','both']).optional(),onTurn:z.enum(['any','player','opponent']).optional(),maxOpeningPlies:z.number().int().min(1).max(64).optional(),limit:z.number().int().min(1).max(12).optional(),permitted
+    },prepareOpeningFromGames),
+    probe_three_piece_endgame:tool('Look up exact supported offline K+P/R/Q versus K Syzygy reference; zero-clock WDL, rounded DTZ, legal preserving moves and current-clock limitations.',{fen,moves:z.array(move).max(512).optional(),permitted},probeThreePieceEndgame),
     play_adaptive_training_turn:tool('Continue or start a legal offline custom training game at gentle, balanced or strong engine policy; not a human rating.',{
       startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),difficulty:z.enum(['gentle','balanced','strong']).optional(),
       nodes:z.number().int().min(1000).max(50_000).optional(),permitted

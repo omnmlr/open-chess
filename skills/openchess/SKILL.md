@@ -47,11 +47,22 @@ Discover the actual tools installed before choosing a workflow:
   user identifies the intended public source and handle. Do not treat a
   username as an authenticated account. Where the result is an import job,
   preserve its opaque token and check the returned status; don't invent data.
-  Compare like pools and state measured clock coverage and uncertainty.
+  Compare like pools and state measured clock coverage and uncertainty. For
+  an answer-hidden exercise from a verified missed immediate mate, use
+  `start_personal_practice` with the relevant completed PGN; the exercise is
+  familiar practice, not proof of general skill. When the public history tool
+  offers `engineSample:true`, request it only for an engine-enriched diagnosis;
+  then call `analyze_public_history_positions` with the exact completed job
+  token. `start_public_personal_practice` can use that snapshot for a verified
+  missed-mate exercise.
 - “Analyze this completed game”: use `review_completed_game_page` and keep
   moving through returned next-ply pages until complete. For alternative
   lines use `analyze_deep_position`. A smaller engine sample is not an
   exhaustive review; distinguish absent evidence from a measured weakness.
+  For actual opening preparation, `prepare_opening_from_games` measures
+  recorded continuations at matching positions, including transpositions.
+  `probe_three_piece_endgame` uses exact local K+P/R/Q versus K reference
+  data without network access; respect clock and repetition limits.
 - “Play chess with me”: initiate `play_adaptive_training_turn` only as
   permitted offline training. Difficulty is a policy, not a calibrated Elo.
 

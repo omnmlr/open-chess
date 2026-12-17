@@ -42,6 +42,12 @@ try{
       pools:result.pools?.map(x=>({control:x.timeClass,games:x.games}))??[],clockMoves:result.coverage?.clockMoves??0,engineMoves:result.coverage?.engineMoves??0,tools:tools.length}));
     assert.equal(result.kind,'career-insights','Actual upstream public history unavailable');
     assert.ok(result.coverage.eligibleGames>0);
-    if(values['engine-sample'])assert.ok(result.coverage.engineMoves>0,'No real engine positions measured');
+    if(values['engine-sample']){
+      assert.equal(result.engineSampleAvailable,true,'No completed private public-game snapshot');
+      const enriched=await call('analyze_public_history_positions',{jobToken:job.jobToken});
+      console.log(JSON.stringify({engineMoves:enriched.coverage?.engineMoves??0,engineGames:enriched.coverage?.engineGames??0,eligibleGames:enriched.coverage?.eligibleGames??0}));
+      assert.ok(enriched.coverage.engineMoves>0,'No real engine positions measured');
+      assert.equal(enriched.coverage.eligibleGames,result.coverage.eligibleGames);
+    }
   }
 }finally{await client.close();}

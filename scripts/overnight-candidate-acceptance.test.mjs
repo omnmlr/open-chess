@@ -211,6 +211,7 @@ const data=result=>{assert.ok(!result.isError,JSON.stringify(result));return res
 test('account: separate OAuth transport, same-subject second client continuity, isolation, revocation and restart (fixture issuer)',async()=>{
   const {ACCOUNT_SCOPES,createAccountTokenVerifier}=await load('account-auth.mjs');
   const {openAccountStore}=await load('account-store.mjs');const {createProtectedAccountServer}=await load('account-http.mjs');
+  const {createConsumerLearning}=await load('consumer-learning.mjs');
   const dir=mkdtempSync(join(tmpdir(),'oc-qa-accounts-'));const path=join(dir,'private.sqlite');
   let at=Date.UTC(2026,0,1);const map=new Map([['qa_alpha_1','subject-alpha'],['qa_alpha_2','subject-alpha'],['qa_beta','subject-beta']]);
   const issuer='https://id.test.invalid',resource='https://preview.test.invalid/account/mcp';
@@ -222,7 +223,7 @@ test('account: separate OAuth transport, same-subject second client continuity, 
     return Response.json(subject?{active:true,iss:issuer,sub:subject,aud:resource,token_type:'Bearer',client_id:'qa-host-client',exp:Math.floor((at+3600000)/1000),scope}:{active:false});
   }});
   let store,server,base,clients=[];const host='preview.test.invalid';
-  async function boot(){store=openAccountStore(path,{oauthVerifier:verifier,now:()=>at});server=createProtectedAccountServer({store,requestsPerMinute:600});base=await listen(server);}
+  async function boot(){const learningService=createConsumerLearning({secret:'fixture account-owned learning only across requests',now:()=>at,sessionTtlDays:730});store=openAccountStore(path,{oauthVerifier:verifier,now:()=>at,learningService});server=createProtectedAccountServer({store,requestsPerMinute:600});base=await listen(server);}
   async function shutdown(){await Promise.allSettled(clients.map(c=>c.close()));clients=[];if(server){await stop(server);server=null;}store?.close();store=null;}
   try{
     await boot();
@@ -233,16 +234,33 @@ test('account: separate OAuth transport, same-subject second client continuity, 
     data(await call(a,'create_player_profile',{preferences:{experience:'beginner',studyMinutes:15},saveConfirmed:true}));
     const saved=data(await call(a,'save_completed_game',{pgn:quickGame,completedAndPermitted:true,saveConfirmed:true}));
     assert.equal(saved.duplicate,false);const gameId=saved.game.id;
-    const profile=data(await call(a,'get_player_profile'));assert.equal(profile.profile.counts.games,1);
+    const clockGame=data(await call(a,'save_completed_game',{pgn:fixture('clock-edges'),completedAndPermitted:true,saveConfirmed:true})).game;
+    assert.deepEqual(clockGame.clockSeconds,[179,177,170,169,null,166,160,164,167,160,150,157,140,155]);
+    assert.ok(!JSON.stringify(clockGame).includes('comment contains'));
+    const profile=data(await call(a,'get_player_profile'));assert.equal(profile.profile.counts.games,2);
+    let savedLesson=data(await call(a,'start_saved_learning',{options:{mode:'beginner'},saveConfirmed:true}));
+    assert.equal(savedLesson.version,1);assert.equal(savedLesson.learning.progress.completed,0);
+    assert.doesNotMatch(JSON.stringify(savedLesson),/oclearn1\.|"session":/);
+    savedLesson=data(await call(a,'advance_saved_learning',{action:'answer',answer:'1',expectedVersion:1,saveConfirmed:true}));
+    assert.equal(savedLesson.version,2);assert.equal(savedLesson.learning.feedback.correct,false);
+    savedLesson=data(await call(a,'advance_saved_learning',{action:'hint',expectedVersion:2,saveConfirmed:true}));assert.equal(savedLesson.version,3);assert.ok(savedLesson.learning.hint.text);
+    assert.doesNotMatch(JSON.stringify(savedLesson),/oclearn1\.|"session":/);
     const b=await connect(base,'/account/mcp',{host,authorization:'Bearer qa_beta'},'QA client B');clients.push(b);
     data(await call(b,'create_player_profile',{preferences:{studyMinutes:5},saveConfirmed:true}));
     assert.equal(data(await call(b,'list_player_games')).entries.length,0);assert.ok((await call(b,'get_saved_game',{id:gameId})).isError);
+    assert.equal(data(await call(b,'resume_saved_learning')).saved,false);assert.ok((await call(b,'advance_saved_learning',{action:'answer',answer:'0',expectedVersion:3,saveConfirmed:true})).isError);
     assert.ok((await call(b,'delete_saved_game',{id:gameId,expectedVersion:1,deleteConfirmed:true})).isError);
     assert.equal(data(await call(a,'get_saved_game',{id:gameId})).result,'0-1');
     await shutdown();await boot();
     const a2=await connect(base,'/account/mcp',{host,authorization:'Bearer qa_alpha_2'},'QA second transport client same subject');clients.push(a2);
     assert.equal(data(await call(a2,'get_player_profile')).profile.preferences.studyMinutes,15);
     assert.equal(data(await call(a2,'get_saved_game',{id:gameId})).result,'0-1');
+    assert.deepEqual(data(await call(a2,'get_saved_game',{id:clockGame.id})).clockSeconds,clockGame.clockSeconds);
+    const resumed=data(await call(a2,'resume_saved_learning'));assert.equal(resumed.version,3);assert.ok(resumed.learning.hint.text);
+    assert.ok((await call(a2,'advance_saved_learning',{action:'answer',answer:'0',expectedVersion:2,saveConfirmed:true})).isError,'reject stale client mutation');
+    const corrected=data(await call(a2,'advance_saved_learning',{action:'answer',answer:'0',expectedVersion:3,saveConfirmed:true}));
+    assert.equal(corrected.version,4);assert.equal(corrected.learning.feedback.correct,true);assert.doesNotMatch(JSON.stringify(corrected),/oclearn1\.|"session":/);
+    assert.equal(data(await call(a2,'get_saved_learning_evidence')).latestEvidence.independentFirstCorrect,0);
     map.delete('qa_alpha_2');const revoked=await loopbackFetch(base+'/account/mcp',{method:'POST',headers:{host,authorization:'Bearer qa_alpha_2','content-type':'application/json'},body:'{}'});assert.equal(revoked.status,401);
   }finally{await shutdown();rmSync(dir,{recursive:true,force:true});}
 });

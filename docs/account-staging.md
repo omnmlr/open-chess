@@ -5,15 +5,19 @@ OpenChess's anonymous analysis, training board and local owner-controlled toolki
 ## What is implemented
 
 - Private player preferences with optimistic versions, optional public chess aliases, study preferences and accessibility settings. A chess alias is never an identity credential.
-- Owner-scoped storage for completed PGNs (standard chess, legal replay, deduplicated, compact move history), legal repertoire lines and catalog-graded practice attempts. The recorded result/completion and assistance status are client reports, not evidence of an official game or independent player ability.
+- Owner-scoped storage for supplied completed PGNs (standard chess, legal replay, incremental deduplication, compact move history including validated top-level clock annotations), legal repertoire lines and catalog-graded practice attempts. The recorded result/completion and assistance status are client reports, not evidence of an official game or independent player ability.
 - Per-account paginated listing, read/write/delete and an explicit, separately privileged export/erasure interface. No account ID or access token is a tool parameter.
-- Separate SQLite application ID, two transactional schema migrations, foreign keys, account-scoped keys, rollback, private-path checks and bounded storage.
+- Separate SQLite application ID, three transactional schema migrations, foreign keys, account-scoped keys, rollback, private-path checks and bounded storage.
 - High-entropy, hashed, expiring **local** operator-issued sessions. A revoked or deleted local session cannot keep using an earlier scoped handle.
 - An optional OAuth **resource server** for a configured identity provider. This is not a password database, OAuth authorization server, or identity-provider implementation.
 - A separate stateless authenticated MCP service and resource metadata. The existing anonymous MCP endpoint is unchanged.
 - Session-free online backups and explicitly reconciled, offline restoration.
+- Private account-owned learning continuity across authenticated clients (only if configured), including service-graded lessons, hints, assessments, adaptive plans and versioned progress. No anonymous continuation can establish an identity.
+- Scoped career reports from saved games, including clock observations, rapid/blitz comparison, evidence-backed insights and Wrapped data; no engine-measured claims without engine evidence.
 
-Persistent game imports from a chess website and rich career/skill analysis are separate capabilities. The account store accepts a single user-authorized, completed PGN per call and does not verify ownership of a chess-platform account. It doesn't reuse other users' data, infer a player identity from a public username, or claim that recorded attempts establish an independent skill score.
+Private external account imports and provider ownership verification are separate capabilities. The account route accepts only user-authorized supplied completed PGNs (one or up to 20 games, 48 KiB total per batch). It legally replays each game, strips raw comments/variations, retains only bounded headers and unambiguous validated per-ply clock values, and deduplicates by canonical game identity. A later identical legal replay can enrich missing clock/time/termination metadata; disagreements keep the original evidence and mark affected observations so career analysis abstains. Canonical deduplication cannot distinguish separate games with identical moves/result and absent identifying headers; include accurate names/date/round if available. A capacity failure rolls back the whole accepted batch; malformed/unfinished games are rejected individually. The account route does not contact external chess sites or handle their credentials.
+
+Saved career reporting uses a legally reconstructed scoped sample (up to 200 games/40,000 half-moves; optional balanced time classes, validated clocks and dates) and a reviewed deterministic analyzer. Selection by a stored chess alias or explicit PGN header is not authentication or platform ownership. It doesn't reuse other users' data, infer a player identity from a public username, or claim that service-graded, potentially host-assisted attempts establish an independent skill score. It reports clock gaps and sample limitations; no engine sampling is performed in this protected route.
 
 ## Data and trust boundary
 
@@ -69,9 +73,10 @@ Do not paste the generated session token, provider credentials, private export, 
 Other methods of a scoped handle:
 
 - `hasProfile()`, `enroll(preferences)` (OAuth only), `getProfile()`, `updatePreferences({preferences, expectedVersion})` (full replacement, not patch).
-- `saveCompletedGame(pgn)`, `listGames({after,limit})`, `getGame(id)`, `deleteGame(id,expectedVersion)`.
+- `saveCompletedGame(pgn)`, `saveCompletedGames(pgn)` (bounded batch, returns counts and rejected indices), `listGames({after,limit})`, `getGame(id)`, `deleteGame(id,expectedVersion)`, `careerReport({player,limit,from,through,timeClasses,balanced})` (stored sample only).
 - `saveRepertoire({label,startFen,moves,note}, {id,expectedVersion})`, `listRepertoire({after,limit})`, `deleteRepertoire(id,expectedVersion)` (UCI line, legal replay).
 - `recordPractice({exerciseId,move,requestId,assisted})`, `listPractice({after,limit})`, `deletePractice(id,expectedVersion)`. Request IDs are scoped idempotency keys; reuse only for retrying the same attempt. False/self-reported assistance is not independent performance evidence.
+- With account learning configured: `startLearning(options,{expectedVersion,resetExpired})`, `getLearning()`, `advanceLearning({action,move,answer,expectedVersion})`, `planLearning({minutes,focus,days})`, `getLearningEvidence()`, `eraseLearning(expectedVersion)`. There is no public continuation-token input.
 - `exportProfile()`, `eraseProfile({confirm:'DELETE MY OPENCHESS PROFILE'})` (trusted management interface only).
 - `revokeLocalSession()` (local only).
 
@@ -104,9 +109,9 @@ The exact resource URL is path-qualified. Discovery is at `/.well-known/oauth-pr
 
 - `openchess:profile:read` — inspect the authenticated player's data.
 - `openchess:profile:write` — also requires the read scope, adds/updates/removes only that player's records.
-- `openchess:profile:manage` — user-controlled full export/erasure outside assistant tool discovery.
+- `openchess:profile:manage` — user-controlled full export/erasure outside assistant tool discovery. Register a separate human-management OAuth client for this scope; never grant it to assistant connector clients merely for convenient data access.
 
-The verifier sends an access token only to an authenticated, operator-pinned HTTPS introspection endpoint on the configured issuer's origin. It rejects redirects, invalid/inactive responses and oversized bodies, checks exact issuer, exact sole audience, expiry, not-before (if present), bearer type, user subject, client identifier and scopes, and rejects known client-credentials grants or a subject identical to its client ID. This profile requires the introspection response to carry `iss`, `sub`, `client_id`, `aud`, `exp`, `token_type`, `scope` and `active`; some providers omit optional RFC 7662 fields and need an explicit compatible configuration. It does not decode an unsigned JWT or accept token claims from a tool. The issuer must attest a genuine user-delegated subject; the resource server cannot infer that property simply from its spelling.
+The verifier sends an access token only to an authenticated, operator-pinned HTTPS introspection endpoint on the configured issuer's origin. It rejects redirects, invalid/inactive responses and oversized bodies, checks exact issuer, exact sole audience, expiry, not-before (if present), bearer type, user subject, client identifier and scopes, and rejects known client-credentials grants, a subject identical to its client ID or sender-constrained tokens (this endpoint implements ordinary bearer tokens, not DPoP or other proof-of-possession). This profile requires the introspection response to carry `iss`, `sub`, `client_id`, `aud`, `exp`, `token_type`, `scope` and `active`; some providers omit optional RFC 7662 fields and need an explicit compatible configuration. It does not decode an unsigned JWT or accept token claims from a tool. The issuer must attest a genuine user-delegated subject; the resource server cannot infer that property simply from its spelling.
 
 Each HTTP request introspects again (no persistent token cache). A request handle is valid only for that request, at most ten seconds and no longer than the bearer expiry. Revocation checks occur at each subsequent request; in-flight work cannot be retracted after its transactional commit. Local account handles separately recheck hashed sessions before each operation.
 
@@ -127,11 +132,11 @@ The current live anonymous endpoint and a public beta may be useful without this
 
 ## Storage, failure recovery and privacy
 
-Default bounded prototype: 250 accounts, 16 MiB of logical record payload per account, 256 MiB maximum SQLite DB pages, 1,000 games, 256 repertoire lines, 4,096 practice attempts and 16 local sessions/account. The HTTP service limits JSON body size (64 KiB), active requests (8), connections (16), global and verified-subject requests per minute, and response page sizes (maximum 50 records and approximately 56 KiB of record payload). Configuration is operator controlled. This is a small single-service prototype, not a capacity claim for production traffic. PostgreSQL or another reviewed store may be appropriate for higher scale.
+Default bounded prototype: 250 accounts, 16 MiB of logical record payload per account, 256 MiB maximum SQLite DB pages, 1,000 games, 256 repertoire lines, 4,096 practice attempts and 16 local sessions/account. The HTTP service limits JSON body size (64 KiB), active requests (8), connections (16), global, verified-subject and separate saved-career report requests per minute, and response page sizes (maximum 50 records and approximately 56 KiB of record payload). Configuration is operator controlled. This is a small single-service prototype, not a capacity claim for production traffic. PostgreSQL or another reviewed store may be appropriate for higher scale.
 
-`store.backupTo(path)` makes a consistent online snapshot into a new private local file, strips local session fingerprints and compacts it. Do not overwrite an existing path. OAuth tokens are never in the database. The file still includes private profile data and identity bindings. Use appropriately encrypted storage, restricted backups and an explicitly adopted retention/deletion policy before real users enroll. Secure deletion in SQLite is best effort; it does not promise erasure from prior snapshots, filesystem copies or an identity provider.
+`store.backupTo(path)` makes a consistent online snapshot into a private sibling staging file, strips local session fingerprints, assigns a distinct backup-only SQLite application marker and compacts it before atomically publishing a new output file. A backup cannot be opened directly as a live account store. Restoration also stages and reconciles the copy before atomically publishing; a process interruption before publication never leaves a partially reconciled database at the final destination. The local filesystem must support same-directory atomic no-overwrite hardlinks. If interrupted, inspect/delete abandoned private `.openchess-account-partial-*.sqlite` files only as an offline operator; do not open them as account databases. Do not overwrite an existing path. OAuth tokens are never in the database. The file still includes private profile data and identity bindings. Use appropriately encrypted storage, restricted backups and an explicitly adopted retention/deletion policy before real users enroll. Secure deletion in SQLite is best effort; it does not promise erasure from prior snapshots, filesystem copies or an identity provider.
 
-`restoreAccountBackup(source,destination,{keepAccountIds})` validates the snapshot's SQLite identity/schema, consistency, references and absence of local sessions. It must run with the destination offline, into a fresh file. The operator must supply the authoritative survivor list (reconcile current account IDs, deletions and post-snapshot events using independent trusted records; `store.listAccountIds()` is the local operator API). An empty survivor list preserves no accounts. Accounts not known to survive are withheld rather than silently resurrected. A restored snapshot lacks local sessions; issue new ones through trusted local management. Newer data not in the backup is not reconstructed, and previous offline backups remain subject to retention. Restored OAuth identities require normal fresh provider verification.
+`restoreAccountBackup(source,destination,{keepAccountIds})` validates the snapshot's SQLite identity/schema (including legacy v2/v3 session-free snapshots), consistency, references and absence of local sessions. It must run with the destination offline, into a fresh file. The operator must supply the authoritative survivor list (reconcile current account IDs, deletions and post-snapshot events using independent trusted records; `store.listAccountIds()` is the local operator API). An empty survivor list preserves no accounts. Accounts not known to survive are withheld rather than silently resurrected. A restored snapshot lacks local sessions; issue new ones through trusted local management. Newer data not in the backup is not reconstructed, and previous offline backups remain subject to retention. Restored OAuth identities require normal fresh provider verification.
 
 Before public account activation: independent code/security review; select and configure an existing compatible identity provider without spending or deploying it unapproved; launch a separate TLS/account route and storage; qualify real consent, refresh, revocation, account-vs-service token distinction, scope handling, client switching and deletion with two test users; create a direct human-controlled management UX and backup/deletion retention workflow; update the actual privacy notice and operational logs policy. Do not call the account system production-ready on fixture evidence alone.
 
@@ -140,10 +145,10 @@ Before public account activation: independent code/security review; select and c
 With the locked dependencies installed:
 
 ```sh
-node --test test/account-store.test.mjs test/account-http.test.mjs
+node --test test/account*.test.mjs
 ```
 
-The tests use real SQLite and local MCP SDK client/server invocations with a simulated introspection authority and controlled Host forwarding. They exercise two account owners, independent client tokens, exact identity binding, anonymous isolation, invalid/revoked tokens, scope challenges, denial of cross-account object IDs, consistent backup, selective recovery, migrations, deletion/expiry, legal chess replay and deterministic practice grading. They do **not** contact an identity provider, prove TLS/production configuration, perform real consumer-host OAuth login, or verify an account feature in the public pilot.
+The default tests use real SQLite and local MCP SDK client/server invocations with a simulated introspection authority and controlled Host forwarding. The separate manual experiment below uses a real local authorization provider and trusted private HTTPS. They exercise two account owners, independent client tokens, exact identity binding, anonymous isolation, invalid/revoked tokens, scope challenges, denial of cross-account object IDs, consistent backup, selective recovery, migrations, deletion/expiry, legal chess replay and deterministic practice grading. They do **not** contact an identity provider, prove TLS/production configuration, perform real consumer-host OAuth login, or verify an account feature in the public pilot.
 
 ## Runnable operator commands
 
@@ -177,7 +182,10 @@ OPENCHESS_ACCOUNT_INTROSPECTION_ENDPOINT=https://identity.example/oauth/introspe
 OPENCHESS_ACCOUNT_INTROSPECTION_CLIENT_ID=<restricted provider-issued client>
 OPENCHESS_ACCOUNT_INTROSPECTION_CLIENT_SECRET=<restricted local secret>
 OPENCHESS_ACCOUNT_PORT=8766
+OPENCHESS_ACCOUNT_LEARNING_SECRET=<optional separate stable secret of at least 32 bytes>
 ```
+
+Set the optional account learning secret only if you want server-owned progress. Keep it distinct from `OPENCHESS_LEARNING_SECRET` used by anonymous/local learning. The operator must retain and back it up securely separately from account data. The account service initializes a two-year (730-day) rolling, encrypted continuation kept exclusively server-side; anonymous tokens retain the default 31-day lifespan. The account's verified curriculum revision must remain compatible. The service serializes lesson changes at a version, so a stale client cannot branch or replay an old lesson action. A user can switch to another authorized host and ask to resume the saved lesson without providing any previous token. On expiry/revision change it preserves the last observed evidence separately (up to three archived resets) and requires an explicit reset; these overlapping snapshots are **not** cumulative ratings and should never be summed. No raw continuation is returned from any MCP tool or accepted by it, not even an otherwise valid anonymous token. The owner's private data export includes the sealed server-state continuation and evidence; treat it as sensitive data, not a login credential. User-submitted moves/answers are graded by the service, but external assistance and who physically entered a move are not independently observable. Erasing a profile erases its lesson state; a scoped lesson erasure is also available.
 
 Then run `node bin/openchess-account.mjs serve`. It refuses startup unless explicitly enabled and properly configured, listens only on IPv4 loopback, and drains requests before closing its store on termination. TLS and correct external routing are separate operator responsibilities. There is intentionally no account flag on the existing public pilot's executable. The public MCP URL in the example is a placeholder.
 
@@ -193,9 +201,9 @@ Observed locally on Node 24.24.0:
 - Real synthetic-user signup/session, signed OAuth consent, code exchange and S256 proof: wrong verifier and reused code rejected.
 - Two separately registered OAuth client IDs received resource-bound opaque access tokens for the **same** verified user; one different user received a separate profile.
 - The actual resource verifier accepted issuer/resource/audience and client-scoped access tokens, denied an access token for the wrong resource, and kept a read-only client from discovering write tools.
-- Actual MCP SDK clients saved and read a game/profile across the two host identities; a different user's known game ID did not disclose it.
-- A fresh account server and SQLite connection retained the correct profile on reconnection.
-- Real issuer revocation rendered the access token invalid; the next MCP request was denied. Manage-scoped export and deletion affected only the correct profile.
+- Actual MCP SDK clients saved and read completed games/profile across two host identities; a different user's known game ID did not disclose it. The same authenticated profile also resumed a verified beginner lesson across hosts (without accepting or returning a token) and generated rapid/blitz clock analysis from its saved PGNs.
+- A fresh account server and SQLite connection retained the correct profile, lesson version and games on reconnection.
+- Real issuer revocation rendered the access token invalid; the next MCP request was denied. A distinct management-only client could export and erase the correct profile, while the read/write assistant client's token could not export.
 - The experiment uses static client preregistration, not dynamic client registration or CIMD. It does not establish Gemini's DCR flow, consumer ChatGPT/Claude/Gemini UI login, a production identity provider, or hosted account capacity.
 
 To reproduce, use a private temporary directory with Node and OpenSSL available; the script does not run as part of the default test suite and needs the pinned packages installed there. The experiment only binds localhost. Keep temporary TLS private keys and generated credentials out of the repository:
@@ -220,3 +228,23 @@ rm -rf "$tmp"
 ```
 
 The script reports seven Boolean phase results, not customer credentials, bearer tokens or user identities. All seven passed in the local engineering experiment. This is an evidence-backed **candidate** external issuer path, still not public account activation or consumer-platform qualification.
+
+## Bounded 100-game resource benchmark
+
+Reproduce with `node scripts/benchmark-account-store.mjs 100`. The script generates deterministic legal 80-half-move-or-earlier games, with synthetic names/results/clocks, batches them through the actual private account import and analyzes the actual saved records. It excludes game generation time from import latency. No external data or credentials are used.
+
+One measured Linux x64, Node 24.24.0 managed shared-host run (9 logical CPUs available):
+
+| Measurement | Observed |
+| --- | ---: |
+| Games / legally replayed half-moves | 100 / 7,824 |
+| Original PGN bytes / bounded batches | 198,628 / 5 |
+| All imports, wall / CPU time | 570.65 ms / 630.61 CPU-ms |
+| Account SQLite database after import | 495,616 bytes |
+| Cold, balanced rapid/blitz report | 847.65 ms |
+| Five warm reports, median (range) | 837.77 ms (813.02–1,022.07 ms) |
+| Coverage | 100 games, 3,814 estimable clock moves |
+| Report JSON / engine-measured positions | 43,499 bytes / 0 |
+| Whole process peak RSS | 237,940,736 bytes (~227 MiB) |
+
+The result is a deterministic synthetic resource experiment, **not** actual player behavior or a production concurrency/capacity estimate. Whole-process peak RSS includes fixture generation, runtime libraries, input collection, database, and report processing; it is not an incremental per-request memory requirement. Real provider latency, concurrent clients and Stockfish are excluded. The separately gated anonymous public-history job service and hosted pilot require their own capacity qualification.

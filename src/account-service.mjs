@@ -1,6 +1,7 @@
 import {openAccountStore} from './account-store.mjs';
 import {createAccountTokenVerifier} from './account-auth.mjs';
 import {createProtectedAccountServer} from './account-http.mjs';
+import {createConsumerLearning} from './consumer-learning.mjs';
 
 export function accountStoreFromEnv(env=process.env,{oauth=false}={}){
   if(typeof env.OPENCHESS_ACCOUNT_DB!=='string'||!env.OPENCHESS_ACCOUNT_DB)
@@ -11,7 +12,13 @@ export function accountStoreFromEnv(env=process.env,{oauth=false}={}){
     clientId:env.OPENCHESS_ACCOUNT_INTROSPECTION_CLIENT_ID,
     clientSecret:env.OPENCHESS_ACCOUNT_INTROSPECTION_CLIENT_SECRET,
   }):null;
-  return openAccountStore(env.OPENCHESS_ACCOUNT_DB,{oauthVerifier});
+  // Never reuse an anonymous continuation secret. The account service keeps
+  // the signed/encrypted state server-side and does not accept learner tokens.
+  const secret=env.OPENCHESS_ACCOUNT_LEARNING_SECRET;
+  if(secret!==undefined&&secret===env.OPENCHESS_LEARNING_SECRET)
+    throw new TypeError('Use a separate stable secret for optional account-owned learning.');
+  const learningService=secret===undefined?null:createConsumerLearning({secret,sessionTtlDays:730});
+  return openAccountStore(env.OPENCHESS_ACCOUNT_DB,{oauthVerifier,learningService});
 }
 
 /** Explicitly enabled, loopback-only, separate service. Caller manages TLS. */

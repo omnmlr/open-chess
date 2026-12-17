@@ -13,11 +13,7 @@ if(typeof path!=='string'||!isAbsolute(path)||path.length>100||path.includes('\0
 process.umask(0o007);
 const engineMode=process.env.OPENCHESS_PUBLIC_HISTORY_ENGINE;
 if(engineMode!==undefined&&!['0','1'].includes(engineMode)){process.stderr.write('Invalid public history engine setting.\n');process.exit(1);}
-const analyzeCareerGames=engineMode==='1'?(await import('../src/career-engine.mjs')).analyzeCareerGames:undefined;
-const server=createPublicHistoryServer({fetchCareerHistory,buildCareerReport,...(analyzeCareerGames?{
-  analyzeCareerGames:args=>analyzeCareerGames({...args,enginePath:process.env.OPENCHESS_STOCKFISH,
-    maxGames:4,maxMoves:12,perGameMoves:3,nodes:4000,timeoutMs:20_000})
-}:{})});
+const server=createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence:engineMode==='1'});
 server.on('error',()=>{process.stderr.write('OpenChess public history helper failed to start.\n');process.exitCode=1;});
 server.listen(path,()=>{
   chmodSync(path,0o660);

@@ -86,7 +86,7 @@ export function createAccountTokenVerifier({issuer,resource,introspectionEndpoin
     if(!validTime(current))return unavailable();
     if(!data||Array.isArray(data)||typeof data!=='object'||
       data.active!==true||data.iss!==issuer||!allowedText(data.sub,512)||!allowedText(data.client_id,512)||
-      data.sub===data.client_id||data.grant_type==='client_credentials'||
+      data.sub===data.client_id||data.grant_type==='client_credentials'||data.cnf!==undefined&&data.cnf!==null||
       (data.aud!==resource&&!(Array.isArray(data.aud)&&data.aud.length===1&&data.aud[0]===resource))||
       ((typeof data.token_type!=='string'||data.token_type.toLowerCase()!=='bearer'))||
       !Number.isSafeInteger(data.exp)||data.exp<=0||data.exp>Number.MAX_SAFE_INTEGER/1000||

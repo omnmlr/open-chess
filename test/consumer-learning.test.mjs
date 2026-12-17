@@ -241,6 +241,13 @@ test('a focused fresh-family assessment separates post-practice observations fro
   assert.equal(s.evidence.assessmentFirstAttempts,s.evidence.assessmentFirstCorrect);
   assert.equal(s.evidence.postPracticeAssessmentAttempts,1);
   assert.equal(s.evidence.postPracticeAssessmentCorrect,1);
+  const tacticalTopic=s.evidence.topics.find(x=>x.topic==='tactics');
+  assert.equal(tacticalTopic.assessmentObservation.attempts,1);
+  assert.equal(tacticalTopic.assessmentObservation.observedSuccessPct,100);
+  assert.equal(tacticalTopic.assessmentObservation.status,'insufficient-evidence');
+  assert.ok(tacticalTopic.assessmentObservation.wilson95Pct.lower<30);
+  assert.equal(tacticalTopic.assessmentObservation.wilson95Pct.upper,100);
+  assert.match(tacticalTopic.assessmentObservation.limitation,/not a calibrated player-skill interval/i);
   assert.match(s.evidence.limitation,/not by itself proof/);
   assert.ok(s.nextSteps.some(x=>x.includes('practice plan')));
 });

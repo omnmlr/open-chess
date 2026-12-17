@@ -21,8 +21,8 @@ const page=z.strictObject({after:id.optional(),limit:z.number().int().min(1).max
 const confirm=z.literal(true);
 const line=z.strictObject({label:z.string().min(1).max(256),startFen:z.string().min(1).max(256),
   moves:z.array(z.string().max(5)).min(1).max(80),note:z.string().max(1024).optional()});
-const WRITE_TOOLS=new Set(['create_player_profile','update_player_preferences','save_completed_game','save_repertoire_line','record_practice_attempt',
-  'delete_saved_game','delete_repertoire_line','delete_practice_attempt']);
+const WRITE_TOOLS=new Set(['create_player_profile','update_player_preferences','save_completed_game','save_completed_games','save_repertoire_line','record_practice_attempt',
+  'delete_saved_game','delete_repertoire_line','delete_practice_attempt','start_saved_learning','advance_saved_learning','erase_saved_learning']);
 function toolResult(value,summary){
   return {structuredContent:value,content:[{type:'text',text:summary}]};
 }
@@ -64,9 +64,17 @@ function makeAccountMcp(account,signal,oauth){
     a=>account.listGames(a),v=>v.entries.length+' saved game summaries returned. Use next to continue.');
   register('get_saved_game','Read one of my completed games','Get the normalized start position, legal UCI moves and user-reported result for this authenticated player’s own previously saved game.',z.strictObject({id}),
     a=>account.getGame(a.id),'Saved completed game returned as chess data.');
+  register('analyze_saved_career','Analyze my saved chess career','Build evidence-based game, opening, rating, clock and rapid-versus-blitz insights from this authenticated profile’s own legally replayed completed PGNs. Ask for the exact player header only if no unambiguous saved alias exists. This selection alias is not identity proof. No engine accuracy claim without engine evidence.',
+    z.strictObject({player:z.string().min(1).max(160).optional(),limit:z.number().int().min(1).max(200).optional(),
+      from:z.number().int().nonnegative().optional(),through:z.number().int().nonnegative().optional(),
+      timeClasses:z.array(z.enum(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily','unclassified'])).min(1).max(8).optional(),balanced:z.boolean().optional()}),
+    a=>account.careerReport(a),v=>v.savedCollection.selectedGames+' saved games selected; the report identifies evidence, sample sizes and limits.');
   register('save_completed_game','Save my completed chess game','Save exactly one completed, standard-chess PGN the user expressly wants stored, only when assistance is allowed. Comments and variations are discarded.',
     z.strictObject({pgn:z.string().min(1).max(49152),completedAndPermitted:confirm,saveConfirmed:confirm}),
-    a=>account.saveCompletedGame(a.pgn),v=>v.duplicate?'Game was already saved.':'Completed game was legally replayed and saved; completion is user-reported.',{write:true});
+    a=>account.saveCompletedGame(a.pgn),v=>v.duplicate?(v.enriched?'Existing game updated with missing evidence or flagged disagreements.':'Game was already saved.'):'Completed game was legally replayed and saved; completion is user-reported.',{write:true});
+  register('save_completed_games','Import my supplied completed games','Import a user-authorized batch of up to 20 completed standard-chess PGNs (48 KiB total) into the current authenticated account. Invalid/unfinished games are rejected, identical legal games deduplicated, missing validated clock evidence enriched, contradictory clocks marked. Never fetch private external accounts or submit credentials.',
+    z.strictObject({pgn:z.string().min(1).max(49152),completedAndPermitted:confirm,saveConfirmed:confirm}),
+    a=>account.saveCompletedGames(a.pgn),v=>v.inserted+' added; '+v.duplicates+' duplicates; '+v.enriched+' existing records enriched or marked; '+v.rejected.length+' rejected.',{write:true});
   register('list_repertoire_lines','List my opening repertoire','List saved legal user-authored opening or study lines for the authenticated player.',page,a=>account.listRepertoire(a),v=>v.entries.length+' repertoire lines returned.');
   register('save_repertoire_line','Save my repertoire line','Store a legal UCI line from a validated board with a user-requested label and optional note. Update an existing line using its ID and version only.',
     z.strictObject({line,id:id.optional(),expectedVersion:version.optional(),saveConfirmed:confirm}),a=>account.saveRepertoire(a.line,a),'Repertoire line saved.',{write:true,idempotent:false});
@@ -75,6 +83,28 @@ function makeAccountMcp(account,signal,oauth){
   register('record_practice_attempt','Remember my actual practice move','Grade a move against a public OpenChess practice item and save it at user request. Do not invent the move or mark an assisted attempt independent. Reuse the same 32-character hex request ID only for retries.',
     z.strictObject({exerciseId:id,move:z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),requestId:id,assisted:z.boolean().optional(),saveConfirmed:confirm}),
     ({saveConfirmed,...a})=>account.recordPractice(a),v=>v.attempt.correct?'The submitted move meets the exercise goal. Attempt saved.':'The submitted legal move does not meet the exercise goal. Attempt saved.',{write:true});
+  if(account.learningEnabled){
+    const focus=z.enum(['balanced','beginner','tactics','defense','endgame','opening','time-pressure','calculation','material']);
+    const lessonOptions=z.strictObject({mode:z.enum(['beginner','diagnostic','practice']).optional(),focus:focus.optional(),
+      minutes:z.number().int().min(1).max(120).optional(),exerciseId:id.optional(),timedSeconds:z.number().int().min(10).max(300).optional()});
+    const lessonSummary=v=>v.learning?.summary??v.message??(v.saved?'Saved learning information is available.':'No saved lessons yet.');
+    register('resume_saved_learning','Resume my saved chess learning','Retrieve this authenticated profile’s current lesson, board or question without a conversational continuation token.',
+      z.strictObject({}),()=>account.getLearning(),lessonSummary);
+    register('start_saved_learning','Begin or switch my saved chess lesson','Start a beginner journey, assessment or practice for the current profile. For an existing session use its latest version; a reset is allowed only for an expired or incompatible continuation after the user requests it.',
+      z.strictObject({options:lessonOptions.optional(),expectedVersion:version.optional(),resetExpired:z.boolean().optional(),saveConfirmed:confirm}),
+      a=>account.startLearning(a.options??{},{expectedVersion:a.expectedVersion,resetExpired:a.resetExpired}),lessonSummary,{write:true,idempotent:false});
+    register('advance_saved_learning','Continue my saved lesson or practice','Submit the user’s actual move or choice, request a hint, skip, or advance. Use only the current version, and do not invent an assessment answer. The service grades actions; host or external assistance is not independently observable.',
+      z.strictObject({action:z.enum(['move','answer','hint','next','skip']),move:z.string().max(5).optional(),answer:z.string().max(2).optional(),
+        expectedVersion:version,saveConfirmed:confirm}),
+      ({saveConfirmed,...a})=>account.advanceLearning(a),lessonSummary,{write:true});
+    register('plan_saved_learning','Plan my next chess lesson','Use the current profile’s service-graded learning history to select activities for the requested study time. Do not treat reported actions as independent ability or rating.',
+      z.strictObject({minutes:z.number().int().min(1).max(120).optional(),focus:focus.optional(),days:z.union([z.literal(1),z.literal(7)]).optional()}),
+      a=>account.planLearning(a),v=>v.summary);
+    register('get_saved_learning_evidence','Inspect my saved learning evidence','Retrieve the latest observed practice/assessment evidence and separately archived expired-session snapshots for this authenticated profile. Never sum snapshots or infer independent ability.',
+      z.strictObject({}),()=>account.getLearningEvidence(),v=>v.saved?'Authenticated profile’s latest recorded learning evidence.':'No saved learning evidence yet.');
+    register('erase_saved_learning','Delete my saved learning progress','Remove only the current authenticated profile’s lesson and saved learning summaries after the user explicitly requests deletion.',
+      z.strictObject({expectedVersion:version,deleteConfirmed:confirm}),a=>account.eraseLearning(a.expectedVersion),'Saved learning progress was deleted.',{write:true,destructive:true});
+  }
   const deleteSchema=z.strictObject({id,expectedVersion:version,deleteConfirmed:confirm});
   for(const [name,title,fn] of [
     ['delete_saved_game','Remove one of my saved games',account.deleteGame],
@@ -124,7 +154,7 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
     try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin;}catch{return true;}
   })||!Number.isSafeInteger(requestsPerMinute)||requestsPerMinute<1||requestsPerMinute>600||!Number.isSafeInteger(perSubjectRequestsPerMinute)||perSubjectRequestsPerMinute<1||perSubjectRequestsPerMinute>600)
     throw new TypeError('Invalid account request budget or origin configuration.');
-  const origins=new Set(allowedOrigins),slot=limiter(requestsPerMinute,now);let active=0;
+  const origins=new Set(allowedOrigins),slot=limiter(requestsPerMinute,now),careerSlot=limiter(6,now);let active=0;
   const subjectSlots=new Map();
   function subjectSlot(key){
     const at=now();
@@ -183,6 +213,8 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
         clearTimeout(timer);
         if(body.method==='tools/call'&&WRITE_TOOLS.has(body.params?.name)&&!account.scopes.includes(ACCOUNT_SCOPES.write))
           return error(res,403,'Profile write authorization is required.',{'www-authenticate':oauth.challenge('insufficient_scope',ACCOUNT_SCOPES.read+' '+ACCOUNT_SCOPES.write)});
+        if(body.method==='tools/call'&&body.params?.name==='analyze_saved_career'&&!careerSlot())
+          return error(res,429,'Saved career analysis is rate limited.',{'retry-after':'60'});
         serverMcp=makeAccountMcp(account,ctrl.signal,oauth);
         const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
         await serverMcp.connect(transport);

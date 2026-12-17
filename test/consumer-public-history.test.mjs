@@ -89,11 +89,10 @@ test('public job can explicitly request operator-enabled engine evidence; disabl
   const ask=(base,path,value)=>fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
   const base='http://127.0.0.1:'+server.address().port+'/career';
   assert.equal((await ask(base,'/start',body)).status,422);assert.equal(calls(),0);
-  const receipt=Object.freeze({sampledMoves:12});let exactGames;
   const opted=createPublicHistoryServer({
-    fetchCareerHistory:async()=>({games:[{privateRawCanary:'never return'}],coverage:{eligible:1},rejected:[]}),
-    analyzeCareerGames:async({games,player,signal,timeClasses})=>{exactGames=games;assert.equal(player,'tester');assert.ok(signal instanceof AbortSignal);assert.deepEqual(timeClasses,['rapid','blitz']);return receipt;},
-    buildCareerReport:({games,engineEvidence})=>{assert.equal(games,exactGames);assert.equal(engineEvidence,receipt);return {kind:'career-insights',coverage:{engineMoves:12}};}
+    allowEngineEvidence:true,
+    fetchCareerHistory:async()=>({games:[{privateRawCanary:'never return'}],entries:[{pgn:'public completed game fixture',source:'lichess',sourceId:'fixture'}],coverage:{eligible:1},rejected:[]}),
+    buildCareerReport:({games,engineEvidence})=>{assert.equal(engineEvidence,undefined);return {kind:'career-insights',coverage:{eligibleGames:games.length}};}
   });
   await new Promise((r,j)=>{opted.once('error',j);opted.listen(0,'127.0.0.1',r);});
   t.after(()=>new Promise(r=>opted.close(r)));
@@ -101,5 +100,10 @@ test('public job can explicitly request operator-enabled engine evidence; disabl
   const response=await ask(selected,'/start',body);assert.equal(response.status,202);
   const job=await response.json();
   const complete=await (await ask(selected,'/status',{jobToken:job.jobToken})).json();
-  assert.equal(complete.kind,'career-insights');assert.equal(complete.coverage.engineMoves,12);assert.ok(!JSON.stringify(complete).includes('privateRawCanary'));
+  assert.equal(complete.kind,'career-insights');assert.equal(complete.engineSampleAvailable,true);
+  assert.ok(!JSON.stringify(complete).includes('privateRawCanary'));assert.ok(!JSON.stringify(complete).includes('public completed game fixture'));
+  assert.equal((await ask(selected,'/evidence',{jobToken:'a'.repeat(43)})).status,404);
+  const input=await (await ask(selected,'/evidence',{jobToken:job.jobToken})).json();
+  assert.equal(input.kind,'public-career-input');assert.equal(input.entries[0].pgn,'public completed game fixture');assert.equal(input.selection.player,'tester');
+  await ask(selected,'/cancel',{jobToken:job.jobToken});assert.equal((await ask(selected,'/evidence',{jobToken:job.jobToken})).status,404);
 });

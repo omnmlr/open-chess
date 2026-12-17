@@ -1,7 +1,9 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto';
 import {learningBank} from './learning-bank.mjs';
 import {planCurriculum} from './curriculum-plan.mjs';
+import {wilson95} from './evidence-model.mjs';
 import {checkedBoard,pushUci} from './rules.mjs';
+import {verifiedPersonalMates,personalLesson,personalPositionKey,PERSONAL_LEARNING_LIMIT} from './personal-learning.mjs';
 
 export const LEARNING_MODES=Object.freeze(['beginner','diagnostic','practice']);
 export const LEARNING_ACTIONS=Object.freeze(['move','answer','hint','next','skip','resume']);
@@ -57,14 +59,15 @@ function focusItems(items,focus){
 }
 function sameFamily(a,b){
   return a.id===b.id||a.family===b.family||
-    (a.type==='move'&&b.type==='move'&&a.fen===b.fen&&a.topic===b.topic);
+    (a.type==='move'&&b.type==='move'&&a.fen.split(' ').slice(0,4).join(' ')===b.fen.split(' ').slice(0,4).join(' ')&&a.topic===b.topic);
 }
 function observed(state,row,bank){
-  return state.seen.some(id=>sameFamily(bank.all.get(id),row));
+  return state.seen.some(id=>sameFamily(bank.all.get(id),row))||row.type==='move'&&
+    (state.personalExposureUnknown===true||state.personalExposureKeys?.includes(personalPositionKey(row.fen)));
 }
 function startQuestion(state,at,bank){
   const row=bank.all.get(state.queue[state.index]);
-  state.question={startedAt:at,hints:0,tries:0,first:null,familiar:observed(state,row,bank)};
+  state.question={startedAt:at,hints:0,tries:0,first:null,familiar:row.personal===true||observed(state,row,bank)};
   if(!state.seen.includes(row.id))state.seen.push(row.id);
   state.stage='active';
 }
@@ -105,9 +108,17 @@ function onboardSkip(state,bank){
   }
   return new Set(bank.assessment.filter(r=>successes.has(r.id)).flatMap(r=>r.assesses));
 }
+function assessmentObservation(correct,count){
+  const interval=wilson95(correct,count);
+  const percent=x=>Math.round(x*1000)/10;
+  return {attempts:count,correct,observedSuccessPct:count?percent(correct/count):null,
+    wilson95Pct:interval?{lower:percent(interval.lower),upper:percent(interval.upper)}:null,
+    status:count<3?'insufficient-evidence':count<10?'limited-sample':'observed-sample',
+    limitation:'Selected unhinted first diagnostic items only; Wilson interval assumes independent Bernoulli trials and does not account for selection, outside help or correlation. Not a calibrated player-skill interval.'};
+}
 function evidence(state,bank){
   const perTopic=new Map();
-  let attempted=0,correct=0,assistedCompletions=0,familiarCompletions=0,guidedCompletions=0,skipped=0;
+  let attempted=0,correct=0,assistedCompletions=0,familiarCompletions=0,guidedCompletions=0,skipped=0,personalPracticeCompletions=0;
   let assessmentFirstAttempts=0,assessmentFirstCorrect=0,practiceFirstAttempts=0,practiceFirstCorrect=0,postPracticeAssessmentAttempts=0,postPracticeAssessmentCorrect=0;
   for(const r of state.history){
     const row=bank.all.get(r.id);
@@ -128,16 +139,19 @@ function evidence(state,bank){
     }
     if(r.outcome==='correct'&&r.condition==='guided'){guidedCompletions++;s.guidedOrHintedCompletions++}
     if(r.outcome==='correct'&&r.condition==='hinted'){assistedCompletions++;s.guidedOrHintedCompletions++}
-    if(r.outcome==='correct'&&r.condition==='familiar'){familiarCompletions++;s.familiarCompletions++}
+    if(r.outcome==='correct'&&r.condition==='familiar'){familiarCompletions++;s.familiarCompletions++;if(row.personal)personalPracticeCompletions++}
     if(r.outcome==='skipped'){skipped++;s.skipped++}
   }
   return {independentFirstAttempts:attempted,independentFirstCorrect:correct,
     assessmentFirstAttempts,assessmentFirstCorrect,practiceFirstAttempts,practiceFirstCorrect,
     postPracticeAssessmentAttempts,postPracticeAssessmentCorrect,
     delayedRecallSuccesses:Object.values(state.reviews).reduce((sum,r)=>sum+r.credited,0),
-    guidedCompletions,assistedCompletions,familiarCompletions,skipped,
-    topics:[...perTopic.values()].map(x=>({...x,interpretation:x.samples===0?'not independently assessed':x.samples<3?'limited observations':'additional assessment recommended'})),
+    guidedCompletions,assistedCompletions,familiarCompletions,personalPracticeCompletions,skipped,
+    topics:[...perTopic.values()].map(x=>({...x,assessmentObservation:assessmentObservation(x.assessmentFirstCorrect,x.assessmentFirstAttempts),
+      interpretation:x.assessmentFirstAttempts===0?'no independent diagnostic observations':x.assessmentFirstAttempts<3?'insufficient assessment evidence':
+        'Observed performance on selected diagnostic items; not a chess-skill rating'})),
     ...(state.historyTruncated?{historyTruncated:true}:{}),
+    ...(state.personalExposureUnknown?{noveltyConservative:true}:{}),
     limitation:'Observed first attempts in this saved learning record, not a calibrated skill score. Independent means no cue was requested here; outside help, other sessions and familiarity are unknown. A distinct assessment after recorded practice is not by itself proof that learning caused improvement.'};
 }
 function rowPositions(row,acceptedMove=null){
@@ -178,16 +192,25 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     throw new TypeError('Learning continuation lifetime must be 31–3650 days; longer lifetimes require a configured secret.');
   const ttl=sessionTtlDays*DAY;
   const key=secret===undefined?randomBytes(32):createHash('sha256').update(secret).digest();
-  const bank=learningBank();
-  const ids=[...bank.all.keys()];
-  const indexes=new Map(ids.map((id,index)=>[id,index]));
-  const revision=createHash('sha256').update(JSON.stringify([...bank.all.values()].map(x=>[x.id,x.fen,x.family,x.topic,x.goal,x.solutions,x.hints,x.reply,x.choices]))).digest('hex');
+  const baseBank=learningBank();
+  const revision=createHash('sha256').update(JSON.stringify([...baseBank.all.values()].map(x=>[x.id,x.fen,x.family,x.topic,x.goal,x.solutions,x.hints,x.reply,x.choices]))).digest('hex');
+  function bankFor(state){
+    const descriptors=state.personal??[];
+    if(!Array.isArray(descriptors)||descriptors.length>PERSONAL_LEARNING_LIMIT)throw Error('Too many personal cases.');
+    if(!descriptors.length)return baseBank;
+    const personal=descriptors.map(personalLesson);
+    const all=new Map(baseBank.all);
+    for(const row of personal){if(all.has(row.id))throw Error('Duplicate personal exercise.');all.set(row.id,row);}
+    return {...baseBank,all,library:[...baseBank.library,...personal]};
+  }
   const at=()=>{const t=now();if(!boundedInt(t,0,8e15-ttl))throw Error('Invalid learning clock.');return t};
   function encode(state,t){
     state.expiresAt=t+ttl;
+    const ids=[...bankFor(state).all.keys()],indexes=new Map(ids.map((id,index)=>[id,index]));
     const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);
     cipher.setAAD(AAD);
     const data=Buffer.concat([cipher.update(JSON.stringify({...state,revision,queue:state.queue.map(id=>indexes.get(id)),seen:state.seen.map(id=>indexes.get(id)),
+      reviews:Object.entries(state.reviews).map(([id,r])=>[indexes.get(id),r.interval,r.dueAt,r.credited]),
       history:state.history.map(r=>{const a=packRecord(r);a[0]=indexes.get(r.id);return a})}),'utf8'),cipher.final()]);
     const token=['oclearn1',base64(iv),base64(data),base64(cipher.getAuthTag())].join('.');
     if(token.length>LEARNING_TOKEN_LIMIT)throw Error('Learning continuation exceeds configured bound.');
@@ -203,8 +226,19 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       decipher.setAAD(AAD);decipher.setAuthTag(tag);
       const state=JSON.parse(Buffer.concat([decipher.update(encrypted),decipher.final()]).toString('utf8'));
       if(state.revision!==revision)throw Error();
+      const exposures=state.personalExposureKeys??[];
+      if(!Array.isArray(exposures)||exposures.length>LEARNING_MAX_HISTORY||
+        new Set(exposures).size!==exposures.length||!exposures.every(validId)||
+        state.personalExposureUnknown!==undefined&&typeof state.personalExposureUnknown!=='boolean')throw Error();
+      const bank=bankFor(state),ids=[...bank.all.keys()];
       state.queue=state.queue.map(i=>ids[i]);state.seen=state.seen.map(i=>ids[i]);
       state.history=state.history.map(a=>{const r=unpackRecord(a);r.id=ids[r.id];return r});
+      if(Array.isArray(state.reviews)){
+        if(state.reviews.length>bank.library.length||state.reviews.some(x=>!Array.isArray(x)||x.length!==4))throw Error();
+        const entries=state.reviews.map(([i,interval,dueAt,credited])=>[ids[i],{interval,dueAt,credited}]);
+        if(new Set(entries.map(([id])=>id)).size!==entries.length)throw Error();
+        state.reviews=Object.fromEntries(entries);
+      }
       if(state.version!==VERSION||!oneOf(state.mode,LEARNING_MODES)||!oneOf(state.focus,LEARNING_FOCI)||
         !boundedInt(state.expiresAt,t,t+ttl)||!Array.isArray(state.queue)||!state.queue.length||state.queue.length>bank.all.size||
         !state.queue.every(id=>bank.all.has(id))||!boundedInt(state.index,0,state.queue.length)||
@@ -217,6 +251,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     }catch{throw noToken()}
   }
   function planState(state,minutes,t,focus=state.focus,exclude=new Set()) {
+    const bank=bankFor(state);
     const suitable=focusItems(bank.library,focus).filter(x=>!exclude.has(x.id));
     const latestById=new Map();
     for(const rec of state.history)latestById.set(rec.id,rec);
@@ -255,6 +290,8 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     // remediation, then a new family when the budget permits.
     const due=suitable.filter(x=>state.reviews[x.id]?.dueAt<=t).sort((a,b)=>state.reviews[a.id].dueAt-state.reviews[b.id].dueAt);
     for(const row of due)add(row,'delayed-review','A recall check is due. This familiar item will not count as new assessment evidence.',{dueAt:ISO(state.reviews[row.id].dueAt)});
+    for(const row of suitable.filter(x=>x.personal&&!latestById.has(x.id)&&!state.reviews[x.id]))
+      add(row,'personal-practice','A verified mating opportunity from a completed game you reviewed. This is familiar practice, not an independent test.');
     for(const row of lessonCandidates)add(row,'guided-lesson',missedTopics.has(row.topic)?'The recent diagnostic did not establish this topic; learn it with a practical example.':'Continue the beginner progression.');
     const attempts=state.history.filter(r=>bank.library.some(x=>x.id===r.id)&&r.first!==null).map(r=>({
       itemId:r.id,occurredAt:r.at,result:r.first,hintsUsed:r.firstIndependent?0:Math.max(1,r.hints),
@@ -294,6 +331,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       limitations:'Review intervals (1, 3, 7, 14, 30 days) and difficulty selection are coaching heuristics; no claim of personal rating, mastery, or empirically optimized chess learning.'};
   }
   function response(state,t,{feedback,hint,positions,receipt}={}){
+    const bank=bankFor(state);
     const row=currentItem(state,bank);
     const isTransition=state.stage==='transition',done=state.stage==='complete';
     const active=state.stage==='active',hasBoard=!done&&!isTransition&&!!row.fen;
@@ -322,12 +360,22 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       feedback?.message??hint?.text??(levelQuestion?'Answer without a hint. ':row.guided?'Scripted teaching game with a deliberately imperfect opponent. ':'')+goal;
     return {kind:'learning-step',session:encode(state,t),exerciseId:done||isTransition?null:row.id,title,goal,
       positions:positions??(hasBoard?rowPositions(row,state.stage==='feedback'?state.acceptedMove:null):[]),
+      ...(row.personal&&!done&&!isTransition?{personalPractice:{source:'verified-completed-game',ply:row.sourcePly,familiar:true}}:{}),
       interaction,progress:{...progress,...(remainingMinutes!==undefined?{estimatedMinutesRemaining:remainingMinutes}:{}),practiceBudgetMinutes:state.minutes},evidence:ev,...(feedback?{feedback}:{}),...(hint?{hint}:{}),...(timing?{timing}:{}),
       ...(receipt?{actionReceipt:receipt}:{}),...(isTransition?{diagnostic:{skippableLessons:skipped,remainingLessons:remaining,guidedGameIncluded:true}}:{}),
       ...(done?{nextSteps:state.mode==='beginner'?['Try open_training_board to play independently.','Ask for a short practice plan.']:['Ask for a short practice plan.','Start a new exercise from the plan.']}:{}),
       summary,sessionNotice:secret===undefined?'Keep the latest continuation. A service restart invalidates anonymous progress.':'Keep the latest continuation. This remains usable until expiry if the service retains its configured secret and compatible curriculum revision.'};
   }
   function isOnboardDiagnostic(s){return s.mode==='diagnostic'&&['balanced','beginner'].includes(s.focus)}
+  function carry(previous,t){
+    if(previous?.stage==='active'){
+      const bank=bankFor(previous);
+      historyEntry(previous,currentItem(previous,bank),t,'abandoned',bank);
+    }
+    return {history:previous?.history??[],seen:previous?.seen??[],reviews:previous?.reviews??{},
+      personal:previous?.personal??[],personalExposureKeys:previous?.personalExposureKeys??[],
+      personalExposureUnknown:previous?.personalExposureUnknown??false,historyTruncated:previous?.historyTruncated??false};
+  }
   function start(input={}){
     if(!shape(input,['mode','minutes','focus','session','exerciseId','timedSeconds']))throw invalid();
     const mode=input.mode??'beginner',focus=input.focus??(mode==='beginner'?'beginner':'balanced'),minutes=input.minutes??15;
@@ -335,9 +383,9 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       input.exerciseId!==undefined&&(!validId(input.exerciseId)||mode!=='practice')||
       input.timedSeconds!==undefined&&(!boundedInt(input.timedSeconds,10,300)||mode!=='practice'))throw invalid();
     const t=at(),previous=input.session===undefined?null:decode(input.session,t);
-    if(previous?.stage==='active')historyEntry(previous,currentItem(previous,bank),t,'abandoned',bank);
-    const state={version:VERSION,mode,focus,minutes,index:0,history:previous?.history??[],seen:previous?.seen??[],
-      reviews:previous?.reviews??{},historyTruncated:previous?.historyTruncated??false,timedSeconds:input.timedSeconds??(focus==='time-pressure'&&mode==='practice'?60:null)};
+    const state={version:VERSION,mode,focus,minutes,index:0,...carry(previous,t),
+      timedSeconds:input.timedSeconds??(focus==='time-pressure'&&mode==='practice'?60:null)};
+    const bank=bankFor(state);
     if(mode==='beginner'){state.queue=[...bank.lessons,...bank.games].map(x=>x.id)}
     else if(mode==='diagnostic'){
       const choices=isOnboardDiagnostic(state)?bank.assessment:focusItems([...bank.assessment,...bank.focusedAssessment],focus);
@@ -359,11 +407,45 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     startQuestion(state,t,bank);
     return response(state,t);
   }
+  /** Internal only: this method accepts an opaque in-process receipt, not
+   * serializable host claims about a position or an answer. The public
+   * wrapper must perform the completed-game replay/actual analysis first. */
+  function startPersonal(input){
+    if(!shape(input,['games','player','engineEvidence','session','minutes','limit','timedSeconds'])||
+      !boundedInt(input.minutes??15,2,LEARNING_MAX_MINUTES)||
+      !boundedInt(input.limit??PERSONAL_LEARNING_LIMIT,1,PERSONAL_LEARNING_LIMIT)||
+      input.timedSeconds!==undefined&&!boundedInt(input.timedSeconds,10,300))throw invalid();
+    const t=at(),minutes=input.minutes??15;
+    const previous=input.session===undefined?null:decode(input.session,t);
+    const verified=verifiedPersonalMates({games:input.games,player:input.player,engineEvidence:input.engineEvidence,
+      limit:Math.min(input.limit??PERSONAL_LEARNING_LIMIT,Math.floor(minutes/2))});
+    if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
+    const state={version:VERSION,mode:'practice',focus:input.timedSeconds===undefined?'tactics':'time-pressure',
+      minutes,index:0,...carry(previous,t),timedSeconds:input.timedSeconds??null};
+    const combined=[...verified.rows,...state.personal.filter(x=>!verified.rows.some(y=>x.id===y.id))];
+    state.personal=combined.slice(0,PERSONAL_LEARNING_LIMIT);
+    const dropped=new Set(combined.slice(PERSONAL_LEARNING_LIMIT).map(x=>x.id));
+    if(dropped.size){
+      state.history=state.history.filter(r=>!dropped.has(r.id));
+      state.seen=state.seen.filter(id=>!dropped.has(id));
+      for(const id of dropped)delete state.reviews[id];
+      state.historyTruncated=true;
+    }
+    for(const row of verified.rows){
+      if(state.personalExposureKeys.includes(row.id))continue;
+      if(state.personalExposureKeys.length<LEARNING_MAX_HISTORY)state.personalExposureKeys.push(row.id);
+      else{state.personalExposureUnknown=true;state.historyTruncated=true;}
+    }
+    state.queue=verified.rows.map(x=>x.id);
+    startQuestion(state,t,bankFor(state));
+    return {...response(state,t),personalPracticeCoverage:{gradableDrills:state.queue.length,
+      ungradedCandidateComparisons:verified.comparisonOnly,scope:'Measured completed-game positions, not exhaustive career history; prior exposure makes these familiar practice.'}};
+  }
   function act(input){
     if(!shape(input,['session','action','move','answer'])||!oneOf(input.action,LEARNING_ACTIONS)||
       (input.action==='move'?!validMove(input.move):input.move!==undefined)||
       (input.action==='answer'?typeof input.answer!=='string'||!/^\d{1,2}$/.test(input.answer):input.answer!==undefined))throw invalid();
-    const t=at(),s=decode(input.session,t),row=currentItem(s,bank);
+    const t=at(),s=decode(input.session,t),bank=bankFor(s),row=currentItem(s,bank);
     const receipt={action:input.action,exerciseId:['transition','complete'].includes(s.stage)?null:row.id};
     if(input.action==='resume'){
       const feedback=s.stage==='feedback'?{message:s.mode==='diagnostic'?'Response recorded. Results appear at the end.':
@@ -448,7 +530,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const s=decode(input.session,at());
     if(s.mode==='diagnostic'&&s.stage!=='transition'&&s.stage!=='complete')
       return {withheld:true,limitation:'Results appear at the end of the diagnostic.'};
-    return evidence(s,bank);
+    return evidence(s,bankFor(s));
   }
   function library(input={}){
     if(!shape(input,['focus','difficulty','query','limit','offset'])||
@@ -457,7 +539,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       input.query!==undefined&&(typeof input.query!=='string'||input.query.length>80||/[\u0000-\u001f\u007f]/u.test(input.query))||
       !boundedInt(input.limit??12,1,30)||!boundedInt(input.offset??0,0,500))throw invalid();
     const q=(input.query??'').trim().toLowerCase(),level=['beginner','intermediate','advanced'];
-    const filters=focusItems(bank.library,input.focus??'balanced').filter(x=>
+    const filters=focusItems(baseBank.library,input.focus??'balanced').filter(x=>
       (input.difficulty===undefined||level[x.difficulty-1]===input.difficulty)&&
       (!q||[x.title,x.topic,x.goal,x.motif??''].join(' ').toLowerCase().includes(q)));
     const offset=input.offset??0,limit=input.limit??12;
@@ -472,5 +554,5 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     return {kind:'learning-library',items,total:filters.length,nextOffset:offset+items.length<filters.length?offset+items.length:null,
       summary:'Start any listed practice exercise by its exerciseId. This public library contains bounded verified positions, not a private or calibrated assessment bank.'};
   }
-  return Object.freeze({start,act,plan,library,getEvidence});
+  return Object.freeze({start,startPersonal,act,plan,library,getEvidence});
 }

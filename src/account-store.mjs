@@ -1,13 +1,16 @@
 import {DatabaseSync,backup} from 'node:sqlite';
 import {createHash,randomBytes} from 'node:crypto';
-import {closeSync,existsSync,lstatSync,openSync,unlinkSync} from 'node:fs';
-import {dirname,isAbsolute,resolve} from 'node:path';
-import {parsePgn} from './history.mjs';
+import {closeSync,existsSync,linkSync,lstatSync,openSync,unlinkSync} from 'node:fs';
+import {dirname,isAbsolute,join,resolve} from 'node:path';
+import {framePgn,parseFrame} from './history.mjs';
 import {createReplay} from './rules.mjs';
 import {checkPractice} from './consumer-practice.mjs';
 import {ACCOUNT_SCOPES,AccountError} from './account-auth.mjs';
+import {accountCareerReport} from './account-career.mjs';
 
-const APP_ID=1329808209,VERSION=2;
+const APP_ID=1329808209,BACKUP_APP_ID=1329808210,VERSION=3;
+const LEARNING_TOKEN_BYTES=16384,LEARNING_EVIDENCE_BYTES=32*1024;
+const LEARNING_ATTRIBUTION='Service-graded actions in this authenticated profile. Assistance or identity of the person making an action outside this service is not observable; not proof of independent performance or rating.';
 const MIB=1024*1024;
 const LIMITS=Object.freeze({games:1000,lines:256,practice:4096,gameBytes:256*1024});
 const ID=/^[0-9a-f]{32}$/u, DIGEST=/^[0-9a-f]{64}$/u, SESSION=/^ocs_[0-9a-f]{64}$/u;
@@ -57,17 +60,40 @@ function preferences(v){
   }
   return out;
 }
-function checkPath(path,create=false){
+const ownerOk=s=>process.platform==='win32'||(s.mode&0o077)===0&&(process.getuid===undefined||s.uid===process.getuid());
+function checkDirectory(path){
   if(typeof path!=='string'||!isAbsolute(path)||resolve(path)!==path)
     throw new TypeError('Choose an operator-controlled absolute account database path.');
   const dir=lstatSync(dirname(path));
-  const ownerOk=s=>process.platform==='win32'||(s.mode&0o077)===0&&(process.getuid===undefined||s.uid===process.getuid());
   if(!dir.isDirectory()||!ownerOk(dir))
     throw new TypeError('Use a private, non-symlink account directory (0700 on Unix).');
+}
+function checkPath(path,create=false){
+  checkDirectory(path);
   if(create)closeSync(openSync(path,'wx',0o600));
   const stat=lstatSync(path);
   if(!stat.isFile()||stat.nlink!==1||!ownerOk(stat))
     throw new TypeError('Use a private, regular account database file (0600 on Unix).');
+}
+/** Make SQLite copy behind a private sibling path. Publish only after the
+ * copy is closed, marked and reconciled, with an atomic no-overwrite hardlink.
+ * A crash before publication cannot leave a partly restored destination. */
+function stageOutput(destination){
+  checkDirectory(destination);
+  try{
+    lstatSync(destination);
+    const error=Error('EEXIST: account output destination already exists');error.code='EEXIST';throw error;
+  }catch(error){if(error.code!=='ENOENT')throw error;}
+  const staging=join(dirname(destination),'.openchess-account-partial-'+randomId()+'.sqlite');
+  checkPath(staging,true);
+  return staging;
+}
+function publishOutput(staging,destination){
+  linkSync(staging,destination); // fails if an unrelated file appeared
+  unlinkSync(staging);
+}
+function discardStage(staging){
+  try{unlinkSync(staging);}catch(e){if(e.code!=='ENOENT')throw e;}
 }
 function init(db,{maxDbBytes}){
   db.exec('PRAGMA busy_timeout=3000;PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;BEGIN IMMEDIATE;');
@@ -106,6 +132,17 @@ function init(db,{maxDbBytes}){
         PRAGMA user_version=2;
       `);
     }
+    if(version<3){
+      db.exec(`
+        CREATE TABLE account_learning(
+          account_id TEXT PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE,
+          continuation TEXT NOT NULL, evidence TEXT NOT NULL, archive TEXT NOT NULL,
+          version INTEGER NOT NULL CHECK(version>=1), bytes INTEGER NOT NULL CHECK(bytes>=0),
+          updated_ms INTEGER NOT NULL
+        ) STRICT, WITHOUT ROWID;
+        PRAGMA user_version=3;
+      `);
+    }
     db.exec('COMMIT;');
     const pages=db.prepare('PRAGMA page_size').get().page_size;
     const ceiling=Math.floor(maxDbBytes/pages);
@@ -129,18 +166,59 @@ function verifiedLine(o){
     return {label:string(o.label,128),startFen,moves,note:string(o.note??'',512,{empty:true})};
   }catch{return input();}
 }
-function normalizedGame(pgn){
-  if(typeof pgn!=='string'||Buffer.byteLength(pgn)>48*1024)return input();
-  let parsed;
-  try{parsed=parsePgn(pgn);}catch{return input();}
-  if(parsed.rejected.length||parsed.games.length!==1||!parsed.games[0].complete)return input();
-  const g=parsed.games[0];
+function normalizedGame(g){
+  if(!g?.complete)return input();
   // Persist a compact legally replayed record, not a submitted file or its arbitrary comments.
   // Completion/result is reported by the user, not platform-verified.
   const headers=Object.fromEntries(Object.entries(g.headers).map(([k,v])=>[k,string(v,512,{empty:true})]));
   return {id:g.id,record:{headers,startFen:g.startFen,endFen:g.endFen,result:g.result,
-    moves:g.plies.map(p=>p.uci),provenance:'client-submitted-pgn',completion:'reported-not-platform-verified'}};
+    moves:g.plies.map(p=>p.uci),
+    ...(g.plies.some(p=>Number.isFinite(p.clockSeconds))?
+      {clockSeconds:g.plies.map(p=>Number.isFinite(p.clockSeconds)?p.clockSeconds:null)}:{}),
+    provenance:'client-submitted-pgn',completion:'reported-not-platform-verified'}};
 }
+function normalizedBatch(pgn,maxGames){
+  if(typeof pgn!=='string'||Buffer.byteLength(pgn)>48*1024)return input();
+  let frames;
+  try{frames=framePgn(pgn);}catch{return input();}
+  if(!frames.length||frames.length>maxGames)return input();
+  const games=[],rejected=[];
+  for(let i=0;i<frames.length;i++){
+    try{
+      const parsed=parseFrame(frames[i]);
+      if(!parsed.complete){rejected.push({game:i+1,reason:'Unfinished game'});continue;}
+      games.push({index:i+1,...normalizedGame(parsed)});
+    }catch{rejected.push({game:i+1,reason:'Invalid or unsupported game'});}
+  }
+  return {games,rejected};
+}
+/** Preserve the first reported evidence and enrich only missing observations of
+ * an identical legal replay. A later disagreement marks ambiguous plies or
+ * time/termination metadata; the career report abstains from those values. */
+function mergeGameEvidence(previous,incoming){
+  if(previous.startFen!==incoming.startFen||previous.endFen!==incoming.endFen||
+    previous.result!==incoming.result||JSON.stringify(previous.moves)!==JSON.stringify(incoming.moves))return conflict();
+  const out={...previous,headers:{...previous.headers}};
+  const disagreements=new Set(previous.clockConflictPlies??[]);
+  const clocks=previous.clockSeconds?.slice()??new Array(previous.moves.length).fill(null);
+  if(incoming.clockSeconds){
+    for(let i=0;i<clocks.length;i++){
+      if(!Number.isFinite(incoming.clockSeconds[i]))continue;
+      if(Number.isFinite(clocks[i])){
+        if(clocks[i]!==incoming.clockSeconds[i])disagreements.add(i+1);
+      }else if(!disagreements.has(i+1))clocks[i]=incoming.clockSeconds[i];
+    }
+  }
+  if(clocks.some(Number.isFinite))out.clockSeconds=clocks;
+  if(disagreements.size)out.clockConflictPlies=[...disagreements].sort((a,b)=>a-b);
+  for(const [header,flag] of [['TimeControl','timeControlConflict'],['Termination','terminationConflict']]){
+    const a=out.headers[header],b=incoming.headers[header];
+    if(!a&&b)out.headers[header]=b;
+    else if(a&&b&&a.trim().toLowerCase()!==b.trim().toLowerCase())out[flag]=true;
+  }
+  return out;
+}
+
 
 /**
  * A separate, bounded multi-tenant store. The operator, never an MCP client,
@@ -149,9 +227,10 @@ function normalizedGame(pgn){
  * check against the DB and expiry before each operation.
  */
 export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccounts=250,
-  maxUserBytes=16*MIB,maxDbBytes=256*MIB}={}){
+  maxUserBytes=16*MIB,maxDbBytes=256*MIB,learningService=null}={}){
   asInt(maxAccounts,1,10000);asInt(maxUserBytes,65536,128*MIB);asInt(maxDbBytes,1*MIB,4*1024*MIB);
-  if(maxUserBytes>maxDbBytes||typeof now!=='function'||oauthVerifier!==null&&typeof oauthVerifier.verify!=='function')
+  if(maxUserBytes>maxDbBytes||typeof now!=='function'||oauthVerifier!==null&&typeof oauthVerifier.verify!=='function'||
+    learningService!==null&&!['start','act','plan','getEvidence'].every(method=>typeof learningService[method]==='function'))
     throw new TypeError('Invalid account store configuration.');
   if(!existsSync(path))checkPath(path,true);else checkPath(path);
   const db=new DatabaseSync(path);let closed=false;
@@ -164,6 +243,8 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
     catch(error){try{db.exec('ROLLBACK');}catch{}if(error.errcode===13)return capacity();throw error;}
   };
   const account=id=>db.prepare('SELECT * FROM account WHERE id=?').get(id);
+  const savedLearning=id=>db.prepare('SELECT * FROM account_learning WHERE account_id=?').get(id);
+  const usedRecordBytes=id=>db.prepare('SELECT coalesce(sum(bytes),0) AS n FROM account_record WHERE account_id=?').get(id).n;
   const ownerFor=d=>db.prepare('SELECT account_id FROM identity WHERE fingerprint=?').get(d)?.account_id;
   function makeAccount(pref={}){
     if(db.prepare('SELECT count(*) AS n FROM account').get().n>=maxAccounts)return capacity();
@@ -241,13 +322,13 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
     const view=id=>{
       const a=account(id);
       return {preferences:JSON.parse(a.profile),version:a.profile_version,createdAt:new Date(a.created_ms).toISOString(),
-        updatedAt:new Date(a.updated_ms).toISOString(),
+        updatedAt:new Date(a.updated_ms).toISOString(),learningSaved:!!savedLearning(id),
         counts:Object.fromEntries(['games','lines','practice'].map(k=>[k,db.prepare('SELECT count(*) AS n FROM account_record WHERE account_id=? AND kind=?').get(id,k).n]))};
     };
     const getRow=(id,kind,key)=>db.prepare('SELECT * FROM account_record WHERE account_id=? AND kind=? AND id=?').get(id,kind,key);
     const quota=(id,kind,bytes,previousBytes=null)=>{
       if(previousBytes===null&&db.prepare('SELECT count(*) AS n FROM account_record WHERE account_id=? AND kind=?').get(id,kind).n>=LIMITS[kind])return capacity();
-      const used=db.prepare('SELECT coalesce(sum(bytes),0) AS n FROM account_record WHERE account_id=?').get(id).n;
+      const used=usedRecordBytes(id)+(savedLearning(id)?.bytes??0);
       if(used+bytes-(previousBytes??0)>maxUserBytes)return capacity();
     };
     function insert(id,kind,key,record){
@@ -257,6 +338,19 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       db.prepare('INSERT INTO account_record VALUES(?,?,?,?,1,?,?,?)').run(id,kind,key,payload,bytes,at,at);
       return rowView(getRow(id,kind,key));
     }
+    function upsertGame(id,{id:key,record}){
+      const prev=getRow(id,'games',key);
+      if(!prev)return {duplicate:false,enriched:false,game:insert(id,'games',key,record)};
+      const merged=mergeGameEvidence(JSON.parse(prev.payload),record);
+      const payload=JSON.stringify(merged),enriched=payload!==prev.payload;
+      if(enriched){
+        const bytes=Buffer.byteLength(payload);if(bytes>LIMITS.gameBytes)return input();
+        quota(id,'games',bytes,prev.bytes);
+        db.prepare('UPDATE account_record SET payload=?,bytes=?,version=version+1,updated_ms=max(updated_ms,?) WHERE account_id=? AND kind=? AND id=? AND version=?')
+          .run(payload,bytes,clock(),id,'games',key,prev.version);
+      }
+      return {duplicate:true,enriched,game:rowView(enriched?getRow(id,'games',key):prev)};
+    }
     function list(kind,{after,limit=20}={}){
       const id=need(ACCOUNT_SCOPES.read);asInt(limit,1,50);
       if(after!==undefined)asId(after);
@@ -265,10 +359,13 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       for(const r of rows.slice(0,limit)){
         let row=rowView(r);
         if(kind==='games'){
-          const {moves,startFen,endFen,headers,...summary}=row;
-          const headline=Object.fromEntries(['White','Black','UTCDate','Date','TimeControl','ECO','Opening','WhiteElo','BlackElo']
+          const {moves,startFen,endFen,headers,clockSeconds,clockConflictPlies,...summary}=row;
+          const headline=Object.fromEntries(['White','Black','UTCDate','Date','TimeControl','Termination','ECO','Opening','WhiteElo','BlackElo']
             .filter(k=>headers[k]!==undefined).map(k=>[k,Array.from(headers[k]).slice(0,128).join('')]));
-          row={...summary,headers:headline,plies:moves.length};
+          const conflicts=new Set(clockConflictPlies??[]);
+          row={...summary,headers:headline,plies:moves.length,
+            clockPlies:clockSeconds?.filter((v,i)=>Number.isFinite(v)&&!conflicts.has(i+1)).length??0,
+            ...(conflicts.size?{clockConflicts:conflicts.size}:{})};
         }
         const size=Buffer.byteLength(JSON.stringify(row));
         if(entries.length&&bytes+size>56*1024)break;
@@ -282,8 +379,49 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
         return conflict();
       return {deleted:true};
     });
+    const requireLearning=()=>{
+      if(!learningService)return fail('learning_unavailable','Saved account learning is not configured on this service.');
+    };
+    function learningCall(fn){
+      try{return fn();}
+      catch(e){
+        if(e?.code==='INVALID_LEARNING_SESSION')return fail('learning_expired','The saved learning continuation expired or its verified curriculum revision changed.');
+        if(e?.name==='ConsumerLearningError')return fail('learning_input',e.message);
+        throw e;
+      }
+    }
+    function publicLearning(result){
+      const {session,...safe}=result;
+      return {...safe,sessionNotice:'Saved within this authenticated profile. Keep no token in chat; use the current version to continue.',
+        accountAttribution:LEARNING_ATTRIBUTION};
+    }
+    function evidenceView(row){
+      return {saved:true,version:row.version,updatedAt:new Date(row.updated_ms).toISOString(),
+        latestEvidence:JSON.parse(row.evidence),archivedEvidence:JSON.parse(row.archive),accountAttribution:LEARNING_ATTRIBUTION};
+    }
+    function persistLearning(id,result,previous,archived){
+      const token=result?.session;
+      if(typeof token!=='string'||Buffer.byteLength(token)>LEARNING_TOKEN_BYTES)
+        return fail('learning_unavailable','The validated learning continuation is not usable.');
+      const evidence=learningCall(()=>learningService.getEvidence({session:token}));
+      const evidenceJson=JSON.stringify(evidence),archiveJson=JSON.stringify(archived);
+      if(typeof evidenceJson!=='string'||Buffer.byteLength(evidenceJson)>LEARNING_EVIDENCE_BYTES||
+        Buffer.byteLength(archiveJson)>LEARNING_EVIDENCE_BYTES*3)
+        return fail('learning_unavailable','The validated learning evidence exceeded its bound.');
+      const bytes=Buffer.byteLength(token)+Buffer.byteLength(evidenceJson)+Buffer.byteLength(archiveJson);
+      if(usedRecordBytes(id)+bytes>maxUserBytes)return capacity();
+      const at=clock();
+      let version=1;
+      if(!previous)db.prepare('INSERT INTO account_learning VALUES(?,?,?,?,1,?,?)').run(id,token,evidenceJson,archiveJson,bytes,at);
+      else{
+        version=previous.version+1;
+        if(!db.prepare('UPDATE account_learning SET continuation=?,evidence=?,archive=?,version=?,bytes=?,updated_ms=max(updated_ms,?) WHERE account_id=? AND version=?')
+          .run(token,evidenceJson,archiveJson,version,bytes,at,id,previous.version).changes)return conflict();
+      }
+      return {saved:true,version,learning:publicLearning(result)};
+    }
     return Object.freeze({
-      scopes:Object.freeze([...scopes]),rateLimitKey,
+      scopes:Object.freeze([...scopes]),rateLimitKey,learningEnabled:!!learningService,
       hasProfile(){if(!scopes.includes(ACCOUNT_SCOPES.read))return fail('insufficient_scope','Read authorization is required.');return authorize()!==undefined;},
       enroll(pref={}){if(!enroll)return conflict();const id=enroll(pref);return view(id);},
       getProfile(){return view(need(ACCOUNT_SCOPES.read));},
@@ -296,16 +434,36 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
         });
       },
       saveCompletedGame(pgn){
-        // Validate only after authorization so malformed requests reveal no account data.
-        need(ACCOUNT_SCOPES.write);const {id:key,record}=normalizedGame(pgn);
+        need(ACCOUNT_SCOPES.write);const parsed=normalizedBatch(pgn,1);
+        if(parsed.rejected.length||parsed.games.length!==1)return input();
+        return transaction(()=>upsertGame(need(ACCOUNT_SCOPES.write),parsed.games[0]));
+      },
+      saveCompletedGames(pgn){
+        need(ACCOUNT_SCOPES.write);const parsed=normalizedBatch(pgn,20);
         return transaction(()=>{
-          const id=need(ACCOUNT_SCOPES.write),prev=getRow(id,'games',key);
-          return prev?{duplicate:true,game:rowView(prev)}:{duplicate:false,game:insert(id,'games',key,record)};
+          const id=need(ACCOUNT_SCOPES.write);let inserted=0,duplicates=0,enriched=0;
+          const saved=[];
+          for(const g of parsed.games){
+            const result=upsertGame(id,g);
+            if(result.duplicate)duplicates++;else inserted++;
+            if(result.enriched)enriched++;
+            saved.push({game:g.index,id:result.game.id,duplicate:result.duplicate,enriched:result.enriched,
+              ...(result.game.clockConflictPlies?.length?{clockConflicts:result.game.clockConflictPlies.length}:{})});
+          }
+          return {inserted,duplicates,enriched,rejected:parsed.rejected,saved};
         });
       },
       listGames(opts){return list('games',opts);},
       getGame(key){const row=getRow(need(ACCOUNT_SCOPES.read),'games',asId(key));if(!row)return missing();return rowView(row);},
       deleteGame(key,expectedVersion){return eraseRecord('games',key,expectedVersion);},
+      careerReport(request){
+        const id=need(ACCOUNT_SCOPES.read);
+        const rows=db.prepare("SELECT id,payload,updated_ms FROM account_record WHERE account_id=? AND kind='games'").all(id)
+          .map(row=>({id:row.id,game:JSON.parse(row.payload),updatedMs:row.updated_ms}));
+        const report=accountCareerReport(rows,JSON.parse(account(id).profile),request);
+        need(ACCOUNT_SCOPES.read); // expiry/deletion before disclosing a longer-running read
+        return report;
+      },
       saveRepertoire(line,{id:key,expectedVersion}={}){
         need(ACCOUNT_SCOPES.write);const record=verifiedLine(line);
         return transaction(()=>{
@@ -340,12 +498,77 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       },
       listPractice(opts){return list('practice',opts);},
       deletePractice(key,expectedVersion){return eraseRecord('practice',key,expectedVersion);},
+      // A sealed continuation can never be submitted by a caller. This
+      // service starts it after authenticating the existing account, retains
+      // the latest token privately, and serializes changes with a CAS version.
+      startLearning(options={},settings={}){
+        requireLearning();
+        shape(options,['mode','focus','minutes','exerciseId','timedSeconds']);
+        shape(settings,['expectedVersion','resetExpired']);
+        if(settings.resetExpired!==undefined)truth(settings.resetExpired);
+        return transaction(()=>{
+          const id=need(ACCOUNT_SCOPES.write),old=savedLearning(id);
+          if(old?asVersion(settings.expectedVersion)!==old.version:settings.expectedVersion!==undefined)return conflict();
+          let response,archived=old?JSON.parse(old.archive):[];
+          try{
+            response=learningCall(()=>learningService.start({...options,...(old?{session:old.continuation}:{})}));
+          }catch(e){
+            if(!old||e.code!=='learning_expired'||settings.resetExpired!==true)throw e;
+            archived=[...archived,{evidence:JSON.parse(old.evidence),savedAt:new Date(old.updated_ms).toISOString(),
+              reason:'expired-or-revised-curriculum'}].slice(-3);
+            response=learningCall(()=>learningService.start(options));
+          }
+          return persistLearning(id,response,old,archived);
+        });
+      },
+      getLearning(){
+        requireLearning();
+        const id=need(ACCOUNT_SCOPES.read),row=savedLearning(id);
+        if(!row)return {saved:false};
+        try{
+          return {saved:true,version:row.version,learning:publicLearning(learningCall(()=>learningService.act({session:row.continuation,action:'resume'})))};
+        }catch(e){
+          if(e.code!=='learning_expired')throw e;
+          return {...evidenceView(row),continuationExpired:true,
+            message:'Saved lesson cannot be resumed; explicitly start again with resetExpired=true and the current version. Earlier evidence is retained separately.'};
+        }
+      },
+      advanceLearning(o){
+        requireLearning();shape(o,['action','move','answer','expectedVersion']);
+        if(o.action==='resume')return input();
+        return transaction(()=>{
+          const id=need(ACCOUNT_SCOPES.write),row=savedLearning(id);
+          if(!row||row.version!==asVersion(o.expectedVersion))return conflict();
+          const {expectedVersion,...action}=o;
+          const response=learningCall(()=>learningService.act({session:row.continuation,...action}));
+          return persistLearning(id,response,row,JSON.parse(row.archive));
+        });
+      },
+      planLearning(options={}){
+        requireLearning();shape(options,['minutes','focus','days']);
+        const id=need(ACCOUNT_SCOPES.read),row=savedLearning(id);
+        const plan=learningCall(()=>learningService.plan({...options,...(row?{session:row.continuation}:{})}));
+        return {...plan,accountAttribution:LEARNING_ATTRIBUTION};
+      },
+      getLearningEvidence(){
+        const row=savedLearning(need(ACCOUNT_SCOPES.read));
+        return row?evidenceView(row):{saved:false};
+      },
+      eraseLearning(expectedVersion){
+        return transaction(()=>{
+          const id=need(ACCOUNT_SCOPES.write);
+          if(!db.prepare('DELETE FROM account_learning WHERE account_id=? AND version=?').run(id,asVersion(expectedVersion)).changes)return conflict();
+          return {deleted:true};
+        });
+      },
       // Intentionally not assistant-callable: use an explicit human-controlled
       // local management interface. A manage-scoped authorization is required.
       exportProfile(){
         return transaction(()=>{
           const id=need(ACCOUNT_SCOPES.manage);
+          const learning=savedLearning(id);
           return {format:'openchess-account-export-v1',profile:view(id),
+            ...(learning?{learning:{...evidenceView(learning),sealedServiceContinuation:learning.continuation}}:{}),
             records:db.prepare('SELECT * FROM account_record WHERE account_id=? ORDER BY kind,id').all(id).map(r=>({kind:r.kind,...rowView(r)}))};
         });
       },
@@ -363,14 +586,16 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
   async function backupTo(destination){
     ensureOpen();
     if(destination===path)throw Error('Choose a distinct backup destination.');
-    checkPath(destination,true);
+    const staging=stageOutput(destination);
     try{
-      await backup(db,destination);
-      const copy=new DatabaseSync(destination);
-      try{copy.exec('PRAGMA secure_delete=ON;DELETE FROM local_session;VACUUM;');}
-      finally{copy.close();}
-      return {created:true,format:'openchess-account-backup-v2',sessionsIncluded:false};
-    }catch(error){unlinkSync(destination);throw error;}
+      await backup(db,staging);
+      const copy=new DatabaseSync(staging);
+      try{
+        copy.exec('PRAGMA secure_delete=ON;BEGIN IMMEDIATE;DELETE FROM local_session;PRAGMA application_id='+BACKUP_APP_ID+';COMMIT;VACUUM;');
+      }finally{copy.close();}
+      publishOutput(staging,destination);
+      return {created:true,format:'openchess-account-backup-v3',sessionsIncluded:false};
+    }finally{discardStage(staging);}
   }
   return Object.freeze({createLocalAccount,issueLocalSession,authenticateLocal,authenticateOAuth,backupTo,
     listAccountIds(){ensureOpen();return db.prepare('SELECT id FROM account ORDER BY id').all().map(row=>row.id);},
@@ -384,18 +609,19 @@ export async function restoreAccountBackup(source,destination,{keepAccountIds}={
   if(!Array.isArray(keepAccountIds)||keepAccountIds.length>10000||
     new Set(keepAccountIds).size!==keepAccountIds.length||!keepAccountIds.every(id=>typeof id==='string'&&ID.test(id)))
     throw new TypeError('Supply a reconciled list of surviving account IDs before offline restore.');
-  checkPath(source);const read=new DatabaseSync(source,{readOnly:true});let reserved=false;
+  checkPath(source);const read=new DatabaseSync(source,{readOnly:true});let staging;
   try{
     read.exec('PRAGMA trusted_schema=OFF;');
-    if(read.prepare('PRAGMA application_id').get().application_id!==APP_ID||
-      read.prepare('PRAGMA user_version').get().user_version!==VERSION||
+    if(![APP_ID,BACKUP_APP_ID].includes(read.prepare('PRAGMA application_id').get().application_id)||
+      ![2,VERSION].includes(read.prepare('PRAGMA user_version').get().user_version)||
       read.prepare('PRAGMA quick_check').get().quick_check!=='ok'||
       read.prepare('PRAGMA foreign_key_check').get()||
       read.prepare('SELECT count(*) AS n FROM local_session').get().n!==0)
       throw Error('Not a valid session-free account backup.');
-    checkPath(destination,true);reserved=true;
-    await backup(read,destination);
-    const copy=new DatabaseSync(destination);
+    staging=stageOutput(destination);
+    await backup(read,staging);
+    const copy=new DatabaseSync(staging);
+    let outcome;
     try{
       copy.exec('PRAGMA foreign_keys=ON;PRAGMA secure_delete=ON;BEGIN IMMEDIATE;');
       const keep=new Set(keepAccountIds);
@@ -404,9 +630,10 @@ export async function restoreAccountBackup(source,destination,{keepAccountIds}={
       if(keepAccountIds.some(id=>!present.has(id)))throw Error('An account on the survivor list is not present in this snapshot.');
       let restored=0;
       for(const {id} of ids){if(keep.has(id))restored++;else copy.prepare('DELETE FROM account WHERE id=?').run(id);}
-      copy.exec('COMMIT;VACUUM;');
-      return {restored,discarded:ids.length-restored,sessionsRestored:0};
+      copy.exec('PRAGMA application_id='+APP_ID+';COMMIT;VACUUM;');
+      outcome={restored,discarded:ids.length-restored,sessionsRestored:0};
     }finally{copy.close();}
-  }catch(error){if(reserved)unlinkSync(destination);throw error;}
-  finally{read.close();}
+    publishOutput(staging,destination);
+    return outcome;
+  }finally{read.close();if(staging)discardStage(staging);}
 }

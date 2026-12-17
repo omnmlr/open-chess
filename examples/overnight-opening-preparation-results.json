@@ -1,0 +1,279 @@
+{
+  "kind": "public-opening-transposition-demonstration-v1",
+  "source": {
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst",
+    "archiveSha256": "aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635",
+    "license": "CC0-1.0",
+    "inputPrefixSha256": "1f0ce44dc71d4e7e7c33d0f9275e5b10ba332e36690d4332dbe97dfe5afe020d",
+    "sourceLicense": "https://database.lichess.org/",
+    "selection": "First legal completed standard default-start records, unique stripped movetext, stopping before 30kB/100 games. Data-dependent demonstration selects most matched early position (4–24 plies) with ≥2 recorded paths and next moves, not an independent benchmark."
+  },
+  "sample": {
+    "games": 82,
+    "pgnBytes": 29638,
+    "firstArchiveOrdinals": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "lastOrdinal": 94
+  },
+  "queryMoves": [
+    "e2e4",
+    "e7e6",
+    "d2d4",
+    "d7d5",
+    "e4e5"
+  ],
+  "independentMatchedRecords": [
+    {
+      "path": "e2e4 e7e6 d2d4 d7d5 e4e5",
+      "next": "c7c5",
+      "ordinal": 29
+    },
+    {
+      "path": "e2e4 e7e6 d2d4 d7d5 e4e5",
+      "next": "c7c5",
+      "ordinal": 52
+    },
+    {
+      "path": "e2e4 d7d5 e4e5 e7e6 d2d4",
+      "next": "g8e7",
+      "ordinal": 69
+    },
+    {
+      "path": "e2e4 e7e6 d2d4 d7d5 e4e5",
+      "next": "c7c5",
+      "ordinal": 74
+    }
+  ],
+  "elapsedMs": 655,
+  "result": {
+    "kind": "opening-preparation",
+    "position": {
+      "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+      "epd": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq -",
+      "turn": "black"
+    },
+    "filter": {
+      "playerSpecified": false,
+      "playerColor": "both",
+      "onTurn": "any"
+    },
+    "coverage": {
+      "inputRecords": 82,
+      "invalidRecords": 0,
+      "unfinishedRecords": 0,
+      "nonstandardStarts": 0,
+      "duplicateRecords": 0,
+      "excludedByPlayer": 0,
+      "eligibleGames": 82,
+      "positionMatched": 4,
+      "matchedWithoutContinuation": 0,
+      "withContinuation": 4,
+      "sameRecordedPath": 3,
+      "differentRecordedPath": 1,
+      "fenOnlyMatch": 0,
+      "maxOpeningPlies": 24,
+      "oneFirstVisitPerGame": true
+    },
+    "observedContinuations": [
+      {
+        "uci": "c7c5",
+        "san": "c5",
+        "games": 3,
+        "outcomes": {
+          "wins": 1,
+          "draws": 1,
+          "losses": 1,
+          "games": 3,
+          "observedScore": 0.5,
+          "perspective": "root-side-to-move"
+        },
+        "pathCounts": {
+          "same": 3,
+          "different": 0,
+          "fenOnly": 0
+        },
+        "firstObservedPly": 5,
+        "examples": [
+          {
+            "originalPositionPly": 5,
+            "moves": [
+              {
+                "uci": "c7c5",
+                "san": "c5"
+              },
+              {
+                "uci": "c2c3",
+                "san": "c3"
+              },
+              {
+                "uci": "g8e7",
+                "san": "Ne7"
+              },
+              {
+                "uci": "f2f4",
+                "san": "f4"
+              },
+              {
+                "uci": "b8c6",
+                "san": "Nbc6"
+              },
+              {
+                "uci": "g1f3",
+                "san": "Nf3"
+              }
+            ],
+            "observedGameOutcome": "loss",
+            "path": "same-path",
+            "source": "supplied completed-game record (replayed legal prefix, not predicted outcome)"
+          },
+          {
+            "originalPositionPly": 5,
+            "moves": [
+              {
+                "uci": "c7c5",
+                "san": "c5"
+              },
+              {
+                "uci": "c2c3",
+                "san": "c3"
+              },
+              {
+                "uci": "g8e7",
+                "san": "Ne7"
+              },
+              {
+                "uci": "f2f4",
+                "san": "f4"
+              },
+              {
+                "uci": "b8c6",
+                "san": "Nbc6"
+              },
+              {
+                "uci": "f1b5",
+                "san": "Bb5"
+              }
+            ],
+            "observedGameOutcome": "draw",
+            "path": "same-path",
+            "source": "supplied completed-game record (replayed legal prefix, not predicted outcome)"
+          }
+        ],
+        "frequency": 0.75,
+        "namedReference": {
+          "uci": "c7c5",
+          "san": "c5",
+          "namedLineCount": 20,
+          "nextNames": [
+            "French Defense: Advance Variation"
+          ]
+        }
+      },
+      {
+        "uci": "g8e7",
+        "san": "Ne7",
+        "games": 1,
+        "outcomes": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 0,
+          "games": 1,
+          "observedScore": 1,
+          "perspective": "root-side-to-move"
+        },
+        "pathCounts": {
+          "same": 0,
+          "different": 1,
+          "fenOnly": 0
+        },
+        "firstObservedPly": 5,
+        "examples": [
+          {
+            "originalPositionPly": 5,
+            "moves": [
+              {
+                "uci": "g8e7",
+                "san": "Ne7"
+              },
+              {
+                "uci": "g1f3",
+                "san": "Nf3"
+              },
+              {
+                "uci": "e7g6",
+                "san": "Ng6"
+              },
+              {
+                "uci": "f1b5",
+                "san": "Bb5+"
+              },
+              {
+                "uci": "c7c6",
+                "san": "c6"
+              },
+              {
+                "uci": "b5d3",
+                "san": "Bd3"
+              }
+            ],
+            "observedGameOutcome": "win",
+            "path": "different-path",
+            "source": "supplied completed-game record (replayed legal prefix, not predicted outcome)"
+          }
+        ],
+        "frequency": 0.25,
+        "namedReference": null
+      }
+    ],
+    "distinctObservedContinuations": 2,
+    "omittedObservedContinuations": 0,
+    "allContinuationResults": {
+      "wins": 2,
+      "draws": 1,
+      "losses": 1,
+      "games": 4,
+      "observedScore": 0.625,
+      "perspective": "root-side-to-move"
+    },
+    "namedOpening": {
+      "eco": "C02",
+      "name": "French Defense: Advance Variation",
+      "moves": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "e4e5"
+      ]
+    },
+    "namedAliases": [],
+    "namedSource": {
+      "repository": "https://github.com/lichess-org/chess-openings",
+      "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+      "license": "CC0-1.0",
+      "lines": 3865
+    },
+    "unseenNamedContinuations": [
+      {
+        "uci": "c8d7",
+        "san": "Bd7",
+        "namedLineCount": 1,
+        "nextNames": [
+          "French Defense: Advance Variation, Extended Bishop Swap"
+        ],
+        "evidence": "Named reference; not observed among these supplied matching records, not proof of novelty."
+      }
+    ],
+    "namedContinuationCoverage": {
+      "displayed": 2,
+      "omitted": 0
+    },
+    "summary": "Found 4 eligible completed games with a recorded next move from this exact position (1 position match used a different move order). The most frequent observed continuation is c5 (3/4).",
+    "limitations": "Frequencies and outcomes describe only this supplied sample, with potentially mixed rating and time-control conditions. The original game result does not establish which opening move caused it. Same-position matches respect turn, castling and legal en passant; counters are ignored. Named lines are a separate reference, not frequencies or engine recommendations. Legal replay and a recorded result do not independently authenticate game identities or source provenance."
+  }
+}
