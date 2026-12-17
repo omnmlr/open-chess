@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Chess } from 'chess.js'
+import { DatabaseSync } from 'node:sqlite'
 import { createMatch, viewMatch, submitMatch } from '../src/match.mjs'
 
 function game(t, options = {}) {
@@ -163,4 +164,133 @@ test('promotion, en passant, castling and known draw/terminal results', (t) => {
   assert.equal(submitMatch({path: resignation.path, seat: resignation.seats.black, expectedSequence: 0, action: 'resign'}).result, '1-0')
   const noMate = game(t, {fen: '4k3/8/8/8/8/8/8/4K2R w - - 0 1'})
   assert.equal(submitMatch({path: noMate.path, seat: noMate.seats.white, expectedSequence: 0, action: 'resign'}).result, '1/2-1/2')
+})
+
+test('timed match persists both balances, increments once and freezes on completion', (t) => {
+  const g=game(t,{timeControl:{initialSeconds:30,incrementSeconds:2},assistance:'legality-assisted',now:10000})
+  const {path,seats}=g
+  assert.deepEqual(g.view.clock.remainingMs,{white:30000,black:30000})
+  assert.equal(g.view.clock.running,'white')
+  assert.equal(g.view.assistance,'legality-assisted')
+  assert.match(g.view.pgn,/\[TimeControl "30\+2"\]/)
+  assert.deepEqual(viewMatch({path,now:12500}).clock.remainingMs,{white:27500,black:30000})
+  const first=submitMatch({path,seat:seats.white,expectedSequence:0,move:'e4',now:14000})
+  assert.deepEqual(first.clock.remainingMs,{white:28000,black:30000})
+  assert.throws(()=>submitMatch({path,seat:seats.white,expectedSequence:0,move:'e4',now:15000}),{code:'STALE_SEQUENCE'})
+  const second=submitMatch({path,seat:seats.black,expectedSequence:1,move:'c5',now:15500})
+  assert.deepEqual(second.clock.remainingMs,{white:28000,black:30500})
+  const ended=submitMatch({path,seat:seats.black,expectedSequence:2,action:'resign',now:16000})
+  assert.equal(ended.clock.running,null)
+  assert.deepEqual(ended.clock.remainingMs,{white:27500,black:30500})
+  assert.deepEqual(viewMatch({path,now:100000}),ended)
+})
+
+test('interruption/reopen expires one timed game exactly once and never accepts a post-flag move', (t) => {
+  const {path,seats}=game(t,{timeControl:{initialSeconds:5},now:1000})
+  assert.equal(viewMatch({path,now:5999}).clock.remainingMs.white,1)
+  const expired=submitMatch({path,seat:seats.white,expectedSequence:0,move:'e4',now:6000})
+  assert.equal(expired.result,'0-1')
+  assert.equal(expired.reason,'flag-fall')
+  assert.equal(expired.sequence,1)
+  assert.equal(expired.clock.remainingMs.white,0)
+  assert.doesNotMatch(expired.pgn,/\be4\b/)
+  assert.deepEqual(viewMatch({path,now:7000}),expired)
+  assert.throws(()=>submitMatch({path,seat:seats.white,expectedSequence:1,move:'e4',now:8000}),{code:'MATCH_FINISHED'})
+})
+
+test('spectating settles flag and proven bare-king material case is a draw', (t) => {
+  const {path}=game(t,{fen:'7k/8/8/8/8/8/2Q5/K7 w - - 0 1',timeControl:{initialSeconds:2},now:1000})
+  const ended=viewMatch({path,now:3000})
+  assert.equal(ended.result,'1/2-1/2')
+  assert.equal(ended.reason,'flag-fall-bare-king-draw')
+  assert.equal(ended.clock.flagPolicy,'local-material-only')
+  assert.equal(ended.clock.clockAuthority,'host-wall-clock')
+  assert.deepEqual(ended.clock.remainingMs,{white:0,black:2000})
+  assert.deepEqual(viewMatch({path,now:3500}),ended)
+})
+
+test('backward host clock freezes at persisted watermark without adding time or accepting play', (t) => {
+  const {path,seats}=game(t,{timeControl:{initialSeconds:10},now:1000})
+  const seen=viewMatch({path,now:3999})
+  assert.equal(seen.clock.remainingMs.white,7001)
+  const rollback=viewMatch({path,now:2500})
+  assert.equal(rollback.clock.status,'clock-rollback')
+  assert.equal(rollback.clock.asOfEpochMs,3999)
+  assert.deepEqual(rollback.clock.remainingMs,seen.clock.remainingMs)
+  assert.throws(()=>submitMatch({path,seat:seats.white,expectedSequence:0,move:'e4',now:2500}),{code:'CLOCK_ROLLBACK'})
+  const resumed=submitMatch({path,seat:seats.white,expectedSequence:0,move:'e4',now:4000})
+  assert.equal(resumed.clock.status,'running')
+  assert.equal(resumed.clock.running,'black')
+  assert.equal(resumed.clock.remainingMs.white,7000)
+})
+
+test('draw offer and decline do not consume/reset either side’s elapsed accounting twice', (t) => {
+  const {path,seats}=game(t,{timeControl:{initialSeconds:10,incrementSeconds:2},now:1000})
+  const first=submitMatch({path,seat:seats.white,expectedSequence:0,move:'e4',now:2000})
+  assert.deepEqual(first.clock.remainingMs,{white:11000,black:10000})
+  const offer=submitMatch({path,seat:seats.white,expectedSequence:1,action:'offer-draw',now:3000})
+  assert.deepEqual(offer.clock.remainingMs,{white:11000,black:9000})
+  const decline=submitMatch({path,seat:seats.black,expectedSequence:2,action:'decline-draw',now:4000})
+  assert.deepEqual(decline.clock.remainingMs,{white:11000,black:8000})
+  const move=submitMatch({path,seat:seats.black,expectedSequence:3,move:'d5',now:5000})
+  assert.deepEqual(move.clock.remainingMs,{white:11000,black:9000})
+})
+
+test('matching format v1 still works as original untimed and unassisted condition never gives legal moves', (t) => {
+  const legacy=game(t)
+  const db=new DatabaseSync(legacy.path)
+  db.exec('DROP TABLE match_settings; PRAGMA user_version = 1;')
+  db.close()
+  const loaded=viewMatch(legacy)
+  assert.equal(loaded.clock,null)
+  assert.equal(loaded.assistance,null)
+  assert.equal(loaded.legalMoves.length,20)
+  assert.equal(play(legacy,['e4']).sequence,1)
+  const clean=game(t,{assistance:'unassisted'})
+  for(const view of [clean.view,viewMatch(clean),play(clean,['e4'])]){
+    assert.equal(view.assistance,'unassisted')
+    assert.equal(view.legalMovesDisclosed,false)
+    assert.deepEqual(view.legalMoves,[])
+    assert.equal(view.claimableDraw,null)
+  }
+})
+
+test('invalid bounds and times fail before reserving an output path', (t) => {
+  const {dir}=game(t)
+  const path=join(dir,'clock-validation.sqlite')
+  for(const timeControl of [{initialSeconds:0},{initialSeconds:999999},{initialSeconds:10,incrementSeconds:-1},{initialSeconds:10,foo:2}]){
+    assert.throws(()=>createMatch({path,timeControl,now:0}),{code:'INVALID_CLOCK'})
+  }
+  assert.throws(()=>createMatch({path,timeControl:{initialSeconds:10},now:Infinity}),{code:'INVALID_CLOCK'})
+  assert.throws(()=>createMatch({path,assistance:'fake'}),{code:'INVALID_ASSISTANCE'})
+  assert.equal(createMatch({path,timeControl:{initialSeconds:10},now:0}).view.status,'active')
+})
+
+test('two processes racing a move against flag settlement produce one terminal record', async (t) => {
+  const g=game(t,{timeControl:{initialSeconds:1},now:1000})
+  const target=new URL('../src/match.mjs',import.meta.url).href
+  const worker = (action) => new Promise((resolve,reject)=>{
+    const script=`
+      import {submitMatch,viewMatch} from ${JSON.stringify(target)};
+      import {readFileSync} from 'node:fs';
+      const input=JSON.parse(readFileSync(0,'utf8'));
+      try {
+        const result=input.action==='move'?submitMatch(input.args):viewMatch(input.args);
+        console.log(JSON.stringify({sequence:result.sequence,status:result.status,reason:result.reason}));
+      } catch(e) { console.log(JSON.stringify({error:e.code || e.message})); }
+    `
+    const child=spawn(process.execPath,['--input-type=module','-e',script],{stdio:['pipe','pipe','inherit']})
+    let out=''
+    child.stdout.on('data',x=>{out+=x})
+    child.on('error',reject)
+    child.on('close',status=>{if(status!==0)reject(new Error('Child failed'));else resolve(JSON.parse(out))})
+    child.stdin.end(JSON.stringify({action,args:{path:g.path,now:2000,
+      ...(action==='move'?{seat:g.seats.white,expectedSequence:0,move:'e4'}:{})}}))
+  })
+  const outcomes=await Promise.all([worker('move'),worker('view')])
+  assert.deepEqual(outcomes[1],{sequence:1,status:'finished',reason:'flag-fall'})
+  assert.ok(outcomes[0].error==='STALE_SEQUENCE'||outcomes[0].reason==='flag-fall')
+  const final=viewMatch({path:g.path,now:2200})
+  assert.equal(final.sequence,1)
+  assert.doesNotMatch(final.pgn,/\be4\b/)
 })

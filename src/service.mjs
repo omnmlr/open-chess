@@ -108,6 +108,8 @@ export function service({withDb,matchPath}){
   }});
   const read = run => data=>withDb(db=>run(db,data));
   const permitted=z.literal(true);
+  const timeControl=z.strictObject({initialSeconds:z.number().int().min(1).max(10800),incrementSeconds:z.number().int().min(0).max(300).optional()});
+  const assistance=z.enum(['human-training','unassisted','legality-assisted','engine-assisted','openchess-assisted']);
   return {
     ...factTools(op),
     ...researchTools({op,withDb}),
@@ -174,7 +176,7 @@ export function service({withDb,matchPath}){
       return {attempts:history.length,uncuedCorrect:history.filter(a=>a.result==='correct'&&a.hintsUsed===0).length,reviewAttempts:history.filter(a=>a.mode==='review').length,novelCandidateAttempts:history.filter(a=>a.mode==='transfer').length,latest:history.slice(0,10).map(({scope,...a})=>a)};
     })),
     prove_mate:op('Check all forced mate-in-one or two solutions in a permitted training position. Does not call Stockfish.',{fen,maxMoves:z.number().int().min(1).max(2).optional(),permitted},x=>exactMate(x)),
-    match_create:op('Start a local asynchronous match. Share only each participant’s own seat capability in private.',{match:matchId,fen:fen.optional()},x=>createMatch({path:matchPath(x.match),fen:x.fen??DEFAULT_POSITION})),
+    match_create:op('Start a local timed or untimed match. Share each seat capability privately. Assistance is a declared condition, not independently attested.',{match:matchId,fen:fen.optional(),timeControl:timeControl.optional(),assistance:assistance.optional()},x=>createMatch({path:matchPath(x.match),fen:x.fen??DEFAULT_POSITION,timeControl:x.timeControl,assistance:x.assistance})),
     match_view:op('Read shared local position, move record and sequence.',{match:matchId},x=>viewMatch({path:matchPath(x.match)})),
     match_submit:op('Submit a local move or match action with correct seat and sequence. Do not use on external games.',{match:matchId,seat:z.string().min(16).max(256),expectedSequence:z.number().int().min(0),move:z.string().min(2).max(12).optional(),action:z.enum(['move','resign','offer-draw','accept-draw','decline-draw','claim-draw']).optional(),offerDraw:z.boolean().optional()},x=>submitMatch({...x,path:matchPath(x.match)})),
     benchmark_pack:op('Generate an answer-free benchmark packet. Isolate the participant from engines, tools and answer files for unassisted evaluation.',{mode:z.enum(['unassisted','legality-assisted']).optional(),seed:z.number().int().min(0).max(2147483647).optional(),limit:z.number().int().min(1).max(9).optional()},makeBenchmark)

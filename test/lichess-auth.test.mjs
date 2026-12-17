@@ -121,3 +121,14 @@ test('cancellation settles even if provider fetch or body ignores the signal wit
    await assert.rejects(pending,assertCode('ABORTED'));
  }
 });
+
+test('the separate BOT authorization profile never upgrades a human account or accepts extra scopes',async()=>{
+ const {lichessBotPreflight}=await import('../src/lichess-auth.mjs');
+ const make=(title,scope)=>async()=>new Response(JSON.stringify({id:'testuser',username:'TestUser',title}),{
+    headers:{'content-type':'application/json','x-oauth-scopes':scope},
+ });
+ const x=await lichessBotPreflight({accessToken:token,expectedAccount,fetchImpl:make('BOT','bot:play')});
+ assert.equal(x.title,'BOT');assert.deepEqual(x.scopes,['bot:play']);
+ await assert.rejects(lichessBotPreflight({accessToken:token,expectedAccount,fetchImpl:make('GM','bot:play')}),assertCode('NOT_BOT'));
+ await assert.rejects(lichessBotPreflight({accessToken:token,expectedAccount,fetchImpl:make('BOT','bot:play,study:write')}),assertCode('BOT_SCOPE_MISMATCH'));
+});
