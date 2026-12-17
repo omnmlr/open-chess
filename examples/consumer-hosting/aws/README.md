@@ -99,3 +99,22 @@ Pricing: [EC2](https://aws.amazon.com/ec2/pricing/on-demand/), [IPv4](https://aw
 [gp3](https://aws.amazon.com/ebs/pricing/), [budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html),
 [short-lived IP certificates](https://letsencrypt.org/2026/03/11/shorter-certs-certbot/),
 [OpenAI submission](https://developers.openai.com/plugins/deploy/submission).
+
+## Read-only account preflight
+
+From [AWS CloudShell](https://docs.aws.amazon.com/cloudshell/latest/userguide/working-with-aws-cli.html)
+or a machine with an authorized temporary AWS CLI session, run:
+
+```sh
+bash examples/consumer-hosting/aws/preflight.sh EXPECTED_12_DIGIT_AWS_ACCOUNT_ID
+```
+
+Replace the placeholder locally with the intended account ID. Required reads:
+STS caller identity, the Canonical public SSM parameter, EC2 image describe,
+and CloudFormation template validation. The check stops on an unexpected
+account or AMI and does not create a stack, execute a change set, change
+billing, or expose any port. Verify applicable credits and expiry date in
+Billing separately; the script does not guess billing coverage. Do not
+share passwords, authorization codes, AWS keys, or session tokens. For a
+separate operator, use a scoped [IAM Identity Center session](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
+when already configured, rather than adding long-lived keys.
