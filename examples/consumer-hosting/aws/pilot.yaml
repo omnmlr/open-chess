@@ -3,7 +3,7 @@ Description: Isolated, single-host OpenChess consumer pilot. Billable; do not de
 Parameters:
   PinnedAmiId:
     Type: AWS::EC2::Image::Id
-    Description: Region-specific, verified ARM64 Amazon Linux 2023 AMI with SSM agent.
+    Description: Region-specific, verified ARM64 Ubuntu Server 24.04 LTS AMI with SSM agent.
   PilotPublicIngress:
     Type: String
     Default: disabled
@@ -129,7 +129,7 @@ Resources:
             Groups: [!Ref PilotSecurityGroup]
             SubnetId: !Ref PilotSubnet
         BlockDeviceMappings:
-          - DeviceName: /dev/xvda
+          - DeviceName: /dev/sda1
             Ebs:
               DeleteOnTermination: true
               Encrypted: true

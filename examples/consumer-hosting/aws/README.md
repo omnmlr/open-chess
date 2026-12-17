@@ -20,8 +20,12 @@ software, authorize external testing, or publish an app.
    charges and the credit expiry. Budgets lag and are **not** a spending ceiling.
    Review existing account commitments and whether tagging/reporting can isolate this
    pilot. Schedule teardown or renewal before expiry; do not rely on the alert alone.
-3. Verify the pinned official ARM64 Amazon Linux 2023 image and its actual root device
-   (/dev/xvda in this template), free OS memory and Session Manager availability.
+3. Verify the pinned official non-Pro Canonical Ubuntu Server 24.04 LTS ARM64 image and its root device
+   (/dev/sda1 in this template), free OS memory and Session Manager availability.
+   Resolve and pin the official AMI ID for the chosen region using
+   `/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id`;
+   verify owner, architecture and device from DescribeImages. This Stockfish build
+   requires GLIBC_2.35; AL2023 uses 2.34, so don’t substitute it.
    Check the AWS CloudFormation change set and estimated pricing before execution.
    No user data downloads or runs packages automatically. Keep public ingress closed
    initially. This uses an attached static IPv4 (not a second auto-assigned IP).
@@ -29,13 +33,16 @@ software, authorize external testing, or publish an app.
    disk, with a brief second-instance charge. Keep the host stateless and
    rehearse setup/rollback before changing the AMI or instance type.
 4. Via the approved operator session, install pinned Node.js 22.16+ and pinned Caddy.
+   The security group allows outbound TCP 443 only; use official HTTPS package
+   sources (Ubuntu Ports for ARM64) and keep package signature validation enabled.
    Verify the official Stockfish 19 ARM64 universal archive SHA-256
    `fe26cfd1d9db4c8af3d21e24d9ff34cacb31c1f940085a7583da11796f2bac01` from the
    [official release](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19),
    then run UCI and a known-mate check on the actual host. Keep upstream GPL notices
    and corresponding-source obligations if distributing an engine/container image.
    Install dependencies from the lockfile. Keep code and engine read-only to the
-   service user. Start one worker via the adjacent systemd unit; leave no engine
+   service user. Start one worker with five engine admissions per minute initially
+   (`OPENCHESS_CONSUMER_REVIEWS_PER_MINUTE=5`) via the parent directory’s systemd unit; leave no engine
    or application listener open to the internet. Cap journald retention; don't
    log bodies or PGNs, or enable paid log shipping by default.
 5. Configure the public origin and Caddy only for the approved endpoint. Prefer a
