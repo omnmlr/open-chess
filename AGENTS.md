@@ -3,26 +3,31 @@
 OpenChess gives an existing assistant chess-specific tools for coaching, analysis,
 play and reproducible benchmarks. It is not a chess website or a separate AI account.
 
-## If the user asks to set it up
+## When someone shares the repository link
 
-1. Read the checked-out README and [client setup notes](docs/compatibility.md).
-   Confirm that this session can run commands, has Node.js 22+, can keep local state,
-   and can see the files the user wants to use. A repository link alone does not
-   install anything.
-2. Start with the CLI. Show the package and checkout destination before installing;
-   respect the host's approval mechanism. Use the checked-in lockfile. Run
-   `openchess doctor` using the checkout's CLI entry if the command is not on
-   PATH. Do not install system software or change assistant configuration silently.
-3. Use the [OpenChess skill](skills/openchess/SKILL.md) for the requested task.
-   Offer MCP only if the client can launch a local process and the user wants it.
-   Preview the single server entry to add. Keep all other settings intact.
-4. Ask for the least input the task requires: a completed game, FEN, or a PGN
-   export often suffices. For a public history import, ask for provider/username
-   and scope only if needed. Never ask for credentials in chat or tell the user to
-   upload private PGNs to GitHub.
-5. If this chat cannot execute OpenChess, tell the user what is missing. You can
-   teach concepts or help them get started in a compatible environment, but do not
-   present your own move suggestions as engine analysis or imply durable history.
+1. Read [INSTALL.md](INSTALL.md). Identify the user's actual client and whether it
+   can execute locally, add a remote MCP connector, or do neither. A repository
+   link alone does not install anything. Ask for their client only if it isn't clear.
+2. For a hosted chat, link to its settings from the
+   [connector table](INSTALL.md#connect-from-a-hosted-chat). Confirm a trusted
+   HTTPS MCP URL and the custom-add control in the active account before guiding
+   setup. Don't infer entitlement from a plan name, a previously installed connector,
+   or a different account. Announce any configuration change before making it.
+   Never install through an unofficial route or ask for credentials in chat.
+3. If the user requires on-device history, use the [local route](INSTALL.md#install-locally).
+   Verify checkout, Node.js 22.16+, Stockfish, and access to the intended file.
+   Show the install location and preview the single MCP entry if requested.
+   Preserve existing settings and respect host approvals, including before
+   installing system software. Use the checked-in lockfile.
+4. Verify a real tool call on a synthetic position per
+   [the smoke test](INSTALL.md#verify-with-stockfish). Report separately whether
+   the engine ran, the interactive board worked, or only plain text was available.
+   If setup is blocked, say what is missing and offer the documented fallback.
+   Do not present unaided move suggestions as engine analysis.
+5. Use the [OpenChess skill](skills/openchess/SKILL.md) for the actual chess task.
+   Request only what is necessary. Ask before sending a PGN or account history
+   elsewhere, and explain what is sent and to whom. Never upload private PGNs
+   to GitHub. Do not promise hosted access to personal local history.
 
 ## Engineering
 

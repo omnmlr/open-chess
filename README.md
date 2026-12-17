@@ -47,34 +47,19 @@ Free · MIT · Local-first · No OpenChess account
 
 ## Get started
 
-**Give your assistant the repository link and ask:**
+**Send this to the assistant you already use:**
 
-> Set up https://github.com/omnmlr/open-chess and review one of my completed
-> games with me. Keep my game history on this device, and ask before sending
-> it anywhere.
+> Help me set up https://github.com/omnmlr/open-chess in this app.
+> Find the supported route and test Stockfish with an example position first.
+> Ask before sending any of my games to a hosted service.
 
-Use a compatible assistant that can run local tools or connect to local MCP.
-An ordinary hosted chat can read the repository, but it cannot launch the
-engine or open your local game library by itself.
+- **ChatGPT, Claude, Grok or Gemini:** Open the [connector setup for your app](INSTALL.md#connect-from-a-hosted-chat).
+  You'll need a trusted, reachable HTTPS MCP URL and a custom connector option in your account.
+- **Codex, Claude Code, OpenCode or another local coding assistant:** Follow the
+  [local setup](INSTALL.md#install-locally). It works without a hosted OpenChess account
+  and is the right choice if your game history must stay on your device.
 
-<details>
-<summary><strong>Install manually</strong></summary>
-
-Use Git and Node.js 22.16 or newer. Install
-[Stockfish](https://stockfishchess.org/download/) separately for engine analysis.
-
-```sh
-git clone https://github.com/omnmlr/open-chess.git
-cd open-chess
-npm ci --ignore-scripts
-node bin/openchess.mjs doctor
-node bin/openchess.mjs import games.pgn
-```
-
-Replace `games.pgn` with a completed game file.
-[Connect your assistant](docs/compatibility.md) for local tool use.
-
-</details>
+[Installation guide](INSTALL.md) · [Instructions for assistants](AGENTS.md)
 
 ## From game to practice
 
@@ -95,7 +80,8 @@ later assessments.
 ## What runs where
 
 Your assistant handles the conversation. OpenChess verifies moves and connects
-it to local analysis and history. No hosted OpenChess service is required.
+it to Stockfish. The local route works without hosting; consumer chat connectors
+use a separate remote service and do not open your local history.
 
 **Assistant → OpenChess → Stockfish and local history**
 
@@ -104,6 +90,7 @@ it to local analysis and history. No hosted OpenChess service is required.
 | Route | What to expect |
 | --- | --- |
 | **Local CLI and MCP** | Verified with real Stockfish. OpenCode v2.5.1 completed a [local chess workflow](docs/opencode-qualification.md) with a scripted provider, not a live model. |
+| **Hosted chat connectors** | [Direct setup](INSTALL.md#connect-from-a-hosted-chat) for accounts with compatible custom MCP settings. Check tool calls and board support separately in each client. |
 | **Other assistants** | [Setup guides](docs/compatibility.md) cover Codex, Claude Code, Antigravity, Gemini CLI, and more. The private ChatGPT Desktop package was tested independently of the Desktop app. |
 | **Lichess** | Public game imports are verified. [Private studies](docs/private-lichess-study.md) and [BOT play](docs/play.md#experimental-operator-approved-bot-invitations-and-moves) require owner authorization and have not been tested with live accounts. |
 
@@ -125,5 +112,5 @@ for diagnostics, not a model leaderboard.
 
 [Opening preparation](docs/professional-analysis.md) · [Local tournaments](docs/tournament.md) · [Benchmark protocol](docs/sealed-benchmark.md) · [Verification and limits](docs/phase-ii-handoff.md)
 
-Find a useful workflow? A GitHub star helps others find OpenChess.
+If OpenChess helps you, a [GitHub star](https://github.com/omnmlr/open-chess) is always appreciated.
 [Contribute](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · [MIT license](LICENSE)
