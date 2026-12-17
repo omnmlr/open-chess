@@ -1,4 +1,4 @@
-# <img src="assets/openchess-mark.svg" width="40" height="40" alt=""> OpenChess
+# <img src="assets/openchess-mark.svg" width="40" height="40" alt=""> openchess
 
 **Give your AI a chess brain.**
 
