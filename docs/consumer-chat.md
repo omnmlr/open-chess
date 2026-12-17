@@ -63,12 +63,15 @@ before bundling one. Maintain explicit upstream and operator references.
 
 ## Infrastructure decision gate
 
-No billable hosting or public deployment has been approved or created. See the
-[isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md)
-and the [Stockfish capacity runbook](consumer-capacity.md). Use a permanent
-HTTPS hostname for production; the publisher portal does not support
-self-service MCP URL changes after publication. Short-lived tunnels are test
-aids, not publication endpoints. The template and docs make no live AWS calls.
+There is no official hosted endpoint yet. See the
+[isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md),
+[Stockfish capacity runbook](consumer-capacity.md), and
+[existing-domain and Gemini verification guide](../examples/consumer-hosting/gemini-domain-verification.md).
+Use a permanent HTTPS hostname if you plan to submit the connector. OpenAI's
+[review rules](https://developers.openai.com/plugins/deploy/app-review#other-changes)
+require a new plugin and review if the published MCP origin changes. Short-lived
+tunnels are test aids, not publication endpoints. The template and docs make no
+live AWS calls.
 
 ## Platform submission packet (no submission performed)
 
