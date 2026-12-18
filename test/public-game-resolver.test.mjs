@@ -50,18 +50,26 @@ test('one fixed-host request shape from a canonical Lichess public link; legal, 
   assert.equal(r.lastMoveAt,Date.UTC(2025,1,3,4,2));assert.equal(r.providerFreshness.cacheMayLag,true);
   parse(r);
 });
-test('latest Lichess request asks exactly one finished public standard game, reports provider date-desc ordering',async()=>{
+test('latest Lichess uses one unfiltered bounded prefix and validates creation order before selecting one standard game',async()=>{
+  const date=Date.UTC(2025,1,3,4);let requests=0;
   const r=await resolvePublicGame({platform:'lichess',username:'Alice',permitted:true},{
     fetchImpl:async(url,options)=>{
-      const u=new URL(url);assert.equal(u.origin,'https://lichess.org');
+      requests++;const u=new URL(url);assert.equal(u.origin,'https://lichess.org');
       assert.equal(u.pathname,'/api/games/user/alice');assert.equal(options.headers.Accept,'application/x-ndjson');
-      assert.equal(u.searchParams.get('max'),'1');assert.equal(u.searchParams.get('finished'),'true');
-      assert.equal(u.searchParams.get('ongoing'),'false');assert.equal(u.searchParams.get('sort'),'dateDesc');assert.match(u.searchParams.get('perfType'),/blitz/u);
-      return NDJSON([lichessGame()]);
+      assert.equal(u.searchParams.get('max'),'4');assert.equal(u.searchParams.get('finished'),'true');
+      assert.equal(u.searchParams.get('ongoing'),'false');assert.equal(u.searchParams.get('sort'),'dateDesc');assert.equal(u.searchParams.has('perfType'),false);
+      return NDJSON([lichessGame({id:'variant1',variant:'chess960',createdAt:date+1000}),lichessGame(),lichessGame({id:'older001',createdAt:date-1000})]);
     }
   });
-  assert.equal(r.selection.kind,'latest-published-completed');assert.equal(r.selection.order,'provider-date-desc');
-  assert.match(r.selection.qualification,/not guaranteed most recent end time/u);parse(r);
+  assert.equal(requests,1);assert.equal(r.sourceId,'abcdefgh');assert.equal(r.selection.kind,'latest-published-completed');assert.equal(r.selection.order,'creation-date-desc-validated-prefix');
+  assert.equal(r.selection.rawRecordsScanned,3);assert.equal(r.selection.selectedRank,2);assert.match(r.selection.qualification,/not guaranteed global latest or most recent end time/u);parse(r);
+});
+test('latest Lichess abstains for no eligible bounded prefix, malformed newer standard, or nonmonotonic excluded raw row',async()=>{
+  const request={platform:'lichess',username:'alice',permitted:true},date=Date.UTC(2025,1,3,4);let calls=0;
+  await assert.rejects(resolvePublicGame(request,{fetchImpl:async()=>{calls++;return NDJSON(Array.from({length:4},(_,i)=>lichessGame({id:'variant'+i,variant:'chess960',createdAt:date-i})));}}),{code:'no_eligible_prefix'});assert.equal(calls,1);
+  await assert.rejects(resolvePublicGame(request,{fetchImpl:async()=>NDJSON([lichessGame({pgn:'corrupt'}),lichessGame({id:'older001',createdAt:date-1})])}),{code:'invalid_provider_data'});
+  await assert.rejects(resolvePublicGame(request,{fetchImpl:async()=>NDJSON([lichessGame(),lichessGame({id:'variant1',variant:'chess960',createdAt:date+1})])}),{code:'invalid_provider_data'});
+  await assert.rejects(resolvePublicGame(request,{fetchImpl:async()=>NDJSON(Array.from({length:5},(_,i)=>lichessGame({id:'variant'+i,createdAt:date-i}))) }),{code:'invalid_provider_data'});
 });
 test('explicit Chess.com link locates exactly its participant and UTC completion month, ignoring upstream accuracies',async()=>{
   const calls=[];

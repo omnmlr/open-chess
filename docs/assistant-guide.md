@@ -167,7 +167,11 @@ rendering operations. Prefer them where advertised and appropriate.
   latest published completed game, then `get_completed_chess_game_status`
   until ready. Exact Lichess public links work by ID; Chess.com requires a
   participant's public username and preferably the UTC completion month to
-  locate the documented archive. The latest published game is not necessarily
+  locate the documented archive. For Lichess username-only lookup, the
+  newest qualifying game is selected from a tiny returned creation-date
+  prefix, not a global latest completion-time guarantee. If no eligible
+  finished standard game is found in that prefix, ask for an exact game
+  link or use the full-history archive. Published games are not necessarily
   real-time. Keep its temporary lookup token private.
 - Prefer `start_chess_game_review` for a complete both-player review.
   Background pages run under the shared engine quota; use
@@ -208,7 +212,10 @@ credentials unless the user expressly chooses that action.
 - Choose a public platform and exact player handle from the user or
   previously authorized context. A public username does not authenticate a
   private player account. `analyze_public_chess_history` is for a bounded
-  recent sample; label it honestly. For a complete public career, use the
+  recent sample; label it honestly. Lichess quick imports use a bounded raw
+  creation-date prefix and local per-class caps; report the raw/eligible
+  counts and any underfill rather than implying a rare pool has no games.
+  For a complete public career, use the
   actual `start_full_chess_history` (if exposed), keep the returned opaque
   token privately for the next call, and inspect status with
   `get_full_chess_history_status`. Do not ask the player to paste this token.
@@ -368,3 +375,11 @@ doesn't support custom UI, use the real structured/text evidence and do not
 claim an image file was saved. `investigate_full_chess_history` provides
 compact selected cohorts, clock bands, weaknesses, and resource-search
 suggestions; author explanations from actual evidence, do not infer thoughts.
+For "What kind of chess player am I?", prefer `focus: style` on the existing
+archive with relevant filters. Describe observed choices in sampled positions
+where the move category was legally optional (capture, direct check/mate,
+opening castling), and distinguish unavailable/mandatory options. Respect the
+actual sample and comparable context, not the whole career or a personality
+label. A legal option's availability does not establish that it was tactically
+sound. Use verified engine/learning evidence for technique or training, not an
+aggression or skill score derived from choice frequencies.

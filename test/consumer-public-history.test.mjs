@@ -141,3 +141,13 @@ test('single public game background job shares admission with career and exposes
  clock+=31_000;const next=await(await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:true})).json();
  await ask('/game/cancel',{jobToken:next.jobToken});assert.equal(seen.aborted,true);
 });
+
+
+test('no eligible bounded latest prefix returns actionable status, not raw provider data or a global no-games assertion',async t=>{
+ const server=createPublicHistoryServer({fetchCareerHistory:async()=>({games:[]}),buildCareerReport:()=>({kind:'career-insights'}),
+   resolvePublicGame:async()=>{throw Object.assign(Error('PRIVATE_PROVIDER_CANARY'),{code:'no_eligible_prefix'});}});
+ await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});t.after(()=>new Promise(r=>server.close(r)));
+ const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const started=await(await ask('/game/start',{platform:'lichess',username:'tester',permitted:true})).json();
+ const r=await(await ask('/game/status',{jobToken:started.jobToken})).json();assert.equal(r.status,'failed');assert.equal(r.code,'no_eligible_prefix');assert.match(r.summary,/bounded returned Lichess prefix/);assert.match(r.summary,/full history archive/);assert.doesNotMatch(JSON.stringify(r),/PRIVATE_PROVIDER_CANARY/);
+});

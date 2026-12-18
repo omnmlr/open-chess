@@ -97,3 +97,26 @@ controls preserved mate-in-two at halfmove 97, only immediate checkmate at
 98–149 (50-move defensive claim and checkmate priority), and none at 150.
 The standalone FEN solver cannot infer a prior repetition ledger; this is
 unchanged from the old solver. No material defect identified.
+
+### Matched private ARM pilot verification
+
+The existing ARM pilot executed three alternating fresh-process pairs on
+Node 22.24.0, exact baseline `dc70c877` and candidate `e53cbecc`, same
+400 MiB/60% CPU (48-task bound), exact shared dependency lock and no external
+provider calls. Both cold extension construction and an actual first MCP
+lesson and correct answer ran in every process. The identical complete
+141-row bank and proof/migration digest `1d13ae9c…48b5`, 39 discovered tools,
+and successful first-answer behavior matched all six runs.
+
+| Median | Previous | Optimized | Ratio |
+| --- | ---: | ---: | ---: |
+| Extension CPU time | 12.303 s | 4.014 s | 3.07× |
+| Actual HTTP readiness | 21.636 s | 7.613 s | 2.84× |
+| First actual lesson response | 22.222 s | 8.103 s | 2.74× |
+| First lesson after health | 0.586 s | 0.485 s | 1.21× |
+
+Exact receipts and per-run ranges: [ARM native cold-stage JSON](learning-cold-start-arm-receipt.json).
+The temporary stage command completed in 1 min 38s including setup and
+cleanup, and the three existing stable services remained active. This
+qualified the same constrained architecture, not a public deployment or
+consumer-host latency guarantee. No new resources or spending.

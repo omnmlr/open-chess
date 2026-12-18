@@ -9,7 +9,8 @@ const MAX_PGN_CHARS = 64 * 1024;
 const MAX_ARCHIVES = 6;
 const SINCE_MIN = 1356998400070;
 const USERNAME = /^[a-zA-Z0-9_-]{1,32}$/u;
-const TIME_CLASSES = new Set(['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence', 'daily']);
+const LICHESS_CLASSES = new Set(['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence']);
+const TIME_CLASSES = new Set([...LICHESS_CLASSES, 'daily']);
 const LICHESS_FINISHED = new Set(['mate', 'resign', 'stalemate', 'timeout', 'draw', 'outoftime', 'insufficientMaterialClaim']);
 const busy = new Set();
 const retryAt = new Map();
@@ -109,35 +110,45 @@ function addGame(games, seen, { pgn, source, sourceId, playedAt, timeClass, rate
   });
 }
 
-async function lichessHistory({ username, limit, since, through, timeClasses, get }) {
+async function lichessHistory({ username, limit, since, through, timeClasses, perTimeClassLimit, get }) {
+  // A perfType-filtered export was observed to order by lastMoveAt, not
+  // creation time. Request a bounded unfiltered prefix and validate dates
+  // before any local exclusions. No extra requests/backfilling to hide an
+  // underfilled standard or per-class sample.
   const params = new URLSearchParams({
     max: String(limit), pgnInJson: 'true', ongoing: 'false', finished: 'true',
     clocks: 'true', opening: 'true', sort: 'dateDesc',
-    perfType: (timeClasses ? timeClasses.filter(x=>x!=='daily') : ['ultraBullet','bullet','blitz','rapid','classical','correspondence']).join(','),
   });
-  if (since !== undefined && since >= SINCE_MIN) params.set('since', String(since));
-  if (through !== undefined) params.set('until', String(through));
+  if (since !== undefined && since-1 >= SINCE_MIN) params.set('since', String(since-1));
+  if (through !== undefined) params.set('until', String(through+1));
   const ndjson = await get(LICHESS + '/api/games/user/' + username + '?' + params, 'application/x-ndjson');
-  const games = [];
-  const seen = new Set();
+  const games = [], seen = new Set(), counts = new Map();
+  let rawRecords=0,previous=null,quotaExclusions=0;
   for (const line of ndjson.split('\n')) {
     if (!line.trim()) continue;
     const game = JSON.parse(line);
     if (!game || typeof game !== 'object' || Array.isArray(game)) throw new HistoryError('The Lichess history was malformed.');
-    if (game.variant !== 'standard' || !LICHESS_FINISHED.has(game.status)) continue;
-    if (since !== undefined && !(Number.isSafeInteger(game.createdAt) && game.createdAt >= since)) continue;
-    if (through !== undefined && !(Number.isSafeInteger(game.createdAt) && game.createdAt <= through)) continue;
-    if (timeClasses && !timeClasses.includes(game.speed ?? game.perf)) continue;
+    if(++rawRecords>limit||!Number.isSafeInteger(game.createdAt)||game.createdAt<0||game.createdAt>Date.UTC(9999,11,31)||
+      previous!==null&&game.createdAt>previous||through!==undefined&&game.createdAt>through+1)
+      throw new HistoryError('Unexpected Lichess raw count or creation-date order; the bounded sample could not be verified.');
+    previous=game.createdAt;
+    const timeClass=game.speed??game.perf;
+    if (game.variant !== 'standard' || !LICHESS_FINISHED.has(game.status)||!LICHESS_CLASSES.has(timeClass)) continue;
+    if (since !== undefined && game.createdAt < since) continue;
+    if (through !== undefined && game.createdAt > through) continue;
+    if (timeClasses && !timeClasses.includes(timeClass)) continue;
+    if (perTimeClassLimit && (counts.get(timeClass)??0)>=perTimeClassLimit){quotaExclusions++;continue;}
+    if(typeof game.id!=='string'||!(/^[a-zA-Z0-9]{8}$/u.test(game.id)))continue;
+    const before=games.length;
     addGame(games, seen, {
-      pgn: game.pgn,
-      source: 'lichess',
-      sourceId: typeof game.id === 'string' && /^[a-zA-Z0-9]{8}$/u.test(game.id) ? game.id : null,
-      playedAt: game.createdAt,
-      timeClass: game.speed ?? game.perf,
-      rated: game.rated,
+      pgn: game.pgn, source: 'lichess', sourceId: game.id, playedAt: game.createdAt,
+      timeClass, rated: game.rated,
     });
+    if(games.length>before)counts.set(timeClass,(counts.get(timeClass)??0)+1);
   }
-  return games.sort((a,b)=>(b.playedAt??-1)-(a.playedAt??-1)).slice(0, limit);
+  return {entries:games,sourceCoverage:{kind:'unfiltered-creation-date-prefix',rawLimit:limit,rawRecords,
+    excludedBeforeReplay:rawRecords-games.length,quotaExclusions,returnedShortPage:rawRecords<limit,
+    admittedBeforeReplay:games.length,meaning:'Locally selected completed standard games from the returned creation-date-ordered prefix only. No extra pages or backfilling; not a whole-history guarantee.'}};
 }
 
 function chesscomId(value) {
@@ -190,7 +201,7 @@ async function chesscomHistory({ username, limit, since, through, timeClasses, p
 }
 
 /** Read recent completed publicly available games. No authentication or writes. */
-export async function fetchHistory({ platform, username, limit = 30, since, through, timeClasses, perTimeClassLimit, signal:callerSignal, fetchImpl = globalThis.fetch } = {}) {
+export async function fetchHistory({ platform, username, limit = 30, since, through, timeClasses, perTimeClassLimit, includeSourceCoverage=false, signal:callerSignal, fetchImpl = globalThis.fetch } = {}) {
   if (platform === 'chesscom') platform = 'chess.com';
   if (platform !== 'lichess' && platform !== 'chess.com') throw new HistoryError('Use platform "lichess" or "chess.com".');
   if (typeof username !== 'string' || !USERNAME.test(username)) throw new HistoryError('Provide a platform username, not a URL.');
@@ -205,7 +216,8 @@ export async function fetchHistory({ platform, username, limit = 30, since, thro
     new Set(timeClasses).size!==timeClasses.length||timeClasses.some(x=>!TIME_CLASSES.has(x)||(platform==='lichess'&&x==='daily')||(platform==='chess.com'&&['ultraBullet','correspondence','classical'].includes(x))))) {
     throw new HistoryError('Use supported distinct provider time classes.');
   }
-  if (perTimeClassLimit!==undefined && (platform!=='chess.com'||!timeClasses||!Number.isSafeInteger(perTimeClassLimit)||perTimeClassLimit<1||perTimeClassLimit*timeClasses.length>limit)) throw new HistoryError('Per-class limits require a bounded Chess.com time-class selection.');
+  if (perTimeClassLimit!==undefined && (!timeClasses||!Number.isSafeInteger(perTimeClassLimit)||perTimeClassLimit<1||perTimeClassLimit*timeClasses.length>limit)) throw new HistoryError('Per-class limits require a bounded time-class selection.');
+  if(typeof includeSourceCoverage!=='boolean')throw new HistoryError('Invalid source coverage option.');
   if (typeof fetchImpl !== 'function') throw new HistoryError('History fetch transport is unavailable.');
   if(callerSignal!==undefined&&!(callerSignal instanceof AbortSignal))throw new HistoryError('Invalid history cancellation signal.');
   const wall = AbortSignal.timeout(30_000);
@@ -214,7 +226,8 @@ export async function fetchHistory({ platform, username, limit = 30, since, thro
   const release=acquireHistoryProvider(platform);
   try {
     const input = { username: username.toLowerCase(), limit, since, through, timeClasses, perTimeClassLimit, get };
-    return await (platform === 'lichess' ? lichessHistory(input) : chesscomHistory(input));
+    const result=platform==='lichess'?await lichessHistory(input):{entries:await chesscomHistory(input),sourceCoverage:null};
+    return includeSourceCoverage?result:result.entries;
   } catch (error) {
     if (error instanceof HistoryError) throw error;
     if (signal.aborted) throw new HistoryError(callerSignal?.aborted?'Public history request cancelled.':'Public history request timed out. Retry later or import PGN.');

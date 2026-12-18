@@ -50,14 +50,22 @@ test('public completed-game discovery advertises only configured read-only statu
  const token='a'.repeat(43);let lookups=0;
  const jobs={start:()=>({summary:'career'}),status:()=>({summary:'career'}),cancel:()=>({summary:'cancel'}),
   gameStart:({platform,permitted})=>{assert.equal(platform,'lichess');assert.equal(permitted,true);lookups++;return {kind:'public-game-job',status:'running',jobToken:token,summary:'Retrieving one completed game.'};},
-  gameStatus:({jobToken})=>{assert.equal(jobToken,token);return {kind:'public-game-job',status:'complete',jobToken,game:{totalPlies:4,result:'0-1'},summary:'Completed game found.'};},
+  gameStatus:({jobToken})=>{assert.equal(jobToken,token);return {kind:'public-game-job',status:'complete',jobToken,game:{totalPlies:4,result:'0-1',selection:{qualification:'Newest qualifying in returned bounded prefix only.'}},summary:'Completed game found.'};},
   gameCancel:()=>({summary:'Cancelled'}),gameEvidence:()=>({pgn:'must not invoke here'})};
  const c=await open(t,{extension:createOvernightConsumerExtension({publicHistoryJobs:jobs})});
  const tools=(await c.listTools()).tools;
  for(const name of ['find_completed_chess_game','get_completed_chess_game_status','cancel_completed_chess_game_lookup'])assert.equal(tools.find(t=>t.name===name)._meta?.ui?.resourceUri,undefined);
  assert.ok((await c.callTool({name:'find_completed_chess_game',arguments:{platform:'lichess',username:'test',permitted:false}})).isError);assert.equal(lookups,0);
  const job=await c.callTool({name:'find_completed_chess_game',arguments:{platform:'lichess',game:'abcdefgh',permitted:true}});assert.equal(job.structuredContent.jobToken,token);
- const result=await c.callTool({name:'get_completed_chess_game_status',arguments:{jobToken:token}});assert.equal(result.structuredContent.game.totalPlies,4);assert.ok(!JSON.stringify(result).includes('must not invoke'));assert.equal(lookups,1);
+ const result=await c.callTool({name:'get_completed_chess_game_status',arguments:{jobToken:token}});assert.equal(result.structuredContent.game.totalPlies,4);assert.match(result.content[0].text,/returned bounded prefix only/);assert.ok(!JSON.stringify(result).includes('must not invoke'));assert.equal(lookups,1);
+});
+
+test('text-only public history status conveys raw prefix underfill without implying missing career games',async t=>{
+ const token='a'.repeat(43);const result={kind:'career-insights',coverage:{eligibleGames:1},overall:{games:1,wins:1,draws:0,losses:0},pools:[],
+   importCoverage:{requestedTotal:4,eligible:1,filledRequestedCount:false,sourceScan:{rawRecords:4,rawLimit:4,excludedBeforeReplay:3},scope:'Rare classes may underfill; records are not backfilled. Use the full archive.'}};
+ const c=await open(t,{extension:createOvernightConsumerExtension({publicHistoryJobs:{start:()=>({summary:'started',jobToken:token}),status:()=>result,cancel:()=>({summary:'cancelled'})}})});
+ const r=await c.callTool({name:'get_public_chess_history',arguments:{jobToken:token}});assert.ok(!r.isError);
+ assert.match(r.content[0].text,/4\/4 raw records returned; 3 locally excluded/);assert.match(r.content[0].text,/1 eligible after replay for 4 requested/);assert.match(r.content[0].text,/Rare classes may underfill/);
 });
 
 test('premium review is evidence-only, resumes both sides, exports legal PGN and offers optional verified visuals',{skip:!process.env.OPENCHESS_TEST_STOCKFISH},async t=>{

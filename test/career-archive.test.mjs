@@ -41,7 +41,7 @@ test('Lichess durable overlapping cursor handles equal timestamps, pause/restart
   rows[50].pgn='not a completed game';
   let waiting,blocks=true;
   const fetchImpl=async(url,opts)=>{
-    assert.match(url,/^https:\/\/lichess.org\/api\/games\/user\/alice\?/);assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');
+    assert.match(url,/^https:\/\/lichess.org\/api\/games\/user\/alice\?/);assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');assert.equal(new URL(url).searchParams.has('perfType'),false);
     calls.push(url);
     if(blocks&&calls.length===2){
       waiting=true;
@@ -81,6 +81,42 @@ test('Lichess durable overlapping cursor handles equal timestamps, pause/restart
   rows.splice(0,1);{ archive.refresh(token,{full:true});await archive.waitForIdle();assert.equal(archive.status(token).imported,249); }
   assert.equal(archive.delete(token).kind,'career-history-deleted');assert.throws(()=>archive.status(token));
   await archive.close();
+});
+test('unfiltered Lichess full scan advances through entirely rejected raw pages and retains supported standard records',async()=>{
+  const rows=Array.from({length:250},(_,i)=>lichessGame(i+1));
+  // Newest 120 raw records are variants; the first 100-row page is full
+  // but has no accepted entries. More standard games exist behind it.
+  for(const g of rows.slice(-120))g.variant='chess960';
+  rows[8].speed='new-speed';rows[9].status='aborted';
+  let a,token;const pages=[];
+  try{
+    a=createCareerArchive({now:()=>BASE+300000,fetchImpl:async(url)=>{
+      const q=new URL(url).searchParams;assert.equal(q.has('perfType'),false);assert.equal(q.get('sort'),'dateDesc');
+      if(pages.length===1){const s=a.status(token);assert.equal(s.imported,0);assert.equal(s.providerRecordsSeen,100);assert.equal(s.complete,false);}
+      const records=selectLichess(rows,url);pages.push({until:Number(q.get('until')),records});return ndjson(records);
+    }});
+    token=a.start({platform:'lichess',username:'alice',permitted:true}).jobToken;await a.waitForIdle();const state=a.status(token);
+    const expected=rows.filter(g=>g.variant==='standard'&&g.status==='resign'&&g.speed===undefined);
+    const allRaw=pages.flatMap(p=>p.records),includedRaw=allRaw.filter(g=>expected.includes(g));
+    assert.equal(state.complete,true);assert.equal(state.imported,128);assert.equal(state.imported,expected.length);
+    assert.equal(state.providerRecordsSeen,allRaw.length);assert.equal(state.rejectedObservations,allRaw.length-includedRaw.length);
+    assert.equal(state.duplicateObservations,includedRaw.length-expected.length);
+    for(let i=1;i<pages.length;i++)assert.equal(pages[i].until,pages[i-1].records.at(-1).createdAt+1);
+    assert.equal(a.report(token).overall.games,128);
+  }finally{await a?.close();}
+});
+
+test('Lichess creation-order violation fails closed even if offending raw row is ineligible',async()=>{
+  const old=lichessGame(2),recent=lichessGame(3),middle=lichessGame(4);middle.variant='chess960';let broken=true;
+  const a=createCareerArchive({now:()=>BASE+100000,fetchImpl:async(url)=>{
+    assert.equal(new URL(url).searchParams.has('perfType'),false);
+    return ndjson(broken?[recent,old,middle]:[middle,recent,old]);
+  }});
+  try{
+    const token=a.start({platform:'lichess',username:'alice',permitted:true}).jobToken;await a.waitForIdle();const failed=a.status(token);
+    assert.equal(failed.status,'failed');assert.equal(failed.complete,false);assert.equal(failed.imported,0);assert.equal(failed.providerRecordsSeen,0);assert.match(failed.summary,/Unexpected Lichess date\/cursor order/);
+    broken=false;a.resume(token);await a.waitForIdle();const complete=a.status(token);assert.equal(complete.complete,true);assert.equal(complete.imported,2);assert.equal(complete.rejectedObservations,1);
+  }finally{await a.close();}
 });
 test('Chess.com scans every listed month, streams split JSON, revalidates ETags and does not overlap',async()=>{
   const months=Array.from({length:8},(_,i)=>'2020/'+String(i+1).padStart(2,'0')),base='https://api.chess.com/pub/player/alice/games',requests=[];

@@ -16,9 +16,10 @@ const CHESSCOM_ID=/^(live|daily)\/([0-9]{1,20})$/u;
 const FINISHED=new Set(['mate','resign','stalemate','timeout','draw','outoftime','insufficientMaterialClaim']);
 const DRAW_CODES=new Set(['agreed','repetition','stalemate','insufficient','50move','timevsinsufficient']);
 const LOSS_CODES=new Set(['checkmated','timeout','resigned','lose','abandoned']);
-const TIME_CLASSES=new Set(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily']);
+const LICHESS_CLASSES=new Set(['ultraBullet','bullet','blitz','rapid','classical','correspondence']);
+const TIME_CLASSES=new Set([...LICHESS_CLASSES,'daily']);
 const FIELD_KEYS=new Set(['platform','game','username','yearMonth','permitted','includeAvatars']);
-export const PUBLIC_GAME_LIMITS=Object.freeze({pgnBytes:64*1024,singleResponseBytes:256*1024,archiveListBytes:512*1024,monthlyResponseBytes:8*1024*1024,archiveMonths:3,wallMs:25_000});
+export const PUBLIC_GAME_LIMITS=Object.freeze({pgnBytes:64*1024,singleResponseBytes:256*1024,archiveListBytes:512*1024,monthlyResponseBytes:8*1024*1024,latestLichessPrefix:4,archiveMonths:3,wallMs:25_000});
 
 export class PublicGameError extends Error {
   constructor(code,message,{retryDelayMs}={}){
@@ -229,18 +230,35 @@ async function lichess(request,get,observedAt){
     const raw=parseJson(await get(url,'application/json',PUBLIC_GAME_LIMITS.singleResponseBytes));
     return validateLichessGame(raw,request,{kind:'exact-public-id'},observedAt);
   }
-  params.set('max','1');
+  // Do not use perfType: the filtered provider path can reorder by last
+  // move rather than creation date. A tiny raw prefix tolerates recent
+  // variants without another request or an unbounded scan. Validate the
+  // entire returned order, never silently sort a provider violation.
+  const limit=PUBLIC_GAME_LIMITS.latestLichessPrefix;
+  params.set('max',String(limit));
   params.set('finished','true');
   params.set('ongoing','false');
   params.set('sort','dateDesc');
-  params.set('perfType','ultraBullet,bullet,blitz,rapid,classical,correspondence');
   const data=await get(LICHESS+'/api/games/user/'+request.username+'?'+params,'application/x-ndjson',PUBLIC_GAME_LIMITS.singleResponseBytes);
   const lines=data.split('\n').filter(line=>line.trim());
-  if(!lines.length)throw fail('game_not_found','No published completed standard game was returned for that player.');
-  if(lines.length!==1)throw fail('invalid_provider_data','Lichess returned more than the requested single game.');
-  return validateLichessGame(parseJson(lines[0]),request,{kind:'latest-published-completed',order:'provider-date-desc',limit:1,
-    qualification:'Most recent finished standard game in the provider’s date-desc order; not guaranteed most recent end time (e.g. long correspondence).'},observedAt);
+  if(lines.length>limit)throw fail('invalid_provider_data','Lichess exceeded the bounded latest-game prefix.');
+  const rows=lines.map(parseJson),seen=new Set();let previous=null;
+  for(const raw of rows){
+    if(!ownObject(raw)||typeof raw.id!=='string'||!LICHESS_ID.test(raw.id)||seen.has(raw.id)||!time(raw.createdAt)||previous!==null&&raw.createdAt>previous||
+      typeof raw.variant!=='string'||typeof raw.status!=='string')throw fail('invalid_provider_data','Lichess latest-game raw date order or identity could not be verified.');
+    if(!sameName(lichessPlayer(raw,'white'),request.username)&&!sameName(lichessPlayer(raw,'black'),request.username))
+      throw fail('invalid_provider_data','The public game participants did not match the selected player.');
+    seen.add(raw.id);previous=raw.createdAt;
+  }
+  const index=rows.findIndex(raw=>raw.variant==='standard'&&FINISHED.has(raw.status));
+  if(index<0)throw fail('no_eligible_prefix','No eligible completed standard game in the bounded returned Lichess prefix. Provide an exact completed-game link or use the full history archive.');
+  // A selected newer eligible record with a malformed PGN is an error, not
+  // permission to call an older valid record the latest.
+  return validateLichessGame(rows[index],request,{kind:'latest-published-completed',order:'creation-date-desc-validated-prefix',limit,
+    rawRecordsScanned:rows.length,selectedRank:index+1,
+    qualification:'Newest qualifying completed standard game within the returned creation-date-ordered prefix; not guaranteed global latest or most recent end time (e.g. long correspondence).'},observedAt);
 }
+
 function chesscomResult(game){
   const a=game.white?.result,b=game.black?.result;
   if(a==='win'&&LOSS_CODES.has(b))return '1-0';

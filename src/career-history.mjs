@@ -66,25 +66,20 @@ export async function fetchCareerHistory({platform,username,latestLimit,perPoolL
       throw new RangeError('Select one or two time classes, up to 100 completed games per class.');
   }
   const common={platform,username,since,through,fetchImpl,signal};
-  let entries=[];
-  if(latest){
-    // No class quota, so this is the newest returned set across all standard
-    // time controls rather than a rapid/blitz sample with artificial balance.
-    entries=await fetchHistory({...common,limit:latestLimit});
-  }else if(platform==='chess.com'){
-    entries=await fetchHistory({...common,timeClasses,perTimeClassLimit:perPoolLimit,limit:perPoolLimit*timeClasses.length});
-  }else{
-    // Lichess limits by time class, serial requests only. Avoid a recent blitz
-    // burst silently crowding rapid out of a comparison.
-    for(const timeClass of timeClasses)entries.push(...await fetchHistory({...common,timeClasses:[timeClass],limit:perPoolLimit}));
-  }
+  const requestedTotal=latest?latestLimit:perPoolLimit*timeClasses.length;
+  const query={...common,limit:requestedTotal,...(latest?{}:{timeClasses,perTimeClassLimit:perPoolLimit})};
+  // One unfiltered Lichess prefix consumes no more than the previous total
+  // raw request allowance. Local quotas are upper bounds, not promises to
+  // find the newest N games of each rare pool within that prefix.
+  let entries,sourceCoverage;
+  if(platform==='lichess')({entries,sourceCoverage}=await fetchHistory({...query,includeSourceCoverage:true}));
+  else entries=await fetchHistory(query);
   const parsed=entries.length?normalizeCareerRecords(entries):{games:[],rejected:[],acceptedEntries:[]};
   const selected=selectCareerGames({games:parsed.games,player:username,from:since,through,...(latest?{}:{timeClasses})});
   const games=[...selected.games].sort((a,b)=>(archivePlayedTime(b)??-1)-(archivePlayedTime(a)??-1));
   const byGame=new Map(parsed.games.map((game,i)=>[game,parsed.acceptedEntries[i]]));
   const selectedEntries=games.map(game=>byGame.get(game));
   const classesOf=(xs,key)=>Object.fromEntries(CAREER_TIME_CLASSES.map(c=>[c,xs.filter(x=>key(x)===c).length]).filter(([,n])=>n));
-  const requestedTotal=latest?latestLimit:perPoolLimit*timeClasses.length;
   const timeframe=since!==undefined||through!==undefined?{from:since??null,through:through??null}:null;
   return {games,rejected:parsed.rejected,entries:selectedEntries,coverage:{source:platform,
     selection:latest?'latest-completed':'balanced-time-classes',requestedTotal,
@@ -92,7 +87,11 @@ export async function fetchCareerHistory({platform,username,latestLimit,perPoolL
     received:entries.length,eligible:games.length,rejected:entries.length-games.length,normalizationRejected:parsed.rejected.length,selectionSkipped:selected.skipped,
     receivedByClass:classesOf(entries,x=>CAREER_TIME_CLASSES.includes(x.timeClass)?x.timeClass:'unclassified'),eligibleByClass:classesOf(games,x=>careerTimeClass(x).name),
     filledRequestedCount:games.length===requestedTotal,timeframe,
-    scope:latest?'Bounded latest completed standard-game sample returned by the provider; rejected or otherwise unavailable records are not backfilled and this is not exhaustive history.':'Bounded per-class public completed-game sample, not an exhaustive account history.',
+    ...(sourceCoverage?{sourceScan:sourceCoverage}:{}),
+    scope:platform==='lichess'?
+      (latest?'Newest qualifying completed standard games within the bounded returned creation-date-ordered raw prefix; rejected or otherwise unavailable records are not backfilled. Not a global latest or exhaustive-history guarantee.':
+      'Up to the requested quota per time class, selected locally from one bounded returned creation-date-ordered raw prefix. Rare classes may underfill; records are not backfilled. For fuller per-class comparison use the full archive, not a claimed globally balanced latest sample.'):
+      (latest?'Bounded latest completed standard-game sample returned by the provider; rejected or otherwise unavailable records are not backfilled and this is not exhaustive history.':'Bounded per-class public completed-game sample, not an exhaustive account history.'),
     ...(platform==='chess.com'?{archiveMonthsAtMost:6}:{}),
     // Lichess dates refer to creation; Chess.com dates to completion as reported by their public APIs.
     dateBasis:platform==='lichess'?'game-created':'game-ended'}};

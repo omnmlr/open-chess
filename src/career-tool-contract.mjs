@@ -22,7 +22,7 @@ export const enginePositionFocus=z.strictObject({phase:z.enum(['opening','middle
     'Choose a move phase or observed clock band; a threshold requires below/at-or-above.');
 export const archiveEngineQuery={...archiveQuery,positionFocus:enginePositionFocus.optional()};
 
-export const INVESTIGATION_FOCI=Object.freeze(['overview','openings','clock','mistakes','endgame','progress','opponents']);
+export const INVESTIGATION_FOCI=Object.freeze(['overview','openings','clock','mistakes','endgame','progress','opponents','style']);
 export const INVESTIGATION_GROUPS=Object.freeze(['timeClass','month','opening','color','opponentBand']);
 export const INVESTIGATION_SORTS=Object.freeze(['volume','low-score','recent']);
 /** A focused view over the same real archive, not a fresh import or UI. */

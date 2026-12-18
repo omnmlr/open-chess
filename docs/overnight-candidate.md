@@ -118,11 +118,14 @@ Do not announce, publish packages or directory listings, or alter the stable
 pilot before independent review and the owner's explicit launch decision.
 
 
-### Latest 100 completed games
+### Bounded recent-game sample (historical qualification)
 
-Choose `latestLimit:100` for newest eligible standard games across time
-controls, or explicit classes and per-pool limits for balanced comparison.
-Do not equate the two. Engine snapshots are separately limited to 40
+At this earlier checkpoint `latestLimit:100` requested a bounded provider
+sample across time controls, or explicit classes and per-pool limits.
+Current Lichess behavior is qualified as an unfiltered raw creation-ordered
+prefix with local eligibility filtering and possible underfill, not a claim
+of globally newest eligible games or exhaustive balanced pools. See the
+[current source qualification](../research/game-review/lichess-full-history-live.md). Engine snapshots are separately limited to 40
 requested records, with only up to 12 measured moves. On the existing AWS
 ARM64 host, the actual private bridge at `f9b9ff384f6fa73d5651fd6f35ea9bb4ec7424d0`
 returned 100 legal Lichess games (61 rapid, 39 blitz), 3,281 observed clock

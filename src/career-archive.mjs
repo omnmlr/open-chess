@@ -21,8 +21,17 @@ import {historyRetryDelay} from './platforms.mjs';
 
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const DAY=86400000,SCAN_OVERLAP_MS=7*DAY;
+const LICHESS_TRAVERSAL='creation-unfiltered-v1';
 const HASH=t=>createHash('sha256').update(t).digest('hex');
 const validEpoch=x=>Number.isSafeInteger(x)&&x>=0&&x<=Date.UTC(9999,11,31);
+function lichessCursor(cutoffAt,lower=0,reconciling=false){
+  return {traversal:LICHESS_TRAVERSAL,cutoffAt,upper:cutoffAt,lower,limit:100,verifiedUpper:cutoffAt,verifiedLimit:100,terminal:false,
+    ...(reconciling?{reconciliationOf:'unversioned-or-unverified'}:{})};
+}
+function currentLichessCursor(c,snapshot){
+  return c?.traversal===LICHESS_TRAVERSAL&&validEpoch(c.cutoffAt)&&c.cutoffAt===snapshot&&validEpoch(c.upper)&&validEpoch(c.lower)&&
+    c.lower<=c.upper&&c.upper<=c.cutoffAt&&[100,200].includes(c.limit)&&c.verifiedUpper===c.upper&&c.verifiedLimit===c.limit&&typeof c.terminal==='boolean';
+}
 const who=s=>typeof s==='string'?s.trim().normalize('NFC').toLowerCase():'';
 const clean=(s,n=160)=>typeof s==='string'?s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,' ').trim().slice(0,n):'';
 const rating=s=>typeof s==='string'&&/^\d{1,5}$/.test(s)&&+s>=1&&+s<=10000?+s:null;
@@ -57,6 +66,30 @@ CREATE TABLE IF NOT EXISTS career_archive_months(
 `;
 function tx(db,fn){
   db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){try{db.exec('ROLLBACK');}catch{/* SQLite can already roll back on disk-full. Preserve the original failure. */}throw e;}
+}
+/** A filtered legacy prefix cannot be qualified by continuing from an older
+ * timestamp with the corrected unfiltered export. Rebuild its traversal from
+ * the stored snapshot while retaining all old rows and last completion time.
+ * The generation changes, so only a successful whole rescan may prune them.
+ * No provider work occurs on database open; resume remains user-controlled. */
+function reconcileLegacyLichessCursors(db){
+  const pending=[];
+  for(const r of db.prepare("SELECT id,cursor,snapshot_at,created,status FROM career_archive_jobs WHERE platform='lichess'").iterate()){
+    let c;try{c=JSON.parse(r.cursor);}catch{/* an unverified cursor is not a trusted prefix */}
+    if(currentLichessCursor(c,r.snapshot_at)&&(r.status!=='complete'||c.terminal))continue;
+    const cutoff=validEpoch(r.snapshot_at)?r.snapshot_at:validEpoch(r.created)?r.created:null;
+    if(cutoff===null)throw Error('Lichess archive has no valid stored snapshot; cannot qualify its traversal.');
+    pending.push({id:r.id,cutoff,cursor:lichessCursor(cutoff,0,true)});
+  }
+  if(!pending.length)return;
+  tx(db,()=>{
+    const reset=db.prepare("UPDATE career_archive_jobs SET cursor=?,snapshot_at=?,status='paused',selection='full-public-scan',scan_generation=scan_generation+1,error=? WHERE id=?");
+    const resetEngine=db.prepare('DELETE FROM career_archive_engine_checkpoints WHERE job=?');
+    for(const p of pending){
+      reset.run(JSON.stringify(p.cursor),p.cutoff,'Prior Lichess traversal is unversioned or unverified. Resume a full unfiltered scan from its stored snapshot; existing games are retained but completeness is not yet verified.',p.id);
+      resetEngine.run(p.id);
+    }
+  });
 }
 function pgnescape(x){return String(x).replace(/[\u0000-\u001f\u007f]/g,' ').replaceAll('\\','\\\\').replaceAll('"','\\"');}
 /** Convert a trusted archive's normalized move record into replayable PGN;
@@ -140,6 +173,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     db.exec('ALTER TABLE career_archive_games ADD COLUMN seen_generation INTEGER NOT NULL DEFAULT 1');
   for(const column of ['forcing_moves','opening_eligible','opening_castled','endgame_reached'])if(!db.prepare('PRAGMA table_info(career_archive_games)').all().some(x=>x.name===column))db.exec('ALTER TABLE career_archive_games ADD COLUMN '+column+' INTEGER');
   if(!db.prepare('PRAGMA table_info(career_archive_games)').all().some(x=>x.name==='metadata_conflict'))db.exec('ALTER TABLE career_archive_games ADD COLUMN metadata_conflict INTEGER NOT NULL DEFAULT 0');
+  reconcileLegacyLichessCursors(db);
   // Single-writer service: a process death leaves only committed pages.
     db.prepare("UPDATE career_archive_jobs SET status='paused',error='Interrupted service; resume the saved cursor.' WHERE status='running'").run();
   }catch(error){
@@ -166,13 +200,18 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   function providerReady(platform){const until=retryUntil(platform);if(until!==null)throw new RangeError('Provider rate limited this archive; wait before resuming.');}
   function cover(r){
-    const complete=r.status==='complete',imported=count(r.id),cursor=JSON.parse(r.cursor),retryAfterAt=retryUntil(r.platform);
-    let stage=r.status,work=null;
+    const imported=count(r.id),cursor=JSON.parse(r.cursor),retryAfterAt=retryUntil(r.platform);
+    const complete=r.status==='complete'&&(r.platform!=='lichess'||currentLichessCursor(cursor,r.snapshot_at)&&cursor.terminal);
+    let stage=r.status,work=null,traversal=null;
     if(r.platform==='lichess'){
       const traversedThrough=validEpoch(cursor.upper)?cursor.upper:null;
       stage=complete?'complete':retryAfterAt!==null?'provider-cooldown':r.status==='running'?'fetching-history':r.status;
       work={unit:'games',totalKnown:false,oldestScannedBoundaryAt:traversedThrough,snapshotAt:r.snapshot_at,
         lowerBoundAt:cursor.lower,meaning:'Provider does not supply an eligible-game total for this scan; the timestamp is a traversal boundary, not percent complete.'};
+      const reconciled=!!cursor.reconciliationOf;
+      traversal={method:cursor.traversal,cutoffAt:cursor.cutoffAt,terminalPageCommitted:cursor.terminal===true,
+        ...(reconciled?{reconciliationOf:cursor.reconciliationOf,pendingReconciliation:!complete,
+          confirmedGamesThisScan:db.prepare('SELECT count(*) n FROM career_archive_games WHERE job=? AND seen_generation=?').get(r.id,r.scan_generation).n}: {})};
     }else if(r.platform==='chess.com'){
       const total=Array.isArray(cursor.months)?cursor.months.length:null,processed=total===null?0:Math.min(cursor.index,total);
       stage=complete?'complete':retryAfterAt!==null?'provider-cooldown':r.status==='running'?(total===null?'fetching-archive-month-index':'fetching-archive-months'):r.status;
@@ -185,14 +224,16 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       r.error||'Import stopped; committed data and resume position are retained.';
     const progressText=work.unit==='months'&&work.totalKnown&&!complete?` ${work.completed}/${work.total} archive months processed.`:
       work.unit==='games'&&work.oldestScannedBoundaryAt!==null&&!complete?` History scan boundary: ${new Date(work.oldestScannedBoundaryAt).toISOString().slice(0,10)} (no known eligible-game total).`:'';
+    const reconciliationText=traversal?.pendingReconciliation?` Full unfiltered recheck required for prior archive; ${traversal.confirmedGamesThisScan} games confirmed in this scan. Other retained games remain available in partial statistics until a successful reconciliation.`:'';
     return {source:r.platform,player:r.player,status:r.status,complete,imported,providerRecordsSeen:r.provider_seen,
       rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,pgnMetadataConflicts:db.prepare('SELECT count(*) n FROM career_archive_games WHERE job=? AND metadata_conflict=1').get(r.id).n,snapshotAt:r.snapshot_at,lastCompletedAt:r.last_completed_at,selection:r.selection,
       dateBasis:r.platform==='lichess'?'game-created':r.platform==='chess.com'?'game-ended':'PGN headers / source metadata',retryAfterAt,
       cachePolicy:r.platform==='pgn'?'Local imports remain until explicitly deleted.':'A successful full rescan removes records no longer returned; incremental scans retain older cached games. A failed or paused rescan does not prune.',
       localCursor:r.local_cursor,sourceKind:r.platform==='pgn'?(r.selection==='local-store'?'local-store':'pgn'):null,
+      ...(traversal?{historyTraversal:traversal}:{}),
       progress:{stage,work,committedGames:imported,hasPartialStatistics:imported>0,providerRecordsSeen:r.provider_seen,
         rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,countersScope:'Cumulative record observations, including overlap and refresh; not a provider total.'},
-      summary:`${statusSummary} ${imported} completed games committed; ${r.provider_seen} records encountered, ${r.rejected} rejected observations, ${r.duplicate_records} duplicate observations.${progressText}${retryAfterAt!==null?` Provider cooldown until ${new Date(retryAfterAt).toISOString()}.`:''}`,
+      summary:`${statusSummary} ${imported} completed games committed; ${r.provider_seen} records encountered, ${r.rejected} rejected observations, ${r.duplicate_records} duplicate observations.${progressText}${reconciliationText}${retryAfterAt!==null?` Provider cooldown until ${new Date(retryAfterAt).toISOString()}.`:''}`,
       ...(r.selection==='incremental-refresh'&&r.platform==='lichess'?{refreshNote:'Seven-day creation-time overlap; run a full refresh to discover older correspondence games that finished later.'}:{})};
   }
   function status(token){
@@ -214,7 +255,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     cleanup();
     if(db.prepare('SELECT count(*) n FROM career_archive_jobs').get().n>=maxJobs)throw new RangeError('Archive storage has no free job slot; delete an unused archive.');
     const token=randomBytes(32).toString('base64url'),id=HASH(token),ts=validNow();
-    db.prepare('INSERT INTO career_archive_jobs(id,platform,player,created,touched,status,cursor,snapshot_at,selection) VALUES(?,?,?,?,?,?,?,?,?)').run(id,platform,player,ts,ts,status,JSON.stringify(cursor),platform==='pgn'?null:ts,selection);
+    db.prepare('INSERT INTO career_archive_jobs(id,platform,player,created,touched,status,cursor,snapshot_at,selection) VALUES(?,?,?,?,?,?,?,?,?)').run(id,platform,player,ts,ts,status,JSON.stringify(cursor),platform==='pgn'?null:platform==='lichess'?cursor.cutoffAt:ts,selection);
     return token;
   }
   const getGame=db.prepare('SELECT digest,forcing_moves,metadata_conflict FROM career_archive_games WHERE job=? AND gkey=?');
@@ -301,7 +342,11 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   function markComplete(id){
     tx(db,()=>{
-      const r=db.prepare('SELECT platform,selection,scan_generation FROM career_archive_jobs WHERE id=?').get(id);
+      const r=db.prepare('SELECT platform,selection,scan_generation,cursor,snapshot_at FROM career_archive_jobs WHERE id=?').get(id);
+      if(r.platform==='lichess'){
+        const c=JSON.parse(r.cursor);
+        if(!currentLichessCursor(c,r.snapshot_at)||!c.terminal)throw Error('Cannot complete an unverified Lichess traversal.');
+      }
       if(r.platform!=='pgn'&&r.selection==='full-public-scan')
         db.prepare('DELETE FROM career_archive_games WHERE job=? AND seen_generation<>?').run(id,r.scan_generation);
       db.prepare("UPDATE career_archive_jobs SET status='complete',last_completed_at=?,touched=?,error=NULL WHERE id=?").run(validNow(),validNow(),id);
@@ -312,18 +357,28 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     try{
       for(;;){
         signal.throwIfAborted();
-        const r=db.prepare('SELECT * FROM career_archive_jobs WHERE id=?').get(id),cursor=JSON.parse(r.cursor);providerReady(r.platform);
+        const r=db.prepare('SELECT * FROM career_archive_jobs WHERE id=?').get(id),cursor=JSON.parse(r.cursor);
         if(r.platform==='lichess'){
+          if(!currentLichessCursor(cursor,r.snapshot_at))throw Error('Unverified archive cursor');
+          // A crash after the final page's transaction but before the final
+          // reconciliation transaction needs no repeat provider fetch.
+          if(cursor.terminal){markComplete(id);break;}
+          providerReady(r.platform);
           const page=await lichessSyncPage({username:r.player,upper:cursor.upper,lower:cursor.lower,limit:cursor.limit,fetchImpl,signal});
           signal.throwIfAborted();
-          if(page.complete){consume(r,page);markComplete(id);break;}
+          if(page.complete){consume(r,page,{...cursor,terminal:true});markComplete(id);break;}
           if(page.oldest===null||page.oldest>cursor.upper)throw new Error('No progress');
           if(page.oldest===cursor.upper&&cursor.limit===200){
             consume(r,page);
             throw new Error('Timestamp page saturated');
           }
-          consume(r,page,{...cursor,upper:page.oldest,limit:page.oldest===cursor.upper?200:100});
+          const bound=page.oldest,limit=bound===cursor.upper?200:100;
+          // The checkpoint travels with the committed page. Keep a marker
+          // separately from the old upper/limit fields so a rollback binary
+          // advancing a corrected cursor cannot later qualify that prefix.
+          consume(r,page,{...cursor,upper:bound,limit,verifiedUpper:bound,verifiedLimit:limit});
         }else{
+          providerReady(r.platform);
           if(cursor.months===null){
             const months=await chesscomArchiveList({username:r.player,fetchImpl,signal});
             signal.throwIfAborted();
@@ -362,20 +417,21 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     if(permitted!==true)throw new TypeError('Explicit public completed-history permission is required.');
     const player=checkCareerProvider(platform,username);providerReady(platform);
     if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
-    const snapshot=validNow(),cursor=platform==='lichess'?{upper:snapshot,lower:0,limit:100}:{months:null,index:0};
+    const snapshot=validNow(),cursor=platform==='lichess'?lichessCursor(snapshot):{months:null,index:0};
     const token=create(platform,player,cursor,'full-public-scan','paused');launch(row(token).id);return status(token);
   }
   function resume(token){
     const r=row(token);if(r.platform==='pgn')throw new TypeError('Use local append.');
     if(r.status==='complete'||r.status==='running')return status(token);
-    providerReady(r.platform);
+    const cursor=JSON.parse(r.cursor);
+    if(!(r.platform==='lichess'&&currentLichessCursor(cursor,r.snapshot_at)&&cursor.terminal))providerReady(r.platform);
     if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
     launch(r.id);return status(token);
   }
   function refresh(token,{full=false}={}){
     const r=row(token);if(r.platform==='pgn'||r.status!=='complete'||typeof full!=='boolean'||active)throw new RangeError('Complete the current scan before refreshing.');
     providerReady(r.platform);
-    const snapshot=validNow(),cursor=r.platform==='lichess'?{upper:snapshot,lower:full?0:Math.max(0,(r.snapshot_at??0)-SCAN_OVERLAP_MS),limit:100}:{months:null,index:0};
+    const snapshot=validNow(),cursor=r.platform==='lichess'?lichessCursor(snapshot,full?0:Math.max(0,(r.snapshot_at??0)-SCAN_OVERLAP_MS)):{months:null,index:0};
     tx(db,()=>{
       db.prepare('UPDATE career_archive_jobs SET cursor=?,snapshot_at=?,selection=?,touched=?,scan_generation=scan_generation+1 WHERE id=?').run(JSON.stringify(cursor),snapshot,full?'full-public-scan':'incremental-refresh',snapshot,r.id);
       db.prepare('DELETE FROM career_archive_engine_checkpoints WHERE job=?').run(r.id);

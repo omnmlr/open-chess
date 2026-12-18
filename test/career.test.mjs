@@ -92,12 +92,21 @@ test('re-import enriches same local replay clocks and termination but never over
 
 const ndjson=records=>new Response(records.map(x=>JSON.stringify(x)).join('\n'),{headers:{'content-type':'application/x-ndjson'}});
 const json=data=>new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});
-test('balanced Lichess import uses separate serial class requests and cancellation suppresses next request',async()=>{
- const calls=[];const fetchImpl=async (url,options)=>{
-   calls.push(url);const target=new URL(url),speed=target.searchParams.get('perfType');assert.equal(target.hostname,'lichess.org');assert.equal(target.searchParams.get('finished'),'true');assert.equal(target.searchParams.get('ongoing'),'false');assert.equal(target.searchParams.get('max'),'1');assert.equal(options.credentials,'omit');
-   return ndjson([{id:speed==='rapid'?'rapid001':'blitz001',pgn:pgn({control:speed==='rapid'?'600+0':'300+3'}),variant:'standard',status:'resign',speed,rated:true,createdAt:Date.UTC(2026,11,1)}]);
+test('Lichess local class quotas use one creation-ordered raw prefix, disclose underfill and preserve cancellation',async()=>{
+ const calls=[];const make=(id,speed,day,extra={})=>({id,pgn:pgn({control:speed==='rapid'?'600+0':'300+3'}),variant:'standard',status:'resign',speed,rated:true,createdAt:Date.UTC(2026,11,day),...extra});
+ const fetchImpl=async (url,options)=>{
+   calls.push(url);const target=new URL(url);assert.equal(target.hostname,'lichess.org');assert.equal(target.searchParams.has('perfType'),false);assert.equal(target.searchParams.get('finished'),'true');assert.equal(target.searchParams.get('ongoing'),'false');assert.equal(target.searchParams.get('max'),'2');assert.equal(options.credentials,'omit');
+   return ndjson([make('rapid001','rapid',2),make('blitz001','blitz',1)]);
  };
- let r=await fetchCareerHistory({platform:'lichess',username:'Alice',perPoolLimit:1,fetchImpl});assert.equal(calls.length,2);assert.equal(r.games.length,2);assert.equal(r.coverage.eligible,2);
+ let r=await fetchCareerHistory({platform:'lichess',username:'Alice',perPoolLimit:1,fetchImpl});assert.equal(calls.length,1);assert.equal(r.games.length,2);assert.equal(r.coverage.eligible,2);assert.equal(r.coverage.sourceScan.rawRecords,2);assert.equal(r.coverage.filledRequestedCount,true);
+ let underfillCalls=0;
+ r=await fetchCareerHistory({platform:'lichess',username:'Alice',perPoolLimit:2,fetchImpl:async(url)=>{
+   underfillCalls++;assert.equal(new URL(url).searchParams.get('max'),'4');
+   return ndjson([make('blitz004','blitz',4),make('blitz003','blitz',3),make('blitz002','blitz',2),make('variant1','rapid',1,{variant:'chess960'})]);
+ }});
+ assert.equal(underfillCalls,1);assert.equal(r.coverage.requestedTotal,4);assert.equal(r.coverage.filledRequestedCount,false);
+ assert.equal(r.coverage.sourceScan.rawRecords,4);assert.equal(r.coverage.sourceScan.excludedBeforeReplay,2);assert.equal(r.coverage.sourceScan.quotaExclusions,1);
+ assert.deepEqual(r.coverage.eligibleByClass,{blitz:2});assert.match(r.coverage.scope,/Rare classes may underfill/);
  const stop=new AbortController();let seen=0;
  const failed=fetchCareerHistory({platform:'lichess',username:'Alice',perPoolLimit:1,signal:stop.signal,fetchImpl:async(_url,opts)=>{seen++;return new Promise((_res,reject)=>opts.signal.addEventListener('abort',()=>reject(opts.signal.reason),{once:true}));}});
  stop.abort();await assert.rejects(failed,/cancelled/);assert.equal(seen,1);
@@ -151,16 +160,16 @@ test('actual engine distinguishes an objectively favorable recorded flag positio
  assert.equal(receipt.measuredFinalPositions,1);assert.equal(after.flaggedFinalPositionsMeasured,1);assert.equal(after.flaggedWithFinalPositionAdvantage,1);assert.equal(after.flaggedFinalPositionAdvantageRate,100);
 });
 
-test('latest history is one cross-class Lichess export, ranked by source date without a quota',async()=>{
+test('latest history is one ordered unfiltered cross-class Lichess prefix without a quota',async()=>{
  const calls=[];const game=(id,timeClass,day,extra={})=>({id,pgn:pgn({date:`2026.12.${String(day).padStart(2,'0')}`}),variant:'standard',status:'resign',speed:timeClass,rated:true,createdAt:Date.UTC(2026,11,day),...extra});
  const r=await fetchCareerHistory({platform:'lichess',username:'Alice',latestLimit:3,fetchImpl:async(url,opts)=>{
-  calls.push(url);const u=new URL(url);assert.equal(u.searchParams.get('max'),'3');assert.equal(u.searchParams.get('sort'),'dateDesc');assert.equal(u.searchParams.get('ongoing'),'false');assert.equal(u.searchParams.get('finished'),'true');assert.match(u.searchParams.get('perfType'),/bullet,blitz,rapid,classical,correspondence/);assert.equal(opts.credentials,'omit');
-  return ndjson([game('rapid001','rapid',1),game('blitz006','blitz',6),game('bullet05','bullet',5),game('blitz007','blitz',7),game('variant8','rapid',8,{variant:'chess960'}),game('ongoing9','rapid',9,{status:'started'})]);
+  calls.push(url);const u=new URL(url);assert.equal(u.searchParams.get('max'),'3');assert.equal(u.searchParams.get('sort'),'dateDesc');assert.equal(u.searchParams.get('ongoing'),'false');assert.equal(u.searchParams.get('finished'),'true');assert.equal(u.searchParams.has('perfType'),false);assert.equal(opts.credentials,'omit');
+  return ndjson([game('blitz007','blitz',7),game('blitz006','blitz',6),game('bullet05','bullet',5)]);
  }});
  assert.equal(calls.length,1);assert.deepEqual(r.games.map(g=>g.sourceId),['blitz007','blitz006','bullet05']);
  assert.deepEqual(r.entries.map(e=>e.sourceId),r.games.map(g=>g.sourceId));assert.equal(r.coverage.selection,'latest-completed');
  assert.equal(r.coverage.requestedLatestGames,3);assert.equal(r.coverage.requestedPerClass,undefined);assert.equal(r.coverage.requestedTotal,3);assert.equal(r.coverage.filledRequestedCount,true);
- assert.deepEqual(r.coverage.eligibleByClass,{bullet:1,blitz:2});assert.equal(r.coverage.dateBasis,'game-created');
+ assert.deepEqual(r.coverage.eligibleByClass,{bullet:1,blitz:2});assert.equal(r.coverage.dateBasis,'game-created');assert.equal(r.coverage.sourceScan.rawRecords,3);assert.match(r.coverage.scope,/not backfilled/);
 });
 
 test('latest mode rejects conflicting selections and invalid limits without network activity',async()=>{
@@ -174,7 +183,7 @@ test('latest coverage separates adapter entries, invalid replay and mismatched p
  const make=(id,pgnText,day)=>({id,pgn:pgnText,variant:'standard',status:'resign',speed:'rapid',rated:true,createdAt:Date.UTC(2026,11,day)});
  let requests=0;
  const r=await fetchCareerHistory({platform:'lichess',username:'Alice',latestLimit:3,fetchImpl:async()=>{
-  requests++;return ndjson([make('other003',pgn({white:'Carol',black:'Dan'}),3),make(undefined,pgn()+'\n\n'+pgn({date:'2026.12.02'}),2),make('valid001',pgn(),1)]);
+  requests++;return ndjson([make('other003',pgn({white:'Carol',black:'Dan'}),3),make('badpgn01',pgn()+'\n\n'+pgn({date:'2026.12.02'}),2),make('valid001',pgn(),1)]);
  }});
  assert.equal(requests,1);assert.equal(r.games.length,1);assert.equal(r.entries.length,1);assert.equal(r.entries[0].sourceId,'valid001');
  assert.equal(r.coverage.received,3);assert.equal(r.coverage.eligible,1);assert.equal(r.coverage.rejected,2);assert.equal(r.coverage.normalizationRejected,1);assert.equal(r.coverage.selectionSkipped.otherPlayer,1);assert.equal(r.coverage.filledRequestedCount,false);

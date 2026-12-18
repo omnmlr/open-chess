@@ -11,6 +11,14 @@ const tokenHash=(token)=>createHash('sha256').update(token).digest('hex');
 const INPUT_LIMIT=4096;
 const OUTPUT_LIMIT=96*1024;
 const PRIVATE_EVIDENCE_LIMIT=3*1024*1024;
+// Explicit style investigation enumerates legal options in a bounded replay
+// sample. Keep its CPU work separate from lightweight archive reads/polls.
+const STYLE_INTERVAL_MS=10_000;
+function styleWait(ms){
+  const retryAfterSeconds=Math.max(1,Math.min(STYLE_INTERVAL_MS/1000,Math.ceil(ms/1000)));
+  return {kind:'career-style-wait',status:'rate-limited',retryAfterSeconds,
+    summary:`The bounded playing-style analysis is at its request limit. Retry after ${retryAfterSeconds} seconds; ordinary career statistics remain available. No new style sample was run.`};
+}
 const PLATFORMS=new Set(['lichess','chess.com']);
 const CLASSES=new Set(['ultraBullet','bullet','rapid','blitz','classical','correspondence','daily']);
 const GAME_ROUTES=new Set(['/game/start','/game/status','/game/evidence','/game/cancel']);
@@ -75,7 +83,7 @@ async function input(req,maxBytes=INPUT_LIMIT){
 /** Programmatic server; the executable must bind a private Unix socket. */
 export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence=false,careerArchive,resolvePublicGame,now=()=>performance.now()}={}){
   if(typeof fetchCareerHistory!=='function'||typeof buildCareerReport!=='function')throw new TypeError('Public history capability missing.');
-  let active=false,last=-Infinity;
+  let active=false,last=-Infinity,lastStyle=-Infinity;
   const jobs=new Map();
   function cleanJobs(){for(const [k,v] of jobs)if(now()-v.created>JOB_TTL){v.controller.abort();jobs.delete(k);}}
   async function report(args,signal){
@@ -129,7 +137,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
         if(entry.status==='running'){
           entry.status=signal.aborted?'timed-out':'failed';
           // Only stable typed error codes cross the public route, no provider text.
-          entry.code=['needs_locator','game_not_found','unfinished_game','unsupported_game','provider_busy','timeout','invalid_request','not_permitted','provider_rate_limited','response_too_large','provider_unavailable','invalid_provider_data'].includes(e?.code)?e.code:'unavailable';
+          entry.code=['needs_locator','game_not_found','no_eligible_prefix','unfinished_game','unsupported_game','provider_busy','timeout','invalid_request','not_permitted','provider_rate_limited','response_too_large','provider_unavailable','invalid_provider_data'].includes(e?.code)?e.code:'unavailable';
           if(Number.isFinite(e?.retryDelayMs))entry.retryAfterSeconds=Math.min(86400,Math.max(1,Math.ceil(e.retryDelayMs/1000)));
         }
       }finally{if(entry.status==='running')entry.status='failed';active=false;}
@@ -148,7 +156,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       const preview=presentation?{...presentation,white:noAvatar(presentation.white),black:noAvatar(presentation.black)}:undefined;
       json(res,200,{kind:'public-game-job',status:'complete',jobToken:raw.jobToken,game:{platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness,...(preview?{presentation:preview}:{})},summary:'One completed public game is ready for retrospective review. Use its exact private retrieval token; the game itself has been legally validated.'});return;
     }
-    const summary=entry.status==='running'?'Still retrieving this one completed public game.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?'The documented archive needs a participant public username or completion month. Alternatively provide the completed PGN.':entry.code==='provider_rate_limited'?'Provider rate limited retrieval; wait for the indicated interval.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
+    const summary=entry.status==='running'?'Still retrieving this one completed public game.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?'The documented archive needs a participant public username or completion month. Alternatively provide the completed PGN.':entry.code==='provider_rate_limited'?'Provider rate limited retrieval; wait for the indicated interval.':entry.code==='no_eligible_prefix'?'No eligible completed standard game in the bounded returned Lichess prefix. Provide the exact completed-game link or use the full history archive.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
     json(res,200,{kind:'public-game-job',status:entry.status,jobToken:raw.jobToken,code:entry.code,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:entry.status==='running'?3:null,summary});
   }
   function getJob(raw,res,{cancel=false,evidence=false}={}){
@@ -186,6 +194,15 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       else if(action==='report')result=careerArchive.report(jobToken,filters);
       else if(action==='investigate'){
         const {jobToken:token,...options}=args;
+        if(options.focus==='style'){
+          // A known archive is required before an explicit style request can
+          // take this process-wide slot. The synchronous replay cannot overlap
+          // another style replay, and starts are spaced by at least 10s.
+          careerArchive.status(token);
+          const t=now(),remaining=STYLE_INTERVAL_MS-(t-lastStyle);
+          if(remaining>0){const wait=styleWait(remaining);res.setHeader('retry-after',String(wait.retryAfterSeconds));json(res,429,wait);return;}
+          lastStyle=t;
+        }
         result=careerArchive.investigate(token,options,{includeEngine:allowEngineEvidence});
       }
       else if(action==='evidence')result=careerArchive.page(jobToken,{filters,limit,cursor});
@@ -259,6 +276,13 @@ function socketRequest(socketPath,path,args,{signal}={}){
       res.on('data',chunk=>{n+=chunk.length;if(n>maxBytes){res.destroy(new Error('Report response too large.'));return;}chunks.push(chunk);});
       res.on('error',reject);
       res.on('end',()=>{
+        // This one typed internal cooldown is safe to translate to a visible
+        // retry status. Never propagate arbitrary helper/provider error text.
+        if(res.statusCode===429&&path==='/career/archive/investigate'&&args.focus==='style'){
+          try{const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
+            if(value.kind==='career-style-wait'&&value.status==='rate-limited'&&Number.isSafeInteger(value.retryAfterSeconds)&&value.retryAfterSeconds>=1&&value.retryAfterSeconds<=STYLE_INTERVAL_MS/1000){resolve(styleWait(value.retryAfterSeconds*1000));return;}
+          }catch{/* Ordinary bounded error below. */}
+        }
         if(![200,202].includes(res.statusCode)){reject(new Error('Public history retrieval failed.'));return;}
         try{resolve(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))));}catch{reject(new Error('Invalid public history response.'));}
       });

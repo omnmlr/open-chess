@@ -147,7 +147,7 @@ test('latest-100 regression: actual provider adapter, compact MCP report, abort-
   try{
     helper=createPublicHistoryServer({buildCareerReport,fetchCareerHistory:args=>fetchCareerHistory({...args,fetchImpl:async url=>{
       fetches++;const u=new URL(url);assert.equal(u.hostname,'lichess.org');assert.equal(u.pathname,'/api/games/user/qastudent');assert.equal(u.searchParams.get('max'),'100');
-      assert.equal(u.searchParams.get('perfType'),'ultraBullet,bullet,blitz,rapid,classical,correspondence');return new Response(raw,{headers:{'content-type':'application/x-ndjson'}});
+      assert.equal(u.searchParams.has('perfType'),false);return new Response(raw,{headers:{'content-type':'application/x-ndjson'}});
     }})});
     const base=await listen(helper);const jobs=helperJobs(base),actualStatus=jobs.status;
     jobs.status=async(args,ctx)=>{
@@ -163,9 +163,10 @@ test('latest-100 regression: actual provider adapter, compact MCP report, abort-
     };
     server=createConsumerHttp({extension:createOvernightConsumerExtension({publicHistoryJobs:jobs})});client=await connect(await listen(server));
     const start=data(await call(client,'analyze_public_chess_history',{platform:'lichess',username:player,latestLimit:100,permitted:true}));
-    const started=Date.now();const report=data(await call(client,'get_public_chess_history',{jobToken:start.jobToken}));const waited=Date.now()-started;
+    const started=Date.now();const response=await call(client,'get_public_chess_history',{jobToken:start.jobToken});const report=data(response);const waited=Date.now()-started;
+    assert.match(response.content[0].text,/Bounded provider prefix: 100\/100 raw records/);
     assert.ok(waited>=4400&&waited<11000,'poll stayed inside bounded slow status window');
-    assert.equal(report.wrapped.games,100);assert.equal(report.importCoverage.selection,'latest-completed');assert.equal(report.importCoverage.requestedLatestGames,100);
+    assert.equal(report.wrapped.games,100);assert.equal(report.importCoverage.selection,'latest-completed');assert.equal(report.importCoverage.requestedLatestGames,100);assert.equal(report.importCoverage.sourceScan.rawRecords,100);
     assert.equal(report.pools.find(x=>x.timeClass==='rapid').games,50);assert.equal(report.pools.find(x=>x.timeClass==='blitz').games,50);
     assert.ok(Buffer.byteLength(JSON.stringify(report))<96*1024);assert.equal(fetches,1);noLeak(report);
   }finally{await client?.close();if(server)await stop(server);if(helper)await stop(helper);}

@@ -62,7 +62,7 @@ claim that named consumer clients have been qualified.
 | Sparse career engine reuse | 24 real recorded own moves, 37 searches; 37 processes/12.088s vs 4 processes/2.196s; matching aggregates |
 | Public Lichess history | 10 actual games independently replayed, 201 rapid and 163 blitz clock intervals; not the founder's data |
 | Public Chess.com history | Genuine public archive retrieved and legal records selected |
-| True latest 100 | Native AWS job: 100 real Lichess games, 61 rapid/39 blitz, 3,281 clock intervals, 10.672s to result and 118.4MiB cgroup peak; statistical report, no engine moves |
+| Bounded 100-game historical provider sample | Native AWS job: 100 real Lichess games, 61 rapid/39 blitz, 3,281 clock intervals, 10.672s to result and 118.4MiB cgroup peak; statistical report, no engine moves. Earlier provider-filter behavior is not proof of global latest ordering. |
 | Local Maia-3 move prediction | 30/48 recorded moves matched versus 23/48 for strong Stockfish in this small held-out comparison; Maia warm median 50ms, 1.19s cold, ~276MiB peak child RSS; no rating or learning conclusion |
 | Historical teaching library | Four complete games, 182 independently verified plies, eight original teaching prompts; browser replay checked |
 | Actual OpenCode v2.5.1 | Four real local tool calls (start/advance lesson, import, career) driven by a scripted loopback test provider, not live model inference |

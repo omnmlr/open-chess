@@ -32,6 +32,7 @@ arguments:
 | "Am I improving in endgames?" | `focus: endgame`, compare an earlier and recent period within comparable time/pool groups. Endgame phase scopes clock and measured move evidence; overall score is a whole-game result. |
 | "Why do I lose winning games?" | `focus: mistakes`, inspect measured favorable-root outcomes and example positions. This identifies observed cases, not the player's internal reasoning or a proven cause. |
 | "How do I fare against stronger opponents?" | `focus: opponents`, relative opponent-rating groups and same rated provider pool. |
+| "What kind of chess player am I?" | `focus: style`, optionally scope time control, color, opposition, phase and clock band. Describe sampled legal-optional capture/check/castle choices with coverage; no latent personality or skill rating. See [opportunity study](style-opportunities.md). |
 | "Which lesson should I watch?" | Use the observed topic and suggested search query; search and verify a few actually relevant learning resources with the host's web capability. No invented URLs or extra paid API. |
 
 `groupBy` selects `timeClass`, `month`, `opening`, `color`, or

@@ -4,6 +4,7 @@
 import {createHash} from 'node:crypto';
 import {archiveGameFilter} from './career-archive-report.mjs';
 import {framePgn,parseFrame} from './history.mjs';
+import {archiveStyleEvidence} from './career-style-evidence.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {INVESTIGATION_FOCI,INVESTIGATION_GROUPS,INVESTIGATION_SORTS} from './career-tool-contract.mjs';
 import {playedExchangeFact} from './career-pattern-facts.mjs';
@@ -18,7 +19,7 @@ const pct=(n,d)=>d?rnd(100*n/d,1):null;
 const rates=(n,d)=>{const w=wilson95(n,d);return w?[rnd(w.lower*100,1),rnd(w.upper*100,1)]:null;};
 const clean=s=>String(s??'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,' ').slice(0,160);
 const optionsKeys=new Set(['filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','clockBand','limit','offset','phase']);
-const defaults={overview:'color',openings:'opening',clock:'timeClass',mistakes:'timeClass',endgame:'timeClass',progress:'month',opponents:'opponentBand'};
+const defaults={overview:'color',openings:'opening',clock:'timeClass',mistakes:'timeClass',endgame:'timeClass',progress:'month',opponents:'opponentBand',style:'timeClass'};
 const bucketSql={
   timeClass:'time_class',month:"strftime('%Y-%m',played_at/1000,'unixepoch')",
   opening:'opening_key',color:'color',opponentBand:`CASE
@@ -103,7 +104,7 @@ function shapeGame(x,settings,clockRow,allIndexed){
     pool:poolName(x),...(x.opening_color?{color:x.opening_color}:{}),...(settings.groupBy==='opening'&&x.eco_count===1?{eco:x.eco}:{}),
     results:rateRecord(x),moves:x.moves,explicitTimeForfeitLosses:x.flagged,lowMaterialPhaseGames:x.endgame,
     ...(x.rating_n&&x.rated!==0?{recordedPreGameRating:{observations:x.rating_n,mean:rnd(x.rating_avg,1),range:[x.rating_min,x.rating_max],
-      meaning:x.source==='pgn'?'PGN header values only, not provider-qualified ratings.':'Descriptive pre-game rating observations in this source/time/rated pool; not current or final rating.'}}:{}),
+      meaning:x.source==='pgn'?'PGN headers; pre-game basis unverified.':'Descriptive recorded source/header ratings; pre-game basis unverified.'}}:{}),
     ...(x.baseline_n?{opponentRelativeReference:{games:x.baseline_n,observedScorePercentage:rnd(100*x.observed,1),
       expectedScorePercentage:rnd(100*x.expected,1),differencePoints:rnd(100*(x.observed-x.expected),1),
       meaning:'Descriptive logistic 400-point relative-rating reference in this rated provider pool; neither causal nor official calibrated probability.'}}:{}),
@@ -425,7 +426,7 @@ function progressWindows(db,selected,params,settings,withEngine){
       opponentRelativeReferenceChangePoints:a?.opponentRelativeReference&&b?.opponentRelativeReference?rnd(b.opponentRelativeReference.differencePoints-a.opponentRelativeReference.differencePoints,1):null};
   });
   return {comparisons,totalDatedPools:entries.length,omittedPools:Math.max(0,entries.length-comparisons.length),
-    meaning:'Earliest three versus latest three distinct observed calendar months in each source/time/rated pool; at least six needed and months may be nonconsecutive. Selected date bounds can limit a month. Intervening months and undated games are not in these contrasts. Mean pre-game ratings are observations, not live ratings or a cross-pool conversion. Score/opposition changes are descriptive and do not establish improvement causally. Phase and optional clock-band engine contrasts use only compatible sampled search profiles; a profile missing either window has no delta. Position selection differs and training effects are not inferred.'};
+    meaning:'Earliest three versus latest three distinct observed calendar months in each source/time/rated pool; at least six needed and months may be nonconsecutive. Selected date bounds can limit a month. Intervening months and undated games are not in these contrasts. Mean recorded source/header ratings are observations; exact pre-game basis is not independently established across providers. No live rating or cross-pool conversion. Score/opposition changes are descriptive and do not establish improvement causally. Phase and optional clock-band engine contrasts use only compatible sampled search profiles; a profile missing either window has no delta. Position selection differs and training effects are not inferred.'};
 }
 
 /** A bounded view over every committed record. No analysis results are
@@ -483,6 +484,7 @@ export function investigateArchiveCareer(db,job,player,archiveCoverage,options={
     result.openingContextMethod='Descriptive difference against all other named openings in the selected color/source/time/rated pool. Unknown names are excluded; opponent strength, sampling and repertoire selection can differ. Without other named openings no relative comparison is asserted.';
   }
   if(settings.focus==='progress')result.progressWindows=progressWindows(db,selected,params,settings,includeEngine&&joined.profileCount>0);
+  if(settings.focus==='style')result.styleEvidence=archiveStyleEvidence(db,{where:f.where,params,selectedGames:totals.games,selectedOwnMoves:totals.moves,phase,clockBand,clockThresholdSeconds});
   result.practiceSuggestions=priorities(result,group=>verifiedOpeningReference(db,selected,params,grouped,group));
   // A large number of distinct openings/long labels/multiple measured
   // profiles must still fit the private helper and model's bounded response.
@@ -504,6 +506,11 @@ export function investigateArchiveCareer(db,job,player,archiveCoverage,options={
   if(Buffer.byteLength(JSON.stringify(result))>85*1024&&result.progressWindows){
     for(const x of result.progressWindows.comparisons)if(x.engineWindowComparisons){x.omittedEngineProfiles=(x.omittedEngineProfiles??0)+x.engineWindowComparisons.length;delete x.engineWindowComparisons;}
     result.detailTrimmed='Per-window engine detail omitted for this broad response; use a narrower progress cohort to compare compatible samples.';
+  }
+  if(result.styleEvidence){
+    const s=result.styleEvidence;
+    while(s.contextGroups.length&&Buffer.byteLength(JSON.stringify(result))>85*1024){s.contextGroups.pop();s.contextCoverage.returnedStrata=s.contextGroups.length;s.contextCoverage.omittedStrata=s.contextCoverage.observedStrata-s.contextGroups.length;s.contextCoverage.transportTrimmed=true;}
+    if(s.contextCoverage.transportTrimmed)result.detailTrimmed='Style strata narrowed to fit transport; aggregate optional-choice and coverage counts remain. Repeat a narrower cohort for matched contexts.';
   }
   // Remove any references whose evidence was trimmed; never send dangling
   // example identifiers.

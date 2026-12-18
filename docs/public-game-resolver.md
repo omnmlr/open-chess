@@ -9,7 +9,7 @@ assessment. The host may request that game's review with the returned PGN.
 | Player's request | Resolver arguments and useful follow-up |
 | --- | --- |
 | "Review this Lichess game" | `platform: "lichess"`, `game: "https://lichess.org/EwHRkfas"`, `permitted: true`. A public eight-character game ID is also accepted. |
-| "Review my latest Lichess game" | `platform: "lichess"`, `username: "<public username>"`, `permitted: true`. Selects one finished standard game in the upstream date-desc order. This is not an end-time guarantee, especially for correspondence. |
+| "Review my latest Lichess game" | `platform: "lichess"`, `username: "<public username>"`, `permitted: true`. Selects one newest qualifying finished standard game within a returned creation-date-ordered prefix of up to four raw records, locally ignoring variants. No claim of global newest completion, especially with correspondence. If no eligible record is returned, provide an exact public game link or use the full archive. |
 | "Review this Chess.com game" | `platform: "chess.com"`, `game: "https://www.chess.com/game/daily/28103371"`, `username: "<one participant's public username>"`, `yearMonth: "2009-10"`, `permitted: true`. The month is the game's UTC completion month. If omitted, only the three newest published archives are searched. |
 | "Review my latest Chess.com game" | `platform: "chess.com"`, `username: "<public username>"`, `permitted: true`. Selects the maximum reported completion time in the most recent eligible published archive (up to three months); `yearMonth` optionally restricts to one explicit UTC month. |
 
@@ -127,9 +127,15 @@ See [`public-game-provider-receipts.json`](../research/game-review/public-game-p
 The two Chess.com calls returned identical canonical PGN SHA-256. The first
 three observations were recorded at request start in the development version;
 only the exact Chess.com receipt records the post-request observation time.
-The latest Lichess receipt retains its original qualification string. Current
-code intentionally describes `dateDesc` as provider date ordering without
-assuming which precise timestamp it uses. The timings are observations, not
+The earlier latest Lichess receipt retains its original qualification string.
+The [subsequent live archive qualification](../research/game-review/lichess-full-history-live.md)
+reproduced a filtered-provider creation-order discrepancy. The corrected
+latest path requests one unfiltered prefix of at most four raw records
+under the same 256 KiB response cap, checks all creation timestamps in
+descending order and all source identities, then selects the first qualifying
+completed standard game. It does not silently sort inconsistent records,
+backfill the prefix, skip a malformed newer eligible game or assert global
+latest completion time. Exact game-ID lookups are unchanged. The timings are observations, not
 latency guarantees or statistical performance estimates. Archive discovery
 and tie/limit behavior were tested with fixtures, not a real multi-month
 Chess.com scan. No consumer-account UI, MCP transport, hosted service or game

@@ -1,0 +1,64 @@
+{
+  "sourceCommit": "ec2466c",
+  "scope": "Synthetic actual pre-fix database; tokens only name test fixtures, not accounts or real data.",
+  "sha256": "0a212e54fcc8997591592cf8c2d7bbf61621d7ee9542ba15df74d968f0b5cc81",
+  "bytes": 237568,
+  "gzipBytes": 20547,
+  "generatedAt": 1583193600000,
+  "jobs": {
+    "fixturepartial": {
+      "token": "w8_fln9iS2efeWHtP-xDEIUAiKi9HMSRx3Depbd-2oU",
+      "before": {
+        "status": "paused",
+        "imported": 100,
+        "providerRecordsSeen": 100,
+        "selection": "full-public-scan",
+        "snapshotAt": 1583020800000,
+        "lastCompletedAt": null,
+        "oldest": 1581724812000
+      },
+      "cursor": {
+        "upper": 1581724812000,
+        "lower": 0,
+        "limit": 100
+      },
+      "scanGeneration": 1
+    },
+    "fixturecomplete": {
+      "token": "7opotQHnaM7xQNc5AqInZh9CpecyOGRGBH6eRXVc5Fk",
+      "before": {
+        "status": "complete",
+        "imported": 15,
+        "providerRecordsSeen": 15,
+        "selection": "full-public-scan",
+        "snapshotAt": 1583020800000,
+        "lastCompletedAt": 1583020800000,
+        "oldest": 1583020800000
+      },
+      "cursor": {
+        "upper": 1583020800000,
+        "lower": 0,
+        "limit": 100
+      },
+      "scanGeneration": 1
+    },
+    "fixtureincremental": {
+      "token": "z-f1_LHbUMaIRdg_k-s6yqroC2i8Eg6XLBZCwPQ9wuU",
+      "before": {
+        "status": "paused",
+        "imported": 8,
+        "providerRecordsSeen": 8,
+        "selection": "incremental-refresh",
+        "snapshotAt": 1583193600000,
+        "lastCompletedAt": 1583020800000,
+        "oldest": 1583193600000
+      },
+      "cursor": {
+        "upper": 1583193600000,
+        "lower": 1582416000000,
+        "limit": 100
+      },
+      "scanGeneration": 2
+    }
+  }
+}

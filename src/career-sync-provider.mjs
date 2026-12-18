@@ -13,7 +13,8 @@ const MAX_PGN=64*1024;
 const MAX_RECORD=512*1024;
 const MAX_LIST=2*1024*1024;
 const FINISHED=new Set(['mate','resign','stalemate','timeout','draw','outoftime','insufficientMaterialClaim']);
-const CLASSES=new Set(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily']);
+const LICHESS_CLASSES=new Set(['ultraBullet','bullet','blitz','rapid','classical','correspondence']);
+const CLASSES=new Set([...LICHESS_CLASSES,'daily']);
 const epoch=x=>Number.isSafeInteger(x)&&x>=0&&x<=Date.UTC(9999,11,31);
 export function checkCareerProvider(platform,username){
   if(!['lichess','chess.com'].includes(platform)||typeof username!=='string'||!USER.test(username))
@@ -82,8 +83,13 @@ async function textBound(response,signal,max=MAX_LIST){
 export async function lichessSyncPage({username,upper,lower=0,limit=100,fetchImpl,signal}){
   username=checkCareerProvider('lichess',username);
   if(!epoch(upper)||!epoch(lower)||lower>upper||![100,200].includes(limit))throw new TypeError('Invalid Lichess cursor.');
-  const params=new URLSearchParams({max:String(limit),pgnInJson:'true',ongoing:'false',finished:'true',clocks:'true',opening:'true',sort:'dateDesc',
-    perfType:'ultraBullet,bullet,blitz,rapid,classical,correspondence',until:String(upper+1)});
+  // The documented unfiltered user export sorts by creation date. Live
+  // qualification reproduced a perfType-filtered stream ordered by last
+  // move instead (and upstream has documented filtered-index issues).
+  // Keep the provider query unfiltered by performance, advance the cursor
+  // over ALL raw observations, and admit only supported standard games
+  // locally. Never sort a broken page to conceal a cursor-order violation.
+  const params=new URLSearchParams({max:String(limit),pgnInJson:'true',ongoing:'false',finished:'true',clocks:'true',opening:'true',sort:'dateDesc',until:String(upper+1)});
   if(lower-1>=SINCE_MIN)params.set('since',String(lower-1));
   const url=LICHESS+'/api/games/user/'+username+'?'+params;
   return withResponse({platform:'lichess',url,accept:'application/x-ndjson',fetchImpl,signal},async(response,sig)=>{
@@ -97,8 +103,9 @@ export async function lichessSyncPage({username,upper,lower=0,limit=100,fetchImp
         throw new HistoryError('Unexpected Lichess date/cursor order. Resume rather than skipping records.');
       oldest=g.createdAt;previous=g.createdAt;
       if(g.createdAt<lower||g.createdAt>upper)return;
-      if(g.variant!=='standard'||!FINISHED.has(g.status)){rejected++;return;}
-      const entry=pgnEntry(g.pgn,'lichess',typeof g.id==='string'&&/^[a-zA-Z0-9]{8}$/.test(g.id)?g.id:null,g.createdAt,g.speed??g.perf,g.rated);
+      const timeClass=g.speed??g.perf;
+      if(g.variant!=='standard'||!FINISHED.has(g.status)||!LICHESS_CLASSES.has(timeClass)){rejected++;return;}
+      const entry=pgnEntry(g.pgn,'lichess',typeof g.id==='string'&&/^[a-zA-Z0-9]{8}$/.test(g.id)?g.id:null,g.createdAt,timeClass,g.rated);
       entry?entries.push(entry):rejected++;
     }
     for await(const chunk of chunks(response,sig)){

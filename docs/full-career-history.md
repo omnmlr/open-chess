@@ -24,6 +24,20 @@ SQLite. There is no fixed total game-count cap.
   archives using response ETag/Last-Modified values. Explicit successful full
   rescans remove records absent from the new source scan; failed/paused rescans
   retain previous records. Incremental scans retain older cached records.
+  After upgrading, any Lichess archive without verified unfiltered cursor
+  provenance is marked paused and incomplete, even if its previous scan had
+  finished. Its committed games, partial reports and previous completion date
+  remain available. `resume_full_chess_history` restarts the full unfiltered
+  traversal at that archive's stored snapshot; no provider request is made
+  merely by opening the database. During reconciliation, `historyTraversal`
+  distinguishes newly confirmed games from earlier retained records. Only a
+  successful full scan prunes records absent from the source. After it
+  finishes, ordinary incremental or full refreshes can use a newer cutoff.
+  The current adapter traverses unfiltered creation-ordered source pages,
+  advances across excluded records and locally admits supported standard
+  completed games. “Complete” means that eligible returned source records
+  were traversed at the selected cutoff; provider profile counters can differ.
+  See the [actual interrupted/resumed source experiment](../research/game-review/lichess-full-history-live.md).
 - Reports accept UTC epoch-millisecond periods, all supported time classes,
   exact opening names or ECO codes, color, rated/casual, source, and absolute
   or player-relative opponent-rating bands. Phase comparisons use separate
