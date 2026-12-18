@@ -1,0 +1,2155 @@
+{
+  "observedAt": "2026-12-18T07:22:39.844Z",
+  "scope": "loopback candidate",
+  "endpoint": "loopback",
+  "endpointIdentity": "ip-literal",
+  "node": "v24.24.0",
+  "tlsVerification": false,
+  "proxyEnvironmentPresent": true,
+  "status": "passed",
+  "checks": [
+    {
+      "label": "optional GET stream",
+      "statusCode": 405,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": true,
+      "wallMs": 13
+    },
+    {
+      "label": "anonymous auth discovery /.well-known/oauth-protected-resource/mcp",
+      "statusCode": 404,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 2
+    },
+    {
+      "label": "anonymous auth discovery /.well-known/oauth-protected-resource",
+      "statusCode": 404,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 2
+    },
+    {
+      "label": "initialize",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 1800,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 23
+    },
+    {
+      "label": "notifications/initialized 2025-11-25",
+      "statusCode": 202,
+      "mime": null,
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 8
+    },
+    {
+      "label": "tools/list 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 74685,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 18
+    },
+    {
+      "label": "initialize",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 1800,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 7
+    },
+    {
+      "label": "notifications/initialized 2025-03-26",
+      "statusCode": 202,
+      "mime": null,
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 5
+    },
+    {
+      "label": "tools/list 2025-03-26",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 74685,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 12
+    },
+    {
+      "label": "missing protocol header",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 74685,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 19
+    },
+    {
+      "label": "unsupported protocol header",
+      "statusCode": 400,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 6
+    },
+    {
+      "label": "incompatible Accept",
+      "statusCode": 406,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 5
+    },
+    {
+      "label": "unapproved synthetic Origin",
+      "statusCode": 403,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 1
+    },
+    {
+      "label": "tools/call 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 584,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 324
+    },
+    {
+      "label": "tools/call 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 225,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 6
+    },
+    {
+      "label": "tools/call 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 831,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 7
+    },
+    {
+      "label": "resources/list 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 547,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 6
+    },
+    {
+      "label": "resources/read 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 104242,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 5
+    }
+  ],
+  "failures": [],
+  "discovery": [
+    {
+      "version": "2025-11-25",
+      "serverVersion": "0.1.0",
+      "toolCount": 60,
+      "descriptorSha256": "2e0129e89163c39b1e83496d7f0259d2347f70c6a256807543bc5110ae0f3c83",
+      "instructionBytes": 1585,
+      "listingBytes": 74651,
+      "descriptors": [
+        {
+          "name": "review_completed_game",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review a completed chess game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_offline_position",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Analyze an offline position",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "compare_offline_move",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare one played move with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_review_board",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Display the engine review board",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_chess_replay",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Display a legal chess position or replay",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "check_practice_move",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "open_training_board",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "play_training_turn",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Play one training turn against Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "explore_chess_opening",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "make_chess_diagnostic",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "score_chess_diagnostic",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_career_overview",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/insights-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Display the complete career overview",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_chess_visual",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/visuals-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Show one chess chart or shareable card",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_learning",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Start guided chess learning",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "advance_learning",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Continue a lesson or verify an attempted move",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "plan_chess_training",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Plan a personalized chess practice session",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "search_learning_library",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Find chess exercises by topic",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_learning_evidence",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review observed learning progress",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Analyze your completed chess games",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "compare_chess_performance",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare chess performance across two chosen groups",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_player_skill_profile",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review your evidenced chess skills and training priorities",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_history_with_stockfish",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Investigate game mistakes, time pressure and lost advantages with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "find_completed_chess_game",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Find one completed game for review",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "get_completed_chess_game_status",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check completed-game retrieval",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cancel_completed_chess_game_lookup",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Cancel one completed-game lookup",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_public_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Retrieve and analyze selected recent public chess games",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "get_public_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check completed-game analysis progress or results",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_public_history_positions",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Measure public career positions with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_public_personal_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from the completed public career job",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cancel_public_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Cancel a pending public game import",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Synchronize a complete public chess career",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "get_full_chess_history_status",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check full career synchronization progress",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "resume_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Resume full career synchronization",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "refresh_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Refresh an existing chess career",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "analyze_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Explore complete career results, rating trends and Chess Wrapped",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "investigate_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Investigate a specific chess career question",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "compare_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare any two cohorts from a synchronized career",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_full_history_skill_profile",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review skill evidence and personalized priorities from your career",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cancel_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Pause public career synchronization",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "delete_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Delete this OpenChess career archive",
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_full_history_engine_progress",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check the accumulated Stockfish career evidence",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_full_history_positions",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Investigate a bounded page of career mistakes with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_full_history_personal_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from the full career archive",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_personal_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from your completed games",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_chess_game_review",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Start a full completed-game review in the background",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_chess_game_review_status",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check full-game review progress and findings",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "control_chess_game_review",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Pause, resume or cancel a game review",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_chess_game_review_move",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Discuss an individual reviewed move",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "review_chess_game_page",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review both players in a completed chess game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "practice_reviewed_chess_mistake",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from a reviewed game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "export_reviewed_chess_game",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Reconstruct the game or a critical position",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "review_completed_game_page",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review every move of a completed chess game in pages",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_deep_position",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare several legal Stockfish variations",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "prepare_opening_from_games",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Prepare an opening from completed game continuations",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "probe_three_piece_endgame",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Solve a supported three-piece endgame offline",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "list_teaching_games",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Find a classic game to study",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_teaching_game",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Replay a classic teaching game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "play_adaptive_training_turn",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Play a custom chess training game against Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "play_endgame_training_turn",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice an endgame against the local tablebase",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        }
+      ]
+    },
+    {
+      "version": "2025-03-26",
+      "serverVersion": "0.1.0",
+      "toolCount": 60,
+      "descriptorSha256": "2e0129e89163c39b1e83496d7f0259d2347f70c6a256807543bc5110ae0f3c83",
+      "instructionBytes": 1585,
+      "listingBytes": 74651,
+      "descriptors": [
+        {
+          "name": "review_completed_game",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review a completed chess game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_offline_position",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Analyze an offline position",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "compare_offline_move",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare one played move with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_review_board",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Display the engine review board",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_chess_replay",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Display a legal chess position or replay",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "check_practice_move",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "open_training_board",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "play_training_turn",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Play one training turn against Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "explore_chess_opening",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "make_chess_diagnostic",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "score_chess_diagnostic",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_career_overview",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/insights-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Display the complete career overview",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_chess_visual",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/visuals-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Show one chess chart or shareable card",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_learning",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Start guided chess learning",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "advance_learning",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Continue a lesson or verify an attempted move",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "plan_chess_training",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Plan a personalized chess practice session",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "search_learning_library",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Find chess exercises by topic",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_learning_evidence",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review observed learning progress",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Analyze your completed chess games",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "compare_chess_performance",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare chess performance across two chosen groups",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_player_skill_profile",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review your evidenced chess skills and training priorities",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_history_with_stockfish",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Investigate game mistakes, time pressure and lost advantages with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "find_completed_chess_game",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Find one completed game for review",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "get_completed_chess_game_status",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check completed-game retrieval",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cancel_completed_chess_game_lookup",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Cancel one completed-game lookup",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_public_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Retrieve and analyze selected recent public chess games",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "get_public_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check completed-game analysis progress or results",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_public_history_positions",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Measure public career positions with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_public_personal_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from the completed public career job",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cancel_public_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Cancel a pending public game import",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Synchronize a complete public chess career",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "get_full_chess_history_status",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check full career synchronization progress",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "resume_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Resume full career synchronization",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "refresh_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Refresh an existing chess career",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": true
+          }
+        },
+        {
+          "name": "analyze_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Explore complete career results, rating trends and Chess Wrapped",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "investigate_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Investigate a specific chess career question",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "compare_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare any two cohorts from a synchronized career",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_full_history_skill_profile",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review skill evidence and personalized priorities from your career",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cancel_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Pause public career synchronization",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "delete_full_chess_history",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Delete this OpenChess career archive",
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_full_history_engine_progress",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check the accumulated Stockfish career evidence",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_full_history_positions",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Investigate a bounded page of career mistakes with Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_full_history_personal_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from the full career archive",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_personal_practice",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from your completed games",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "start_chess_game_review",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Start a full completed-game review in the background",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_chess_game_review_status",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Check full-game review progress and findings",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "control_chess_game_review",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Pause, resume or cancel a game review",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_chess_game_review_move",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Discuss an individual reviewed move",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "review_chess_game_page",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review both players in a completed chess game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "practice_reviewed_chess_mistake",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice a verified mistake from a reviewed game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "export_reviewed_chess_game",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Reconstruct the game or a critical position",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "review_completed_game_page",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Review every move of a completed chess game in pages",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "analyze_deep_position",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Compare several legal Stockfish variations",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "prepare_opening_from_games",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Prepare an opening from completed game continuations",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "probe_three_piece_endgame",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Solve a supported three-piece endgame offline",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "list_teaching_games",
+          "visual": false,
+          "alias": false,
+          "resourceUri": null,
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Find a classic game to study",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "show_teaching_game",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Replay a classic teaching game",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "play_adaptive_training_turn",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Play a custom chess training game against Stockfish",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "play_endgame_training_turn",
+          "visual": true,
+          "alias": true,
+          "resourceUri": "ui://openchess/game-review-v1.html",
+          "authSchemes": [],
+          "inputSchema": true,
+          "outputSchema": false,
+          "annotations": {
+            "title": "Practice an endgame against the local tablebase",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        }
+      ]
+    }
+  ],
+  "offlineAnalysis": {
+    "engine": "Stockfish 19",
+    "legalMate": true,
+    "textFallback": true,
+    "uiAssociation": false
+  },
+  "explicitReplay": {
+    "legalReplay": true,
+    "engineSearchCount": 0,
+    "resourceUri": "ui://openchess/game-review-v1.html",
+    "appBridgePresent": true,
+    "usableTextFallback": true
+  },
+  "limitations": "Generic probe, not named consumer sign-in, real host tool selection, UI rendering, account OAuth, DNS ownership, provider data or uptime qualification."
+}

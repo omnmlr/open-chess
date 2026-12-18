@@ -1,0 +1,286 @@
+{
+  "outcome": "complete",
+  "source": "Lichess official public completed-game export",
+  "bot": "neuralknight1500",
+  "profileReference": {
+    "all": 252,
+    "rated": 123,
+    "playing": 0,
+    "standardRatedPerformanceCounters": {
+      "ultraBullet": 0,
+      "bullet": 24,
+      "blitz": 72,
+      "rapid": 8,
+      "classical": 0,
+      "correspondence": 14
+    },
+    "profileResponseBytes": 885
+  },
+  "snapshotAt": 1797582213812,
+  "interrupted": {
+    "beforeCancel": {
+      "status": "running",
+      "committed": 97,
+      "raw": 100,
+      "partialReportCount": 97,
+      "complete": false,
+      "oldest": 1714389764698
+    },
+    "partialResponseBytes": 6138
+  },
+  "saved": {
+    "committed": 97,
+    "raw": 100,
+    "snapshotAt": 1797582213812,
+    "cursor": 1714389764698
+  },
+  "resumedSameCursor": true,
+  "requestsSummary": [
+    {
+      "seq": 1,
+      "until": 1797582213812,
+      "max": 100,
+      "status": 200,
+      "bytes": 372623,
+      "complete": true,
+      "records": 100,
+      "eligible": 97,
+      "observedOverlap": 0,
+      "eligibleOverlap": 0,
+      "firstAt": 1714449283576,
+      "lastAt": 1714389764698
+    },
+    {
+      "seq": 2,
+      "until": 1714389764699,
+      "max": 100,
+      "status": 200,
+      "bytes": 6138,
+      "complete": false
+    },
+    {
+      "seq": 3,
+      "until": 1714389764699,
+      "max": 100,
+      "status": 200,
+      "bytes": 356245,
+      "complete": true,
+      "records": 100,
+      "eligible": 100,
+      "observedOverlap": 1,
+      "eligibleOverlap": 1,
+      "firstAt": 1714389764698,
+      "lastAt": 1714143607203
+    },
+    {
+      "seq": 4,
+      "until": 1714143607204,
+      "max": 100,
+      "status": 200,
+      "bytes": 228228,
+      "complete": true,
+      "records": 59,
+      "eligible": 59,
+      "observedOverlap": 1,
+      "eligibleOverlap": 1,
+      "firstAt": 1714143607203,
+      "lastAt": 1714020631499
+    }
+  ],
+  "totalProviderRequests": 4,
+  "totalNetworkBytes": 963234,
+  "maxActive": 1,
+  "committed": {
+    "games": 254,
+    "records": 259,
+    "duplicates": 2,
+    "rejected": 3,
+    "metadataConflicts": 0,
+    "complete": true
+  },
+  "independentSource": {
+    "uniqueRawRecords": 257,
+    "eligibleStandard": 254,
+    "eligibleRated": 123,
+    "byClass": {
+      "ultraBullet": {
+        "all": 0,
+        "rated": 0
+      },
+      "bullet": {
+        "all": 33,
+        "rated": 25
+      },
+      "blitz": {
+        "all": 96,
+        "rated": 75
+      },
+      "rapid": {
+        "all": 78,
+        "rated": 8
+      },
+      "classical": {
+        "all": 4,
+        "rated": 1
+      },
+      "correspondence": {
+        "all": 43,
+        "rated": 14
+      }
+    },
+    "earliestAt": 1714020631499,
+    "latestAt": 1714449283576
+  },
+  "internalEvidencePagination": {
+    "pageSize": 17,
+    "pages": 15,
+    "uniqueEntries": 254
+  },
+  "exactReportChecks": [
+    {
+      "filters": {},
+      "expected": {
+        "games": 254,
+        "wins": 107,
+        "draws": 36,
+        "losses": 111,
+        "moves": 9855
+      },
+      "actual": {
+        "games": 254,
+        "wins": 107,
+        "draws": 36,
+        "losses": 111,
+        "moves": 9855
+      },
+      "elapsedMs": 144
+    },
+    {
+      "filters": {
+        "timeClasses": [
+          "blitz"
+        ],
+        "rated": true,
+        "color": "black",
+        "source": "lichess"
+      },
+      "expected": {
+        "games": 35,
+        "wins": 10,
+        "draws": 0,
+        "losses": 25,
+        "moves": 1173
+      },
+      "actual": {
+        "games": 35,
+        "wins": 10,
+        "draws": 0,
+        "losses": 25,
+        "moves": 1173
+      },
+      "elapsedMs": 30
+    },
+    {
+      "filters": {
+        "opponentRatingMin": 1200,
+        "opponentRatingMax": 2000,
+        "relativeOpponentRatingMin": -300,
+        "relativeOpponentRatingMax": 300
+      },
+      "expected": {
+        "games": 180,
+        "wins": 85,
+        "draws": 28,
+        "losses": 67,
+        "moves": 6944
+      },
+      "actual": {
+        "games": 180,
+        "wins": 85,
+        "draws": 28,
+        "losses": 67,
+        "moves": 6944
+      },
+      "elapsedMs": 128
+    },
+    {
+      "filters": {
+        "from": 1714020631499,
+        "through": 1714351503883
+      },
+      "expected": {
+        "games": 127,
+        "wins": 35,
+        "draws": 18,
+        "losses": 74,
+        "moves": 5093
+      },
+      "actual": {
+        "games": 127,
+        "wins": 35,
+        "draws": 18,
+        "losses": 74,
+        "moves": 5093
+      },
+      "elapsedMs": 20
+    },
+    {
+      "filters": {
+        "from": 1714351503884,
+        "through": 1714449283576
+      },
+      "expected": {
+        "games": 127,
+        "wins": 72,
+        "draws": 18,
+        "losses": 37,
+        "moves": 4762
+      },
+      "actual": {
+        "games": 127,
+        "wins": 72,
+        "draws": 18,
+        "losses": 37,
+        "moves": 4762
+      },
+      "elapsedMs": 26
+    },
+    {
+      "filters": {
+        "opening": "C54"
+      },
+      "expected": {
+        "games": 57,
+        "wins": 48,
+        "draws": 4,
+        "losses": 5,
+        "moves": 1940
+      },
+      "actual": {
+        "games": 57,
+        "wins": 48,
+        "draws": 4,
+        "losses": 5,
+        "moves": 1940
+      },
+      "elapsedMs": 42
+    }
+  ],
+  "lowClock": {
+    "filter": {
+      "rated": true,
+      "timeClass": "blitz",
+      "phase": "middle",
+      "band": "below",
+      "threshold": 60
+    },
+    "games": 75,
+    "knownRemainingMoves": 1363,
+    "eligibleMoves": 0,
+    "measured": 0,
+    "elapsedMs": 10
+  },
+  "databaseBytes": 2392064,
+  "totalElapsedMs": 53467,
+  "limitation": "Public bot archive, not human play; no engine analysis or live host qualification. Profile all/rated count can include variants, aborted games or later changes; standard performance counters are separate. No opposing account metadata or PGN is published."
+}

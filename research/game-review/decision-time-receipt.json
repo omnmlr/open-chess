@@ -1,0 +1,1553 @@
+{
+  "scope": "Exploratory prior CC0 train-only disjoint-player game-sides; no individual career, no active held-out data, no provider fetch. Source clock comments processed into the same indexed-row shape; not a persisted individual archive.",
+  "sourceSelectionHash": "b99724af9e67b0d5b163f8a73fbdd5bafffed4e1ee9776ceeb1da346cf5d7890",
+  "sourceManifestSha256": "d5b1e2f4c8621d7c4816ba88a5a18dc7cd3f7d4ec4039353c798970d5fac2f80",
+  "sourceRawPrefixSha256": {
+    "2026-07": "f8627ed1c85cfe20113540080e4e5c1c1054ca840bdcc5328888ae472239a2f3"
+  },
+  "selectedGameKeysSha256": "98418ff2f8fa856b720012bdd7d9115ee0b15b6f7c11099564327bb885907bf4",
+  "sourceGames": 48,
+  "gameSides": 96,
+  "processingWallMs": 1318.182104,
+  "realClockCoverage": {
+    "sampledRoots": 1142,
+    "measuredElapsedRoots": 1096,
+    "missingElapsedRoots": 46,
+    "elapsedCoveragePercentage": 95.97,
+    "indexedBudgetRoots": 1096,
+    "missingReasons": {
+      "no-adjacent-same-color-clock": 46
+    }
+  },
+  "contexts": [
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "opening"
+      },
+      "sampledRoots": 98,
+      "measuredRoots": 89,
+      "measuredGames": 16,
+      "medianElapsedSeconds": 4,
+      "sampledElapsedSeconds": 575,
+      "indexedBudgetRoots": 89,
+      "medianRelativeBudgetPercentage": 0.67,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 38,
+          "measuredRoots": 29,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 142,
+          "indexedBudgetRoots": 29,
+          "medianRelativeBudgetPercentage": 0.5
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 60,
+          "measuredRoots": 60,
+          "measuredGames": 15,
+          "medianElapsedSeconds": 5,
+          "sampledElapsedSeconds": 433,
+          "indexedBudgetRoots": 60,
+          "medianRelativeBudgetPercentage": 0.83
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 4,
+          "measuredRoots": 4,
+          "measuredGames": 4,
+          "medianElapsedSeconds": 1.5,
+          "sampledElapsedSeconds": 16,
+          "indexedBudgetRoots": 4,
+          "medianRelativeBudgetPercentage": 0.25
+        },
+        "notInCheck": {
+          "sampledRoots": 94,
+          "measuredRoots": 85,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 559,
+          "indexedBudgetRoots": 85,
+          "medianRelativeBudgetPercentage": 0.67
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 19,
+          "measuredRoots": 19,
+          "measuredGames": 12,
+          "medianElapsedSeconds": 6,
+          "sampledElapsedSeconds": 169,
+          "indexedBudgetRoots": 19,
+          "medianRelativeBudgetPercentage": 1
+        },
+        "other": {
+          "sampledRoots": 57,
+          "measuredRoots": 57,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 344,
+          "indexedBudgetRoots": 57,
+          "medianRelativeBudgetPercentage": 0.67
+        }
+      },
+      "previousOpeningRecords": {
+        "unknown": {
+          "sampledRoots": 98,
+          "measuredRoots": 89,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 575,
+          "indexedBudgetRoots": 89,
+          "medianRelativeBudgetPercentage": 0.67
+        },
+        "at-least-3-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "fewer-than-3-known-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "middle"
+      },
+      "sampledRoots": 88,
+      "measuredRoots": 88,
+      "measuredGames": 16,
+      "medianElapsedSeconds": 7,
+      "sampledElapsedSeconds": 898,
+      "indexedBudgetRoots": 88,
+      "medianRelativeBudgetPercentage": 1.17,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 2,
+          "measuredRoots": 2,
+          "measuredGames": 2,
+          "medianElapsedSeconds": 3.5,
+          "sampledElapsedSeconds": 7,
+          "indexedBudgetRoots": 2,
+          "medianRelativeBudgetPercentage": 0.58
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 14,
+          "measuredRoots": 14,
+          "measuredGames": 7,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 78,
+          "indexedBudgetRoots": 14,
+          "medianRelativeBudgetPercentage": 0.67
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 72,
+          "measuredRoots": 72,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 8,
+          "sampledElapsedSeconds": 813,
+          "indexedBudgetRoots": 72,
+          "medianRelativeBudgetPercentage": 1.33
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 6,
+          "measuredRoots": 6,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 18,
+          "indexedBudgetRoots": 6,
+          "medianRelativeBudgetPercentage": 0.5
+        },
+        "notInCheck": {
+          "sampledRoots": 82,
+          "measuredRoots": 82,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 7.5,
+          "sampledElapsedSeconds": 880,
+          "indexedBudgetRoots": 82,
+          "medianRelativeBudgetPercentage": 1.25
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 25,
+          "measuredRoots": 25,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 156,
+          "indexedBudgetRoots": 25,
+          "medianRelativeBudgetPercentage": 0.67
+        },
+        "other": {
+          "sampledRoots": 53,
+          "measuredRoots": 53,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 8,
+          "sampledElapsedSeconds": 680,
+          "indexedBudgetRoots": 53,
+          "medianRelativeBudgetPercentage": 1.33
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "middle"
+      },
+      "sampledRoots": 86,
+      "measuredRoots": 86,
+      "measuredGames": 16,
+      "medianElapsedSeconds": 6,
+      "sampledElapsedSeconds": 1083,
+      "indexedBudgetRoots": 86,
+      "medianRelativeBudgetPercentage": 1,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 22,
+          "measuredRoots": 22,
+          "measuredGames": 9,
+          "medianElapsedSeconds": 4.5,
+          "sampledElapsedSeconds": 156,
+          "indexedBudgetRoots": 22,
+          "medianRelativeBudgetPercentage": 0.75
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 64,
+          "measuredRoots": 64,
+          "measuredGames": 15,
+          "medianElapsedSeconds": 6,
+          "sampledElapsedSeconds": 927,
+          "indexedBudgetRoots": 64,
+          "medianRelativeBudgetPercentage": 1
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 8,
+          "measuredRoots": 8,
+          "measuredGames": 6,
+          "medianElapsedSeconds": 7,
+          "sampledElapsedSeconds": 62,
+          "indexedBudgetRoots": 8,
+          "medianRelativeBudgetPercentage": 1.17
+        },
+        "notInCheck": {
+          "sampledRoots": 78,
+          "measuredRoots": 78,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 6,
+          "sampledElapsedSeconds": 1021,
+          "indexedBudgetRoots": 78,
+          "medianRelativeBudgetPercentage": 1
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 25,
+          "measuredRoots": 25,
+          "measuredGames": 15,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 158,
+          "indexedBudgetRoots": 25,
+          "medianRelativeBudgetPercentage": 0.67
+        },
+        "other": {
+          "sampledRoots": 54,
+          "measuredRoots": 54,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 7.5,
+          "sampledElapsedSeconds": 885,
+          "indexedBudgetRoots": 54,
+          "medianRelativeBudgetPercentage": 1.25
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "opening"
+      },
+      "sampledRoots": 95,
+      "measuredRoots": 86,
+      "measuredGames": 16,
+      "medianElapsedSeconds": 2,
+      "sampledElapsedSeconds": 438,
+      "indexedBudgetRoots": 86,
+      "medianRelativeBudgetPercentage": 0.33,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 26,
+          "measuredRoots": 17,
+          "measuredGames": 8,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 76,
+          "indexedBudgetRoots": 17,
+          "medianRelativeBudgetPercentage": 0.33
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 69,
+          "measuredRoots": 69,
+          "measuredGames": 15,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 362,
+          "indexedBudgetRoots": 69,
+          "medianRelativeBudgetPercentage": 0.33
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 2,
+          "measuredRoots": 2,
+          "measuredGames": 1,
+          "medianElapsedSeconds": 6,
+          "sampledElapsedSeconds": 12,
+          "indexedBudgetRoots": 2,
+          "medianRelativeBudgetPercentage": 1
+        },
+        "notInCheck": {
+          "sampledRoots": 93,
+          "measuredRoots": 84,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 426,
+          "indexedBudgetRoots": 84,
+          "medianRelativeBudgetPercentage": 0.33
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 12,
+          "measuredRoots": 12,
+          "measuredGames": 9,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 51,
+          "indexedBudgetRoots": 12,
+          "medianRelativeBudgetPercentage": 0.5
+        },
+        "other": {
+          "sampledRoots": 47,
+          "measuredRoots": 47,
+          "measuredGames": 15,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 275,
+          "indexedBudgetRoots": 47,
+          "medianRelativeBudgetPercentage": 0.5
+        }
+      },
+      "previousOpeningRecords": {
+        "unknown": {
+          "sampledRoots": 95,
+          "measuredRoots": 86,
+          "measuredGames": 16,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 438,
+          "indexedBudgetRoots": 86,
+          "medianRelativeBudgetPercentage": 0.33
+        },
+        "at-least-3-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "fewer-than-3-known-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "opening"
+      },
+      "sampledRoots": 88,
+      "measuredRoots": 81,
+      "measuredGames": 14,
+      "medianElapsedSeconds": 1,
+      "sampledElapsedSeconds": 172,
+      "indexedBudgetRoots": 81,
+      "medianRelativeBudgetPercentage": 0.56,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 1,
+          "measuredRoots": 1,
+          "measuredGames": 1,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 1,
+          "indexedBudgetRoots": 1,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 36,
+          "measuredRoots": 29,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 39,
+          "indexedBudgetRoots": 29,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 51,
+          "measuredRoots": 51,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 132,
+          "indexedBudgetRoots": 51,
+          "medianRelativeBudgetPercentage": 1.11
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 5,
+          "measuredRoots": 5,
+          "measuredGames": 4,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 8,
+          "indexedBudgetRoots": 5,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "notInCheck": {
+          "sampledRoots": 83,
+          "measuredRoots": 76,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 164,
+          "indexedBudgetRoots": 76,
+          "medianRelativeBudgetPercentage": 0.56
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 20,
+          "measuredRoots": 20,
+          "measuredGames": 11,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 60,
+          "indexedBudgetRoots": 20,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "other": {
+          "sampledRoots": 48,
+          "measuredRoots": 48,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 99,
+          "indexedBudgetRoots": 48,
+          "medianRelativeBudgetPercentage": 0.56
+        }
+      },
+      "previousOpeningRecords": {
+        "unknown": {
+          "sampledRoots": 88,
+          "measuredRoots": 81,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 172,
+          "indexedBudgetRoots": 81,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "at-least-3-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "fewer-than-3-known-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "middle"
+      },
+      "sampledRoots": 78,
+      "measuredRoots": 78,
+      "measuredGames": 14,
+      "medianElapsedSeconds": 3,
+      "sampledElapsedSeconds": 364,
+      "indexedBudgetRoots": 78,
+      "medianRelativeBudgetPercentage": 1.67,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 10,
+          "measuredRoots": 10,
+          "measuredGames": 6,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 21,
+          "indexedBudgetRoots": 10,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 68,
+          "measuredRoots": 68,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 343,
+          "indexedBudgetRoots": 68,
+          "medianRelativeBudgetPercentage": 1.67
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 5,
+          "measuredRoots": 5,
+          "measuredGames": 3,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 6,
+          "indexedBudgetRoots": 5,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "notInCheck": {
+          "sampledRoots": 73,
+          "measuredRoots": 73,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 358,
+          "indexedBudgetRoots": 73,
+          "medianRelativeBudgetPercentage": 1.67
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 31,
+          "measuredRoots": 31,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 118,
+          "indexedBudgetRoots": 31,
+          "medianRelativeBudgetPercentage": 1.67
+        },
+        "other": {
+          "sampledRoots": 37,
+          "measuredRoots": 37,
+          "measuredGames": 11,
+          "medianElapsedSeconds": 6,
+          "sampledElapsedSeconds": 233,
+          "indexedBudgetRoots": 37,
+          "medianRelativeBudgetPercentage": 3.33
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "opening"
+      },
+      "sampledRoots": 85,
+      "measuredRoots": 78,
+      "measuredGames": 14,
+      "medianElapsedSeconds": 1,
+      "sampledElapsedSeconds": 162,
+      "indexedBudgetRoots": 78,
+      "medianRelativeBudgetPercentage": 0.56,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 28,
+          "measuredRoots": 21,
+          "measuredGames": 9,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 58,
+          "indexedBudgetRoots": 21,
+          "medianRelativeBudgetPercentage": 1.11
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 57,
+          "measuredRoots": 57,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 104,
+          "indexedBudgetRoots": 57,
+          "medianRelativeBudgetPercentage": 0.56
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 3,
+          "measuredRoots": 3,
+          "measuredGames": 2,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 4,
+          "indexedBudgetRoots": 3,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "notInCheck": {
+          "sampledRoots": 82,
+          "measuredRoots": 75,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 158,
+          "indexedBudgetRoots": 75,
+          "medianRelativeBudgetPercentage": 0.56
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 17,
+          "measuredRoots": 17,
+          "measuredGames": 10,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 43,
+          "indexedBudgetRoots": 17,
+          "medianRelativeBudgetPercentage": 1.11
+        },
+        "other": {
+          "sampledRoots": 41,
+          "measuredRoots": 41,
+          "measuredGames": 12,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 76,
+          "indexedBudgetRoots": 41,
+          "medianRelativeBudgetPercentage": 0.56
+        }
+      },
+      "previousOpeningRecords": {
+        "unknown": {
+          "sampledRoots": 85,
+          "measuredRoots": 78,
+          "measuredGames": 14,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 162,
+          "indexedBudgetRoots": 78,
+          "medianRelativeBudgetPercentage": 0.56
+        },
+        "at-least-3-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "fewer-than-3-known-earlier-records": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "middle"
+      },
+      "sampledRoots": 75,
+      "measuredRoots": 75,
+      "measuredGames": 13,
+      "medianElapsedSeconds": 3,
+      "sampledElapsedSeconds": 373,
+      "indexedBudgetRoots": 75,
+      "medianRelativeBudgetPercentage": 1.67,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 12,
+          "measuredRoots": 12,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 55,
+          "indexedBudgetRoots": 12,
+          "medianRelativeBudgetPercentage": 1.11
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 63,
+          "measuredRoots": 63,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 318,
+          "indexedBudgetRoots": 63,
+          "medianRelativeBudgetPercentage": 1.67
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 1,
+          "measuredRoots": 1,
+          "measuredGames": 1,
+          "medianElapsedSeconds": 0,
+          "sampledElapsedSeconds": 0,
+          "indexedBudgetRoots": 1,
+          "medianRelativeBudgetPercentage": 0
+        },
+        "notInCheck": {
+          "sampledRoots": 74,
+          "measuredRoots": 74,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 373,
+          "indexedBudgetRoots": 74,
+          "medianRelativeBudgetPercentage": 1.67
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 31,
+          "measuredRoots": 31,
+          "measuredGames": 11,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 105,
+          "indexedBudgetRoots": 31,
+          "medianRelativeBudgetPercentage": 1.11
+        },
+        "other": {
+          "sampledRoots": 42,
+          "measuredRoots": 42,
+          "measuredGames": 13,
+          "medianElapsedSeconds": 3,
+          "sampledElapsedSeconds": 265,
+          "indexedBudgetRoots": 42,
+          "medianRelativeBudgetPercentage": 1.67
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 2
+        },
+        "phase": "middle"
+      },
+      "sampledRoots": 31,
+      "measuredRoots": 31,
+      "measuredGames": 5,
+      "medianElapsedSeconds": 4,
+      "sampledElapsedSeconds": 151,
+      "indexedBudgetRoots": 31,
+      "medianRelativeBudgetPercentage": 1.54,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 8,
+          "measuredRoots": 8,
+          "measuredGames": 2,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 34,
+          "indexedBudgetRoots": 8,
+          "medianRelativeBudgetPercentage": 1.54
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 23,
+          "measuredRoots": 23,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 117,
+          "indexedBudgetRoots": 23,
+          "medianRelativeBudgetPercentage": 1.54
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 5,
+          "measuredRoots": 5,
+          "measuredGames": 2,
+          "medianElapsedSeconds": 1,
+          "sampledElapsedSeconds": 22,
+          "indexedBudgetRoots": 5,
+          "medianRelativeBudgetPercentage": 0.38
+        },
+        "notInCheck": {
+          "sampledRoots": 26,
+          "measuredRoots": 26,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 129,
+          "indexedBudgetRoots": 26,
+          "medianRelativeBudgetPercentage": 1.54
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 13,
+          "measuredRoots": 13,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 5,
+          "sampledElapsedSeconds": 72,
+          "indexedBudgetRoots": 13,
+          "medianRelativeBudgetPercentage": 1.92
+        },
+        "other": {
+          "sampledRoots": 14,
+          "measuredRoots": 14,
+          "measuredGames": 4,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 66,
+          "indexedBudgetRoots": 14,
+          "medianRelativeBudgetPercentage": 1.54
+        }
+      }
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 2
+        },
+        "phase": "middle"
+      },
+      "sampledRoots": 31,
+      "measuredRoots": 31,
+      "measuredGames": 5,
+      "medianElapsedSeconds": 5,
+      "sampledElapsedSeconds": 273,
+      "indexedBudgetRoots": 31,
+      "medianRelativeBudgetPercentage": 1.92,
+      "legalCount": {
+        "single-legal": {
+          "sampledRoots": 0,
+          "measuredRoots": 0,
+          "measuredGames": 0,
+          "medianElapsedSeconds": null,
+          "sampledElapsedSeconds": null,
+          "indexedBudgetRoots": 0,
+          "medianRelativeBudgetPercentage": null
+        },
+        "2-to-29-legal": {
+          "sampledRoots": 17,
+          "measuredRoots": 17,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 119,
+          "indexedBudgetRoots": 17,
+          "medianRelativeBudgetPercentage": 1.54
+        },
+        "at-least-30-legal": {
+          "sampledRoots": 14,
+          "measuredRoots": 14,
+          "measuredGames": 4,
+          "medianElapsedSeconds": 9,
+          "sampledElapsedSeconds": 154,
+          "indexedBudgetRoots": 14,
+          "medianRelativeBudgetPercentage": 3.46
+        }
+      },
+      "checkState": {
+        "inCheck": {
+          "sampledRoots": 5,
+          "measuredRoots": 5,
+          "measuredGames": 4,
+          "medianElapsedSeconds": 4,
+          "sampledElapsedSeconds": 38,
+          "indexedBudgetRoots": 5,
+          "medianRelativeBudgetPercentage": 1.54
+        },
+        "notInCheck": {
+          "sampledRoots": 26,
+          "measuredRoots": 26,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 5,
+          "sampledElapsedSeconds": 235,
+          "indexedBudgetRoots": 26,
+          "medianRelativeBudgetPercentage": 1.92
+        }
+      },
+      "optionalForcingChoice": {
+        "captureOrCheck": {
+          "sampledRoots": 12,
+          "measuredRoots": 12,
+          "measuredGames": 4,
+          "medianElapsedSeconds": 2,
+          "sampledElapsedSeconds": 107,
+          "indexedBudgetRoots": 12,
+          "medianRelativeBudgetPercentage": 0.77
+        },
+        "other": {
+          "sampledRoots": 11,
+          "measuredRoots": 11,
+          "measuredGames": 5,
+          "medianElapsedSeconds": 9,
+          "sampledElapsedSeconds": 116,
+          "indexedBudgetRoots": 11,
+          "medianRelativeBudgetPercentage": 3.46
+        }
+      }
+    }
+  ],
+  "contextCoverage": {
+    "observedStrata": 52,
+    "returnedStrata": 10,
+    "omittedStrata": 42
+  },
+  "matchedComparisons": [
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "opening",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "many-vs-fewer-legal",
+      "left": "at least 30 legal moves",
+      "right": "2–29 legal moves",
+      "matchedGames": 14,
+      "leftRoots": 51,
+      "rightRoots": 29,
+      "medianLeftSeconds": 2,
+      "medianRightSeconds": 1,
+      "medianPairedDifferenceSeconds": 1,
+      "pairedBudgetObservations": 14,
+      "medianPairedBudgetDifferencePoints": 0.56
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "middle",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 12,
+      "leftRoots": 20,
+      "rightRoots": 48,
+      "medianLeftSeconds": 3.25,
+      "medianRightSeconds": 9.5,
+      "medianPairedDifferenceSeconds": -4.25,
+      "pairedBudgetObservations": 12,
+      "medianPairedBudgetDifferencePoints": -0.71
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "opening",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "many-vs-fewer-legal",
+      "left": "at least 30 legal moves",
+      "right": "2–29 legal moves",
+      "matchedGames": 12,
+      "leftRoots": 41,
+      "rightRoots": 26,
+      "medianLeftSeconds": 8,
+      "medianRightSeconds": 2.75,
+      "medianPairedDifferenceSeconds": 6,
+      "pairedBudgetObservations": 12,
+      "medianPairedBudgetDifferencePoints": 1
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "opening",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 12,
+      "leftRoots": 19,
+      "rightRoots": 45,
+      "medianLeftSeconds": 5.5,
+      "medianRightSeconds": 5.5,
+      "medianPairedDifferenceSeconds": 0.5,
+      "pairedBudgetObservations": 12,
+      "medianPairedBudgetDifferencePoints": 0.08
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "middle",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 11,
+      "leftRoots": 29,
+      "rightRoots": 32,
+      "medianLeftSeconds": 2,
+      "medianRightSeconds": 5,
+      "medianPairedDifferenceSeconds": -2,
+      "pairedBudgetObservations": 11,
+      "medianPairedBudgetDifferencePoints": -1.11
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "middle",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 11,
+      "leftRoots": 20,
+      "rightRoots": 48,
+      "medianLeftSeconds": 3.5,
+      "medianRightSeconds": 8.5,
+      "medianPairedDifferenceSeconds": -3,
+      "pairedBudgetObservations": 11,
+      "medianPairedBudgetDifferencePoints": -0.5
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "opening",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 10,
+      "leftRoots": 18,
+      "rightRoots": 39,
+      "medianLeftSeconds": 1.25,
+      "medianRightSeconds": 1.75,
+      "medianPairedDifferenceSeconds": -0.25,
+      "pairedBudgetObservations": 10,
+      "medianPairedBudgetDifferencePoints": -0.14
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "middle",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 9,
+      "leftRoots": 23,
+      "rightRoots": 26,
+      "medianLeftSeconds": 2,
+      "medianRightSeconds": 4,
+      "medianPairedDifferenceSeconds": -2.5,
+      "pairedBudgetObservations": 9,
+      "medianPairedBudgetDifferencePoints": -1.39
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "opening",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "many-vs-fewer-legal",
+      "left": "at least 30 legal moves",
+      "right": "2–29 legal moves",
+      "matchedGames": 9,
+      "leftRoots": 33,
+      "rightRoots": 21,
+      "medianLeftSeconds": 1.5,
+      "medianRightSeconds": 2,
+      "medianPairedDifferenceSeconds": 0,
+      "pairedBudgetObservations": 9,
+      "medianPairedBudgetDifferencePoints": 0
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "blitz",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 180,
+          "incrementSeconds": 0
+        },
+        "phase": "opening",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 8,
+      "leftRoots": 13,
+      "rightRoots": 26,
+      "medianLeftSeconds": 2,
+      "medianRightSeconds": 1,
+      "medianPairedDifferenceSeconds": 1,
+      "pairedBudgetObservations": 8,
+      "medianPairedBudgetDifferencePoints": 0.56
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "black",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "middle",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "many-vs-fewer-legal",
+      "left": "at least 30 legal moves",
+      "right": "2–29 legal moves",
+      "matchedGames": 8,
+      "leftRoots": 31,
+      "rightRoots": 21,
+      "medianLeftSeconds": 7.75,
+      "medianRightSeconds": 7.25,
+      "medianPairedDifferenceSeconds": -0.5,
+      "pairedBudgetObservations": 8,
+      "medianPairedBudgetDifferencePoints": -0.08
+    },
+    {
+      "context": {
+        "source": "lichess",
+        "timeClass": "rapid",
+        "rated": true,
+        "color": "white",
+        "opponentRelativeBand": "within-99",
+        "timeControl": {
+          "baseSeconds": 600,
+          "incrementSeconds": 0
+        },
+        "phase": "opening",
+        "preClockBand": "at-or-above"
+      },
+      "comparison": "optional-capture-or-check-vs-other",
+      "left": "played a capture or check/mate",
+      "right": "played another legal move",
+      "matchedGames": 8,
+      "leftRoots": 11,
+      "rightRoots": 29,
+      "medianLeftSeconds": 3.5,
+      "medianRightSeconds": 2.75,
+      "medianPairedDifferenceSeconds": 1,
+      "pairedBudgetObservations": 8,
+      "medianPairedBudgetDifferencePoints": 0.17
+    }
+  ],
+  "comparisonCoverage": {
+    "contextsWithAnyMatchedGames": 125,
+    "meetingMinimum": 29,
+    "returned": 12,
+    "omittedQualified": 17,
+    "minimumDistinctGames": 3
+  },
+  "compositePrivateArchive": {
+    "scope": "Anonymized composite legal replay workload, not an individual career; local PGN source, no engine/provider call.",
+    "timing": {
+      "overview": {
+        "medianWallMs": 2.3267359999999826,
+        "medianNodeCpuMs": 2.3975,
+        "wallRangeMs": [
+          1.8684619999999086,
+          5.116309999999885
+        ]
+      },
+      "decision-time": {
+        "medianWallMs": 363.25192049999987,
+        "medianNodeCpuMs": 376.2745,
+        "wallRangeMs": [
+          351.86528,
+          388.15945999999985
+        ]
+      }
+    },
+    "runs": [
+      {
+        "trial": 1,
+        "focus": "overview",
+        "wallMs": 5.116309999999885,
+        "nodeCpuMs": 5.107,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      },
+      {
+        "trial": 1,
+        "focus": "decision-time",
+        "wallMs": 388.15945999999985,
+        "nodeCpuMs": 408.073,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 2,
+        "focus": "decision-time",
+        "wallMs": 369.582801,
+        "nodeCpuMs": 380.463,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 2,
+        "focus": "overview",
+        "wallMs": 2.371266999999989,
+        "nodeCpuMs": 2.509,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      },
+      {
+        "trial": 3,
+        "focus": "overview",
+        "wallMs": 1.8684619999999086,
+        "nodeCpuMs": 1.869,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      },
+      {
+        "trial": 3,
+        "focus": "decision-time",
+        "wallMs": 356.9210399999997,
+        "nodeCpuMs": 372.086,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 4,
+        "focus": "decision-time",
+        "wallMs": 351.86528,
+        "nodeCpuMs": 354.277,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 4,
+        "focus": "overview",
+        "wallMs": 2.2822049999999763,
+        "nodeCpuMs": 2.286,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      }
+    ]
+  }
+}

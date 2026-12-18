@@ -1,0 +1,508 @@
+{
+  "kind": "authored-assessment-expansion-native-verification-v1",
+  "engine": "Stockfish 19",
+  "engineSha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "threads": 1,
+  "hashMiB": 16,
+  "families": 14,
+  "independentlyEnumeratedWithNativePerft": 397,
+  "wallMs": 314,
+  "basis": "Native legal move enumeration and independent grid/material checks, exact local tablebase for KQK, finite native root search only as a cross-check. Authored difficulty, not empirical item calibration.",
+  "records": [
+    {
+      "key": "extra-a-back-rank-reply",
+      "topic": "threat",
+      "authoredDifficulty": 2,
+      "fen": "6k1/4nppp/8/8/8/8/8/4R1K1 b - - 0 1",
+      "criterion": "reply-mate",
+      "legalRootChoices": 13,
+      "verifiedSolutions": [
+        "1"
+      ],
+      "details": null,
+      "acceptedReplyUci": [
+        "e1e8"
+      ],
+      "legalReplies": 17,
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "g8f8",
+        "score": [
+          "cp",
+          "104"
+        ],
+        "depth": 11,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": null,
+      "hypotheticalReplySearch": {
+        "bestMove": "e1e8",
+        "score": [
+          "mate",
+          "1"
+        ],
+        "depth": 245,
+        "requestedNodes": 12000
+      },
+      "nativeBestReplyMeetsCriterion": true
+    },
+    {
+      "key": "extra-a-fork-reply",
+      "topic": "threat",
+      "authoredDifficulty": 2,
+      "fen": "k7/8/8/5n2/8/8/P1Q3K1/8 w - - 0 1",
+      "criterion": "reply-knight-fork",
+      "legalRootChoices": 27,
+      "verifiedSolutions": [
+        "2"
+      ],
+      "details": null,
+      "acceptedReplyUci": [
+        "f5e3"
+      ],
+      "legalReplies": 11,
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "c2c8",
+        "score": [
+          "cp",
+          "602"
+        ],
+        "depth": 13,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": null,
+      "hypotheticalReplySearch": {
+        "bestMove": "f5e3",
+        "score": [
+          "cp",
+          "-16"
+        ],
+        "depth": 11,
+        "requestedNodes": 12000
+      },
+      "nativeBestReplyMeetsCriterion": true
+    },
+    {
+      "key": "extra-a-back-rank-defend",
+      "topic": "defense",
+      "authoredDifficulty": 2,
+      "fen": "4r2k/8/8/8/2B5/8/5PPP/6K1 w - - 0 1",
+      "criterion": "avoid-mate",
+      "legalRootChoices": 19,
+      "verifiedSolutions": [
+        "c4a6",
+        "c4b5",
+        "c4d3",
+        "c4e2",
+        "c4e6",
+        "c4f1",
+        "f2f3",
+        "f2f4",
+        "g1f1",
+        "g1h1",
+        "g2g3",
+        "g2g4",
+        "h2h3",
+        "h2h4"
+      ],
+      "details": [],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "g2g3",
+        "score": [
+          "cp",
+          "175"
+        ],
+        "depth": 12,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": true
+    },
+    {
+      "key": "extra-a-queen-escape",
+      "topic": "defense",
+      "authoredDifficulty": 2,
+      "fen": "3r2k1/8/4n3/8/3Q4/8/8/6K1 w - - 0 1",
+      "criterion": "queen-safe",
+      "legalRootChoices": 31,
+      "verifiedSolutions": [
+        "d4a1",
+        "d4a4",
+        "d4a7",
+        "d4b2",
+        "d4b4",
+        "d4b6",
+        "d4c3",
+        "d4c4",
+        "d4e3",
+        "d4e4",
+        "d4e5",
+        "d4f2",
+        "d4f6",
+        "d4g4",
+        "d4h4"
+      ],
+      "details": [],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "d4b6",
+        "score": [
+          "cp",
+          "12"
+        ],
+        "depth": 11,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": true
+    },
+    {
+      "key": "extra-a-bishop-exchange",
+      "topic": "material",
+      "authoredDifficulty": 2,
+      "fen": "6k1/8/2p5/3b4/4P3/8/3R4/6K1 w - - 0 1",
+      "criterion": "bishop-profit",
+      "legalRootChoices": 18,
+      "verifiedSolutions": [
+        "e4d5"
+      ],
+      "details": [
+        {
+          "root": "d2d5",
+          "firstGain": 3,
+          "branches": [
+            {
+              "reply": "c6d5",
+              "secondGain": -2,
+              "follow": []
+            }
+          ],
+          "accepted": false
+        },
+        {
+          "root": "e4d5",
+          "firstGain": 3,
+          "branches": [
+            {
+              "reply": "c6d5",
+              "secondGain": 2,
+              "follow": []
+            }
+          ],
+          "accepted": true
+        }
+      ],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "d2g2",
+        "score": [
+          "cp",
+          "476"
+        ],
+        "depth": 13,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": false
+    },
+    {
+      "key": "extra-a-pinned-defender",
+      "topic": "material",
+      "authoredDifficulty": 2,
+      "fen": "5k2/8/5n2/3q4/8/8/6B1/3R1RK1 w - - 0 1",
+      "criterion": "queen-capture-safe",
+      "legalRootChoices": 22,
+      "verifiedSolutions": [
+        "d1d5",
+        "g2d5"
+      ],
+      "details": [],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "d1d5",
+        "score": [
+          "cp",
+          "792"
+        ],
+        "depth": 13,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": true
+    },
+    {
+      "key": "extra-a-exchange-arithmetic",
+      "topic": "material",
+      "authoredDifficulty": 2,
+      "fen": "6k1/8/8/4R3/3q1P2/8/8/7K b - - 0 1",
+      "criterion": "material-line",
+      "legalRootChoices": 27,
+      "verifiedSolutions": [
+        "1"
+      ],
+      "details": null,
+      "materialNet": -4,
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "d4d1",
+        "score": [
+          "cp",
+          "316"
+        ],
+        "depth": 13,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": null
+    },
+    {
+      "key": "extra-a-create-skewer",
+      "topic": "tactics",
+      "authoredDifficulty": 2,
+      "fen": "4q3/8/4k3/8/R7/8/8/6K1 w - - 0 1",
+      "criterion": "rook-king-skewer",
+      "legalRootChoices": 19,
+      "verifiedSolutions": [
+        "a4e4"
+      ],
+      "details": [],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "a4e4",
+        "score": [
+          "cp",
+          "18"
+        ],
+        "depth": 11,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": true
+    },
+    {
+      "key": "extra-a-discovered-check",
+      "topic": "tactics",
+      "authoredDifficulty": 2,
+      "fen": "8/8/6k1/8/8/3N4/8/1B4K1 w - - 0 1",
+      "criterion": "discovered-double-check",
+      "legalRootChoices": 15,
+      "verifiedSolutions": [
+        "d3e5",
+        "d3f4"
+      ],
+      "details": [],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "g1f2",
+        "score": [
+          "cp",
+          "235"
+        ],
+        "depth": 12,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": false
+    },
+    {
+      "key": "extra-a-create-pin",
+      "topic": "tactics",
+      "authoredDifficulty": 2,
+      "fen": "k7/r7/8/8/8/6N1/8/6K1 b - - 0 1",
+      "criterion": "rook-pin-knight",
+      "legalRootChoices": 15,
+      "verifiedSolutions": [
+        "a7g7"
+      ],
+      "details": [],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "a7a6",
+        "score": [
+          "cp",
+          "8"
+        ],
+        "depth": 11,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": false
+    },
+    {
+      "key": "extra-a-bishop-development",
+      "topic": "opening",
+      "authoredDifficulty": 1,
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "criterion": "bishop-attacks-knight",
+      "legalRootChoices": 27,
+      "verifiedSolutions": [
+        "f1b5"
+      ],
+      "details": [],
+      "nativeOpeningPrefixVerified": true,
+      "prefix": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6"
+      ],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "f1c4",
+        "score": [
+          "cp",
+          "31"
+        ],
+        "depth": 11,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": false
+    },
+    {
+      "key": "extra-a-castle-long",
+      "topic": "opening",
+      "authoredDifficulty": 1,
+      "fen": "rnbqk2r/ppp1bppp/4pn2/3p4/3P1B2/2N5/PPPQPPPP/R3KBNR w KQkq - 2 5",
+      "criterion": "castle-queenside",
+      "legalRootChoices": 35,
+      "verifiedSolutions": [
+        "e1c1"
+      ],
+      "details": [],
+      "nativeOpeningPrefixVerified": true,
+      "prefix": [
+        "d2d4",
+        "d7d5",
+        "b1c3",
+        "g8f6",
+        "c1f4",
+        "e7e6",
+        "d1d2",
+        "f8e7"
+      ],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "g1f3",
+        "score": [
+          "cp",
+          "-30"
+        ],
+        "depth": 10,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": false
+    },
+    {
+      "key": "extra-a-three-ply-exchange",
+      "topic": "calculation",
+      "authoredDifficulty": 3,
+      "fen": "6k1/8/8/4qn2/3b4/2P5/8/3R2K1 w - - 0 1",
+      "criterion": "three-ply-gain",
+      "legalRootChoices": 5,
+      "verifiedSolutions": [
+        "c3d4"
+      ],
+      "details": [
+        {
+          "root": "c3d4",
+          "firstGain": 3,
+          "branches": [
+            {
+              "reply": "e5d4",
+              "secondGain": 2,
+              "follow": [
+                {
+                  "uci": "d1d4",
+                  "gain": 11
+                }
+              ]
+            },
+            {
+              "reply": "f5d4",
+              "secondGain": 2,
+              "follow": [
+                {
+                  "uci": "d1d4",
+                  "gain": 5
+                }
+              ]
+            }
+          ],
+          "accepted": true
+        },
+        {
+          "root": "d1d4",
+          "firstGain": 3,
+          "branches": [
+            {
+              "reply": "e5d4",
+              "secondGain": -2,
+              "follow": [
+                {
+                  "uci": "c3d4",
+                  "gain": 7
+                }
+              ]
+            },
+            {
+              "reply": "f5d4",
+              "secondGain": -2,
+              "follow": [
+                {
+                  "uci": "c3d4",
+                  "gain": 1
+                }
+              ]
+            }
+          ],
+          "accepted": false
+        }
+      ],
+      "localTablebase": null,
+      "engineSearch": {
+        "bestMove": "d1d4",
+        "score": [
+          "cp",
+          "-578"
+        ],
+        "depth": 13,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": false
+    },
+    {
+      "key": "extra-a-queen-draw",
+      "topic": "endgame",
+      "authoredDifficulty": 2,
+      "fen": "8/8/8/4Q3/3k4/8/8/K7 b - - 0 1",
+      "criterion": "kqk-draw",
+      "legalRootChoices": 3,
+      "verifiedSolutions": [
+        "d4e5"
+      ],
+      "details": [],
+      "localTablebase": {
+        "rootWdl": 0,
+        "legalMoves": [
+          {
+            "uci": "d4e5",
+            "wdl": 0
+          },
+          {
+            "uci": "d4d3",
+            "wdl": -2
+          },
+          {
+            "uci": "d4c4",
+            "wdl": -2
+          }
+        ],
+        "source": "https://tablebase.lichess.ovh/tables/standard/"
+      },
+      "engineSearch": {
+        "bestMove": "d4e5",
+        "score": [
+          "cp",
+          "-19"
+        ],
+        "depth": 10,
+        "requestedNodes": 12000
+      },
+      "nativeBestMeetsSpecifiedGoal": true
+    }
+  ]
+}

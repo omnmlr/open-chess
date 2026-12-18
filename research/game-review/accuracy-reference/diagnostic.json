@@ -1,0 +1,196 @@
+{
+  "status": "supplemental-descriptive-post-primary-not-a-new-hypothesis-test",
+  "selectionHash": "0195a24effcc54878b5125d77a4bd2b3c8e6e95ebe970da2efda4fd4245adcbd",
+  "ledgerSHA256": "3e9601a2abcb95dc453bca58a6d7f22a89f41ab592c2f834ed44952b92534185",
+  "scope": "Same matched exact cp\u2192cp source and exact local same-root cp subgroup. Transforms are not estimates of the same physical probability; input values arise from different engine histories/budgets.",
+  "matchedAll": 1742,
+  "exactCpPairSubgroup": 1650,
+  "sameLogisticOnLocalCpMinusSourceCp": {
+    "n": 1650,
+    "meanSignedPercentagePoints": -0.057418627052390585,
+    "meanAbsolutePercentagePoints": 2.0314266665113774
+  },
+  "localWDLMinusLocalCpLogistic": {
+    "n": 1650,
+    "meanSignedPercentagePoints": 3.0534020968448807,
+    "meanAbsolutePercentagePoints": 5.096991845844868
+  },
+  "totalLocalWDLMinusSourceCpLogistic": {
+    "n": 1650,
+    "meanSignedPercentagePoints": 2.99598346979249,
+    "meanAbsolutePercentagePoints": 5.785664942807483
+  },
+  "sourceBlunderGlyphLocalBestOrExcellent": 29,
+  "topSourceBlunderGlyphLocalBestOrExcellent": [
+    {
+      "referenceMinusLocalLoss": 0.352275604227057,
+      "key": "71c5975ee02a5da43619c453275c02b3333eb516478b6779ccbbc035e0f0309c",
+      "ply": 52,
+      "referenceLoss": 0.356275604227057,
+      "localLoss": 0.004,
+      "sourceBefore": {
+        "kind": "cp",
+        "value": 132,
+        "cpForReference": 132
+      },
+      "sourceAfter": {
+        "kind": "mate",
+        "value": 2,
+        "sign": 1,
+        "cpForReference": 1000
+      },
+      "scoringBest": {
+        "score": {
+          "kind": "cp",
+          "value": -191,
+          "perspective": "black",
+          "bound": "exact"
+        },
+        "wdl": {
+          "win": 0,
+          "draw": 8,
+          "loss": 992,
+          "units": "per-mille",
+          "perspective": "black"
+        },
+        "depth": 12,
+        "nodes": 8006
+      },
+      "scoringPlayed": {
+        "score": {
+          "kind": "mate",
+          "value": -2,
+          "perspective": "black",
+          "bound": "exact"
+        },
+        "wdl": {
+          "win": 0,
+          "draw": 0,
+          "loss": 1000,
+          "units": "per-mille",
+          "perspective": "black"
+        },
+        "depth": 120,
+        "nodes": 8001
+      },
+      "localCategory": "excellent"
+    },
+    {
+      "referenceMinusLocalLoss": 0.3044463536104725,
+      "key": "f9aa6fbfdf0a835bb732df479bc19493f0493ac043d216f077848798fd586e8e",
+      "ply": 27,
+      "referenceLoss": 0.3099463536104725,
+      "localLoss": 0.0055,
+      "sourceBefore": {
+        "kind": "cp",
+        "value": 589,
+        "cpForReference": 589
+      },
+      "sourceAfter": {
+        "kind": "cp",
+        "value": 96,
+        "cpForReference": 96
+      },
+      "scoringBest": {
+        "score": {
+          "kind": "cp",
+          "value": 564,
+          "bound": "exact",
+          "perspective": "white",
+          "label": "+5.64"
+        },
+        "wdl": {
+          "win": 1000,
+          "draw": 0,
+          "loss": 0,
+          "units": "per-mille",
+          "perspective": "white",
+          "expectedScore": 1,
+          "basis": "engine self-play WDL estimate, not human win probability"
+        },
+        "depth": 12,
+        "nodes": 2525
+      },
+      "scoringPlayed": {
+        "score": {
+          "kind": "cp",
+          "value": 212,
+          "bound": "exact",
+          "perspective": "white",
+          "label": "+2.12"
+        },
+        "wdl": {
+          "win": 989,
+          "draw": 11,
+          "loss": 0,
+          "units": "per-mille",
+          "perspective": "white",
+          "expectedScore": 0.9945,
+          "basis": "engine self-play WDL estimate, not human win probability"
+        },
+        "depth": 12,
+        "nodes": 2603
+      },
+      "localCategory": "excellent"
+    },
+    {
+      "referenceMinusLocalLoss": 0.2975893005242662,
+      "key": "e71226274044c209f12123f5e22e60829183b3bcae05e53bb505889292f5abbe",
+      "ply": 30,
+      "referenceLoss": 0.3130893005242662,
+      "localLoss": 0.0155,
+      "sourceBefore": {
+        "kind": "cp",
+        "value": 183,
+        "cpForReference": 183
+      },
+      "sourceAfter": {
+        "kind": "mate",
+        "value": 1,
+        "sign": 1,
+        "cpForReference": 1000
+      },
+      "scoringBest": {
+        "score": {
+          "kind": "cp",
+          "value": -175,
+          "bound": "exact",
+          "perspective": "black",
+          "label": "-1.75"
+        },
+        "wdl": {
+          "win": 0,
+          "draw": 31,
+          "loss": 969,
+          "units": "per-mille",
+          "perspective": "black",
+          "expectedScore": 0.0155,
+          "basis": "engine self-play WDL estimate, not human win probability"
+        },
+        "depth": 9,
+        "nodes": 4989
+      },
+      "scoringPlayed": {
+        "score": {
+          "kind": "mate",
+          "value": -1,
+          "bound": "exact",
+          "perspective": "black",
+          "label": "Mate -1"
+        },
+        "wdl": {
+          "win": 0,
+          "draw": 0,
+          "loss": 1000,
+          "units": "per-mille",
+          "perspective": "black",
+          "expectedScore": 0,
+          "basis": "engine self-play WDL estimate, not human win probability"
+        },
+        "depth": 245,
+        "nodes": 498
+      },
+      "localCategory": "excellent"
+    }
+  ]
+}

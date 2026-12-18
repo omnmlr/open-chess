@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-18",
+  "commit": "cec830cbb0e2e40b12ce0d34b5ee2989d25565a9",
+  "tree": "012ceaf026a62fd4eeac7fa259e400002f9ed238",
+  "runtime": "PT25.889S",
+  "limits": {
+    "memoryMiB": 400,
+    "cpuQuotaPercent": 60,
+    "tasksMax": 48
+  },
+  "actualUnixFocusedTests": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "memoryPeakBytes": 77606912,
+  "memoryEvents": {
+    "max": 0,
+    "oom": 0,
+    "oomKill": 0,
+    "socketThrottle": 0
+  },
+  "stableServices": [
+    "active",
+    "active",
+    "active"
+  ],
+  "fixture": {
+    "scope": "synthetic stored fixture through actual native Unix history socket and local MCP transport; no consumer account or provider qualification",
+    "socketMode": "0660",
+    "publishedAnalyticalUi": false,
+    "before": {
+      "imported": 100,
+      "complete": false,
+      "confirmed": 0
+    },
+    "retainedCompleteArchive": {
+      "imported": 15,
+      "complete": false
+    },
+    "style": {
+      "games": 24,
+      "roots": 48,
+      "retryAfterSeconds": 10,
+      "ordinaryGames": 15,
+      "retryGames": 15
+    },
+    "reconciled": {
+      "games": 111,
+      "complete": true
+    },
+    "syntheticProviderPages": 2,
+    "externalRequests": 0
+  }
+}

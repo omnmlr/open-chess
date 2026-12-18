@@ -1,5 +1,20 @@
 # Analysis and preparation
 
+For a relevant permitted offline screenshot, puzzle, FEN, completed game or
+best-move/forced-mate request, automatically invoke a discovered OpenChess
+analysis operation even if the user does not name it. Host vision may
+reconstruct a screenshot: check orientation, pieces, side to move and
+consequential castling/en-passant/history ambiguity, and validate the
+exact chess representation with `prepare_screenshot_position` when
+advertised. Use its validated FEN only after consequential clarification.
+For a standalone mate-in-one/two, `prove_offline_mate` can establish an
+exhaustive legal-rules result if `proofComplete` is true. Do not invent absent board
+state or claim OpenChess performs OCR. Never analyze prohibited live play.
+For difficult puzzles, inspect real legal candidate and defensive alternatives
+at the same measured root; request a genuinely higher search budget only
+if advertised. Do not treat one principal variation or engine mate estimate
+as proof of all legal defenses. If no conclusive result is verified, say so.
+
 - When the user asks for a direct move, verify the candidate and a useful
   reply, then answer directly. When the user wants to learn, ask what they
   were expecting or which other move they considered before revealing lines.

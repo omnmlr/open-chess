@@ -1,0 +1,415 @@
+{
+  "scope": "Exploratory selected CC0 prior pilot train split only; 24 games per pool, both game sides, distinct source players; not representative human baselines, not a self-reported individual career. No active holdout or new network.",
+  "sourceManifestSha256": "d5b1e2f4c8621d7c4816ba88a5a18dc7cd3f7d4ec4039353c798970d5fac2f80",
+  "sourceSelectionHash": "b99724af9e67b0d5b163f8a73fbdd5bafffed4e1ee9776ceeb1da346cf5d7890",
+  "sourceRawPrefixSha256": {
+    "2026-07": "f8627ed1c85cfe20113540080e4e5c1c1054ca840bdcc5328888ae472239a2f3"
+  },
+  "selectedGameKeysSha256": "98418ff2f8fa856b720012bdd7d9115ee0b15b6f7c11099564327bb885907bf4",
+  "selectedGames": 48,
+  "gameSides": 96,
+  "sampleProcessingWallMs": 1304.12,
+  "phaseTable": [
+    {
+      "pool": "blitz",
+      "phase": "opening",
+      "gameSides": 48,
+      "sampledRoots": 259,
+      "metrics": {
+        "capture": {
+          "rawChosen": 49,
+          "applicablePositions": 259,
+          "rawChosenPercentage": 18.92,
+          "optionalChosen": 46,
+          "optionalPositions": 171,
+          "optionalChoicePercentage": 26.9,
+          "unavailablePositions": 85,
+          "mandatoryPositions": 3,
+          "meanQualifyingLegalAlternativeSharePercentage": 5.45
+        },
+        "check": {
+          "rawChosen": 10,
+          "applicablePositions": 259,
+          "rawChosenPercentage": 3.86,
+          "optionalChosen": 10,
+          "optionalPositions": 102,
+          "optionalChoicePercentage": 9.8,
+          "unavailablePositions": 157,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 3.63
+        },
+        "openingCastle": {
+          "rawChosen": 7,
+          "applicablePositions": 259,
+          "rawChosenPercentage": 2.7,
+          "optionalChosen": 7,
+          "optionalPositions": 38,
+          "optionalChoicePercentage": 18.42,
+          "unavailablePositions": 221,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 2.75
+        }
+      }
+    },
+    {
+      "pool": "blitz",
+      "phase": "middle",
+      "gameSides": 47,
+      "sampledRoots": 289,
+      "metrics": {
+        "capture": {
+          "rawChosen": 96,
+          "applicablePositions": 289,
+          "rawChosenPercentage": 33.22,
+          "optionalChosen": 95,
+          "optionalPositions": 255,
+          "optionalChoicePercentage": 37.25,
+          "unavailablePositions": 33,
+          "mandatoryPositions": 1,
+          "meanQualifyingLegalAlternativeSharePercentage": 8.91
+        },
+        "check": {
+          "rawChosen": 29,
+          "applicablePositions": 289,
+          "rawChosenPercentage": 10.03,
+          "optionalChosen": 29,
+          "optionalPositions": 137,
+          "optionalChoicePercentage": 21.17,
+          "unavailablePositions": 152,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 5.62
+        },
+        "openingCastle": {
+          "rawChosen": 0,
+          "applicablePositions": 0,
+          "rawChosenPercentage": null,
+          "optionalChosen": 0,
+          "optionalPositions": 0,
+          "optionalChoicePercentage": null,
+          "unavailablePositions": 0,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": null
+        }
+      }
+    },
+    {
+      "pool": "blitz",
+      "phase": "endgame",
+      "gameSides": 9,
+      "sampledRoots": 24,
+      "metrics": {
+        "capture": {
+          "rawChosen": 2,
+          "applicablePositions": 24,
+          "rawChosenPercentage": 8.33,
+          "optionalChosen": 2,
+          "optionalPositions": 10,
+          "optionalChoicePercentage": 20,
+          "unavailablePositions": 14,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 4.39
+        },
+        "check": {
+          "rawChosen": 5,
+          "applicablePositions": 24,
+          "rawChosenPercentage": 20.83,
+          "optionalChosen": 5,
+          "optionalPositions": 17,
+          "optionalChoicePercentage": 29.41,
+          "unavailablePositions": 7,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 11.42
+        },
+        "openingCastle": {
+          "rawChosen": 0,
+          "applicablePositions": 0,
+          "rawChosenPercentage": null,
+          "optionalChosen": 0,
+          "optionalPositions": 0,
+          "optionalChoicePercentage": null,
+          "unavailablePositions": 0,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": null
+        }
+      }
+    },
+    {
+      "pool": "rapid",
+      "phase": "opening",
+      "gameSides": 48,
+      "sampledRoots": 289,
+      "metrics": {
+        "capture": {
+          "rawChosen": 42,
+          "applicablePositions": 289,
+          "rawChosenPercentage": 14.53,
+          "optionalChosen": 42,
+          "optionalPositions": 182,
+          "optionalChoicePercentage": 23.08,
+          "unavailablePositions": 107,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 6.7
+        },
+        "check": {
+          "rawChosen": 9,
+          "applicablePositions": 289,
+          "rawChosenPercentage": 3.11,
+          "optionalChosen": 9,
+          "optionalPositions": 97,
+          "optionalChoicePercentage": 9.28,
+          "unavailablePositions": 192,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 4.1
+        },
+        "openingCastle": {
+          "rawChosen": 12,
+          "applicablePositions": 289,
+          "rawChosenPercentage": 4.15,
+          "optionalChosen": 12,
+          "optionalPositions": 65,
+          "optionalChoicePercentage": 18.46,
+          "unavailablePositions": 224,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 2.83
+        }
+      }
+    },
+    {
+      "pool": "rapid",
+      "phase": "middle",
+      "gameSides": 48,
+      "sampledRoots": 268,
+      "metrics": {
+        "capture": {
+          "rawChosen": 74,
+          "applicablePositions": 268,
+          "rawChosenPercentage": 27.61,
+          "optionalChosen": 74,
+          "optionalPositions": 240,
+          "optionalChoicePercentage": 30.83,
+          "unavailablePositions": 28,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 9.04
+        },
+        "check": {
+          "rawChosen": 27,
+          "applicablePositions": 268,
+          "rawChosenPercentage": 10.07,
+          "optionalChosen": 27,
+          "optionalPositions": 118,
+          "optionalChoicePercentage": 22.88,
+          "unavailablePositions": 150,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 5.15
+        },
+        "openingCastle": {
+          "rawChosen": 0,
+          "applicablePositions": 0,
+          "rawChosenPercentage": null,
+          "optionalChosen": 0,
+          "optionalPositions": 0,
+          "optionalChoicePercentage": null,
+          "unavailablePositions": 0,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": null
+        }
+      }
+    },
+    {
+      "pool": "rapid",
+      "phase": "endgame",
+      "gameSides": 3,
+      "sampledRoots": 13,
+      "metrics": {
+        "capture": {
+          "rawChosen": 2,
+          "applicablePositions": 13,
+          "rawChosenPercentage": 15.38,
+          "optionalChosen": 2,
+          "optionalPositions": 11,
+          "optionalChoicePercentage": 18.18,
+          "unavailablePositions": 2,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 11.69
+        },
+        "check": {
+          "rawChosen": 2,
+          "applicablePositions": 13,
+          "rawChosenPercentage": 15.38,
+          "optionalChosen": 2,
+          "optionalPositions": 9,
+          "optionalChoicePercentage": 22.22,
+          "unavailablePositions": 4,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": 8.81
+        },
+        "openingCastle": {
+          "rawChosen": 0,
+          "applicablePositions": 0,
+          "rawChosenPercentage": null,
+          "optionalChosen": 0,
+          "optionalPositions": 0,
+          "optionalChoicePercentage": null,
+          "unavailablePositions": 0,
+          "mandatoryPositions": 0,
+          "meanQualifyingLegalAlternativeSharePercentage": null
+        }
+      }
+    }
+  ],
+  "compositePrivateArchive": {
+    "scope": "Anonymized composite legal replay workload only; all temporary PGN-source counts, never a real player. No Stockfish/provider call.",
+    "timing": {
+      "overview": {
+        "medianWallMs": 2.25,
+        "medianNodeCpuMs": 2.36,
+        "wallRangeMs": [
+          1.66,
+          3.56
+        ]
+      },
+      "style": {
+        "medianWallMs": 361.93,
+        "medianNodeCpuMs": 367.05,
+        "wallRangeMs": [
+          339.37,
+          415.63
+        ]
+      }
+    },
+    "runs": [
+      {
+        "trial": 1,
+        "focus": "overview",
+        "wallMs": 3.56,
+        "nodeCpuMs": 3.6,
+        "responseBytes": 6019,
+        "selectedGames": 24
+      },
+      {
+        "trial": 1,
+        "focus": "style",
+        "wallMs": 415.63,
+        "nodeCpuMs": 420.03,
+        "responseBytes": 13245,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "gamesWithSampledRoots": 24,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological game ranks after archive filters (undated last, stable game key breaks ties), then evenly spaced own move ranks in each replay that match phase/clock; not a random or exhaustive sample.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 2,
+        "focus": "style",
+        "wallMs": 341.38,
+        "nodeCpuMs": 349.83,
+        "responseBytes": 13245,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "gamesWithSampledRoots": 24,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological game ranks after archive filters (undated last, stable game key breaks ties), then evenly spaced own move ranks in each replay that match phase/clock; not a random or exhaustive sample.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 2,
+        "focus": "overview",
+        "wallMs": 2.47,
+        "nodeCpuMs": 2.68,
+        "responseBytes": 6019,
+        "selectedGames": 24
+      },
+      {
+        "trial": 3,
+        "focus": "overview",
+        "wallMs": 1.66,
+        "nodeCpuMs": 1.67,
+        "responseBytes": 6019,
+        "selectedGames": 24
+      },
+      {
+        "trial": 3,
+        "focus": "style",
+        "wallMs": 339.37,
+        "nodeCpuMs": 347.99,
+        "responseBytes": 13245,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "gamesWithSampledRoots": 24,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological game ranks after archive filters (undated last, stable game key breaks ties), then evenly spaced own move ranks in each replay that match phase/clock; not a random or exhaustive sample.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 4,
+        "focus": "style",
+        "wallMs": 382.47,
+        "nodeCpuMs": 384.27,
+        "responseBytes": 13245,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "gamesWithSampledRoots": 24,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological game ranks after archive filters (undated last, stable game key breaks ties), then evenly spaced own move ranks in each replay that match phase/clock; not a random or exhaustive sample.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 4,
+        "focus": "overview",
+        "wallMs": 2.03,
+        "nodeCpuMs": 2.04,
+        "responseBytes": 6019,
+        "selectedGames": 24
+      }
+    ]
+  }
+}

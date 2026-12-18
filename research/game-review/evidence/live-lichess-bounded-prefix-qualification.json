@@ -1,0 +1,46 @@
+{
+  "outcome": "verified",
+  "provider": "Lichess public demo bot",
+  "bot": "neuralknight1500",
+  "requests": 2,
+  "networkBytes": 40818,
+  "calls": [
+    {
+      "status": 200,
+      "max": 4
+    },
+    {
+      "status": 200,
+      "max": 4
+    }
+  ],
+  "elapsedMs": 23581,
+  "sample": {
+    "requestedTotal": 4,
+    "perClass": 2,
+    "raw": {
+      "kind": "unfiltered-creation-date-prefix",
+      "rawLimit": 4,
+      "rawRecords": 4,
+      "excludedBeforeReplay": 3,
+      "quotaExclusions": 0,
+      "returnedShortPage": false,
+      "admittedBeforeReplay": 1,
+      "meaning": "Locally selected completed standard games from the returned creation-date-ordered prefix only. No extra pages or backfilling; not a whole-history guarantee."
+    },
+    "eligible": 1,
+    "eligibleByClass": {
+      "blitz": 1
+    },
+    "filledRequestedCount": false,
+    "scope": "Up to the requested quota per time class, selected locally from one bounded returned creation-date-ordered raw prefix. Rare classes may underfill; records are not backfilled. For fuller per-class comparison use the full archive, not a claimed globally balanced latest sample."
+  },
+  "game": {
+    "selectedRank": 1,
+    "rawRecordsScanned": 4,
+    "qualifier": "Newest qualifying completed standard game within the returned creation-date-ordered prefix; not guaranteed global latest or most recent end time (e.g. long correspondence).",
+    "legalPlies": 35,
+    "sameFirstEligibleAsCareerPrefix": true
+  },
+  "limitation": "Only bounded public returned prefixes; no account or engine, no global newest end time, no raw identifiers or PGN retained."
+}

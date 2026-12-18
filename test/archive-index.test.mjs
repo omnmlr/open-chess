@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
-import {archivePlayedTime,initArchiveIndex,upsertArchiveGame,queryArchiveIds,explainArchiveQuery}
+import {archivePlayedTime,initArchiveIndex,upsertArchiveGame,queryArchiveIds,explainArchiveQuery,iterateArchiveIds,localArchiveSnapshot,localArchivePage}
   from '../src/archive-index.mjs';
 
 function base(db) {
@@ -92,4 +92,31 @@ test('archive dates preserve UTC first, pre-epoch historical dates, and unknown 
   assert.equal(archivePlayedTime({headers:{Date:'1858.01.01'}}),Date.UTC(1858,0,1));
   assert.equal(archivePlayedTime({headers:{Date:'2025.02.29'}}),null);
   assert.equal(archivePlayedTime({playedAt:Number.MAX_SAFE_INTEGER,headers:{Date:'????.??.??'}}),null);
+});
+
+test('complete local archive pages traverse 20,001 records without missing or duplicating matches',()=>{
+  const db=new DatabaseSync(':memory:');
+  try{
+    base(db);init(db);db.exec('BEGIN');
+    const put=db.prepare('INSERT INTO games VALUES (?,?)');
+    for(let i=0;i<20001;i++){
+      const row=make('row-'+i,{playedAt:1700000000000+i,headers:{White:i%3===0?'Player':'Different',Black:'Opponent'}});
+      put.run(row.id,JSON.stringify(row));upsertArchiveGame(db,row);
+    }
+    db.exec('COMMIT');
+    let cursor=0,complete=false,count=0;const seen=new Set(),upper=localArchiveSnapshot(db);
+    const extra=make('new-after-checkpoint',{headers:{White:'Player',Black:'Opponent'}});
+    put.run(extra.id,JSON.stringify(extra));upsertArchiveGame(db,extra);
+    while(!complete){
+      const page=localArchivePage(db,{player:'Player',complete:true},cursor,upper,87);
+      assert.ok(page.records.length<=87);assert.ok(page.nextCursor>cursor);
+      for(const record of page.records){assert.ok(!seen.has(record.id));seen.add(record.id);count++;}
+      cursor=page.nextCursor;complete=page.complete;
+    }
+    assert.equal(count,6667);assert.equal(cursor,upper);assert.ok(!seen.has(extra.id));
+    const later=localArchivePage(db,{player:'Player'},upper,localArchiveSnapshot(db),50);
+    assert.deepEqual(later.records.map(x=>x.id),[extra.id]);
+    assert.equal(Array.from(iterateArchiveIds(db)).length,20002);
+    assert.throws(()=>localArchivePage(db,{},2,1),/cursor/);
+  }finally{db.close();}
 });

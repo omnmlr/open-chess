@@ -1,0 +1,4359 @@
+{
+  "kind": "maia3-5m-held-out-local-policy-diagnostic-v1",
+  "fixtureSha256": "fe9fa62e8f1e4a57ff8ea48411e0955b4e24702558aa1de54cc21e7f4576eb9a",
+  "model": {
+    "source": "https://github.com/CSSLab/maia3",
+    "sourceCommit": "1e13597c42d4858b7cfd7cfdae01e297263364b2",
+    "checkpoint": "https://huggingface.co/UofTCSSLab/Maia3-5M",
+    "checkpointRevision": "b6559de2398d7140b985f28fd2c19fb5e47ddabe",
+    "checkpointSha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f",
+    "checkpointBytes": 20968049,
+    "codeTarballSha256": "05cef5d2a34533e7b7a5a2997a7563c98d2c39cf4ad3155dbb8bc4cd25e7ff62",
+    "temperature": 0,
+    "topK": 5,
+    "history": true,
+    "resources": {
+      "coldReadyMs": 1143,
+      "totalWallMs": 3781,
+      "observedKernelPeakRssKiB": 282988,
+      "cpuThreadsRequested": 1,
+      "processes": 1,
+      "queryCount": 48,
+      "note": "Linux VmHWM sampled while process lived; null elsewhere. One CPU request-local model process. Maia is policy inference, not a node-bounded search."
+    },
+    "coldSingleQuery": {
+      "coldReadyMs": 908,
+      "totalWallMs": 1191,
+      "observedKernelPeakRssKiB": 282864,
+      "cpuThreadsRequested": 1,
+      "processes": 1,
+      "queryCount": 1,
+      "note": "Linux VmHWM sampled while process lived; null elsewhere. One CPU request-local model process. Maia is policy inference, not a node-bounded search.",
+      "queryWallMs": 57
+    },
+    "referenceResearchInstall": {
+      "python": "3.12.16",
+      "torch": "2.9.1+cpu",
+      "numpy": "2.2.6",
+      "chess": "1.11.2",
+      "note": "Verified original local venv; UCI does not attest versions of a later operator installation."
+    }
+  },
+  "stockfish": {
+    "engine": "Stockfish 19",
+    "sha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+    "requestedNodesPerSearch": 30000,
+    "modeDefinitions": {
+      "gentle": {
+        "multiPv": 5,
+        "maxCpLoss": 120,
+        "maxExpectedScoreLoss": 0.12
+      },
+      "balanced": {
+        "multiPv": 3,
+        "maxCpLoss": 45,
+        "maxExpectedScoreLoss": 0.045
+      },
+      "strong": {
+        "multiPv": 1,
+        "maxCpLoss": 0,
+        "maxExpectedScoreLoss": 0
+      }
+    }
+  },
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "node": "v24.24.0"
+  },
+  "source": {
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-10.pgn.zst",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://database.lichess.org/",
+    "httpContentRange": "bytes 0-4194303/30982323881",
+    "compressedPrefixSha256": "119c36c1d3ddf92c9dae2ab92c2611545458e3dd5e1f850a1a969c2a44995493",
+    "decompressedPrefixBytes": 2000000,
+    "decompressedPrefixSha256": "5213eacff1e84bd3dbcca3bf0d5aa0b25788b6b77dd05e53f5a1430c15aa4e0b",
+    "trainingCutoff": "July 2025 (official Maia3-5M model card)",
+    "selection": "Prospectively fixed before inference: first six completed standard rated blitz/rapid default-start games per band, both players in same band, no repeated player handles between selected games, provider BOT tags excluded, unique pre-move EPD, at least 30 and at most 160 plies, choose nearest White ply to 25% and Black ply to 60% with ≥2 legal moves (±8 plies), two per game. Public moves, rating and ordinal only; no usernames copied. Provider bot-tag exclusion is not proof of unaided human play. October 2026 after May 2026 checkpoint publication."
+  },
+  "total": {
+    "positions": 48,
+    "distinctGames": 24,
+    "maia": {
+      "top1": 30,
+      "top3": 40,
+      "top5": 47,
+      "warmQueryLatency": {
+        "n": 48,
+        "medianMs": 50,
+        "p95Ms": 54
+      }
+    },
+    "stockfish": {
+      "gentle": {
+        "selectedMatches": 20,
+        "coherentRank1Matches": 25,
+        "coherentRank3Matches": 33,
+        "coherentRank5Matches": 38,
+        "coherentRankingN": 48,
+        "freshProcessLatency": {
+          "n": 48,
+          "medianMs": 319,
+          "p95Ms": 455
+        },
+        "rssSamples": 48,
+        "maxSampledKernelPeakRssKiB": 324580,
+        "maiaOnlyMatches": 15,
+        "stockfishOnlyMatches": 5
+      },
+      "balanced": {
+        "selectedMatches": 22,
+        "coherentRank1Matches": 21,
+        "coherentRank3Matches": 31,
+        "coherentRank5Matches": 31,
+        "coherentRankingN": 48,
+        "freshProcessLatency": {
+          "n": 48,
+          "medianMs": 320,
+          "p95Ms": 464
+        },
+        "rssSamples": 48,
+        "maxSampledKernelPeakRssKiB": 324588,
+        "maiaOnlyMatches": 12,
+        "stockfishOnlyMatches": 4
+      },
+      "strong": {
+        "selectedMatches": 23,
+        "coherentRank1Matches": 23,
+        "coherentRank3Matches": 23,
+        "coherentRank5Matches": 23,
+        "coherentRankingN": 48,
+        "freshProcessLatency": {
+          "n": 48,
+          "medianMs": 292,
+          "p95Ms": 462
+        },
+        "rssSamples": 48,
+        "maxSampledKernelPeakRssKiB": 324588,
+        "maiaOnlyMatches": 12,
+        "stockfishOnlyMatches": 5
+      }
+    },
+    "timeClassCounts": {
+      "blitz": 36,
+      "rapid": 12
+    }
+  },
+  "bands": [
+    {
+      "band": "1000–1399",
+      "positions": 12,
+      "distinctGames": 6,
+      "maia": {
+        "top1": 3,
+        "top3": 8,
+        "top5": 12,
+        "warmQueryLatency": {
+          "n": 12,
+          "medianMs": 49,
+          "p95Ms": 54
+        }
+      },
+      "stockfish": {
+        "gentle": {
+          "selectedMatches": 4,
+          "coherentRank1Matches": 4,
+          "coherentRank3Matches": 6,
+          "coherentRank5Matches": 10,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 313,
+            "p95Ms": 538
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324580,
+          "maiaOnlyMatches": 1,
+          "stockfishOnlyMatches": 2
+        },
+        "balanced": {
+          "selectedMatches": 3,
+          "coherentRank1Matches": 3,
+          "coherentRank3Matches": 5,
+          "coherentRank5Matches": 5,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 287,
+            "p95Ms": 530
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324588,
+          "maiaOnlyMatches": 2,
+          "stockfishOnlyMatches": 2
+        },
+        "strong": {
+          "selectedMatches": 3,
+          "coherentRank1Matches": 3,
+          "coherentRank3Matches": 3,
+          "coherentRank5Matches": 3,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 287,
+            "p95Ms": 605
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324540,
+          "maiaOnlyMatches": 2,
+          "stockfishOnlyMatches": 2
+        }
+      },
+      "timeClassCounts": {
+        "blitz": 10,
+        "rapid": 2
+      }
+    },
+    {
+      "band": "1400–1699",
+      "positions": 12,
+      "distinctGames": 6,
+      "maia": {
+        "top1": 7,
+        "top3": 11,
+        "top5": 12,
+        "warmQueryLatency": {
+          "n": 12,
+          "medianMs": 50,
+          "p95Ms": 53
+        }
+      },
+      "stockfish": {
+        "gentle": {
+          "selectedMatches": 2,
+          "coherentRank1Matches": 7,
+          "coherentRank3Matches": 9,
+          "coherentRank5Matches": 9,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 313,
+            "p95Ms": 447
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324580,
+          "maiaOnlyMatches": 6,
+          "stockfishOnlyMatches": 1
+        },
+        "balanced": {
+          "selectedMatches": 5,
+          "coherentRank1Matches": 6,
+          "coherentRank3Matches": 10,
+          "coherentRank5Matches": 10,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 292,
+            "p95Ms": 361
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324580,
+          "maiaOnlyMatches": 3,
+          "stockfishOnlyMatches": 1
+        },
+        "strong": {
+          "selectedMatches": 7,
+          "coherentRank1Matches": 7,
+          "coherentRank3Matches": 7,
+          "coherentRank5Matches": 7,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 328,
+            "p95Ms": 368
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324588,
+          "maiaOnlyMatches": 2,
+          "stockfishOnlyMatches": 2
+        }
+      },
+      "timeClassCounts": {
+        "blitz": 6,
+        "rapid": 6
+      }
+    },
+    {
+      "band": "1700–1999",
+      "positions": 12,
+      "distinctGames": 6,
+      "maia": {
+        "top1": 11,
+        "top3": 11,
+        "top5": 11,
+        "warmQueryLatency": {
+          "n": 12,
+          "medianMs": 50,
+          "p95Ms": 55
+        }
+      },
+      "stockfish": {
+        "gentle": {
+          "selectedMatches": 7,
+          "coherentRank1Matches": 7,
+          "coherentRank3Matches": 10,
+          "coherentRank5Matches": 10,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 308,
+            "p95Ms": 452
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324580,
+          "maiaOnlyMatches": 4,
+          "stockfishOnlyMatches": 0
+        },
+        "balanced": {
+          "selectedMatches": 7,
+          "coherentRank1Matches": 7,
+          "coherentRank3Matches": 9,
+          "coherentRank5Matches": 9,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 320,
+            "p95Ms": 459
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324588,
+          "maiaOnlyMatches": 4,
+          "stockfishOnlyMatches": 0
+        },
+        "strong": {
+          "selectedMatches": 6,
+          "coherentRank1Matches": 6,
+          "coherentRank3Matches": 6,
+          "coherentRank5Matches": 6,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 288,
+            "p95Ms": 373
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324588,
+          "maiaOnlyMatches": 5,
+          "stockfishOnlyMatches": 0
+        }
+      },
+      "timeClassCounts": {
+        "blitz": 8,
+        "rapid": 4
+      }
+    },
+    {
+      "band": "2000–2399",
+      "positions": 12,
+      "distinctGames": 6,
+      "maia": {
+        "top1": 9,
+        "top3": 10,
+        "top5": 12,
+        "warmQueryLatency": {
+          "n": 12,
+          "medianMs": 50,
+          "p95Ms": 53
+        }
+      },
+      "stockfish": {
+        "gentle": {
+          "selectedMatches": 7,
+          "coherentRank1Matches": 7,
+          "coherentRank3Matches": 8,
+          "coherentRank5Matches": 9,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 320,
+            "p95Ms": 457
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324544,
+          "maiaOnlyMatches": 4,
+          "stockfishOnlyMatches": 2
+        },
+        "balanced": {
+          "selectedMatches": 7,
+          "coherentRank1Matches": 5,
+          "coherentRank3Matches": 7,
+          "coherentRank5Matches": 7,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 365,
+            "p95Ms": 485
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324508,
+          "maiaOnlyMatches": 3,
+          "stockfishOnlyMatches": 1
+        },
+        "strong": {
+          "selectedMatches": 7,
+          "coherentRank1Matches": 7,
+          "coherentRank3Matches": 7,
+          "coherentRank5Matches": 7,
+          "coherentRankingN": 12,
+          "freshProcessLatency": {
+            "n": 12,
+            "medianMs": 289,
+            "p95Ms": 321
+          },
+          "rssSamples": 12,
+          "maxSampledKernelPeakRssKiB": 324588,
+          "maiaOnlyMatches": 3,
+          "stockfishOnlyMatches": 1
+        }
+      },
+      "timeClassCounts": {
+        "blitz": 12
+      }
+    }
+  ],
+  "rows": [
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 2,
+      "timeClass": "blitz",
+      "ply": 23,
+      "turn": "w",
+      "selfRating": 1106,
+      "opponentRating": 1109,
+      "observed": "a2b3",
+      "maia": {
+        "selected": "a2b3",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "a2b3",
+          "c2b3",
+          "a2b1",
+          "a3a4",
+          "c1b2"
+        ],
+        "queryWallMs": 54
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "a2b3",
+          "engineReturnedMove": "a2b3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "a2b3",
+            "c2b3",
+            "a2b1",
+            "f3e5",
+            "c3d5"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30032,
+          "processWallMs": 455,
+          "sampledKernelPeakRssKiB": 324500
+        },
+        "balanced": {
+          "selected": "a2b3",
+          "engineReturnedMove": "a2b3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "a2b3",
+            "c2b3",
+            "a2b1"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30002,
+          "processWallMs": 387,
+          "sampledKernelPeakRssKiB": 324168
+        },
+        "strong": {
+          "selected": "a2b3",
+          "engineReturnedMove": "a2b3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "a2b3"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30013,
+          "processWallMs": 524,
+          "sampledKernelPeakRssKiB": 324176
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 2,
+      "timeClass": "blitz",
+      "ply": 52,
+      "turn": "b",
+      "selfRating": 1109,
+      "opponentRating": 1106,
+      "observed": "a6a4",
+      "maia": {
+        "selected": "a6b7",
+        "matched": false,
+        "observedRank": 4,
+        "rankedMoves": [
+          "a6b7",
+          "a6b6",
+          "a6a8",
+          "a6a4",
+          "a6c8"
+        ],
+        "queryWallMs": 54
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "a6b7",
+          "engineReturnedMove": "a6b7",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "a6b7",
+            "a6a8",
+            "a6c8",
+            "a6a7",
+            "a6b6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30007,
+          "processWallMs": 370,
+          "sampledKernelPeakRssKiB": 324364
+        },
+        "balanced": {
+          "selected": "a6b7",
+          "engineReturnedMove": "a6b7",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "a6b7",
+            "a6a8",
+            "a6c8"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30015,
+          "processWallMs": 418,
+          "sampledKernelPeakRssKiB": 324588
+        },
+        "strong": {
+          "selected": "a6b7",
+          "engineReturnedMove": "a6b7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "a6b7"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30003,
+          "processWallMs": 605,
+          "sampledKernelPeakRssKiB": 324540
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 5,
+      "timeClass": "blitz",
+      "ply": 21,
+      "turn": "w",
+      "selfRating": 1364,
+      "opponentRating": 1323,
+      "observed": "d2d3",
+      "maia": {
+        "selected": "e5c6",
+        "matched": false,
+        "observedRank": 5,
+        "rankedMoves": [
+          "e5c6",
+          "e5d7",
+          "a4c6",
+          "c3b5",
+          "d2d3"
+        ],
+        "queryWallMs": 49
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "a4c6",
+          "engineReturnedMove": "a4c6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d2d4",
+            "d2d3",
+            "b2b3",
+            "a4c6",
+            "a2a3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30039,
+          "processWallMs": 538,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "balanced": {
+          "selected": "a4c6",
+          "engineReturnedMove": "a4c6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "a4c6",
+            "d2d4",
+            "e5c6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30024,
+          "processWallMs": 530,
+          "sampledKernelPeakRssKiB": 324468
+        },
+        "strong": {
+          "selected": "a4c6",
+          "engineReturnedMove": "a4c6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "a4c6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30032,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324176
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 5,
+      "timeClass": "blitz",
+      "ply": 50,
+      "turn": "b",
+      "selfRating": 1323,
+      "opponentRating": 1364,
+      "observed": "b6b2",
+      "maia": {
+        "selected": "b6b3",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "b6b3",
+          "b6b2",
+          "b6c6",
+          "b6a6",
+          "b6b5"
+        ],
+        "queryWallMs": 52
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "b6b3",
+          "engineReturnedMove": "b6c6",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "b6c6",
+            "b6a6",
+            "b6b3",
+            "b6b2",
+            "a8a6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 4,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30007,
+          "processWallMs": 301,
+          "sampledKernelPeakRssKiB": 324372
+        },
+        "balanced": {
+          "selected": "b6c6",
+          "engineReturnedMove": "b6c6",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "b6c6",
+            "b6a6",
+            "b6b3"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30012,
+          "processWallMs": 336,
+          "sampledKernelPeakRssKiB": 324464
+        },
+        "strong": {
+          "selected": "b6c6",
+          "engineReturnedMove": "b6c6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "b6c6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30000,
+          "processWallMs": 462,
+          "sampledKernelPeakRssKiB": 324460
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 6,
+      "timeClass": "blitz",
+      "ply": 7,
+      "turn": "w",
+      "selfRating": 1252,
+      "opponentRating": 1279,
+      "observed": "c1e3",
+      "maia": {
+        "selected": "f1e2",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "f1e2",
+          "c1e3",
+          "d1e2",
+          "e1d2"
+        ],
+        "queryWallMs": 43
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "f1e2",
+          "engineReturnedMove": "f1e2",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c1e3",
+            "f1e2",
+            "e1d2",
+            "d1e2"
+          ],
+          "coherentRankingCount": 4,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30041,
+          "processWallMs": 319,
+          "sampledKernelPeakRssKiB": 324236
+        },
+        "balanced": {
+          "selected": "f1e2",
+          "engineReturnedMove": "f1e2",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "f1e2",
+            "c1e3",
+            "d1e2"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30005,
+          "processWallMs": 276,
+          "sampledKernelPeakRssKiB": 324456
+        },
+        "strong": {
+          "selected": "f1e2",
+          "engineReturnedMove": "f1e2",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f1e2"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30000,
+          "processWallMs": 373,
+          "sampledKernelPeakRssKiB": 324456
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 6,
+      "timeClass": "blitz",
+      "ply": 18,
+      "turn": "b",
+      "selfRating": 1279,
+      "opponentRating": 1252,
+      "observed": "d6g6",
+      "maia": {
+        "selected": "d6b4",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "d6b4",
+          "d6g6",
+          "d6e7",
+          "d6d5",
+          "c8b7"
+        ],
+        "queryWallMs": 48
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d6g6",
+          "engineReturnedMove": "d6g6",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "d6g6",
+            "d6e7",
+            "d6b4",
+            "e8d8",
+            "f7f6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30028,
+          "processWallMs": 313,
+          "sampledKernelPeakRssKiB": 324472
+        },
+        "balanced": {
+          "selected": "d6g6",
+          "engineReturnedMove": "d6g6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d6g6",
+            "d6e7",
+            "d6b4"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30011,
+          "processWallMs": 284,
+          "sampledKernelPeakRssKiB": 324456
+        },
+        "strong": {
+          "selected": "d6g6",
+          "engineReturnedMove": "d6g6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d6g6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30004,
+          "processWallMs": 331,
+          "sampledKernelPeakRssKiB": 324348
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 9,
+      "timeClass": "blitz",
+      "ply": 7,
+      "turn": "w",
+      "selfRating": 1021,
+      "opponentRating": 1058,
+      "observed": "d2d4",
+      "maia": {
+        "selected": "d2d4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "d2d4",
+          "g1f3",
+          "f1b5",
+          "d1f3",
+          "d1h5"
+        ],
+        "queryWallMs": 47
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d2d4",
+          "engineReturnedMove": "d2d4",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "d2d4",
+            "f1b5",
+            "g1f3",
+            "a2a4",
+            "a2a3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30012,
+          "processWallMs": 455,
+          "sampledKernelPeakRssKiB": 324236
+        },
+        "balanced": {
+          "selected": "f1b5",
+          "engineReturnedMove": "d2d4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "d2d4",
+            "g1f3",
+            "f1b5"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30006,
+          "processWallMs": 280,
+          "sampledKernelPeakRssKiB": 324356
+        },
+        "strong": {
+          "selected": "f1b5",
+          "engineReturnedMove": "f1b5",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f1b5"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30014,
+          "processWallMs": 280,
+          "sampledKernelPeakRssKiB": 324540
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 9,
+      "timeClass": "blitz",
+      "ply": 18,
+      "turn": "b",
+      "selfRating": 1058,
+      "opponentRating": 1021,
+      "observed": "f8d6",
+      "maia": {
+        "selected": "f8d6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "f8d6",
+          "b8c6",
+          "f6h4",
+          "f8b4",
+          "g6g5"
+        ],
+        "queryWallMs": 49
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "a7a6",
+          "engineReturnedMove": "a7a6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "b8c6",
+            "a7a6",
+            "f6d8",
+            "f6h4",
+            "f8d6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 5,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30019,
+          "processWallMs": 284,
+          "sampledKernelPeakRssKiB": 324580
+        },
+        "balanced": {
+          "selected": "b8c6",
+          "engineReturnedMove": "b8c6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "b8c6",
+            "a7a6",
+            "g8h6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30027,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324580
+        },
+        "strong": {
+          "selected": "b8c6",
+          "engineReturnedMove": "b8c6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "b8c6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30029,
+          "processWallMs": 281,
+          "sampledKernelPeakRssKiB": 324540
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 20,
+      "timeClass": "rapid",
+      "ply": 9,
+      "turn": "w",
+      "selfRating": 1187,
+      "opponentRating": 1254,
+      "observed": "f1d3",
+      "maia": {
+        "selected": "d4e5",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "d4e5",
+          "f1d3",
+          "f1e2",
+          "e3e4",
+          "c1d2"
+        ],
+        "queryWallMs": 48
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d4e5",
+          "engineReturnedMove": "e3e4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e3e4",
+            "d4e5",
+            "f3d2",
+            "f3g1",
+            "c3e2"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30032,
+          "processWallMs": 405,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "balanced": {
+          "selected": "e3e4",
+          "engineReturnedMove": "e3e4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e3e4",
+            "d4e5",
+            "f3d2"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30033,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324588
+        },
+        "strong": {
+          "selected": "e3e4",
+          "engineReturnedMove": "e3e4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e3e4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30025,
+          "processWallMs": 275,
+          "sampledKernelPeakRssKiB": 324176
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 20,
+      "timeClass": "rapid",
+      "ply": 22,
+      "turn": "b",
+      "selfRating": 1254,
+      "opponentRating": 1187,
+      "observed": "e8f8",
+      "maia": {
+        "selected": "e8f7",
+        "matched": false,
+        "observedRank": 5,
+        "rankedMoves": [
+          "e8f7",
+          "d6e7",
+          "d6e5",
+          "e8d7",
+          "e8f8"
+        ],
+        "queryWallMs": 52
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e8f7",
+          "engineReturnedMove": "e8f7",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e8f7",
+            "d6e5",
+            "e8d7",
+            "d6e7",
+            "e8f8"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 5,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30036,
+          "processWallMs": 293,
+          "sampledKernelPeakRssKiB": 324540
+        },
+        "balanced": {
+          "selected": "e8f7",
+          "engineReturnedMove": "e8f7",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e8f7",
+            "d6e5",
+            "e8d7"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30002,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324372
+        },
+        "strong": {
+          "selected": "e8f7",
+          "engineReturnedMove": "e8f7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8f7"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30027,
+          "processWallMs": 292,
+          "sampledKernelPeakRssKiB": 324368
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 51,
+      "timeClass": "blitz",
+      "ply": 21,
+      "turn": "w",
+      "selfRating": 1291,
+      "opponentRating": 1386,
+      "observed": "f3e1",
+      "maia": {
+        "selected": "f3e5",
+        "matched": false,
+        "observedRank": 4,
+        "rankedMoves": [
+          "f3e5",
+          "f3d2",
+          "f3h2",
+          "f3e1",
+          "c3e4"
+        ],
+        "queryWallMs": 51
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "f3h2",
+          "engineReturnedMove": "f3e5",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "f3e5",
+            "f3h2",
+            "f3d2",
+            "f3e1",
+            "c3e4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 4,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30043,
+          "processWallMs": 284,
+          "sampledKernelPeakRssKiB": 324508
+        },
+        "balanced": {
+          "selected": "f3e5",
+          "engineReturnedMove": "f3e5",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f3e5",
+            "f3h2",
+            "f3d2"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30005,
+          "processWallMs": 461,
+          "sampledKernelPeakRssKiB": 324372
+        },
+        "strong": {
+          "selected": "f3e5",
+          "engineReturnedMove": "f3e5",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f3e5"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30009,
+          "processWallMs": 280,
+          "sampledKernelPeakRssKiB": 324456
+        }
+      }
+    },
+    {
+      "band": "1000–1399",
+      "archiveOrdinal": 51,
+      "timeClass": "blitz",
+      "ply": 48,
+      "turn": "b",
+      "selfRating": 1386,
+      "opponentRating": 1291,
+      "observed": "d7b6",
+      "maia": {
+        "selected": "d7f8",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "d7f8",
+          "d7b6",
+          "e6e5",
+          "b7b5",
+          "g8f7"
+        ],
+        "queryWallMs": 51
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d7b6",
+          "engineReturnedMove": "d7b6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g8f7",
+            "d7b6",
+            "b7b5",
+            "a7a6",
+            "a7a5"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30016,
+          "processWallMs": 309,
+          "sampledKernelPeakRssKiB": 324468
+        },
+        "balanced": {
+          "selected": "d7b6",
+          "engineReturnedMove": "d7b6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g8f7",
+            "d7b6",
+            "b7b5"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30012,
+          "processWallMs": 285,
+          "sampledKernelPeakRssKiB": 324252
+        },
+        "strong": {
+          "selected": "d7b6",
+          "engineReturnedMove": "d7b6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d7b6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30016,
+          "processWallMs": 282,
+          "sampledKernelPeakRssKiB": 324460
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 3,
+      "timeClass": "blitz",
+      "ply": 15,
+      "turn": "w",
+      "selfRating": 1604,
+      "opponentRating": 1639,
+      "observed": "h2h3",
+      "maia": {
+        "selected": "b1d2",
+        "matched": false,
+        "observedRank": 3,
+        "rankedMoves": [
+          "b1d2",
+          "e1g1",
+          "h2h3",
+          "d1b3",
+          "d1d2"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e3g5",
+          "engineReturnedMove": "h2h3",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "h2h3",
+            "c3c4",
+            "e3g5",
+            "d1b3",
+            "d1a4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30003,
+          "processWallMs": 285,
+          "sampledKernelPeakRssKiB": 324320
+        },
+        "balanced": {
+          "selected": "b1a3",
+          "engineReturnedMove": "h2h3",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "h2h3",
+            "c3c4",
+            "b1a3"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30017,
+          "processWallMs": 328,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "strong": {
+          "selected": "h2h3",
+          "engineReturnedMove": "h2h3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "h2h3"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30001,
+          "processWallMs": 345,
+          "sampledKernelPeakRssKiB": 324236
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 3,
+      "timeClass": "blitz",
+      "ply": 38,
+      "turn": "b",
+      "selfRating": 1639,
+      "opponentRating": 1604,
+      "observed": "g5g4",
+      "maia": {
+        "selected": "g5g4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "g5g4",
+          "g5g6",
+          "g5h6",
+          "g5f6",
+          "g5f4"
+        ],
+        "queryWallMs": 52
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "g5f4",
+          "engineReturnedMove": "g5g4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "g5g4",
+            "g5f4",
+            "g5g6",
+            "g5f6",
+            "g5h6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30013,
+          "processWallMs": 369,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "balanced": {
+          "selected": "g5g4",
+          "engineReturnedMove": "g5g4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g5g4",
+            "g5f4",
+            "g5f6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30024,
+          "processWallMs": 354,
+          "sampledKernelPeakRssKiB": 324248
+        },
+        "strong": {
+          "selected": "g5g4",
+          "engineReturnedMove": "g5g4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g5g4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30004,
+          "processWallMs": 333,
+          "sampledKernelPeakRssKiB": 324316
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 7,
+      "timeClass": "blitz",
+      "ply": 17,
+      "turn": "w",
+      "selfRating": 1400,
+      "opponentRating": 1454,
+      "observed": "d3g6",
+      "maia": {
+        "selected": "e3e4",
+        "matched": false,
+        "observedRank": 3,
+        "rankedMoves": [
+          "e3e4",
+          "h2h3",
+          "d3g6",
+          "f3e5",
+          "f1e1"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d3g6",
+          "engineReturnedMove": "d3g6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d3g6",
+            "e3e4",
+            "d3b1",
+            "h2h3",
+            "a2a4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30006,
+          "processWallMs": 328,
+          "sampledKernelPeakRssKiB": 324252
+        },
+        "balanced": {
+          "selected": "d3g6",
+          "engineReturnedMove": "d3g6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d3g6",
+            "e3e4",
+            "h2h3"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30027,
+          "processWallMs": 361,
+          "sampledKernelPeakRssKiB": 324372
+        },
+        "strong": {
+          "selected": "d3g6",
+          "engineReturnedMove": "d3g6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d3g6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30033,
+          "processWallMs": 350,
+          "sampledKernelPeakRssKiB": 324460
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 7,
+      "timeClass": "blitz",
+      "ply": 38,
+      "turn": "b",
+      "selfRating": 1454,
+      "opponentRating": 1400,
+      "observed": "g7f6",
+      "maia": {
+        "selected": "g7f6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "g7f6",
+          "e8f7",
+          "e8c8",
+          "e8d7",
+          "a8d8"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e8c8",
+          "engineReturnedMove": "g7f6",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "g7f6",
+            "e8c8",
+            "e8f7",
+            "e8d7",
+            "e8f8"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30016,
+          "processWallMs": 299,
+          "sampledKernelPeakRssKiB": 324468
+        },
+        "balanced": {
+          "selected": "g7f6",
+          "engineReturnedMove": "g7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g7f6",
+            "e8c8",
+            "e8d7"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30029,
+          "processWallMs": 289,
+          "sampledKernelPeakRssKiB": 324356
+        },
+        "strong": {
+          "selected": "g7f6",
+          "engineReturnedMove": "g7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g7f6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30006,
+          "processWallMs": 290,
+          "sampledKernelPeakRssKiB": 324344
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 11,
+      "timeClass": "blitz",
+      "ply": 25,
+      "turn": "w",
+      "selfRating": 1540,
+      "opponentRating": 1585,
+      "observed": "c2c3",
+      "maia": {
+        "selected": "c2c3",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "c2c3",
+          "f3e5",
+          "g5h6",
+          "e2d3",
+          "d2e3"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d2e3",
+          "engineReturnedMove": "d2e3",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d2e3",
+            "g5h6",
+            "f3e5",
+            "d4d5",
+            "d2c1"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30008,
+          "processWallMs": 296,
+          "sampledKernelPeakRssKiB": 324580
+        },
+        "balanced": {
+          "selected": "d4d5",
+          "engineReturnedMove": "d4d5",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d4d5",
+            "f3e5",
+            "g5h6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30012,
+          "processWallMs": 291,
+          "sampledKernelPeakRssKiB": 324468
+        },
+        "strong": {
+          "selected": "g5h6",
+          "engineReturnedMove": "g5h6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g5h6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30016,
+          "processWallMs": 321,
+          "sampledKernelPeakRssKiB": 324348
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 11,
+      "timeClass": "blitz",
+      "ply": 58,
+      "turn": "b",
+      "selfRating": 1585,
+      "opponentRating": 1540,
+      "observed": "e8e6",
+      "maia": {
+        "selected": "e8e6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e8e6",
+          "d7e6",
+          "e8e7",
+          "g6g5",
+          "f8d6"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e8e6",
+          "engineReturnedMove": "e8e6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d7e6",
+            "e8e6",
+            "f8d6",
+            "d7a4",
+            "g6g5"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30031,
+          "processWallMs": 344,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "balanced": {
+          "selected": "e8e6",
+          "engineReturnedMove": "e8e6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8e6",
+            "d7e6",
+            "f8d6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30011,
+          "processWallMs": 292,
+          "sampledKernelPeakRssKiB": 324464
+        },
+        "strong": {
+          "selected": "e8e6",
+          "engineReturnedMove": "e8e6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8e6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30015,
+          "processWallMs": 343,
+          "sampledKernelPeakRssKiB": 324320
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 15,
+      "timeClass": "rapid",
+      "ply": 29,
+      "turn": "w",
+      "selfRating": 1443,
+      "opponentRating": 1496,
+      "observed": "e5f6",
+      "maia": {
+        "selected": "e5f6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e5f6",
+          "a1c1",
+          "d2c4",
+          "f2f3",
+          "h5e2"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "f1d1",
+          "engineReturnedMove": "e5f6",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e5f6",
+            "f1c1",
+            "f1d1",
+            "a1c1",
+            "a2a4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30000,
+          "processWallMs": 293,
+          "sampledKernelPeakRssKiB": 324348
+        },
+        "balanced": {
+          "selected": "f1c1",
+          "engineReturnedMove": "f1c1",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "a1c1",
+            "f1c1",
+            "e5f6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 3,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30024,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324580
+        },
+        "strong": {
+          "selected": "e5f6",
+          "engineReturnedMove": "e5f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e5f6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30001,
+          "processWallMs": 328,
+          "sampledKernelPeakRssKiB": 324580
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 15,
+      "timeClass": "rapid",
+      "ply": 68,
+      "turn": "b",
+      "selfRating": 1496,
+      "opponentRating": 1443,
+      "observed": "d8d3",
+      "maia": {
+        "selected": "d8d2",
+        "matched": false,
+        "observedRank": 5,
+        "rankedMoves": [
+          "d8d2",
+          "c2c6",
+          "d8c8",
+          "c2d2",
+          "d8d3"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d8d2",
+          "engineReturnedMove": "d8d2",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d8d2",
+            "d8c8",
+            "c2d2",
+            "c2c8",
+            "c2c7"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30038,
+          "processWallMs": 430,
+          "sampledKernelPeakRssKiB": 324232
+        },
+        "balanced": {
+          "selected": "d8d2",
+          "engineReturnedMove": "d8d2",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d8d2",
+            "d8c8",
+            "d8d6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30022,
+          "processWallMs": 307,
+          "sampledKernelPeakRssKiB": 324180
+        },
+        "strong": {
+          "selected": "d8d2",
+          "engineReturnedMove": "d8d2",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d8d2"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30015,
+          "processWallMs": 286,
+          "sampledKernelPeakRssKiB": 324540
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 16,
+      "timeClass": "rapid",
+      "ply": 7,
+      "turn": "w",
+      "selfRating": 1578,
+      "opponentRating": 1553,
+      "observed": "f3d4",
+      "maia": {
+        "selected": "f3d4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "f3d4",
+          "d1d4",
+          "f1c4",
+          "c2c3",
+          "f3g5"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "c1f4",
+          "engineReturnedMove": "f3d4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "f3d4",
+            "f1c4",
+            "d1d4",
+            "a2a4",
+            "c1f4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30017,
+          "processWallMs": 277,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "balanced": {
+          "selected": "f3d4",
+          "engineReturnedMove": "f3d4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f3d4",
+            "f1c4",
+            "d1d4"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30020,
+          "processWallMs": 277,
+          "sampledKernelPeakRssKiB": 324232
+        },
+        "strong": {
+          "selected": "f3d4",
+          "engineReturnedMove": "f3d4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f3d4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30022,
+          "processWallMs": 311,
+          "sampledKernelPeakRssKiB": 324504
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 16,
+      "timeClass": "rapid",
+      "ply": 18,
+      "turn": "b",
+      "selfRating": 1553,
+      "opponentRating": 1578,
+      "observed": "e8d7",
+      "maia": {
+        "selected": "e8f8",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "e8f8",
+          "e8d7",
+          "g7g6"
+        ],
+        "queryWallMs": 37
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e8f8",
+          "engineReturnedMove": "e8f8",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8f8",
+            "e8d7",
+            "g7g6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30028,
+          "processWallMs": 388,
+          "sampledKernelPeakRssKiB": 324396
+        },
+        "balanced": {
+          "selected": "e8f8",
+          "engineReturnedMove": "e8f8",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8f8",
+            "e8d7",
+            "g7g6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30028,
+          "processWallMs": 341,
+          "sampledKernelPeakRssKiB": 324348
+        },
+        "strong": {
+          "selected": "e8f8",
+          "engineReturnedMove": "e8f8",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8f8"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30029,
+          "processWallMs": 285,
+          "sampledKernelPeakRssKiB": 324320
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 18,
+      "timeClass": "rapid",
+      "ply": 23,
+      "turn": "w",
+      "selfRating": 1690,
+      "opponentRating": 1645,
+      "observed": "e1g1",
+      "maia": {
+        "selected": "e1g1",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e1g1",
+          "d1d3",
+          "c2h7",
+          "a2a3",
+          "f3g5"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "c2h7",
+          "engineReturnedMove": "c2h7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c2h7",
+            "a2a4",
+            "d1d3",
+            "a2a3",
+            "h2h4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30096,
+          "processWallMs": 313,
+          "sampledKernelPeakRssKiB": 324504
+        },
+        "balanced": {
+          "selected": "c2h7",
+          "engineReturnedMove": "c2h7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c2h7",
+            "a2a3",
+            "e1g1"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 3,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30011,
+          "processWallMs": 284,
+          "sampledKernelPeakRssKiB": 324412
+        },
+        "strong": {
+          "selected": "c2h7",
+          "engineReturnedMove": "c2h7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c2h7"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30005,
+          "processWallMs": 330,
+          "sampledKernelPeakRssKiB": 324588
+        }
+      }
+    },
+    {
+      "band": "1400–1699",
+      "archiveOrdinal": 18,
+      "timeClass": "rapid",
+      "ply": 56,
+      "turn": "b",
+      "selfRating": 1645,
+      "opponentRating": 1690,
+      "observed": "h8g8",
+      "maia": {
+        "selected": "f8f7",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "f8f7",
+          "h8g8",
+          "c6e8",
+          "c6c4",
+          "f8g8"
+        ],
+        "queryWallMs": 52
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e7d7",
+          "engineReturnedMove": "h8g8",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "h8g8",
+            "f8f7",
+            "e7d8",
+            "e7d7",
+            "c6e8"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30025,
+          "processWallMs": 447,
+          "sampledKernelPeakRssKiB": 324232
+        },
+        "balanced": {
+          "selected": "f8f7",
+          "engineReturnedMove": "e7d8",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e7d8",
+            "h8g8",
+            "f8f7"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30030,
+          "processWallMs": 327,
+          "sampledKernelPeakRssKiB": 324352
+        },
+        "strong": {
+          "selected": "f8f7",
+          "engineReturnedMove": "f8f7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f8f7"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30041,
+          "processWallMs": 368,
+          "sampledKernelPeakRssKiB": 324392
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 1,
+      "timeClass": "blitz",
+      "ply": 29,
+      "turn": "w",
+      "selfRating": 1825,
+      "opponentRating": 1790,
+      "observed": "c4d5",
+      "maia": {
+        "selected": "c4d5",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "c4d5",
+          "d1d5",
+          "e4d5",
+          "e3g5",
+          "c4c5"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "c4d5",
+          "engineReturnedMove": "c4d5",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c4d5",
+            "e4d5",
+            "d1d5",
+            "e3g5",
+            "e3a7"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30027,
+          "processWallMs": 347,
+          "sampledKernelPeakRssKiB": 324464
+        },
+        "balanced": {
+          "selected": "c4d5",
+          "engineReturnedMove": "c4d5",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c4d5",
+            "e4d5",
+            "d1d5"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30001,
+          "processWallMs": 316,
+          "sampledKernelPeakRssKiB": 324204
+        },
+        "strong": {
+          "selected": "c4d5",
+          "engineReturnedMove": "c4d5",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c4d5"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30020,
+          "processWallMs": 316,
+          "sampledKernelPeakRssKiB": 324172
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 1,
+      "timeClass": "blitz",
+      "ply": 72,
+      "turn": "b",
+      "selfRating": 1790,
+      "opponentRating": 1825,
+      "observed": "f6g5",
+      "maia": {
+        "selected": "f6g5",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "f6g5",
+          "c5d4",
+          "f6e7",
+          "h5h4",
+          "c5d6"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "f6f7",
+          "engineReturnedMove": "f6e7",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "f6e7",
+            "c5d4",
+            "f6f7",
+            "h5h4",
+            "c5a7"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30027,
+          "processWallMs": 452,
+          "sampledKernelPeakRssKiB": 324576
+        },
+        "balanced": {
+          "selected": "h5h4",
+          "engineReturnedMove": "h5h4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "h5h4",
+            "c5d4",
+            "f6e7"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30016,
+          "processWallMs": 299,
+          "sampledKernelPeakRssKiB": 324232
+        },
+        "strong": {
+          "selected": "c5d4",
+          "engineReturnedMove": "c5d4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c5d4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30021,
+          "processWallMs": 288,
+          "sampledKernelPeakRssKiB": 324504
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 4,
+      "timeClass": "blitz",
+      "ply": 37,
+      "turn": "w",
+      "selfRating": 1740,
+      "opponentRating": 1735,
+      "observed": "e3d4",
+      "maia": {
+        "selected": "e3d4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e3d4",
+          "f2f3",
+          "a3b2",
+          "c2c4",
+          "b3b4"
+        ],
+        "queryWallMs": 49
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e3d4",
+          "engineReturnedMove": "e3d4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e3d4",
+            "f2f3",
+            "a3b2",
+            "h2h4",
+            "b3b4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30053,
+          "processWallMs": 300,
+          "sampledKernelPeakRssKiB": 324472
+        },
+        "balanced": {
+          "selected": "e3d4",
+          "engineReturnedMove": "e3d4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e3d4",
+            "f2f3",
+            "a3b2"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30020,
+          "processWallMs": 295,
+          "sampledKernelPeakRssKiB": 324544
+        },
+        "strong": {
+          "selected": "e3d4",
+          "engineReturnedMove": "e3d4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e3d4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30001,
+          "processWallMs": 281,
+          "sampledKernelPeakRssKiB": 324456
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 4,
+      "timeClass": "blitz",
+      "ply": 90,
+      "turn": "b",
+      "selfRating": 1735,
+      "opponentRating": 1740,
+      "observed": "h4g3",
+      "maia": {
+        "selected": "h4g3",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "h4g3",
+          "h4g5",
+          "f7f5",
+          "f7f6",
+          "h4h5"
+        ],
+        "queryWallMs": 55
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "h4g3",
+          "engineReturnedMove": "h4g3",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "h4g3",
+            "h4g5",
+            "c7c8",
+            "f7f6",
+            "h4h5"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30008,
+          "processWallMs": 308,
+          "sampledKernelPeakRssKiB": 324544
+        },
+        "balanced": {
+          "selected": "h4g3",
+          "engineReturnedMove": "h4g3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "h4g3",
+            "h4g5",
+            "h4h5"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30002,
+          "processWallMs": 349,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "strong": {
+          "selected": "h4g5",
+          "engineReturnedMove": "h4g5",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "h4g5"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30010,
+          "processWallMs": 271,
+          "sampledKernelPeakRssKiB": 324232
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 10,
+      "timeClass": "blitz",
+      "ply": 23,
+      "turn": "w",
+      "selfRating": 1968,
+      "opponentRating": 1954,
+      "observed": "e3e4",
+      "maia": {
+        "selected": "e3e4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e3e4",
+          "c1a3",
+          "f2f4",
+          "c4d3",
+          "a2a4"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e3e4",
+          "engineReturnedMove": "c1a3",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "c1a3",
+            "e3e4",
+            "f1e1",
+            "c4d3",
+            "a2a4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30011,
+          "processWallMs": 286,
+          "sampledKernelPeakRssKiB": 324348
+        },
+        "balanced": {
+          "selected": "c1a3",
+          "engineReturnedMove": "c1a3",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "c1a3",
+            "f2f4",
+            "a2a4"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30010,
+          "processWallMs": 289,
+          "sampledKernelPeakRssKiB": 324536
+        },
+        "strong": {
+          "selected": "c1a3",
+          "engineReturnedMove": "c1a3",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c1a3"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30013,
+          "processWallMs": 275,
+          "sampledKernelPeakRssKiB": 324344
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 10,
+      "timeClass": "blitz",
+      "ply": 56,
+      "turn": "b",
+      "selfRating": 1954,
+      "opponentRating": 1968,
+      "observed": "d7f6",
+      "maia": {
+        "selected": "d7f6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "d7f6",
+          "g7f6",
+          "a8b8",
+          "e6e5",
+          "g7g6"
+        ],
+        "queryWallMs": 51
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d7f6",
+          "engineReturnedMove": "d7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d7f6",
+            "g7f6",
+            "h8g8",
+            "d7b6",
+            "e6e5"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30020,
+          "processWallMs": 293,
+          "sampledKernelPeakRssKiB": 324368
+        },
+        "balanced": {
+          "selected": "d7f6",
+          "engineReturnedMove": "d7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d7f6",
+            "g7f6",
+            "h8g8"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30028,
+          "processWallMs": 459,
+          "sampledKernelPeakRssKiB": 324536
+        },
+        "strong": {
+          "selected": "d7f6",
+          "engineReturnedMove": "d7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d7f6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30003,
+          "processWallMs": 373,
+          "sampledKernelPeakRssKiB": 324172
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 12,
+      "timeClass": "blitz",
+      "ply": 11,
+      "turn": "w",
+      "selfRating": 1834,
+      "opponentRating": 1861,
+      "observed": "d1a4",
+      "maia": {
+        "selected": "d1a4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "d1a4",
+          "f2f3",
+          "c1g5",
+          "d1c2",
+          "f1c4"
+        ],
+        "queryWallMs": 48
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d1a4",
+          "engineReturnedMove": "d1a4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d1a4",
+            "f1c4",
+            "c1g5",
+            "g1f3",
+            "d1c2"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30011,
+          "processWallMs": 430,
+          "sampledKernelPeakRssKiB": 324348
+        },
+        "balanced": {
+          "selected": "d1a4",
+          "engineReturnedMove": "d1a4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d1a4",
+            "c1g5",
+            "f1c4"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30017,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324436
+        },
+        "strong": {
+          "selected": "d1a4",
+          "engineReturnedMove": "d1a4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d1a4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30011,
+          "processWallMs": 363,
+          "sampledKernelPeakRssKiB": 324588
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 12,
+      "timeClass": "blitz",
+      "ply": 28,
+      "turn": "b",
+      "selfRating": 1861,
+      "opponentRating": 1834,
+      "observed": "g7f6",
+      "maia": {
+        "selected": "g7f6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "g7f6",
+          "f8d8",
+          "g7g6",
+          "d7c6",
+          "e6g4"
+        ],
+        "queryWallMs": 49
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "g7f6",
+          "engineReturnedMove": "g7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g7f6",
+            "b8b7",
+            "d7c6",
+            "e6g4",
+            "h7h6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30024,
+          "processWallMs": 386,
+          "sampledKernelPeakRssKiB": 324580
+        },
+        "balanced": {
+          "selected": "g7f6",
+          "engineReturnedMove": "g7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g7f6",
+            "d7c6",
+            "b8b7"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30010,
+          "processWallMs": 320,
+          "sampledKernelPeakRssKiB": 324588
+        },
+        "strong": {
+          "selected": "g7f6",
+          "engineReturnedMove": "g7f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g7f6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30024,
+          "processWallMs": 290,
+          "sampledKernelPeakRssKiB": 324588
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 14,
+      "timeClass": "rapid",
+      "ply": 19,
+      "turn": "w",
+      "selfRating": 1802,
+      "opponentRating": 1753,
+      "observed": "g2g4",
+      "maia": {
+        "selected": "g2g4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "g2g4",
+          "c1e3",
+          "c3e2",
+          "d1e2",
+          "g2g3"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "c4b3",
+          "engineReturnedMove": "g2g4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "g2g4",
+            "g2g3",
+            "h2g1",
+            "d1e2",
+            "c4b3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30030,
+          "processWallMs": 302,
+          "sampledKernelPeakRssKiB": 324580
+        },
+        "balanced": {
+          "selected": "g2g4",
+          "engineReturnedMove": "g2g4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g2g4",
+            "c3e2",
+            "d3d4"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30042,
+          "processWallMs": 458,
+          "sampledKernelPeakRssKiB": 324588
+        },
+        "strong": {
+          "selected": "g2g4",
+          "engineReturnedMove": "g2g4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g2g4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30039,
+          "processWallMs": 310,
+          "sampledKernelPeakRssKiB": 324544
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 14,
+      "timeClass": "rapid",
+      "ply": 46,
+      "turn": "b",
+      "selfRating": 1753,
+      "opponentRating": 1802,
+      "observed": "d7e5",
+      "maia": {
+        "selected": "d7e5",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "d7e5",
+          "g5f4",
+          "e8c8",
+          "e8g8",
+          "h5h4"
+        ],
+        "queryWallMs": 51
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "g5e7",
+          "engineReturnedMove": "g5e7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g5f6",
+            "g5h4",
+            "d7e5",
+            "g5h6",
+            "g5d8"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 3,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30010,
+          "processWallMs": 380,
+          "sampledKernelPeakRssKiB": 324248
+        },
+        "balanced": {
+          "selected": "g5f6",
+          "engineReturnedMove": "g5f6",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "g5f6",
+            "d7e5",
+            "g5e7"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30013,
+          "processWallMs": 422,
+          "sampledKernelPeakRssKiB": 324396
+        },
+        "strong": {
+          "selected": "g5f4",
+          "engineReturnedMove": "g5f4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g5f4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30009,
+          "processWallMs": 301,
+          "sampledKernelPeakRssKiB": 324356
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 19,
+      "timeClass": "rapid",
+      "ply": 33,
+      "turn": "w",
+      "selfRating": 1735,
+      "opponentRating": 1718,
+      "observed": "e2h5",
+      "maia": {
+        "selected": "e2f3",
+        "matched": false,
+        "observedRank": null,
+        "rankedMoves": [
+          "e2f3",
+          "b2b4",
+          "e1f3",
+          "g2g3",
+          "f2f3"
+        ],
+        "queryWallMs": 49
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d1b1",
+          "engineReturnedMove": "e2f3",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e2f3",
+            "d1b1",
+            "d1a1",
+            "g2g3",
+            "b2b3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30005,
+          "processWallMs": 301,
+          "sampledKernelPeakRssKiB": 324252
+        },
+        "balanced": {
+          "selected": "e2f3",
+          "engineReturnedMove": "e2f3",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e2f3",
+            "d1b1",
+            "d1a1"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30028,
+          "processWallMs": 357,
+          "sampledKernelPeakRssKiB": 324468
+        },
+        "strong": {
+          "selected": "e2f3",
+          "engineReturnedMove": "e2f3",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e2f3"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30016,
+          "processWallMs": 286,
+          "sampledKernelPeakRssKiB": 324588
+        }
+      }
+    },
+    {
+      "band": "1700–1999",
+      "archiveOrdinal": 19,
+      "timeClass": "rapid",
+      "ply": 76,
+      "turn": "b",
+      "selfRating": 1718,
+      "opponentRating": 1735,
+      "observed": "e2e6",
+      "maia": {
+        "selected": "e2e6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e2e6",
+          "e8e6",
+          "e2g4",
+          "e2e3",
+          "e2f2"
+        ],
+        "queryWallMs": 54
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e8e6",
+          "engineReturnedMove": "e8e6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8e6",
+            "e2e6",
+            "e2f2",
+            "f8e7",
+            "e2f1"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30018,
+          "processWallMs": 429,
+          "sampledKernelPeakRssKiB": 324320
+        },
+        "balanced": {
+          "selected": "e8e6",
+          "engineReturnedMove": "e8e6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8e6",
+            "e2f2",
+            "e2e6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 3,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30020,
+          "processWallMs": 346,
+          "sampledKernelPeakRssKiB": 324580
+        },
+        "strong": {
+          "selected": "e8e6",
+          "engineReturnedMove": "e8e6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8e6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30002,
+          "processWallMs": 283,
+          "sampledKernelPeakRssKiB": 324352
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 8,
+      "timeClass": "blitz",
+      "ply": 15,
+      "turn": "w",
+      "selfRating": 2137,
+      "opponentRating": 2138,
+      "observed": "c2c4",
+      "maia": {
+        "selected": "c2c4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "c2c4",
+          "d4e5",
+          "b1d2",
+          "h2h3",
+          "a2a4"
+        ],
+        "queryWallMs": 48
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "a2a4",
+          "engineReturnedMove": "c2c4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "c2c4",
+            "a2a4",
+            "b2a3",
+            "h2h3",
+            "d1c1"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30013,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324352
+        },
+        "balanced": {
+          "selected": "c2c4",
+          "engineReturnedMove": "c2c4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c2c4",
+            "a2a4",
+            "d1c1"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30023,
+          "processWallMs": 329,
+          "sampledKernelPeakRssKiB": 324508
+        },
+        "strong": {
+          "selected": "c2c4",
+          "engineReturnedMove": "c2c4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c2c4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30023,
+          "processWallMs": 297,
+          "sampledKernelPeakRssKiB": 324580
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 8,
+      "timeClass": "blitz",
+      "ply": 36,
+      "turn": "b",
+      "selfRating": 2138,
+      "opponentRating": 2137,
+      "observed": "a6b5",
+      "maia": {
+        "selected": "a6b5",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "a6b5",
+          "c8b7",
+          "c5b4",
+          "a8b8",
+          "d7e5"
+        ],
+        "queryWallMs": 51
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "b6b8",
+          "engineReturnedMove": "b6b8",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c8b7",
+            "b6b8",
+            "h7h5",
+            "c5b4",
+            "a8b8"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30014,
+          "processWallMs": 336,
+          "sampledKernelPeakRssKiB": 324320
+        },
+        "balanced": {
+          "selected": "b6b8",
+          "engineReturnedMove": "b6b8",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "b6b8",
+            "c8b7",
+            "h7h6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30004,
+          "processWallMs": 485,
+          "sampledKernelPeakRssKiB": 324508
+        },
+        "strong": {
+          "selected": "c8b7",
+          "engineReturnedMove": "c8b7",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c8b7"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30005,
+          "processWallMs": 302,
+          "sampledKernelPeakRssKiB": 324588
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 27,
+      "timeClass": "blitz",
+      "ply": 21,
+      "turn": "w",
+      "selfRating": 2205,
+      "opponentRating": 2156,
+      "observed": "g4h5",
+      "maia": {
+        "selected": "b1d2",
+        "matched": false,
+        "observedRank": 5,
+        "rankedMoves": [
+          "b1d2",
+          "d1f3",
+          "e3e4",
+          "b2b3",
+          "g4h5"
+        ],
+        "queryWallMs": 49
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d1e2",
+          "engineReturnedMove": "e3e4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e3e4",
+            "a2a4",
+            "b1d2",
+            "d1e2",
+            "b2b3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30019,
+          "processWallMs": 295,
+          "sampledKernelPeakRssKiB": 324452
+        },
+        "balanced": {
+          "selected": "a2a4",
+          "engineReturnedMove": "e3e4",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e3e4",
+            "a2a4",
+            "b1d2"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30022,
+          "processWallMs": 301,
+          "sampledKernelPeakRssKiB": 324176
+        },
+        "strong": {
+          "selected": "e3e4",
+          "engineReturnedMove": "e3e4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e3e4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30009,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324504
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 27,
+      "timeClass": "blitz",
+      "ply": 52,
+      "turn": "b",
+      "selfRating": 2156,
+      "opponentRating": 2205,
+      "observed": "f8f6",
+      "maia": {
+        "selected": "f8f6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "f8f6",
+          "g4f4",
+          "d3f4",
+          "f8f7",
+          "g4g5"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "f8f6",
+          "engineReturnedMove": "f8f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f8f6",
+            "g4g6",
+            "f8f7",
+            "g4f5",
+            "d3f4"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30010,
+          "processWallMs": 323,
+          "sampledKernelPeakRssKiB": 324356
+        },
+        "balanced": {
+          "selected": "f8f6",
+          "engineReturnedMove": "f8f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f8f6",
+            "g4g5",
+            "g4g6"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30028,
+          "processWallMs": 464,
+          "sampledKernelPeakRssKiB": 324456
+        },
+        "strong": {
+          "selected": "f8f6",
+          "engineReturnedMove": "f8f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f8f6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30029,
+          "processWallMs": 289,
+          "sampledKernelPeakRssKiB": 324236
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 31,
+      "timeClass": "blitz",
+      "ply": 21,
+      "turn": "w",
+      "selfRating": 2125,
+      "opponentRating": 2080,
+      "observed": "d1b3",
+      "maia": {
+        "selected": "d1b3",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "d1b3",
+          "c1d2",
+          "c4d5",
+          "e2e3",
+          "c4c5"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e2e3",
+          "engineReturnedMove": "c1d2",
+          "matched": false,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "c1d2",
+            "h1g2",
+            "e2e3",
+            "c4d5",
+            "a2a3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30012,
+          "processWallMs": 282,
+          "sampledKernelPeakRssKiB": 324472
+        },
+        "balanced": {
+          "selected": "h1g2",
+          "engineReturnedMove": "h1g2",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "h1g2",
+            "c1d2",
+            "e2e3"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30023,
+          "processWallMs": 276,
+          "sampledKernelPeakRssKiB": 324252
+        },
+        "strong": {
+          "selected": "c1d2",
+          "engineReturnedMove": "c1d2",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "c1d2"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30045,
+          "processWallMs": 276,
+          "sampledKernelPeakRssKiB": 324464
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 31,
+      "timeClass": "blitz",
+      "ply": 50,
+      "turn": "b",
+      "selfRating": 2080,
+      "opponentRating": 2125,
+      "observed": "h1h2",
+      "maia": {
+        "selected": "h1h2",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "h1h2",
+          "h1b1",
+          "a7a5",
+          "d7b6",
+          "d7b8"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d7b6",
+          "engineReturnedMove": "d7b6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f7f5",
+            "d7b6",
+            "h1h2",
+            "b4b3",
+            "a7a5"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 3,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30001,
+          "processWallMs": 324,
+          "sampledKernelPeakRssKiB": 324248
+        },
+        "balanced": {
+          "selected": "d7b6",
+          "engineReturnedMove": "d7b6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d7b6",
+            "b4b3",
+            "a7a5"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30040,
+          "processWallMs": 398,
+          "sampledKernelPeakRssKiB": 324332
+        },
+        "strong": {
+          "selected": "d7b6",
+          "engineReturnedMove": "d7b6",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "d7b6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30001,
+          "processWallMs": 290,
+          "sampledKernelPeakRssKiB": 324348
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 32,
+      "timeClass": "blitz",
+      "ply": 19,
+      "turn": "w",
+      "selfRating": 2103,
+      "opponentRating": 2125,
+      "observed": "d1e2",
+      "maia": {
+        "selected": "e1g1",
+        "matched": false,
+        "observedRank": 2,
+        "rankedMoves": [
+          "e1g1",
+          "d1e2",
+          "f3e5",
+          "g2g4",
+          "a2a3"
+        ],
+        "queryWallMs": 52
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "d1e2",
+          "engineReturnedMove": "h3h4",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "h3h4",
+            "g2g4",
+            "f3e5",
+            "a2a3",
+            "d1e2"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 5,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30031,
+          "processWallMs": 331,
+          "sampledKernelPeakRssKiB": 324544
+        },
+        "balanced": {
+          "selected": "h3h4",
+          "engineReturnedMove": "h3h4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f3e5",
+            "h3h4",
+            "g2g4"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30014,
+          "processWallMs": 284,
+          "sampledKernelPeakRssKiB": 324352
+        },
+        "strong": {
+          "selected": "h3h4",
+          "engineReturnedMove": "h3h4",
+          "matched": false,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "h3h4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": null,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30020,
+          "processWallMs": 287,
+          "sampledKernelPeakRssKiB": 324576
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 32,
+      "timeClass": "blitz",
+      "ply": 46,
+      "turn": "b",
+      "selfRating": 2125,
+      "opponentRating": 2103,
+      "observed": "b7f3",
+      "maia": {
+        "selected": "b7f3",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "b7f3",
+          "f8h6",
+          "e7d5",
+          "e7c6",
+          "d8d5"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "b7f3",
+          "engineReturnedMove": "b7f3",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "b7f3",
+            "b7d5",
+            "f7e8",
+            "d8b6",
+            "f8h6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30014,
+          "processWallMs": 457,
+          "sampledKernelPeakRssKiB": 324348
+        },
+        "balanced": {
+          "selected": "b7f3",
+          "engineReturnedMove": "b7f3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "f8h6",
+            "b7f3",
+            "b7d5"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30002,
+          "processWallMs": 454,
+          "sampledKernelPeakRssKiB": 324428
+        },
+        "strong": {
+          "selected": "b7f3",
+          "engineReturnedMove": "b7f3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "b7f3"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30019,
+          "processWallMs": 308,
+          "sampledKernelPeakRssKiB": 324580
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 34,
+      "timeClass": "blitz",
+      "ply": 23,
+      "turn": "w",
+      "selfRating": 2072,
+      "opponentRating": 2073,
+      "observed": "b2b3",
+      "maia": {
+        "selected": "a2a3",
+        "matched": false,
+        "observedRank": 4,
+        "rankedMoves": [
+          "a2a3",
+          "a1c1",
+          "d1d2",
+          "b2b3",
+          "d4d5"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "b2b3",
+          "engineReturnedMove": "b2b3",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "b2b3",
+            "d1d2",
+            "a1c1",
+            "f1e1",
+            "d1b3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30006,
+          "processWallMs": 283,
+          "sampledKernelPeakRssKiB": 324312
+        },
+        "balanced": {
+          "selected": "b2b3",
+          "engineReturnedMove": "a1c1",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "a1c1",
+            "b2b3",
+            "f1e1"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 2,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30015,
+          "processWallMs": 378,
+          "sampledKernelPeakRssKiB": 324320
+        },
+        "strong": {
+          "selected": "b2b3",
+          "engineReturnedMove": "b2b3",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "b2b3"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30001,
+          "processWallMs": 281,
+          "sampledKernelPeakRssKiB": 324468
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 34,
+      "timeClass": "blitz",
+      "ply": 56,
+      "turn": "b",
+      "selfRating": 2073,
+      "opponentRating": 2072,
+      "observed": "g3e4",
+      "maia": {
+        "selected": "g3e4",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "g3e4",
+          "h7g6",
+          "g3f1",
+          "g3f5",
+          "f7g6"
+        ],
+        "queryWallMs": 53
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "g3e4",
+          "engineReturnedMove": "g3e4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g3e4",
+            "g3f5",
+            "g3h5",
+            "g3f1",
+            "h7g6"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30033,
+          "processWallMs": 338,
+          "sampledKernelPeakRssKiB": 324232
+        },
+        "balanced": {
+          "selected": "g3e4",
+          "engineReturnedMove": "g3e4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g3e4",
+            "g3f5",
+            "g3h5"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30000,
+          "processWallMs": 380,
+          "sampledKernelPeakRssKiB": 324232
+        },
+        "strong": {
+          "selected": "g3e4",
+          "engineReturnedMove": "g3e4",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "g3e4"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30003,
+          "processWallMs": 321,
+          "sampledKernelPeakRssKiB": 324456
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 37,
+      "timeClass": "blitz",
+      "ply": 15,
+      "turn": "w",
+      "selfRating": 2247,
+      "opponentRating": 2248,
+      "observed": "e1g1",
+      "maia": {
+        "selected": "e1g1",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e1g1",
+          "e1f1",
+          "c2c3",
+          "d2b3",
+          "c2c4"
+        ],
+        "queryWallMs": 48
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e1g1",
+          "engineReturnedMove": "e1g1",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e1g1",
+            "f3d4",
+            "f3g1",
+            "d2b1",
+            "d2b3"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30038,
+          "processWallMs": 280,
+          "sampledKernelPeakRssKiB": 324468
+        },
+        "balanced": {
+          "selected": "e1g1",
+          "engineReturnedMove": "e1g1",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e1g1",
+            "d2b1",
+            "d2b3"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30006,
+          "processWallMs": 283,
+          "sampledKernelPeakRssKiB": 324488
+        },
+        "strong": {
+          "selected": "e1g1",
+          "engineReturnedMove": "e1g1",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e1g1"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": true,
+          "requestedNodes": 30000,
+          "reportedNodes": 30011,
+          "processWallMs": 276,
+          "sampledKernelPeakRssKiB": 324176
+        }
+      }
+    },
+    {
+      "band": "2000–2399",
+      "archiveOrdinal": 37,
+      "timeClass": "blitz",
+      "ply": 36,
+      "turn": "b",
+      "selfRating": 2248,
+      "opponentRating": 2247,
+      "observed": "e8f6",
+      "maia": {
+        "selected": "e8f6",
+        "matched": true,
+        "observedRank": 1,
+        "rankedMoves": [
+          "e8f6",
+          "c6d4",
+          "d6g3",
+          "d6e7",
+          "b7b5"
+        ],
+        "queryWallMs": 50
+      },
+      "stockfish": {
+        "gentle": {
+          "selected": "e8f6",
+          "engineReturnedMove": "e8f6",
+          "matched": true,
+          "method": "deterministic-bounded-multipv-choice",
+          "rankedMoves": [
+            "e8f6",
+            "e8g7",
+            "a7a6",
+            "a8c8",
+            "a7a5"
+          ],
+          "coherentRankingCount": 5,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30021,
+          "processWallMs": 320,
+          "sampledKernelPeakRssKiB": 324320
+        },
+        "balanced": {
+          "selected": "e8f6",
+          "engineReturnedMove": "e8f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8f6",
+            "e8g7",
+            "a8c8"
+          ],
+          "coherentRankingCount": 3,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30020,
+          "processWallMs": 365,
+          "sampledKernelPeakRssKiB": 324460
+        },
+        "strong": {
+          "selected": "e8f6",
+          "engineReturnedMove": "e8f6",
+          "matched": true,
+          "method": "actual-best-move",
+          "rankedMoves": [
+            "e8f6"
+          ],
+          "coherentRankingCount": 1,
+          "rankingComplete": true,
+          "observedRank": 1,
+          "bounds": false,
+          "requestedNodes": 30000,
+          "reportedNodes": 30015,
+          "processWallMs": 306,
+          "sampledKernelPeakRssKiB": 324544
+        }
+      }
+    }
+  ],
+  "limitations": "Temporal sample after training cutoff and checkpoint publication, prospectively selected first eligible records; 24 games/two correlated moves per game, not random population sample or rating calibration. Bot tags excluded but unaided human status not independently verified. Move matching is not strength or teaching benefit. Maia UCI exposes policy ranks and human-outcome WDL, not move probabilities; no cross-entropy or calibration claim. Maia warm query and Stockfish fresh process latency are different execution forms; cold Maia separately measured. RSS is sampled kernel high-water of engine child only, not full service or AWS capacity. No live hosted deployment, AGPL code/weights bundled, paid inference or GPU."
+}

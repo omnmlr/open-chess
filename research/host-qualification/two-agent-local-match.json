@@ -1,0 +1,15 @@
+{
+  "sequence": 3,
+  "fen": "4R1k1/5ppp/r1p5/p1n2P2/8/2P2N1P/2P3P1/6K1 b - - 0 23",
+  "pgn": "[Event \"OpenChess local practice match\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"1-0\"]\n[SetUp \"1\"]\n[FEN \"6k1/5ppp/r1p5/p1n1rP2/8/2P2N1P/2P3P1/3R2K1 w - - 0 22\"]\n\n22. Rd8+ Re8 23. Rxe8# 1-0",
+  "turn": null,
+  "status": "finished",
+  "result": "1-0",
+  "reason": "checkmate",
+  "pendingDraw": null,
+  "assistance": "unassisted",
+  "legalMovesDisclosed": false,
+  "legalMoves": [],
+  "claimableDraw": null,
+  "clock": null
+}

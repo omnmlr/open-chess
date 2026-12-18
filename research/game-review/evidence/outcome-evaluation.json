@@ -1,0 +1,740 @@
+{
+  "selectionHash": "b99724af9e67b0d5b163f8a73fbdd5bafffed4e1ee9776ceeb1da346cf5d7890",
+  "metric": "openchess-wdl-rms-v1.1",
+  "interpretation": "Observed human final score from actual played positions, not unplayed counterfactuals. WDL is a self-play reference. Game-level weights and distinct temporal pools; no product human odds claim.",
+  "observations": 10032,
+  "pools": [
+    {
+      "pool": "blitz",
+      "training": 2591,
+      "validation": 1085,
+      "heldOut": 1312,
+      "validationCandidates": {
+        "constant-half": {
+          "n": 1085,
+          "games": 40,
+          "weightedSquaredError": 0.25,
+          "weightedMeanAbsoluteError": 0.5,
+          "weightedPredicted": 0.5,
+          "weightedObserved": 0.50996
+        },
+        "stockfish-selfplay": {
+          "n": 1085,
+          "games": 40,
+          "weightedSquaredError": 0.24379,
+          "weightedMeanAbsoluteError": 0.35923,
+          "weightedPredicted": 0.48444,
+          "weightedObserved": 0.50996
+        },
+        "isotonic-calibration": {
+          "n": 1085,
+          "games": 40,
+          "weightedSquaredError": 0.21324,
+          "weightedMeanAbsoluteError": 0.42304,
+          "weightedPredicted": 0.50667,
+          "weightedObserved": 0.50996
+        },
+        "ridge-context": {
+          "n": 1085,
+          "games": 40,
+          "weightedSquaredError": 0.21797,
+          "weightedMeanAbsoluteError": 0.43026,
+          "weightedPredicted": 0.50748,
+          "weightedObserved": 0.50996
+        }
+      },
+      "selected": "isotonic-calibration",
+      "heldOutMetrics": {
+        "constant-half": {
+          "n": 1312,
+          "games": 48,
+          "weightedSquaredError": 0.24479,
+          "weightedMeanAbsoluteError": 0.48958,
+          "weightedPredicted": 0.5,
+          "weightedObserved": 0.50777
+        },
+        "stockfish-selfplay": {
+          "n": 1312,
+          "games": 48,
+          "weightedSquaredError": 0.22741,
+          "weightedMeanAbsoluteError": 0.34825,
+          "weightedPredicted": 0.47688,
+          "weightedObserved": 0.50777
+        },
+        "isotonic-calibration": {
+          "n": 1312,
+          "games": 48,
+          "weightedSquaredError": 0.20492,
+          "weightedMeanAbsoluteError": 0.41279,
+          "weightedPredicted": 0.50457,
+          "weightedObserved": 0.50777
+        },
+        "ridge-context": {
+          "n": 1312,
+          "games": 48,
+          "weightedSquaredError": 0.206,
+          "weightedMeanAbsoluteError": 0.41738,
+          "weightedPredicted": 0.50299,
+          "weightedObserved": 0.50777
+        }
+      },
+      "stockfishCalibrationBins": [
+        {
+          "range": [
+            0.0,
+            0.1
+          ],
+          "n": 347,
+          "weightedPredicted": 0.00646,
+          "weightedObserved": 0.2441,
+          "weight": 12.49921
+        },
+        {
+          "range": [
+            0.1,
+            0.2
+          ],
+          "n": 23,
+          "weightedPredicted": 0.14933,
+          "weightedObserved": 0.36807,
+          "weight": 0.83133
+        },
+        {
+          "range": [
+            0.2,
+            0.3
+          ],
+          "n": 31,
+          "weightedPredicted": 0.2439,
+          "weightedObserved": 0.42499,
+          "weight": 1.17028
+        },
+        {
+          "range": [
+            0.3,
+            0.4
+          ],
+          "n": 29,
+          "weightedPredicted": 0.35799,
+          "weightedObserved": 0.46559,
+          "weight": 1.10416
+        },
+        {
+          "range": [
+            0.4,
+            0.5
+          ],
+          "n": 262,
+          "weightedPredicted": 0.4726,
+          "weightedObserved": 0.48161,
+          "weight": 9.65025
+        },
+        {
+          "range": [
+            0.5,
+            0.6
+          ],
+          "n": 261,
+          "weightedPredicted": 0.52552,
+          "weightedObserved": 0.53585,
+          "weight": 9.61656
+        },
+        {
+          "range": [
+            0.6,
+            0.7
+          ],
+          "n": 27,
+          "weightedPredicted": 0.63852,
+          "weightedObserved": 0.39096,
+          "weight": 1.02473
+        },
+        {
+          "range": [
+            0.7,
+            0.8
+          ],
+          "n": 20,
+          "weightedPredicted": 0.74434,
+          "weightedObserved": 0.7664,
+          "weight": 0.73479
+        },
+        {
+          "range": [
+            0.8,
+            0.9
+          ],
+          "n": 23,
+          "weightedPredicted": 0.85184,
+          "weightedObserved": 0.74222,
+          "weight": 0.91708
+        },
+        {
+          "range": [
+            0.9,
+            1.0
+          ],
+          "n": 289,
+          "weightedPredicted": 0.99583,
+          "weightedObserved": 0.81897,
+          "weight": 10.45161
+        }
+      ],
+      "selectedCalibrationBins": [
+        {
+          "range": [
+            0.2,
+            0.3
+          ],
+          "n": 312,
+          "weightedPredicted": 0.22414,
+          "weightedObserved": 0.23746,
+          "weight": 11.17218
+        },
+        {
+          "range": [
+            0.4,
+            0.5
+          ],
+          "n": 258,
+          "weightedPredicted": 0.45744,
+          "weightedObserved": 0.43985,
+          "weight": 9.70131
+        },
+        {
+          "range": [
+            0.5,
+            0.6
+          ],
+          "n": 434,
+          "weightedPredicted": 0.53577,
+          "weightedObserved": 0.5255,
+          "weight": 15.9401
+        },
+        {
+          "range": [
+            0.6,
+            0.7
+          ],
+          "n": 69,
+          "weightedPredicted": 0.65401,
+          "weightedObserved": 0.72668,
+          "weight": 2.52009
+        },
+        {
+          "range": [
+            0.8,
+            0.9
+          ],
+          "n": 239,
+          "weightedPredicted": 0.81799,
+          "weightedObserved": 0.83601,
+          "weight": 8.66632
+        }
+      ],
+      "sampledGameClusterBootstrapSquaredErrorImprovement95": [
+        0.00219,
+        0.0445
+      ],
+      "heldOutSubgroups": {
+        "rating<1200": {
+          "stockfish": {
+            "n": 307,
+            "games": 13,
+            "weightedSquaredError": 0.2766,
+            "weightedMeanAbsoluteError": 0.37783,
+            "weightedPredicted": 0.48077,
+            "weightedObserved": 0.5687
+          },
+          "selected": {
+            "n": 307,
+            "games": 13,
+            "weightedSquaredError": 0.22438,
+            "weightedMeanAbsoluteError": 0.4265,
+            "weightedPredicted": 0.50422,
+            "weightedObserved": 0.5687
+          }
+        },
+        "rating1200–1599": {
+          "stockfish": {
+            "n": 327,
+            "games": 15,
+            "weightedSquaredError": 0.19817,
+            "weightedMeanAbsoluteError": 0.31083,
+            "weightedPredicted": 0.45186,
+            "weightedObserved": 0.42242
+          },
+          "selected": {
+            "n": 327,
+            "games": 15,
+            "weightedSquaredError": 0.19499,
+            "weightedMeanAbsoluteError": 0.40344,
+            "weightedPredicted": 0.49251,
+            "weightedObserved": 0.42242
+          }
+        },
+        "rating1600–1999": {
+          "stockfish": {
+            "n": 365,
+            "games": 15,
+            "weightedSquaredError": 0.26654,
+            "weightedMeanAbsoluteError": 0.40282,
+            "weightedPredicted": 0.48664,
+            "weightedObserved": 0.51579
+          },
+          "selected": {
+            "n": 365,
+            "games": 15,
+            "weightedSquaredError": 0.23339,
+            "weightedMeanAbsoluteError": 0.4513,
+            "weightedPredicted": 0.51329,
+            "weightedObserved": 0.51579
+          }
+        },
+        "rating>=2000": {
+          "stockfish": {
+            "n": 313,
+            "games": 12,
+            "weightedSquaredError": 0.16407,
+            "weightedMeanAbsoluteError": 0.2955,
+            "weightedPredicted": 0.48781,
+            "weightedObserved": 0.52599
+          },
+          "selected": {
+            "n": 313,
+            "games": 12,
+            "weightedSquaredError": 0.16347,
+            "weightedMeanAbsoluteError": 0.36508,
+            "weightedPredicted": 0.50749,
+            "weightedObserved": 0.52599
+          }
+        },
+        "earlyPlies": {
+          "stockfish": {
+            "n": 574,
+            "games": 48,
+            "weightedSquaredError": 0.24042,
+            "weightedMeanAbsoluteError": 0.42267,
+            "weightedPredicted": 0.47522,
+            "weightedObserved": 0.49669
+          },
+          "selected": {
+            "n": 574,
+            "games": 48,
+            "weightedSquaredError": 0.23046,
+            "weightedMeanAbsoluteError": 0.46123,
+            "weightedPredicted": 0.50319,
+            "weightedObserved": 0.49669
+          }
+        },
+        "middlePlies": {
+          "stockfish": {
+            "n": 560,
+            "games": 46,
+            "weightedSquaredError": 0.22795,
+            "weightedMeanAbsoluteError": 0.30537,
+            "weightedPredicted": 0.47678,
+            "weightedObserved": 0.51762
+          },
+          "selected": {
+            "n": 560,
+            "games": 46,
+            "weightedSquaredError": 0.19454,
+            "weightedMeanAbsoluteError": 0.38896,
+            "weightedPredicted": 0.50337,
+            "weightedObserved": 0.51762
+          }
+        },
+        "laterPlies": {
+          "stockfish": {
+            "n": 178,
+            "games": 20,
+            "weightedSquaredError": 0.17766,
+            "weightedMeanAbsoluteError": 0.21223,
+            "weightedPredicted": 0.48332,
+            "weightedObserved": 0.51689
+          },
+          "selected": {
+            "n": 178,
+            "games": 20,
+            "weightedSquaredError": 0.14427,
+            "weightedMeanAbsoluteError": 0.31105,
+            "weightedPredicted": 0.51351,
+            "weightedObserved": 0.51689
+          }
+        }
+      }
+    },
+    {
+      "pool": "rapid",
+      "training": 2625,
+      "validation": 1110,
+      "heldOut": 1309,
+      "validationCandidates": {
+        "constant-half": {
+          "n": 1110,
+          "games": 40,
+          "weightedSquaredError": 0.2375,
+          "weightedMeanAbsoluteError": 0.475,
+          "weightedPredicted": 0.5,
+          "weightedObserved": 0.49757
+        },
+        "stockfish-selfplay": {
+          "n": 1110,
+          "games": 40,
+          "weightedSquaredError": 0.2103,
+          "weightedMeanAbsoluteError": 0.34167,
+          "weightedPredicted": 0.4746,
+          "weightedObserved": 0.49757
+        },
+        "isotonic-calibration": {
+          "n": 1110,
+          "games": 40,
+          "weightedSquaredError": 0.18897,
+          "weightedMeanAbsoluteError": 0.39359,
+          "weightedPredicted": 0.50449,
+          "weightedObserved": 0.49757
+        },
+        "ridge-context": {
+          "n": 1110,
+          "games": 40,
+          "weightedSquaredError": 0.20313,
+          "weightedMeanAbsoluteError": 0.41188,
+          "weightedPredicted": 0.50431,
+          "weightedObserved": 0.49757
+        }
+      },
+      "selected": "isotonic-calibration",
+      "heldOutMetrics": {
+        "constant-half": {
+          "n": 1309,
+          "games": 48,
+          "weightedSquaredError": 0.23958,
+          "weightedMeanAbsoluteError": 0.47917,
+          "weightedPredicted": 0.5,
+          "weightedObserved": 0.50424
+        },
+        "stockfish-selfplay": {
+          "n": 1309,
+          "games": 48,
+          "weightedSquaredError": 0.23128,
+          "weightedMeanAbsoluteError": 0.35313,
+          "weightedPredicted": 0.48114,
+          "weightedObserved": 0.50424
+        },
+        "isotonic-calibration": {
+          "n": 1309,
+          "games": 48,
+          "weightedSquaredError": 0.20102,
+          "weightedMeanAbsoluteError": 0.40112,
+          "weightedPredicted": 0.50832,
+          "weightedObserved": 0.50424
+        },
+        "ridge-context": {
+          "n": 1309,
+          "games": 48,
+          "weightedSquaredError": 0.20414,
+          "weightedMeanAbsoluteError": 0.40894,
+          "weightedPredicted": 0.50732,
+          "weightedObserved": 0.50424
+        }
+      },
+      "stockfishCalibrationBins": [
+        {
+          "range": [
+            0.0,
+            0.1
+          ],
+          "n": 342,
+          "weightedPredicted": 0.00549,
+          "weightedObserved": 0.24101,
+          "weight": 12.42217
+        },
+        {
+          "range": [
+            0.1,
+            0.2
+          ],
+          "n": 19,
+          "weightedPredicted": 0.14007,
+          "weightedObserved": 0.48571,
+          "weight": 0.71167
+        },
+        {
+          "range": [
+            0.2,
+            0.3
+          ],
+          "n": 24,
+          "weightedPredicted": 0.24185,
+          "weightedObserved": 0.45426,
+          "weight": 0.87342
+        },
+        {
+          "range": [
+            0.3,
+            0.4
+          ],
+          "n": 44,
+          "weightedPredicted": 0.35544,
+          "weightedObserved": 0.45945,
+          "weight": 1.62117
+        },
+        {
+          "range": [
+            0.4,
+            0.5
+          ],
+          "n": 260,
+          "weightedPredicted": 0.47073,
+          "weightedObserved": 0.49078,
+          "weight": 9.69988
+        },
+        {
+          "range": [
+            0.5,
+            0.6
+          ],
+          "n": 246,
+          "weightedPredicted": 0.52788,
+          "weightedObserved": 0.51584,
+          "weight": 9.09326
+        },
+        {
+          "range": [
+            0.6,
+            0.7
+          ],
+          "n": 37,
+          "weightedPredicted": 0.6388,
+          "weightedObserved": 0.66819,
+          "weight": 1.40596
+        },
+        {
+          "range": [
+            0.7,
+            0.8
+          ],
+          "n": 11,
+          "weightedPredicted": 0.73808,
+          "weightedObserved": 0.78717,
+          "weight": 0.4151
+        },
+        {
+          "range": [
+            0.8,
+            0.9
+          ],
+          "n": 22,
+          "weightedPredicted": 0.84075,
+          "weightedObserved": 0.56261,
+          "weight": 0.80726
+        },
+        {
+          "range": [
+            0.9,
+            1.0
+          ],
+          "n": 304,
+          "weightedPredicted": 0.99453,
+          "weightedObserved": 0.7809,
+          "weight": 10.95011
+        }
+      ],
+      "selectedCalibrationBins": [
+        {
+          "range": [
+            0.1,
+            0.2
+          ],
+          "n": 277,
+          "weightedPredicted": 0.19611,
+          "weightedObserved": 0.19961,
+          "weight": 9.92777
+        },
+        {
+          "range": [
+            0.3,
+            0.4
+          ],
+          "n": 8,
+          "weightedPredicted": 0.32608,
+          "weightedObserved": 0.80232,
+          "weight": 0.34305
+        },
+        {
+          "range": [
+            0.4,
+            0.5
+          ],
+          "n": 364,
+          "weightedPredicted": 0.46112,
+          "weightedObserved": 0.45924,
+          "weight": 13.55821
+        },
+        {
+          "range": [
+            0.5,
+            0.6
+          ],
+          "n": 360,
+          "weightedPredicted": 0.54133,
+          "weightedObserved": 0.54469,
+          "weight": 13.36177
+        },
+        {
+          "range": [
+            0.6,
+            0.7
+          ],
+          "n": 54,
+          "weightedPredicted": 0.66287,
+          "weightedObserved": 0.58053,
+          "weight": 1.97937
+        },
+        {
+          "range": [
+            0.8,
+            0.9
+          ],
+          "n": 246,
+          "weightedPredicted": 0.85431,
+          "weightedObserved": 0.82598,
+          "weight": 8.82982
+        }
+      ],
+      "sampledGameClusterBootstrapSquaredErrorImprovement95": [
+        0.00728,
+        0.05893
+      ],
+      "heldOutSubgroups": {
+        "rating<1200": {
+          "stockfish": {
+            "n": 323,
+            "games": 13,
+            "weightedSquaredError": 0.28658,
+            "weightedMeanAbsoluteError": 0.37484,
+            "weightedPredicted": 0.47292,
+            "weightedObserved": 0.50071
+          },
+          "selected": {
+            "n": 323,
+            "games": 13,
+            "weightedSquaredError": 0.22381,
+            "weightedMeanAbsoluteError": 0.4175,
+            "weightedPredicted": 0.50373,
+            "weightedObserved": 0.50071
+          }
+        },
+        "rating1200–1599": {
+          "stockfish": {
+            "n": 311,
+            "games": 14,
+            "weightedSquaredError": 0.17057,
+            "weightedMeanAbsoluteError": 0.30067,
+            "weightedPredicted": 0.49506,
+            "weightedObserved": 0.52111
+          },
+          "selected": {
+            "n": 311,
+            "games": 14,
+            "weightedSquaredError": 0.16137,
+            "weightedMeanAbsoluteError": 0.35807,
+            "weightedPredicted": 0.51656,
+            "weightedObserved": 0.52111
+          }
+        },
+        "rating1600–1999": {
+          "stockfish": {
+            "n": 393,
+            "games": 18,
+            "weightedSquaredError": 0.23282,
+            "weightedMeanAbsoluteError": 0.37129,
+            "weightedPredicted": 0.46036,
+            "weightedObserved": 0.50749
+          },
+          "selected": {
+            "n": 393,
+            "games": 18,
+            "weightedSquaredError": 0.20807,
+            "weightedMeanAbsoluteError": 0.41439,
+            "weightedPredicted": 0.49903,
+            "weightedObserved": 0.50749
+          }
+        },
+        "rating>=2000": {
+          "stockfish": {
+            "n": 282,
+            "games": 12,
+            "weightedSquaredError": 0.23197,
+            "weightedMeanAbsoluteError": 0.36066,
+            "weightedPredicted": 0.50547,
+            "weightedObserved": 0.48438
+          },
+          "selected": {
+            "n": 282,
+            "games": 12,
+            "weightedSquaredError": 0.20873,
+            "weightedMeanAbsoluteError": 0.41143,
+            "weightedPredicted": 0.51797,
+            "weightedObserved": 0.48438
+          }
+        },
+        "earlyPlies": {
+          "stockfish": {
+            "n": 536,
+            "games": 48,
+            "weightedSquaredError": 0.27563,
+            "weightedMeanAbsoluteError": 0.46568,
+            "weightedPredicted": 0.46607,
+            "weightedObserved": 0.50324
+          },
+          "selected": {
+            "n": 536,
+            "games": 48,
+            "weightedSquaredError": 0.24362,
+            "weightedMeanAbsoluteError": 0.4773,
+            "weightedPredicted": 0.49909,
+            "weightedObserved": 0.50324
+          }
+        },
+        "middlePlies": {
+          "stockfish": {
+            "n": 579,
+            "games": 45,
+            "weightedSquaredError": 0.22712,
+            "weightedMeanAbsoluteError": 0.30773,
+            "weightedPredicted": 0.4869,
+            "weightedObserved": 0.50317
+          },
+          "selected": {
+            "n": 579,
+            "games": 45,
+            "weightedSquaredError": 0.19323,
+            "weightedMeanAbsoluteError": 0.3762,
+            "weightedPredicted": 0.51094,
+            "weightedObserved": 0.50317
+          }
+        },
+        "laterPlies": {
+          "stockfish": {
+            "n": 194,
+            "games": 22,
+            "weightedSquaredError": 0.10638,
+            "weightedMeanAbsoluteError": 0.14221,
+            "weightedPredicted": 0.51039,
+            "weightedObserved": 0.51062
+          },
+          "selected": {
+            "n": 194,
+            "games": 22,
+            "weightedSquaredError": 0.0926,
+            "weightedMeanAbsoluteError": 0.24072,
+            "weightedPredicted": 0.52897,
+            "weightedObserved": 0.51062
+          }
+        }
+      }
+    }
+  ]
+}

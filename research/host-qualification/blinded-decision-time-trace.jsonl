@@ -1,0 +1,9 @@
+{"at":"2026-12-18T08:59:03.329Z","tool":"investigate_full_chess_history","isError":false,"kind":"career-investigation","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T08:59:05.361Z","tool":"investigate_full_chess_history","isError":false,"kind":"career-style-wait","status":"rate-limited","coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T08:59:09.903Z","tool":"investigate_full_chess_history","isError":false,"kind":"career-style-wait","status":"rate-limited","coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T08:59:16.287Z","tool":"investigate_full_chess_history","isError":false,"kind":"career-investigation","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T08:59:18.689Z","tool":"compare_full_chess_history","isError":false,"kind":"career-comparison","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T08:59:21.245Z","tool":"plan_chess_training","isError":false,"kind":"learning-plan","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T08:59:24.166Z","tool":"compare_full_chess_history","isError":false,"kind":"career-comparison","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T08:59:26.697Z","tool":"show_chess_visual","isError":false,"kind":"openchess-visual","status":null,"coverage":null,"uiAdvertised":true}
+{"at":"2026-12-18T08:59:30.083Z","tool":"start_personal_practice","isError":false,"kind":"learning-step","status":null,"coverage":null,"uiAdvertised":true}

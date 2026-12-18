@@ -1,0 +1,39 @@
+{
+  "server": {
+    "name": "rea",
+    "version": "7.2.0"
+  },
+  "protocol": "2025-11-25",
+  "tool_count": 288,
+  "tool": "analyze_javascript_application",
+  "fixture_sha256": {
+    "package.json": "f2edb8e03ef508ebe63252383e2c4d03f8227f7fd96ae71c2c81ad46968a137f",
+    "review.js": "daad4cdd0459c64c524e984f0c00d415ecb2738f4dbb6ed7f68acedfc1b99a68",
+    "score.js": "2ffc02ec977b6d90c45c707d653ece3a2e4eaf6a2a87392221e3b202e79988c3"
+  },
+  "analytical_evidence_contains_both_modules_and_expectedScoreLoss": true,
+  "result_keys": [
+    "analysis_profile",
+    "authority",
+    "confidence",
+    "environment",
+    "evidence_format",
+    "evidence_id",
+    "evidence_links",
+    "limitations",
+    "locations",
+    "normalized_result",
+    "operation",
+    "parameters",
+    "predicate_type",
+    "provider",
+    "raw_result",
+    "relationship_coverage",
+    "subject"
+  ],
+  "evidence_ids": [
+    "ev_a863d4b5fa0173797729786cc5d56733afa538cb0b235c3b287a98ce56bd350c"
+  ],
+  "result_utf8_bytes": 111532,
+  "elapsed_seconds": 2.502
+}

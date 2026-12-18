@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>OpenChess player insights</title>
+<style>
+:root{color-scheme:light dark;--page:#fafafb;--surface:#fff;--ink:#19191c;--sub:#62626a;--rule:#dadade;--soft:#ececef;--focus:#245ec4;--gain:#237047;--draw:#b4b4bd;--loss:#a23b40;--winfill:#2e7350;--lossfill:#ad5556}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--page:#101013;--surface:#19191d;--ink:#f4f4f6;--sub:#aaaab2;--rule:#38383f;--soft:#29292e;--focus:#91b7ff;--gain:#a6d6b4;--draw:#777783;--loss:#efa8a8;--winfill:#659d7b;--lossfill:#b26769}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#101013;--surface:#19191d;--ink:#f4f4f6;--sub:#aaaab2;--rule:#38383f;--soft:#29292e;--focus:#91b7ff;--gain:#a6d6b4;--draw:#777783;--loss:#efa8a8;--winfill:#659d7b;--lossfill:#b26769}}
+*{box-sizing:border-box}
+html,body{margin:0;min-width:0;color:var(--ink);background:transparent;font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{padding:6px 2px}
+[hidden]{display:none!important}
+.shell{max-width:940px;margin:0 auto;border:1px solid var(--rule);border-radius:20px;background:var(--page);padding:clamp(12px,2.5vw,24px)}
+.head{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{flex:0 0 44px;height:44px;border-radius:12px;border:1px solid #bdbdc4}
+.kicker{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{margin:1px 0;font-size:clamp(22px,5vw,32px);font-weight:720;letter-spacing:-.055em;line-height:1.1}
+h2{font-size:17px;font-weight:700;letter-spacing:-.024em;line-height:1.25}
+h3{font-size:14px;font-weight:690;letter-spacing:-.012em}
+.sub{font-size:12px;color:var(--sub);line-height:1.55}
+.lead{padding-top:12px}
+button{font:inherit;font-weight:650;color:var(--ink);border:1px solid transparent;border-radius:8px;min-height:44px;cursor:pointer;background:transparent}
+button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;background:var(--soft);padding:4px;margin:16px 0 14px;border-radius:11px}
+.tab{flex:1 1 auto;font-size:12px;padding:7px 9px}
+.tab[aria-pressed=true]{background:var(--surface);border-color:var(--rule);box-shadow:0 1px 3px #0000000a}
+.section{display:grid;gap:12px;max-height:1080px;overflow:auto;scrollbar-gutter:stable;padding:2px}
+.card{border:1px solid var(--rule);border-radius:13px;background:var(--surface);padding:14px;min-width:0}
+.stack{display:grid;gap:7px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pool-grid{display:grid;gap:8px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.two,.pool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){.grid{gap:5px}.card{padding:10px}.tab{padding:5px 6px}}
+.metric{padding:12px;border:1px solid var(--rule);border-radius:11px;background:var(--surface);min-width:0}
+.metric .value{font-size:clamp(23px,6vw,35px);font-weight:740;letter-spacing:-.05em;line-height:1.1;font-variant-numeric:tabular-nums}
+.metric .caption{color:var(--sub);font-size:11px;margin-top:5px}
+.metric .detail{font-size:11px;color:var(--sub);margin-top:3px}
+.divider{display:flex;align-items:center;gap:10px}
+.divider:after{content:"";flex:1;height:1px;background:var(--rule)}
+.scoreline{display:flex;gap:7px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.scoreline span{font-variant-numeric:tabular-nums;font-size:12px}
+.outcomes{display:flex;height:8px;border-radius:7px;overflow:hidden;background:var(--soft);margin:8px 0 4px;border:1px solid var(--rule)}
+.outcomes>span{height:100%}
+.outcomes .win{background:var(--winfill)}.outcomes .draw{background:var(--draw)}.outcomes .loss{background:var(--lossfill)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--sub);font-size:11px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.dot.win{background:var(--winfill)}.dot.draw{background:var(--draw)}.dot.loss{background:var(--lossfill)}
+.chart{display:block;width:100%;min-width:0;height:auto}
+.chart line{stroke:var(--rule);stroke-width:1}
+.chart path{fill:none;stroke:var(--ink);stroke-width:1.5}
+.chart circle{fill:var(--ink)}
+.chart text{font-size:9px;fill:var(--sub);font-family:inherit}
+.badge{align-self:start;display:inline-block;font-size:10px;font-weight:720;letter-spacing:.01em;border:1px solid var(--rule);border-radius:20px;padding:4px 8px;color:var(--sub);background:var(--soft);max-width:100%;overflow-wrap:anywhere}
+.badge.observed{color:var(--gain)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.row>*{min-width:0}
+.listrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.listrow:last-child{border-bottom:none;padding-bottom:0}
+.listrow p:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar-tick{display:flex;align-items:center;gap:8px}
+.bar-tick span:first-child{min-width:45px;font-size:11px;color:var(--sub)}
+.bar-tick span:last-child{font-size:12px;font-variant-numeric:tabular-nums}
+.track{height:7px;border-radius:7px;background:var(--soft);flex:1;min-width:10px;overflow:hidden}
+.fill{height:100%;border-radius:7px;background:var(--ink)}
+.fill.blitz{background:var(--draw)}
+.observation{padding:10px 0;border-bottom:1px solid var(--rule)}
+.observation:last-child{border-bottom:0;padding-bottom:0}
+.note{border-left:2px solid var(--rule);padding-left:10px;color:var(--sub);font-size:12px}
+.evidence{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:9px;margin-top:6px;font-variant-numeric:tabular-nums}
+.skill{display:grid;gap:6px}
+.skill .value{font-size:25px;letter-spacing:-.035em;font-weight:720;font-variant-numeric:tabular-nums}
+.empty{padding:14px;border:1px dashed var(--rule);border-radius:12px;color:var(--sub)}
+.details{margin-top:10px;color:var(--sub);font-size:12px}
+.details summary{cursor:pointer;padding:6px 0}
+ul{margin:7px 0 0;padding-left:19px}
+li{margin:4px 0;overflow-wrap:anywhere}
+.footer{font-size:11px;color:var(--sub);border-top:1px solid var(--rule);margin:15px 0 0;padding-top:10px}
+.poster{position:relative;overflow:hidden;background:#101013;color:#f6f6f8;border-radius:16px;border:1px solid #343439;padding:clamp(18px,4vw,32px)}
+.poster:before{content:"";position:absolute;right:-24px;top:-28px;width:122px;height:122px;background:repeating-conic-gradient(#a7a7b3 0% 25%,transparent 0% 50%) 0 / 34px 34px;transform:rotate(-12deg);opacity:.075;pointer-events:none}
+.poster>*{position:relative}
+.poster .kicker{color:#b2b2bb}
+.poster h2{font-size:clamp(30px,7vw,47px);font-weight:760;letter-spacing:-.055em}
+.poster .poster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}
+.poster .big{font-size:clamp(30px,9vw,52px);letter-spacing:-.06em;font-weight:740;font-variant-numeric:tabular-nums;line-height:1.1}
+.poster .caption{font-size:12px;color:#b5b5be;padding-top:3px}
+.poster .poster-rule{border-top:1px solid #3b3b43;padding-top:14px}
+.poster .outcomes{background:#34343a;border-color:#43434b}
+.poster .legend{color:#c8c8d0}
+.poster .logo{width:40px;height:40px;display:block;margin-bottom:16px}
+.poster .period{color:#b4b4bd;font-size:12px;margin-top:5px}
+.share-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.share-tools button{border-color:var(--rule);padding:8px 12px;background:var(--surface)}
+.share-summary{width:100%;min-height:111px;resize:vertical;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;font:inherit;padding:10px}
+.plan-section{margin-top:14px}
+.plan-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(min-width:640px){.plan-days{grid-template-columns:repeat(7,minmax(0,1fr))}.plan-summary[data-week=true]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.plan-day{display:grid;gap:3px;padding:8px 4px;border-color:var(--rule);background:var(--surface);text-align:center;min-height:58px}
+.plan-day span{font-size:11px;color:var(--sub);font-weight:500}
+.plan-day strong{font-size:13px;font-variant-numeric:tabular-nums}
+.plan-day[aria-pressed=true]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.plan-day[aria-pressed=true] span{color:var(--page);opacity:.8}
+.plan-activity{padding:10px 0;border-bottom:1px solid var(--rule);display:grid;gap:4px}
+.plan-activity:last-child{border-bottom:0;padding-bottom:0}
+.plan-activity .duration{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plan-allocation{display:grid;gap:7px}
+.plan-view{display:grid;gap:12px}
+.poster-name{font-size:15px;font-weight:620;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important}}
+
+/* OpenChess consumer design: editorial hierarchy, restrained chrome, host-aware color. */
+:root{--page:#fff;--surface:#f7f8fa;--ink:#17181b;--sub:#62666e;--rule:#e4e6eb;--soft:#eef0f3;--chart:#416c9b;--chartwash:#416c9b;--focus:#315b91}
+:root[data-theme=dark]{--page:#000000;--surface:#121212;--ink:#ffffff;--sub:#a1a1aa;--rule:#222222;--soft:#121212;--chart:#719bc1;--chartwash:#719bc1;--focus:#99bde7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#000000;--surface:#121212;--ink:#ffffff;--sub:#a1a1aa;--rule:#222222;--soft:#121212;--chart:#719bc1;--chartwash:#719bc1;--focus:#99bde7}}
+html,body{font-size:14px;line-height:1.55}
+body{padding:2px}
+.shell{max-width:760px;padding:clamp(16px,4vw,28px);border-radius:16px;max-height:none;overflow:visible}
+.head{gap:11px}.logo{flex-basis:38px;height:38px;border:0;border-radius:10px}
+.kicker{font-size:11px;letter-spacing:.015em;text-transform:none;font-weight:550}
+h1{font-size:clamp(23px,5vw,29px);letter-spacing:-.04em}
+h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
+.sub{font-size:12px;line-height:1.55}.lead{padding-top:12px}
+.tabs{gap:5px;background:transparent;padding:0;margin:20px 0 18px;border-radius:0;border-bottom:1px solid var(--rule)}
+.tab{flex:0 1 auto;padding:10px 12px;min-height:44px;font-size:13px;font-weight:550;border-radius:8px 8px 0 0;color:var(--sub)}
+.tab[aria-pressed=true]{background:var(--soft);border-color:transparent;color:var(--ink);box-shadow:none;font-weight:680}
+.section{gap:20px;max-height:none;overflow:visible;padding:0;scrollbar-gutter:auto}
+.card{border:0;border-radius:0;background:transparent;padding:0;min-width:0}
+.section>.card:not(.rating-panel),.section>.stack>.card{border-top:1px solid var(--rule);padding-top:15px}
+.stack{gap:9px}.grid{gap:12px}
+.metric{padding:6px 0;border:0;background:transparent;border-radius:0}
+.metric .value{font-size:clamp(23px,6.1vw,34px);font-weight:680;letter-spacing:-.045em}
+.metric .caption{font-size:12px;margin-top:3px}.metric .detail{font-size:11px}
+.pool-grid{gap:20px;grid-template-columns:1fr!important}
+.rating-panel{padding:0 0 18px;border-bottom:1px solid var(--rule)}
+.rating-panel .rating-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rating-value{font-size:clamp(34px,10vw,50px);font-weight:690;letter-spacing:-.065em;line-height:1.06;font-variant-numeric:tabular-nums}
+.rating-change{font-weight:650;font-size:14px;font-variant-numeric:tabular-nums}.rating-change.up{color:var(--gain)}.rating-change.down{color:var(--loss)}
+.rating-panel h3{color:var(--sub);font-weight:550}
+.chart{margin-top:5px}.chart path{stroke:var(--chart);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.chart path.area{fill:var(--chartwash);fill-opacity:.11;stroke:none}
+.chart circle{fill:var(--chart)}.chart line{stroke:var(--rule)}.chart text{font-size:10px}
+.chart-caption{font-size:11px;color:var(--sub)}
+.divider:after{display:none}.divider{padding-top:6px}
+.evidence{border:0;padding:0;margin-top:4px}
+.outcomes{height:7px;border:0;margin:5px 0}.legend{font-size:12px}
+.note{font-size:12px;border-left:0;padding-left:0;line-height:1.5}
+.observation{padding:13px 0}.bars{gap:9px}.fill{background:var(--chart)}.fill.blitz{background:var(--draw)}
+.skill .value{font-size:27px}.badge{background:transparent;border:0;padding:0;font-size:11px;font-weight:550}
+.empty{border:0;border-radius:10px;background:var(--surface);padding:14px}
+.details{margin-top:18px}.details summary{min-height:36px}.footer{font-size:11px;line-height:1.55}
+.poster{background:#000000;border:1px solid #222222;padding:clamp(22px,6vw,36px);border-radius:14px}
+.poster:before{width:240px;height:240px;right:-110px;top:-105px;border:1px solid #719bc1;border-radius:50%;background:none;box-shadow:none;opacity:.22}
+.poster h2{max-width:12ch;font-size:clamp(34px,9vw,54px);line-height:1.02;letter-spacing:-.06em}
+.poster .kicker{color:#a9c2e0;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+.poster .big{font-size:clamp(33px,9vw,52px)}.poster .caption{font-size:13px}.poster .poster-grid{gap:22px}
+.plan-day{background:transparent;border-color:transparent;min-height:62px;border-radius:8px}
+.plan-day[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:var(--rule)}
+.plan-day[aria-pressed=true] span{color:var(--sub);opacity:1}
+.plan-activity{padding:12px 0;gap:4px}
+@media(max-width:350px){.shell{padding:13px}.tab{padding:8px 9px;font-size:12px}.grid{gap:9px}.metric .value{font-size:23px}}
+.pool-picker{display:flex;flex-wrap:wrap;gap:6px;margin-top:-9px}
+.pool-button{font-size:12px;padding:7px 10px;min-height:44px;color:var(--sub);border:1px solid var(--rule);border-radius:8px;font-weight:550}
+.pool-button[aria-pressed=true]{color:var(--ink);background:var(--soft);border-color:transparent;font-weight:650}
+.overview-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.overview-metrics .metric .value{font-size:clamp(23px,6vw,32px);overflow-wrap:anywhere}
+.overview-metrics .metric .caption{font-size:11px}
+@media(min-width:640px){.overview-metrics{gap:20px}}
+@media(max-width:350px){.overview-metrics{gap:6px}.overview-metrics .metric .value{font-size:20px}}
+
+.pool-details{font-size:12px;color:var(--sub)}
+.pool-details summary{cursor:pointer;min-height:36px;padding:8px 0}
+.pool-details[open]>*+*{margin-top:8px}
+#scopeSummary{font-size:13px;padding-top:10px}
+#scope{margin-top:6px;line-height:1.55}
+.rating-panel{padding-bottom:10px}
+.overview-metrics .metric .caption{font-size:12px}
+/* Final consumer refinements, extending the approved pure-black design. */
+:root[data-theme=dark]{color-scheme:dark;--page:#000000;--surface:#121212;--ink:#FFFFFF;--sub:#A1A1AA;--rule:#222222;--soft:#121212;--chart:#719BC1;--chartwash:#719BC1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#000000;--surface:#121212;--ink:#FFFFFF;--sub:#A1A1AA;--rule:#222222;--soft:#121212;--chart:#719BC1;--chartwash:#719BC1}}
+.shell{background:var(--page)}
+.section,.pool-grid{overflow:visible;max-height:none}
+.pool-picker select{width:100%;min-height:44px;background:var(--surface);color:var(--ink);font:inherit;border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+.pool-picker select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.details summary,.pool-details summary{min-height:44px;padding:10px 0}
+.detail-title{font-size:14px;font-weight:650}
+.details-list{display:grid;gap:12px;margin-top:8px}
+.details-list .card{border-top:1px solid var(--rule);padding-top:12px}
+.skill-header{align-items:flex-start;gap:8px}
+.skill-header .badge{white-space:normal;max-width:45%;text-align:right}
+.skill .value{font-size:30px}
+.skill-evidence{font-size:12px;color:var(--sub)}
+.profile-assessment{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.profile-assessment strong{font-size:clamp(32px,8vw,41px);font-weight:690;letter-spacing:-.045em;line-height:1.15;font-variant-numeric:tabular-nums}
+.profile-measure{display:grid;gap:4px;border-top:1px solid var(--rule);padding:10px 0}
+.profile-measure:last-child{padding-bottom:0}
+.profile-measure .row>h3{flex:1 1 0;min-width:0}
+.measure-value{flex:0 0 auto;max-width:48%;min-width:min(72px,40%);text-align:right;font-size:20px;font-weight:680;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.estimate{position:relative;height:14px;margin:7px 0 3px;overflow:hidden;border-radius:4px;background:var(--soft)}
+.estimate-range{position:absolute;height:100%;background:var(--chart);opacity:.36}
+.estimate-mark{position:absolute;top:0;bottom:0;width:3px;background:var(--chart);transform:translateX(-50%)}
+.estimate-axes{display:flex;justify-content:space-between;color:var(--sub);font-size:11px}
+.comparison-pools{gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.comparison-score{font-size:clamp(34px,9vw,45px);font-weight:690;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.1}
+.comparison-side{min-width:0}
+.comparison-side .caption{font-size:12px;color:var(--sub)}
+.compare-metric{padding:12px 0;border-bottom:1px solid var(--rule)}
+.compare-metric:last-child{border-bottom:0}
+.compare-metric .bar-tick{gap:10px;align-items:center}
+.compare-metric .bar-tick span:first-child{width:clamp(58px,25%,122px);min-width:0;overflow-wrap:anywhere}
+.compare-metric .bar-tick span:last-child{min-width:58px;text-align:right}
+.compare-metric .bar-tick .track{min-width:10px}
+.compare-metric .bar-tick .fill.other{background:var(--draw)}
+.poster .caption{color:#A1A1AA}
+.share-summary{min-height:155px}
+.training-focus .card{border-top:1px solid var(--rule);padding-top:12px}
+.plan-summary .metric .value{font-size:clamp(28px,6vw,37px)}
+@media(max-width:350px){.comparison-score{font-size:29px}.profile-assessment strong{font-size:30px}.plan-summary .metric .value{font-size:25px}.tab{font-size:12px}}
+
+/* Editorial rhythm: room around section changes, tighter relationships within them. */
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px}
+.shell{padding:clamp(18px,4.25vw,30px)}
+.head{gap:12px}.head h1{margin:3px 0 0;line-height:1.13}
+#scopeSummary,#learningScope{padding-top:12px}
+.tabs{margin:18px 0 20px;gap:6px}
+.tab{padding:10px 12px}
+.section{gap:18px}.stack{gap:7px}.grid{gap:14px}
+.section>.divider{padding-top:var(--space-4);margin-top:var(--space-1);border-top:1px solid var(--rule)}
+.section>.divider:first-child{padding-top:0;margin-top:0;border-top:0}
+.section>.divider+*{margin-top:-8px}
+.section>.divider+.card,.section>.divider+.stack>.card:first-child,.section>.divider+.training-focus .card:first-child{padding-top:0;border-top:0}
+.section>.card:not(.rating-panel){padding-top:14px}
+.section>.divider+.card{padding-top:0;border-top:0}
+.section>details{margin-top:0}.section>details+details{margin-top:-12px}
+.section>.divider+details{margin-top:-8px}
+.pool-picker{margin-top:-6px;gap:8px}
+.rating-panel{gap:var(--space-2);padding-bottom:12px}
+.rating-graph{display:grid;gap:6px;align-items:start}
+.rating-graph .rating-top{gap:10px;margin-top:2px}
+.rating-graph .chart{margin:0;min-width:0}
+.rating-graph .chart-caption{margin:0 0 0 1px}
+.overview-metrics{padding:2px 0 0;gap:12px}
+.overview-metrics .metric{padding:3px 0}
+.overview-metrics+.divider{margin-top:0}
+.comparison-head{gap:8px}
+.comparison-pools{gap:20px;margin-top:6px}
+.comparison-side.stack{gap:5px}
+.comparison-side h3{margin-bottom:3px}
+.comparison-side .outcomes{margin:6px 0 2px}
+.comparison-side .legend{gap:4px 8px;line-height:1.4}
+.compare-metric{gap:8px;padding:13px 0 11px}
+.compare-metric h3{margin-bottom:1px}
+.comparison-measure{display:grid;gap:3px}
+.compare-metric .note{line-height:1.45}
+.skill{gap:8px}.skill-header{margin-bottom:1px}
+.profile-measure{gap:5px;padding:10px 0}
+.card>h2+.profile-measure,.divider+.card>.profile-measure:first-child,.skill>.profile-measure:first-of-type{border-top:0;padding-top:4px}
+.profile-assessment{gap:8px}
+.estimate{margin:3px 0 0}
+.poster{padding:clamp(24px,6vw,36px)}
+.poster .poster-name{margin-top:10px}
+.poster .poster-grid{gap:18px 24px;margin:24px 0 20px}
+.poster .poster-grid .stack{gap:4px}
+.poster .poster-rule{padding-top:12px;margin-bottom:8px}
+.poster .caption{line-height:1.45}
+.share-tools{gap:8px}
+.share-tools button{flex:1 1 132px;min-width:0}
+.share-details{margin:0}
+.share-details[open] .share-summary{margin:2px 0 8px;min-height:190px}
+.share-summary{resize:none;scrollbar-width:thin;scrollbar-color:var(--rule) var(--surface)}
+.plan-section{margin-top:20px}
+.plan-view{gap:16px}.plan-activity{gap:5px;padding:10px 0}
+.plan-days{gap:8px}.plan-day{min-height:60px}
+.footer{margin-top:18px;padding-top:12px}
+@media(min-width:640px){
+ .section{gap:20px}.section>.divider+*{margin-top:-9px}
+ .rating-graph{grid-template-columns:minmax(135px,.38fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 20px;align-items:center}
+ .rating-graph .rating-top{grid-column:1;grid-row:1;align-self:end;margin-bottom:4px}
+ .rating-graph .chart{grid-column:2;grid-row:1 / span 2;max-height:180px}
+ .rating-graph .chart-caption{grid-column:1;grid-row:2;align-self:start}
+ .comparison-pools{gap:28px}
+}
+@media(max-width:480px){.tabs{gap:3px}.tab{flex:1 1 0;min-width:0;padding:8px 5px;font-size:12px}}
+@media(max-width:350px){.shell{padding:14px}.tab{font-size:11.5px;padding:8px 3px}.comparison-pools{gap:14px}.overview-metrics{gap:8px}.section{gap:16px}.section>.divider+*{margin-top:-6px}}
+
+/* Theme the only document scroll boundary; never disable scrolling. */
+:root{--scroll-thumb:#b7b7bd;background:var(--page);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--page)}
+:root[data-theme=dark]{--scroll-thumb:#414141}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--scroll-thumb:#414141}}
+:root::-webkit-scrollbar{width:6px;height:6px}
+:root::-webkit-scrollbar-track{background:var(--page)}
+:root::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:8px}
+@media(max-width:600px){
+ :root{scrollbar-width:none}
+ :root::-webkit-scrollbar{width:0;height:0;display:none}
+}
+</style>
+</head>
+<body>
+<main class="shell" id="shell">
+<header class="head">
+<svg class="logo" viewBox="0 0 96 96" aria-hidden="true"><rect x="1" y="1" width="94" height="94" rx="23" fill="#f5f5f5"/><path fill="#0b0b0d" d="M29 75h38a3 3 0 0 1 0 6H29a3 3 0 0 1 0-6Zm3-5 2-9c2-9 9-15 16-21-5 1-8 4-11 7l-7 1-4-4 2-7 13-13 1-8 8 6c9-1 15 3 18 10 3 7 1 14-3 22-2 5-2 9-1 16H32Z"/><circle cx="54" cy="31" r="2.8" fill="#f5f5f5"/></svg>
+<div><div class="kicker" id="brand">OpenChess · Personal analysis</div><h1 id="title">Player insights</h1></div>
+</header>
+<p class="lead sub" id="status" role="status">Waiting for your completed games…</p>
+<div id="content" hidden>
+<p class="lead sub" id="scopeSummary"></p>
+<nav class="tabs" aria-label="Player insights views">
+<button class="tab" id="overviewTab" aria-pressed="true" aria-controls="overview" type="button">Overview</button>
+<button class="tab" id="compareTab" aria-pressed="false" aria-controls="compare" type="button">Compare</button>
+<button class="tab" id="skillsTab" aria-pressed="false" aria-controls="skills" type="button">Skills</button>
+<button class="tab" id="wrappedTab" aria-pressed="false" aria-controls="wrapped" type="button">Wrapped</button>
+</nav>
+<section class="section" id="overview" aria-label="Overview"></section>
+<section class="section" id="compare" aria-label="Performance comparisons" hidden></section>
+<section class="section" id="skills" aria-label="Skill evidence" hidden></section>
+<section class="section" id="wrapped" aria-label="Retrospective" hidden></section>
+<details class="details" id="limitations"><summary id="coverageToggle">Data coverage &amp; methodology</summary><p class="sub" id="scope"></p><ul id="limits"></ul></details>
+<footer class="footer">OpenChess · Game-derived evidence, not an official rating or diagnosis.</footer>
+</div>
+<div id="learningContent" hidden>
+  <p class="lead sub" id="learningScope"></p>
+  <section class="section plan-section" id="learningReport" aria-label="Training plan and progress"></section>
+  <footer class="footer" id="learningFooter">OpenChess · Observed learning evidence and provisional plans, not a rating.</footer>
+</div>
+</main>
+<script>
+'use strict';
+(()=>{
+const byId=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
+const str=(x,n=200)=>typeof x==='string'?x.slice(0,n).replace(/[\u0000-\u001f\u007f]/g,' ').trim():'';
+const finite=(x)=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e12?x:null;
+const integer=x=>Number.isSafeInteger(x)&&x>=0&&x<=1e12?x:null;
+const percent=x=>finite(x)!==null&&x>=0&&x<=100?x:null;
+const arr=(x,n)=>Array.isArray(x)?x.slice(0,n):[];
+const objects=(x,n)=>arr(x,n).filter(v=>v&&typeof v==='object'&&!Array.isArray(v));
+const fmt=(x,digits=0)=>finite(x)===null?'Not available':new Intl.NumberFormat('en-US',{maximumFractionDigits:digits}).format(x);
+const pc=x=>percent(x)===null?'Not available':fmt(x,1)+'%';
+const validCounts=o=>o&&[o.games,o.wins,o.draws,o.losses].every(v=>integer(v)!==null)&&o.wins+o.draws+o.losses===o.games;
+const epoch=x=>Number.isSafeInteger(x)&&x>=0&&x<=8.64e15?x:typeof x==='string'&&/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(x)&&Number.isFinite(Date.parse(x))?Date.parse(x):null;
+const day=x=>epoch(x)!==null?new Date(epoch(x)).toISOString().slice(0,10):'';
+const interval=x=>Array.isArray(x)&&x.length===2&&finite(x[0])!==null&&finite(x[1])!==null&&x[0]<=x[1]?x:null;
+function textEl(tag,text,cls){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function wrap(cls,...nodes){const e=textEl('div',undefined,cls);e.append(...nodes);return e;}
+const heading=(s)=>textEl('h2',s,'divider'),empty=s=>textEl('p',s,'empty');
+function svg(tag,attrs){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;}
+function metric(label,value,detail=''){const e=wrap('metric',textEl('p',value,'value'),textEl('p',label,'caption'));if(detail)e.append(textEl('p',detail,'detail'));return e;}
+const readable=(x)=>{const t=str(x,80).replaceAll('-',' ');return t?t[0].toUpperCase()+t.slice(1):'';};
+function sourceLabel(p){
+ const src=str(p?.source,45),source=src.toLowerCase()==='lichess'?'Lichess':['chesscom','chess.com'].includes(src.toLowerCase())?'Chess.com':src.toLowerCase()==='pgn'?'PGN':readable(src);
+ return [source,readable(p?.timeClass),typeof p?.rated==='boolean'?(p.rated?'Rated':'Unrated'):'Rating pool unspecified'].filter(Boolean).join(' · ');
+}
+function counts(o){
+ const e=wrap('stack');
+ if(!validCounts(o)||!o.games){e.append(empty('No complete outcome counts available.'));return e;}
+ const line=wrap('outcomes');line.setAttribute('role','img');line.setAttribute('aria-label',`${o.wins} wins, ${o.draws} draws, ${o.losses} losses`);
+ const legend=wrap('legend');
+ for(const [key,label,cls] of [['wins','wins','win'],['draws','draws','draw'],['losses','losses','loss']]){
+  const segment=textEl('span',undefined,cls);segment.style.width=(100*o[key]/o.games)+'%';line.append(segment);
+  const part=textEl('span');const dot=textEl('i',undefined,'dot '+cls);dot.setAttribute('aria-hidden','true');part.append(dot,textEl('span',fmt(o[key])+' '+(o[key]===1?label.slice(0,-1):label)));legend.append(part);
+ }
+ e.append(line,legend);return e;
+}
+function observations(o){return integer(o?.observations)??integer(o?.sampleSize)??null;}
+function dateLabel(r){return day(r?.at??r?.date);}
+function ratingChart(series){
+ const raw=arr(series,800).map(p=>({date:dateLabel(p),time:epoch(p?.at??p?.date),rating:finite(p?.rating)}))
+  .filter(p=>p.date&&p.time!==null&&p.rating!==null&&p.rating>=0&&p.rating<=10000).sort((a,b)=>a.time-b.time);
+ if(!raw.length)return textEl('p','No dated ratings available.','sub');
+ const minValue=Math.min(...raw.map(p=>p.rating)),maxValue=Math.max(...raw.map(p=>p.rating));
+ const points=raw.length<=160?raw:raw.filter((p,i)=>i===0||i===raw.length-1||i%Math.ceil(raw.length/158)===0||p.rating===minValue&&p===raw.find(q=>q.rating===minValue)||p.rating===maxValue&&p===raw.find(q=>q.rating===maxValue));
+ const lo=Math.min(...points.map(p=>p.rating)),hi=Math.max(...points.map(p=>p.rating)),spread=Math.max(10,hi-lo);
+ const x=p=>38+256*(p.time-points[0].time)/Math.max(1,points.at(-1).time-points[0].time),y=p=>84-65*(p.rating-lo+Math.max(0,10-(hi-lo))/2)/spread;
+ const plot=svg('svg',{viewBox:'0 0 306 105',class:'chart',role:'img','aria-label':`${raw.length} ratings, ${fmt(raw[0].rating)} to ${fmt(raw.at(-1).rating)}, range ${fmt(Math.min(...raw.map(p=>p.rating)))} to ${fmt(Math.max(...raw.map(p=>p.rating)))}`});
+ for(const value of [...new Set([lo,hi])]){
+  const yy=y({rating:value}),line=svg('line',{x1:38,y1:yy,x2:294,y2:yy}),t=svg('text',{x:34,y:yy+3,'text-anchor':'end'});
+  t.textContent=fmt(value);plot.append(line,t);
+ }
+ if(points.length>1){
+  const line=points.map((p,i)=>(i?'L':'M')+x(p)+' '+y(p)).join(' ');
+  plot.append(svg('path',{d:line+' L'+x(points.at(-1))+' 86 L'+x(points[0])+' 86 Z',class:'area'}));
+  plot.append(svg('path',{d:line}));
+ }
+ const last=points.at(-1);plot.append(svg('circle',{cx:x(last),cy:y(last),r:2.8}));
+ const left=svg('text',{x:38,y:101});left.textContent=points[0].date;plot.append(left);
+ if(points.length>1&&points.at(-1).date!==points[0].date){const right=svg('text',{x:294,y:101,'text-anchor':'end'});right.textContent=points.at(-1).date;plot.append(right);}
+ const delta=raw.at(-1).rating-raw[0].rating;
+ const latest=wrap('rating-top',textEl('p',fmt(raw.at(-1).rating),'rating-value'));
+ if(raw.length>1)latest.append(textEl('span',(delta>0?'+':'')+fmt(delta),'rating-change '+(delta>0?'up':delta<0?'down':'')));
+ const result=wrap('rating-graph',latest,plot,textEl('p',`${fmt(raw.length)} recorded ratings`+(points.length<raw.length?' · downsampled chart':''),'chart-caption'));
+ return result;
+}
+function openingList(items){
+ const values=arr(items,8).filter(o=>str(o?.name,160)&&integer(o.games)!==null);
+ if(!values.length)return empty('Opening names are unavailable for these games.');
+ return wrap('stack',...values.map(o=>wrap('listrow',wrap('stack',textEl('h3',str(o.name,160)),textEl('p',[str(o.eco,6),validCounts(o)?fmt(o.wins)+'W / '+fmt(o.draws)+'D / '+fmt(o.losses)+'L':''].filter(Boolean).join(' · '),'sub')),textEl('p',fmt(o.games)+' '+(o.games===1?'game':'games'),'sub'))));
+}
+function recommendations(items){
+ const list=arr(items,12).filter(x=>str(x?.title,120));
+ return list.length?wrap('stack',...list.map(r=>{
+  const card=wrap('card stack',textEl('h3',str(r.title,120)));
+  if(str(r.reason,350))card.append(textEl('p',str(r.reason,350),'sub'));
+  if(str(r.practice,450))card.append(textEl('p',str(r.practice,450)));
+  else if(str(r.focus,80))card.append(textEl('p','Practice focus: '+readable(r.focus)));
+  return card;
+ })):empty('More game evidence is needed before choosing targeted training.');
+}
+function trendList(series){
+ const rows=objects(series,24).filter(r=>typeof r.month==='string'&&/^\d{4}-\d{2}$/.test(r.month)&&validCounts(r));
+ if(!rows.length)return empty('No dated monthly outcomes available.');
+ return wrap('stack',...rows.map(r=>wrap('stack',wrap('row',textEl('h3',r.month),textEl('p',fmt(r.games)+' '+(r.games===1?'game':'games'),'sub')),counts(r))));
+}
+const fullArchiveOf=s=>s?.fullArchive?.kind==='saved-career-full'&&s.fullArchive.sampleOnly===false&&validCounts(s.fullArchive.overall)?s.fullArchive:null;
+function scope(s){
+ const c=s.coverage??{}, bits=[];
+ for(const [key,label] of [['eligibleGames','eligible games'],['inputGames','inputs'],['clockGames','with clocks'],['engineGames','with engine evidence']])if(integer(c[key])!==null)bits.push(fmt(c[key])+' '+label);
+ const f=fullArchiveOf(s);if(f){if(str(f.scope,600))bits.push(str(f.scope,600));bits.push(fmt(f.overall.games)+' games in saved archive; detailed evidence sample: '+fmt(s.overall.games)+' games');}
+ const a=s.archiveCoverage;
+ if(a&&typeof a==='object'){
+  if(str(a.summary,650))bits.push(str(a.summary,650));
+  if(integer(a.imported)!==null)bits.push(fmt(a.imported)+' archived games');
+  if(integer(a.rejectedObservations)!==null)bits.push(fmt(a.rejectedObservations)+' rejected observations');
+  if(str(a.dateBasis,80))bits.push('Date basis: '+str(a.dateBasis,80));
+ }
+ return bits.join(' · ')||'Game-derived evidence. Missing data stays unreported.';
+}
+function showOverview(s){
+ const root=byId('overview'),full=fullArchiveOf(s),overall=full?.overall??s.overall??{};root.replaceChildren();
+ const m=wrap('grid overview-metrics');
+ const winRate=overall.games>0?100*overall.wins/overall.games:null;
+ const moveCount=integer(full?overall.moves:s.wrapped?.moves);
+ m.append(metric('Completed games',fmt(integer(overall.games))),metric('Win rate',pc(winRate)),moveCount!==null?metric('Moves played',fmt(moveCount)):metric('Average moves',fmt(overall.averageMoves,1)));
+ 
+ const pools=objects(full?full.pools:s.pools,36);
+ root.append(heading('Rating history'));if(full)root.append(textEl('p','From the saved archive. Detailed coaching may use a smaller measured sample.','sub'));
+ if(!pools.length)root.append(empty('No comparable rating pools are available.'));
+ const poolGrid=wrap('pool-grid'),poolButtons=wrap('pool-picker'),panels=[],buttons=[];
+ poolButtons.setAttribute('role','group');poolButtons.setAttribute('aria-label','Choose a rating pool');
+ for(const p of pools){
+  const clock=p?.clock??{},card=wrap('rating-panel stack'),poolName=full&&!p.source?'Saved PGN · '+(readable(p.timeClass)||'Unspecified time control'):sourceLabel(p)||'Unspecified pool';
+  if(pools.length===1)card.append(textEl('h3',poolName));
+  if(Array.isArray(p?.ratings)&&p.ratings.length){
+   card.append(ratingChart(p.ratings));
+   if(full&&p.ratingSummary){
+    if(integer(p.ratingSummary.observations)!==null)card.append(textEl('p',fmt(p.ratingSummary.observations)+' recorded rating observations in archive; chart uses the supplied dated points.','sub'));
+    if(str(p.ratingSummary.meaning,420))card.append(textEl('p',str(p.ratingSummary.meaning,420),'sub'));
+   }
+  }
+  else if(finite(p?.ratingSummary?.latest?.rating)!==null&&p.ratingSummary.latest.rating>=0&&p.ratingSummary.latest.rating<=10000){
+   card.append(wrap('rating-top',textEl('p',fmt(p.ratingSummary.latest.rating),'rating-value')),
+    textEl('p','Latest recorded rating'+(day(p.ratingSummary.latest.at)?' · '+day(p.ratingSummary.latest.at):'')+
+      (integer(p.ratingSummary.observations)!==null?' · '+fmt(p.ratingSummary.observations)+' observations':'')+'. No chart points supplied.','chart-caption'));
+   if(str(p.ratingSummary.meaning,420))card.append(textEl('p',str(p.ratingSummary.meaning,420),'sub'));
+  }else card.append(ratingChart([]));
+  const details=wrap('evidence',textEl('span',pc(p.scorePercentage)+' score','sub'),textEl('span',integer(clock.games??p.clockGames)!==null?fmt(clock.games??p.clockGames)+' clocked games':'Clock coverage unknown','sub'));
+  const poolDetails=textEl('details',undefined,'pool-details');poolDetails.append(textEl('summary','Results for this rating pool'),counts(p),details);card.append(poolDetails);
+  const idx=panels.length;
+  const btn=textEl('button',poolName,'pool-button');btn.type='button';btn.setAttribute('aria-pressed',String(idx===0));
+  btn.addEventListener('click',()=>{panels.forEach((panel,i)=>{panel.hidden=i!==idx;buttons[i].setAttribute('aria-pressed',String(i===idx));});size();});
+  card.hidden=idx!==0;panels.push(card);buttons.push(btn);poolButtons.append(btn);poolGrid.append(card);
+ }
+ if(pools.length){
+  if(pools.length>4){
+   const picker=textEl('select');picker.setAttribute('aria-label','Choose a rating pool');
+   pools.forEach((p,i)=>{const o=textEl('option',full&&!p.source?'Saved PGN · '+(readable(p.timeClass)||'Unspecified time control'):sourceLabel(p)||'Unspecified pool');o.value=String(i);picker.append(o);});
+   picker.value='0';picker.addEventListener('change',()=>{const i=Number(picker.value);if(Number.isInteger(i)&&i>=0&&i<panels.length){panels.forEach((panel,j)=>panel.hidden=i!==j);size();}});
+   root.append(wrap('pool-picker',picker));
+  }else if(pools.length>1)root.append(poolButtons);
+  root.append(poolGrid);
+ }
+ root.append(m,heading(full?'Training focus from detailed sample':'Your training focus'),wrap('training-focus',recommendations(s.trainingPlan)));
+ root.append(wrap('card stack',textEl('h2','Results'),counts(overall),textEl('p','Score: '+pc(overall.scorePercentage)+(interval(overall.scoreInterval95)?' · 95% interval: '+pc(overall.scoreInterval95[0])+'–'+pc(overall.scoreInterval95[1]):''),'sub')));
+ const openings=arr(full?full.openings:s.wrapped?.openings,8);if(openings.length)root.append(heading('Most played openings'),wrap('card',openingList(openings)));
+ const trends=full?full.trends:overall.trends;if(arr(trends,24).length)root.append(heading('Monthly results'),wrap('card',trendList(trends)));
+
+}
+function comparedValue(x,unit){
+ if(finite(x)===null)return 'Not available';
+ if(['percentage-points','pp'].includes(unit))return fmt(x,1)+' pp';
+ if(unit==='%'||unit==='percent'||unit==='percentage'||unit.startsWith('% ')||unit.startsWith('percent '))return fmt(x,1)+'%';
+ return fmt(x,2)+(unit?' '+unit:'');
+}
+function compareSides(left,right){
+ const grid=wrap('grid comparison-pools');
+ for(const [p,fallback] of [[left,'First group'],[right,'Second group']]){
+  const name=str(p?.label,120)||fallback;
+  const side=wrap('comparison-side stack',textEl('h3',name),textEl('p',pc(p?.scorePercentage),'comparison-score'),
+    textEl('p',integer(p?.games)!==null?fmt(p.games)+' '+(p.games===1?'game':'games')+' · score':'Sample not supplied','caption'));
+  if(validCounts(p))side.append(counts(p));grid.append(side);
+ }
+ return grid;
+}
+function comparisonMetric(o,leftName,rightName){
+ const unit=str(o.unit,40),l=finite(o.left),r=finite(o.right);
+ const row=wrap('compare-metric stack',textEl('h3',str(o.label,160)||'Observed metric'));
+ const isPercent=unit==='%'||unit==='percent'||unit==='percentage'||unit.startsWith('% ')||unit.startsWith('percent ');
+ const comparable=l!==null&&r!==null&&l>=0&&r>=0&&(!isPercent||l<=100&&r<=100);
+ const scale=isPercent?100:comparable?Math.max(1,l,r):1;
+ for(const [name,v,other,n,ci] of [[leftName,l,false,o.leftN,o.leftInterval],[rightName,r,true,o.rightN,o.rightInterval]]){
+  const tick=wrap('bar-tick',textEl('span',name));
+  if(comparable){const fill=textEl('div',undefined,'fill'+(other?' other':''));fill.style.width=Math.max(0,Math.min(100,100*v/scale))+'%';tick.append(wrap('track',fill));}
+  tick.append(textEl('span',comparedValue(v,unit)));
+  const bounds=interval(ci),notes=[integer(n)!==null?fmt(n)+' observations':'',bounds&&v!==null?'95% interval '+comparedValue(bounds[0],unit)+'–'+comparedValue(bounds[1],unit):''].filter(Boolean);
+  const measure=wrap('comparison-measure',tick);if(notes.length)measure.append(textEl('p',name+': '+notes.join(' · '),'sub'));row.append(measure);
+ }
+ if(finite(o.delta)!==null)row.append(textEl('p','Difference ('+leftName+' − '+rightName+'): '+comparedValue(o.delta,str(o.deltaUnit,35)||(isPercent?'pp':unit)),'sub'));
+ if(str(o.meaning,600))row.append(textEl('p',str(o.meaning,600),'note'));
+ return row;
+}
+function comparisonDetails(root,items){
+ const vals=arr(items,20).map(x=>str(x,550)).filter(Boolean);
+ if(!vals.length)return;
+ const ul=textEl('ul');ul.append(...vals.map(x=>textEl('li',x)));
+ const details=textEl('details',undefined,'details');details.append(textEl('summary','What these numbers cannot establish'),ul);root.append(details);
+}
+function legacyComparisons(s){
+ return objects(s.rapidVsBlitz,15).filter(g=>validCounts(g.rapid)&&validCounts(g.blitz)).map(g=>{
+  const name=sourceLabel(g)||'Time-control comparison';
+  return {label:name,left:{...g.rapid,label:readable(g.rapid?.timeClass)||'Rapid'},right:{...g.blitz,label:readable(g.blitz?.timeClass)||'Blitz'},
+   matched:g.matched,metrics:objects(g.observations,36).filter(o=>str(o.metric,120)).map(o=>({label:o.metric,left:o.rapid,right:o.blitz,unit:o.unit,meaning:o.interpretation})),
+   limitations:g.confounders,recommendations:g.recommendations,scope:'Compared within the same source and rating status.'};
+ });
+}
+function renderComparison(root,g){
+ const leftName=str(g.left?.label,120)||'First group',rightName=str(g.right?.label,120)||'Second group';
+ const head=wrap('stack comparison-head',textEl('h2',str(g.label,200)||leftName+' vs '+rightName));
+ if(str(g.scope,420))head.append(textEl('p',str(g.scope,420),'sub'));
+ if(['opening','middle','endgame'].includes(g.phase))head.append(textEl('p','Game phase: '+(g.phase==='middle'?'Middlegame':readable(g.phase)),'sub'));
+ head.append(compareSides(g.left,g.right));
+ if(integer(g.overlappingGames)!==null)head.append(textEl('p',fmt(g.overlappingGames)+' games occur in both selections.','sub'));
+ const matched=g.matched;
+ if(integer(matched?.pairs)!==null&&matched.pairs>0){
+  head.append(wrap('evidence',textEl('p',fmt(matched.pairs)+' matched pairs','sub'),
+    textEl('p',finite(matched.scoreDifferencePoints)!==null?fmt(matched.scoreDifferencePoints,1)+' pp score difference ('+leftName+' − '+rightName+')':'','sub')));
+  if(str(matched.limitation,350))head.append(textEl('p',str(matched.limitation,350),'note'));
+ }
+ root.append(head);
+ const metrics=objects(g.metrics,40).filter(o=>str(o.label,160));
+ if(metrics.length){
+  const section=wrap('card stack',textEl('h2','What differs'));
+  for(const o of metrics)section.append(comparisonMetric(o,leftName,rightName));
+  root.append(section);
+ }else root.append(empty('No matched metric observations were supplied for these groups.'));
+ const phases=objects(g.phase,12).filter(o=>str(o.label,120));
+ if(phases.length){
+  const phase=wrap('card stack',textEl('h2','By game phase'));
+  for(const o of phases)phase.append(comparisonMetric(o,leftName,rightName));root.append(phase);
+ }
+ if(Array.isArray(g.recommendations)&&g.recommendations.length)root.append(heading('What to practise'),recommendations(g.recommendations));
+ comparisonDetails(root,g.limitations);
+}
+function showCompare(s){
+ const root=byId('compare');root.replaceChildren();
+ const comparisons=legacyComparisons(s);
+ if(fullArchiveOf(s)&&comparisons.length)root.append(textEl('p','These comparisons use the supplied detailed sample, not the entire saved archive.','sub'));
+ byId('compareTab').hidden=comparisons.length===0;
+ if(!comparisons.length){root.append(empty('No matched comparison was supplied. Ask your assistant to compare a supported pair of periods or time controls.'));return;}
+ for(const g of comparisons)renderComparison(root,g);
+}
+function showStandaloneComparison(s){
+ const root=byId('learningReport');root.replaceChildren();
+ byId('status').hidden=true;byId('status').textContent='';byId('content').hidden=true;byId('learningContent').hidden=false;
+ byId('brand').textContent='OpenChess · Personal analysis';byId('title').textContent='Performance comparison';
+ byId('learningScope').textContent='Compare the supplied completed-game selections. Rating pools and missing evidence remain separate.';
+ byId('learningFooter').textContent='OpenChess · Descriptive comparison, not a causal or rating claim.';
+ if(!validCounts(s.left)||!validCounts(s.right)||!str(s.left.label,120)||!str(s.right.label,120))return fail('No valid performance comparison was returned. See chat for details.');
+ renderComparison(root,s);
+ const filters=s.filters;
+ if(filters&&typeof filters==='object'){
+  const detail=textEl('details',undefined,'details');detail.append(textEl('summary','Selection criteria'));
+  for(const [key,name] of [['left',s.left.label],['right',s.right.label]]){
+   const f=filters[key];if(!f||typeof f!=='object')continue;
+   const values=[];
+   if(day(f.from))values.push('From '+day(f.from));if(day(f.through))values.push('Through '+day(f.through));
+   if(Array.isArray(f.timeClasses))values.push('Time controls: '+arr(f.timeClasses,8).map(readable).filter(Boolean).join(', '));
+   if(['white','black'].includes(f.color))values.push('Color: '+readable(f.color));
+   if(str(f.opening,150))values.push('Opening: '+str(f.opening,150));
+   for(const [k,t] of [['opponentRatingMin','Opponent rating ≥'],['opponentRatingMax','Opponent rating ≤'],['relativeRatingMin','Relative rating ≥'],['relativeRatingMax','Relative rating ≤']])if(finite(f[k])!==null)values.push(t+' '+fmt(f[k]));
+   detail.append(textEl('h3',str(name,120)),textEl('p',values.join(' · ')||'No additional criteria supplied.','sub'));
+  }
+  root.append(detail);
+ }
+ size();
+}
+function showSkills(s){
+ const root=byId('skills');root.replaceChildren();
+ root.append(textEl('p','Observed measures are evidence, not intrinsic ability scores. Unmeasured skills remain unscored.'+(fullArchiveOf(s)?' Game measures here use the supplied detailed sample.':''),'sub'));
+ if(s.learningEvidence&&typeof s.learningEvidence==='object')root.append(heading('Saved learning observations'),learningEvidence(s.learningEvidence));
+ const dimensions=objects(s.skillDimensions,30);if(!dimensions.length){root.append(empty('No skill evidence is available yet.'));return;}
+ const missing=[];
+ for(const d of dimensions){
+  if(!str(d?.label,100))continue;
+  const observed=d.status==='observed',n=observations(d),unit=str(d.unit,30),v=finite(d.value),ci=interval(d.interval95);
+  const card=wrap('card skill',wrap('row',textEl('h3',str(d.label,100)),textEl('span',observed?'Observed':'Insufficient evidence','badge'+(observed?' observed':''))));
+  if(observed&&v!==null){
+   card.append(textEl('p',comparedValue(v,unit),'value'));
+   if(unit.startsWith('% ')||unit.startsWith('percent '))card.append(textEl('p',unit.replace(/^(?:%|percent) /,''),'sub'));
+   if((['%','percent','percentage'].includes(unit)||unit.startsWith('% ')||unit.startsWith('percent '))&&percent(v)!==null){
+    const fill=textEl('div',undefined,'fill');fill.style.width=v+'%';card.append(wrap('track',fill));
+   }
+  }
+  const evidence=[n!==null?fmt(n)+' observations':'',observed&&ci?'95% interval: '+comparedValue(ci[0],unit)+'–'+comparedValue(ci[1],unit):''].filter(Boolean).join(' · ');
+  if(evidence)card.append(textEl('p',evidence,'sub'));
+  if(str(d.meaning,500))card.append(textEl('p',str(d.meaning,500)));
+  const limitations=(Array.isArray(d.limitations)?arr(d.limitations,5).map(x=>str(x,220)).join(' '):str(d.limitations,500));
+  if(limitations)card.append(textEl('p',limitations,'sub'));
+  if(observed)root.append(card);else missing.push(card);
+ }
+ if(missing.length){const details=textEl('details',undefined,'details');details.append(textEl('summary','Insufficient evidence · '+missing.length+' '+(missing.length===1?'skill':'skills')),wrap('details-list',...missing));root.append(details);}
+}
+let anonymous=true,reportName='';
+function showWrapped(s){
+ const root=byId('wrapped'),full=fullArchiveOf(s),w=full?{...full.overall,period:full.period,openings:full.openings,
+  color:full.colors,streaks:full.streaks,ratingSeries:objects(full.pools,36).filter(p=>Array.isArray(p.ratings)&&p.ratings.length).map(p=>({...p,points:p.ratings}))}:s.wrapped??{};root.replaceChildren();
+ if(integer(w.games)===null){root.append(empty('No retrospective is available for this period.'));return;}
+ const period=[day(w.period?.from),day(w.period?.through)].filter(Boolean).join(' — ');
+ const card=wrap('poster',textEl('p','OpenChess / Chess wrapped','kicker'),textEl('h2','Your chess, in review.'),textEl('p',anonymous?'Anonymous player':reportName||'Player','poster-name'),textEl('p',period||'Reported games','period'));
+ const stats=wrap('poster-grid');
+ const statistics=[['Games',w.games],['Moves',w.moves],['Longest win streak',w.streaks?.longestWin],['Average moves',w.averageMoves]];
+ if(full&&integer(w.streaks?.longestWin)===null)statistics[2]=['Win rate',w.games>0?100*w.wins/w.games:null];
+ for(const [label,value] of statistics)if(finite(value)!==null)stats.append(wrap('stack',textEl('p',label==='Win rate'?pc(value):fmt(value,1),'big'),textEl('p',label,'caption')));
+ card.append(stats,wrap('poster-rule',counts(w)),textEl('p',full?'Based on completed games saved in this archive; it may not cover all games played.':'Based on eligible completed games. Streaks reflect the supplied sample only.','caption'));root.append(card);
+ const name=card.children[2],share=textEl('textarea',undefined,'share-summary'),privacy=textEl('button',anonymous?'Show player name':'Hide player name'),copy=textEl('button','Copy summary'),shareStatus=textEl('p','Screenshot the card to share its visual design. Review visible dates and details first; hiding the name does not anonymize the underlying game records.','sub');
+ shareStatus.setAttribute('role','status');share.readOnly=true;share.rows=8;share.setAttribute('aria-label','Shareable text summary');
+ const shareDetails=textEl('details',undefined,'details share-details');shareDetails.append(textEl('summary','View text summary'),share);
+ privacy.type=copy.type='button';privacy.setAttribute('aria-pressed',String(!anonymous));
+ function shareText(){
+  share.value=['OpenChess · Chess Wrapped',anonymous?'':reportName,period,
+   fmt(w.games)+' games · '+fmt(w.moves)+' moves',validCounts(w)?fmt(w.wins)+' wins · '+fmt(w.draws)+' draws · '+fmt(w.losses)+' losses':'',
+   integer(w.streaks?.longestWin)!==null?'Longest observed win streak: '+fmt(w.streaks.longestWin):'',(full?'Based on completed games saved in this archive.':'Based on eligible completed games.')].filter(Boolean).join('\n');
+ }
+ shareText();privacy.addEventListener('click',()=>{
+  anonymous=!anonymous;
+  name.textContent=anonymous?'Anonymous player':reportName||'Player';
+  byId('title').textContent=anonymous?'Anonymous player · Insights':reportName?reportName+' · Insights':'Player insights';
+  privacy.textContent=anonymous?'Show player name':'Hide player name';
+  privacy.setAttribute('aria-pressed',String(!anonymous));shareText();size();
+ });
+ copy.addEventListener('click',async()=>{
+  try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(share.value);shareStatus.textContent='Summary copied. No data was uploaded.';}
+  catch{shareDetails.open=true;share.focus();share.select();shareStatus.textContent='Copy the selected text manually. This host did not permit clipboard access.';size();}
+ });
+ root.append(wrap('card stack',textEl('h3','Share your report'),wrap('share-tools',privacy,copy),shareDetails,shareStatus));
+ root.append(heading('Opening highlights'),wrap('card',openingList(w.openings)));
+ const colors=wrap('grid two');for(const [k,label] of [['white','White pieces'],['black','Black pieces']]){
+  if(validCounts(w.color?.[k]))colors.append(wrap('card stack',textEl('h3',label),textEl('p',fmt(w.color[k].games)+' games','sub'),counts(w.color[k])));
+ }
+ if(colors.childElementCount)root.append(heading('Playing both sides'),colors);
+ for(const series of objects(w.ratingSeries,12)){
+  const r=wrap('card stack',textEl('h3',sourceLabel(series)||'Rating history'),ratingChart(series.points));
+  if(full&&series.ratingSummary){
+   if(integer(series.ratingSummary.observations)!==null)r.append(textEl('p',fmt(series.ratingSummary.observations)+' recorded rating observations in archive; chart uses supplied dated points.','sub'));
+   if(str(series.ratingSummary.meaning,420))r.append(textEl('p',str(series.ratingSummary.meaning,420),'sub'));
+  }
+  root.append(r);
+ }
+}
+
+const topicName=x=>{const v=str(x,80).replaceAll('-',' ');return v?v[0].toUpperCase()+v.slice(1):'';};
+function learningEvidence(e){
+ if(!e||typeof e!=='object')return empty('No saved learning observations were supplied.');
+ if(e.withheld===true)return wrap('card stack',textEl('h3','Assessment in progress'),textEl('p',str(e.limitation,450)||'Results appear after this assessment ends.','sub'));
+ const root=wrap('card stack',textEl('h2','Observed progress'));
+ if(str(e.provenance,500))root.append(textEl('p',str(e.provenance,500),'note'));
+ if(str(e.accountAttribution,500))root.append(textEl('p',str(e.accountAttribution,500),'note'));
+ const metrics=wrap('grid two');
+ for(const [label,correct,attempted] of [
+  ['Uncued first attempts',e.independentFirstCorrect,e.independentFirstAttempts],
+  ['Independent assessment',e.assessmentFirstCorrect,e.assessmentFirstAttempts],
+  ['First attempts in practice',e.practiceFirstCorrect,e.practiceFirstAttempts],
+  ['Assessment after related practice',e.postPracticeAssessmentCorrect,e.postPracticeAssessmentAttempts],
+ ]){
+  const n=integer(attempted),c=integer(correct),valid=n!==null&&c!==null&&c<=n;
+  metrics.append(metric(label,valid&&n>0?fmt(c)+' / '+fmt(n):'—',valid&&n===0?'No observations recorded':valid?'Correct / observed first attempts':'Evidence not supplied'));
+ }
+ root.append(metrics);
+ const counts=wrap('stack');
+ for(const [label,value] of [['Guided completions',e.guidedCompletions],['Hinted completions',e.assistedCompletions],
+   ['Familiar exercise completions',e.familiarCompletions],['Credited delayed recalls',e.delayedRecallSuccesses],['Skipped activities',e.skipped]]){
+  if(integer(value)!==null)counts.append(wrap('listrow',textEl('p',label),textEl('p',fmt(value),'sub')));
+ }
+ root.append(counts);
+ if(e.historyTruncated===true)root.append(textEl('p','The saved observation history is truncated. Earlier activity may not be represented.','note'));
+ const topics=objects(e.topics,40).filter(t=>topicName(t.topic));
+ if(topics.length){
+  const detail=textEl('details',undefined,'details');detail.append(textEl('summary','Observations by topic'));
+  for(const t of topics){
+   const n=integer(t.samples),c=integer(t.firstAttemptCorrect),valid=n!==null&&c!==null&&n>0&&c<=n;
+   detail.append(wrap('listrow',wrap('stack',textEl('h3',topicName(t.topic)),textEl('p',str(t.interpretation,240),'sub')),textEl('p',valid?fmt(c)+' / '+fmt(n):'Not assessed','sub')));
+  }
+  root.append(detail);
+ }
+ root.append(textEl('p',str(e.limitation,850)||'These are observations in the supplied learning record, not a latent skill or mastery estimate.','note'));
+ return root;
+}
+function measuredObservation(o){
+ const value=finite(o?.value),unit=str(o?.unit,65),sample=integer(o?.sampleSize),label=str(o?.label,160);
+ if(!label)return null;
+ const section=wrap('profile-measure',wrap('row',textEl('h3',label),textEl('p',comparedValue(value,unit),'measure-value')));
+ if(sample!==null)section.append(textEl('p',fmt(sample)+' observations','sub'));
+ const ci=interval(o?.interval95);
+ if(ci&&value!==null)section.append(textEl('p','95% interval: '+comparedValue(ci[0],unit)+'–'+comparedValue(ci[1],unit),'sub'));
+ if(str(o?.meaning??o?.description,600))section.append(textEl('p',str(o.meaning??o.description,600),'note'));
+ return section;
+}
+function assessedSkill(d){
+ const status=['observed','limited-sample','insufficient-evidence'].includes(d.status)?d.status:'insufficient-evidence';
+ const label=str(d.label,120);if(!label)return null;
+ const badge=status==='observed'?'Observed':status==='limited-sample'?'Limited sample':'Insufficient evidence';
+ const section=wrap('card skill',wrap('row skill-header',textEl('h3',label),textEl('span',badge,'badge'+(status==='observed'?' observed':''))));
+ const a=d.assessment??{},n=integer(a.attempts),c=integer(a.correct),valid=n!==null&&c!==null&&c<=n,estimate=percent(a.estimatePct);
+ if(valid&&n>0){
+  section.append(wrap('profile-assessment',textEl('strong',fmt(c)+' / '+fmt(n)),textEl('span','Correct observed first attempts','sub')));
+  if(percent(a.observedSuccessPct)!==null)section.append(textEl('p',pc(a.observedSuccessPct)+' observed success on these exercises','sub'));
+  const ci=interval(a.interval95);
+  if(n>=3&&status!=='insufficient-evidence'&&estimate!==null){
+   section.append(textEl('p','Predicted success on comparable exercises: '+pc(estimate),'detail-title'));
+   if(ci&&percent(ci[0])!==null&&percent(ci[1])!==null){
+    const range=textEl('div',undefined,'estimate-range'),mark=textEl('div',undefined,'estimate-mark');
+    range.style.left=ci[0]+'%';range.style.width=(ci[1]-ci[0])+'%';mark.style.left=estimate+'%';
+    const plot=wrap('estimate',range,mark);plot.setAttribute('role','img');plot.setAttribute('aria-label','Prediction marker '+pc(estimate)+', observed success 95% interval '+pc(ci[0])+' to '+pc(ci[1]));
+    section.append(plot,wrap('estimate-axes',textEl('span','0%'),textEl('span','100%')),
+      textEl('p','Observed success 95% interval: '+pc(ci[0])+'–'+pc(ci[1])+' · band = observed interval; marker = prediction','sub'));
+   }else section.append(textEl('p','Prediction, not a general skill score. No observed interval supplied.','sub'));
+  }else if(ci&&percent(ci[0])!==null&&percent(ci[1])!==null){
+   section.append(textEl('p','Observed success 95% interval: '+pc(ci[0])+'–'+pc(ci[1])+' · sample uncertainty','sub'));
+  }
+ }else section.append(textEl('p','No independent assessment observations supplied for this skill.','sub'));
+ const difficulties=objects(a.byDifficulty,4).filter(x=>integer(x.attempts)!==null&&x.attempts>0&&integer(x.correct)!==null&&x.correct<=x.attempts);
+ if(difficulties.length){
+  const detail=textEl('details',undefined,'details');detail.append(textEl('summary','Observed attempts by difficulty'));
+  for(const x of difficulties){const name={1:'Beginner',2:'Intermediate',3:'Advanced'}[x.difficulty]||'Difficulty unspecified';detail.append(wrap('listrow',textEl('p',name),textEl('p',fmt(x.correct)+' / '+fmt(x.attempts),'sub')));}
+  if(str(a.confidence,450))detail.append(textEl('p',str(a.confidence,450),'note'));
+  section.append(detail);
+ }
+ for(const m of objects(d.gameObservations,8)){const measure=measuredObservation(m);if(measure)section.append(measure);}
+ if(str(d.nextAction,500))section.append(textEl('p','Next: '+str(d.nextAction,500)));
+ return section;
+}
+function showPlayerSkillProfile(s){
+ const root=byId('learningReport');root.replaceChildren();
+ byId('status').hidden=true;byId('status').textContent='';byId('content').hidden=true;byId('learningContent').hidden=false;
+ byId('brand').textContent='OpenChess · Coaching';byId('title').textContent='Your player skill profile';
+ byId('learningScope').textContent='Direct assessment observations and game-derived evidence, kept separate.';
+ byId('learningFooter').textContent='OpenChess · Evidence-based coaching, not an official rating or a general 0–100 skill score.';
+ const dimensions=objects(s.dimensions,32);if(!dimensions.length)return fail('No player skill evidence was returned. See chat for details.');
+ const measured=[],missing=[];
+ for(const d of dimensions){const item=assessedSkill(d);if(!item)continue;
+  if(d.status==='insufficient-evidence'&&!objects(d.gameObservations,8).length&&!(integer(d.assessment?.attempts)>0))missing.push(item);else measured.push(item);
+ }
+ const coverage=s.coverage??{},coverageBits=[];
+ for(const [key,label] of [['assessmentAttempts','diagnostic attempts'],['careerGames','completed games'],['clockMoves','clocked moves'],['engineMoves','measured engine moves']])if(integer(coverage[key])!==null)coverageBits.push(fmt(coverage[key])+' '+label);
+ if(coverageBits.length)byId('learningScope').textContent=coverageBits.join(' · ')+' · observations kept separate';
+ root.append(heading('Assessment and game evidence'));
+ if(measured.length)root.append(...measured);else root.append(empty('No measured skill dimensions yet. Complete an independent assessment or review game evidence.'));
+ if(missing.length){const details=textEl('details',undefined,'details');details.append(textEl('summary','Insufficient evidence · '+missing.length+' '+(missing.length===1?'skill':'skills')),wrap('details-list',...missing));root.append(details);}
+ const patterns=objects(s.patterns,24),metrics=patterns.map(measuredObservation).filter(Boolean);
+ if(metrics.length)root.append(heading('Recurring patterns'),wrap('card stack',...metrics));
+ const mistakes=objects(s.recurringMistakes,20).filter(x=>str(x.title,180)&&integer(x.count)!==null);
+ if(mistakes.length){
+  const block=wrap('card stack',textEl('h2','Observed recurring mistakes'));
+  for(const m of mistakes){
+   const denominator=integer(m.denominator)!==null&&m.denominator>=m.count?m.denominator:null,item=wrap('profile-measure',wrap('row',textEl('h3',str(m.title,180)),
+    textEl('p',fmt(m.count)+(denominator!==null?' / '+fmt(denominator):''),'measure-value')));
+   const status=m.recurrence==='repeated'?'Repeated observations':m.recurrence==='multiple-observed-moves'?'Multiple observed moves':m.recurrence==='one-observed'?'One observed example':'Observed evidence';
+   item.append(textEl('p',status,'sub'));if(str(m.meaning,600))item.append(textEl('p',str(m.meaning,600),'note'));
+   if(str(m.focus,100))item.append(textEl('p','Practice: '+readable(m.focus),'sub'));
+   block.append(item);
+  }
+  root.append(block);
+ }
+ const diagnostics=objects(s.progress?.diagnostic,24).filter(x=>str(x.topic,120));
+ if(diagnostics.length){
+  const block=wrap('card stack',textEl('h2','Progress on comparable assessments'));
+  for(const d of diagnostics){
+   const format=a=>integer(a?.attempts)!==null&&integer(a?.correct)!==null&&a.correct<=a.attempts?fmt(a.correct)+' / '+fmt(a.attempts):'Not measured';
+   const detail=wrap('profile-measure',textEl('h3',[readable(d.topic),({1:'Beginner',2:'Intermediate',3:'Advanced'}[d.difficulty]||readable(d.difficulty))].filter(Boolean).join(' · ')),
+    wrap('grid two',metric('Earlier',format(d.earlier),day(d.earlier?.through)?'Through '+day(d.earlier.through):''),metric('Recent',format(d.recent),day(d.recent?.from)?'From '+day(d.recent.from):'')));
+   if(finite(d.differencePoints)!==null)detail.append(textEl('p','Observed difference: '+fmt(d.differencePoints,1)+' pp','sub'));
+   if(str(d.interpretation,240))detail.append(textEl('p',str(d.interpretation,240),'sub'));
+   if(str(d.meaning,600))detail.append(textEl('p',str(d.meaning,600),'note'));block.append(detail);
+  }
+  root.append(block);
+ }
+ const history=objects(s.progress?.careerByPool,36);
+ if(history.length){
+  const detail=textEl('details',undefined,'details');detail.append(textEl('summary','Progress by rating pool'));
+  for(const pool of history){
+   const item=wrap('rating-panel stack',textEl('h3',sourceLabel(pool)));
+   if(Array.isArray(pool.ratings)&&pool.ratings.length)item.append(ratingChart(pool.ratings));
+   if(Array.isArray(pool.trends)&&pool.trends.length)item.append(trendList(pool.trends));
+   detail.append(item);
+  }
+  root.append(detail);
+ }
+ const cal=s.calibration;
+ if(cal&&integer(cal.heldOutAttempts)!==null){
+  const detail=textEl('details',undefined,'details');detail.append(textEl('summary','Assessment estimate evaluation'),
+   textEl('p',fmt(cal.heldOutAttempts)+' held-out attempts. This evaluates estimates, not the player’s general chess ability.','sub'));
+  if(str(cal.status,160))detail.append(textEl('p',str(cal.status,160),'sub'));
+  for(const [label,value] of [['Posterior Brier score',cal.posteriorBrier],['Observed-rate Brier score',cal.rawRateBrier],['Constant-half Brier score',cal.constantHalfBrier]])
+   if(finite(value)!==null)detail.append(wrap('listrow',textEl('p',label),textEl('p',fmt(value,4),'sub')));
+  root.append(detail);
+ }
+ if(Array.isArray(s.recommendations)&&s.recommendations.length)root.append(heading('Training priorities'),recommendations(s.recommendations));
+ comparisonDetails(root,s.limitations);
+ size();
+}
+
+function planAllocation(value,budget,label){
+ const root=wrap('plan-allocation');
+ root.append(wrap('row',textEl('h3',label),textEl('p',fmt(value)+' / '+fmt(budget)+' min allocated','sub')));
+ const fill=textEl('div',undefined,'fill');fill.style.width=(100*value/budget)+'%';
+ const track=wrap('track',fill);track.setAttribute('role','img');track.setAttribute('aria-label',value+' of '+budget+' minutes allocated, not completed');
+ root.append(track);return root;
+}
+function validPlanDay(day,budget){
+ return day&&integer(day.plannedMinutes)!==null&&integer(day.unfilledMinutes)!==null&&
+  day.plannedMinutes+day.unfilledMinutes===budget&&Array.isArray(day.activities)&&day.activities.length<=12&&
+  day.activities.every(a=>a&&str(a.title,160)&&integer(a.plannedMinutes)!==null&&a.plannedMinutes>0)&&
+  day.activities.reduce((sum,a)=>sum+a.plannedMinutes,0)===day.plannedMinutes;
+}
+function showAccountProfile(s){
+ const root=byId('learningReport');root.replaceChildren();
+ byId('status').hidden=true;byId('status').textContent='';byId('content').hidden=true;byId('learningContent').hidden=false;
+ byId('brand').textContent='OpenChess · Account';byId('title').textContent='Your OpenChess profile';
+ byId('learningFooter').textContent='OpenChess · Read-only account view. No settings are changed here.';
+ byId('learningScope').textContent='Saved account settings and activity totals. Read-only view.';
+ if(!s.enrolled){root.append(empty('No saved profile is available. Basic analysis and training remain available without registration.'));size();return;}
+ const p=s.profile;if(!p||typeof p!=='object'||s.readOnly!==true)return fail('No valid account profile was returned. See chat for details.');
+ const counts=wrap('grid');for(const [label,key] of [['Saved games','games'],['Opening lines','lines'],['Practice records','practice']]){
+  if(integer(p.counts?.[key])!==null)counts.append(metric(label,fmt(p.counts[key])));
+ }
+ if(counts.childElementCount)root.append(counts);
+ const memory=wrap('card stack',textEl('h2','Learning continuity'),textEl('p',p.learningSaved===true?'A learning record is saved to this account.':p.learningSaved===false?'No learning record saved yet.':'Saved learning status not provided.'));
+ root.append(memory);
+ const prefs=p.preferences??{},preferences=wrap('card stack',textEl('h2','Your preferences'));
+ function preference(label,value){preferences.append(wrap('listrow',textEl('p',label),textEl('p',value,'sub')));}
+ for(const [label,key,allowed] of [['Experience','experience',['beginner','intermediate','advanced','unspecified']],
+  ['Theme','theme',['light','dark','system']],['Board orientation','boardOrientation',['white','black','auto']]]){
+  if(allowed.includes(prefs[key]))preference(label,topicName(prefs[key]));
+ }
+ if(integer(prefs.studyMinutes)!==null&&prefs.studyMinutes>=1&&prefs.studyMinutes<=180)preference('Daily study time',fmt(prefs.studyMinutes)+' minutes');
+ if(typeof prefs.reducedMotion==='boolean')preference('Reduced motion',prefs.reducedMotion?'On':'Off');
+ if(preferences.childElementCount>1)root.append(preferences);
+ root.append(textEl('p','Only recognized preferences and activity totals are shown here. Usernames, goals and other free text are omitted from this widget. Manage or change your account through your assistant.','note'));
+ size();
+}
+function showLearning(s){
+ const root=byId('learningReport');root.replaceChildren();
+ byId('status').hidden=true;byId('status').textContent='';byId('content').hidden=true;byId('learningContent').hidden=false;
+ byId('brand').textContent='OpenChess · Coaching';
+ byId('learningFooter').textContent='OpenChess · Observed learning evidence and provisional plans, not a rating.';
+ if(s.kind==='learning-evidence'){
+  byId('title').textContent='Your learning progress';byId('learningScope').textContent='Actual observations from the supplied learning record.';
+  root.append(learningEvidence(s));size();return;
+ }
+ const budget=integer(s.budgetMinutes);
+ if(budget===null||budget<1||budget>120||!validPlanDay(s,budget))return fail('No valid training plan was returned. See chat for details.');
+ const week=Array.isArray(s.week)&&s.week.length===7&&s.week.every((d,i)=>validPlanDay(d,budget)&&d.offsetDays===i&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&day(d.date)===d.date)?s.week:null;
+ if(s.week&&!week)return fail('The weekly training plan was incomplete or invalid. Ask your assistant to refresh it.');
+ const title=week?'Your 7-day training plan':'Your practice plan';
+ byId('title').textContent=title;byId('learningScope').textContent=topicName(s.focus)+' focus · '+fmt(budget)+' minutes available per day'+(week?' · Dates UTC':'');
+ const summary=wrap('grid plan-summary');summary.dataset.week=String(Boolean(week));
+ summary.append(metric('Today, allocated',fmt(s.plannedMinutes)+' min'),metric('Today, unallocated',fmt(s.unfilledMinutes)+' min'));
+ if(week)summary.append(metric('Week, allocated',fmt(week.reduce((sum,d)=>sum+d.plannedMinutes,0))+' min','Out of '+fmt(budget*7)+' available · proposed'));
+ const e=s.evidence;
+ if(e&&e.withheld!==true){
+  if(integer(e.independentFirstAttempts)!==null&&e.independentFirstAttempts>0&&integer(e.independentFirstCorrect)!==null&&e.independentFirstCorrect<=e.independentFirstAttempts)
+   summary.append(metric('Uncued first attempts, observed',fmt(e.independentFirstCorrect)+' / '+fmt(e.independentFirstAttempts),'Correct / observed'));
+  else if(integer(e.guidedCompletions)!==null)
+   summary.append(metric('Guided completions, observed',fmt(e.guidedCompletions),'Saved learning record'));
+ }
+ root.append(summary);
+ if(str(s.summary,450))root.append(textEl('p',str(s.summary,450),'sub'));
+ const schedule=wrap('card stack',textEl('h2',week?'Upcoming sessions':'Today’s session'));
+ const details=wrap('plan-view');
+ let buttons=[];
+ function renderDay(item,index){
+  details.replaceChildren(planAllocation(item.plannedMinutes,budget,week?'Day '+(index+1)+' · '+item.date:'Today'));
+  if(item.unfilledMinutes)details.append(textEl('p',fmt(item.unfilledMinutes)+' minutes remain available. Re-plan if you want to adjust the session.','sub'));
+  if(!item.activities.length){details.append(empty('No exercises are allocated for this day. Re-plan when evidence or due dates change.'));return;}
+  const list=wrap('stack');
+  for(const a of item.activities){
+   const task=wrap('plan-activity',wrap('row',textEl('h3',str(a.title,160)),textEl('p',fmt(a.plannedMinutes)+' min','sub duration')),
+    textEl('p',[topicName(a.topic),topicName(a.activity)].filter(Boolean).join(' · '),'sub'));
+   if(str(a.reason,500))task.append(textEl('p',str(a.reason,500)));
+   if(day(a.dueAt))task.append(textEl('p','Review due '+day(a.dueAt)+' (UTC)','sub'));
+   list.append(task);
+  }
+  details.append(list,textEl('p','Ask your assistant to start one of these named activities. Actual attempts update your learning record; the schedule itself does not.','note'));
+ }
+ if(week){
+  const days=wrap('plan-days');days.setAttribute('role','group');days.setAttribute('aria-label','Select a planned training day');
+  week.forEach((d,i)=>{
+   const b=textEl('button',undefined,'plan-day');b.type='button';b.setAttribute('aria-label','Day '+(i+1)+', '+d.date+', '+d.plannedMinutes+' planned minutes');
+   b.setAttribute('aria-pressed',String(i===0));
+   const label=i===0?'Today':new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'UTC'}).format(new Date(d.date));
+   b.append(textEl('span',label),textEl('strong',fmt(d.plannedMinutes)+'m'),textEl('span',d.date.slice(5)));
+   b.addEventListener('click',()=>{buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)));renderDay(d,i);size();});
+   buttons.push(b);days.append(b);
+  });
+  schedule.append(days);renderDay(week[0],0);
+ }else renderDay(s,0);
+ schedule.append(details);
+ schedule.append(textEl('p',week?str(s.weekNotice,650)||'Provisional schedule. No future exercise is treated as completed. Re-plan after actual sessions.':'Allocated time is a plan, not a completed activity.','note'));
+ root.append(schedule);
+ const reviews=objects(s.nextReviews,12).filter(r=>str(r.title,160)&&day(r.dueAt));
+ if(reviews.length){
+  const card=wrap('card stack',textEl('h2','Scheduled recall'));
+  for(const r of reviews)card.append(wrap('listrow',textEl('h3',str(r.title,160)),textEl('p',day(r.dueAt)+' UTC','sub')));
+  root.append(card);
+ }
+ if(s.evidence&&typeof s.evidence==='object')root.append(learningEvidence(s.evidence));
+ if(str(s.limitations,700))root.append(wrap('card',textEl('p',str(s.limitations,700),'note')));
+ size();
+}
+
+const tabs={overview:'overviewTab',compare:'compareTab',skills:'skillsTab',wrapped:'wrappedTab'};
+function select(active){if(active==='compare'&&byId('compareTab').hidden)return;for(const [panel,button] of Object.entries(tabs)){byId(panel).hidden=panel!==active;byId(button).setAttribute('aria-pressed',String(panel===active));}size();}
+for(const [panel,button] of Object.entries(tabs))byId(button).addEventListener('click',()=>select(panel));
+function clearReport(){
+ byId('content').hidden=true;byId('learningContent').hidden=true;
+ for(const panel of Object.keys(tabs))byId(panel).replaceChildren();
+ byId('limits').replaceChildren();byId('learningReport').replaceChildren();byId('compareTab').hidden=false;
+ reportName='';anonymous=true;
+}
+function fail(message){clearReport();byId('status').hidden=false;byId('status').textContent=message;byId('brand').textContent='OpenChess · Personal analysis';byId('title').textContent='Player insights';}
+function show(result){
+ const s=result?.structuredContent;
+ if(result?.isError)return fail('Analysis could not be completed. See chat for details.');
+ if(s?.kind==='learning-plan'||s?.kind==='learning-evidence'){clearReport();return showLearning(s);}
+ if(s?.kind==='career-comparison'){clearReport();return showStandaloneComparison(s);}
+ if(s?.kind==='player-skill-profile'){clearReport();return showPlayerSkillProfile(s);}
+ if(s?.kind==='account-profile'&&s.readOnly===true&&typeof s.enrolled==='boolean'){clearReport();return showAccountProfile(s);}
+ if(s?.kind==='career-import-job'){
+  const progress=['completed','failed','cancelled','expired'].includes(s.status)?'The import finished or stopped.':'Your public game history is being prepared.';
+  return fail(progress+' '+(str(s.summary,350)||'Ask your assistant to check the import status.'));
+ }
+ if(!s||s.schemaVersion!==1||s.kind!=='career-insights'||!s.overall||!validCounts(s.overall))return fail('No valid career insight report was returned. See chat for the analysis.');
+ clearReport();reportName=str(s.player?.name,120);byId('brand').textContent='OpenChess · Personal analysis';
+ byId('title').textContent='Anonymous player · Insights';
+ byId('scope').textContent=scope(s);const full=fullArchiveOf(s);byId('scopeSummary').textContent=(full?fmt(full.overall.games)+' saved completed '+(full.overall.games===1?'game':'games')+' · '+fmt(s.overall.games)+' in detailed sample':fmt(s.overall.games)+' completed '+(s.overall.games===1?'game':'games')+' analysed')+
+   (s.archiveCoverage&&typeof s.archiveCoverage.complete==='boolean'?' · Saved archive'+(s.archiveCoverage.complete?' (scan complete)':' (partial scan)'):'');byId('status').hidden=true;byId('content').hidden=false;
+ showOverview(s);showCompare(s);showSkills(s);showWrapped(s);
+ const limits=[...arr(s.limitations,25),...arr(full?.limitations,14),str(s.savedCollection?.limits,600)].map(x=>str(x,500)).filter(Boolean);
+ byId('limits').replaceChildren(...limits.map(x=>textEl('li',x)));byId('limitations').hidden=false;
+ select('overview');
+}
+let connected=false,origin=null,torn=false,lastHeight=0,observer,wait,legacySnapshot;
+const request='openchess-insight-init';
+function send(msg){if(window.parent!==window)window.parent.postMessage({jsonrpc:'2.0',...msg},origin&&origin!=='null'?origin:'*');}
+function theme(context){if(context?.theme==='light'||context?.theme==='dark')document.documentElement.dataset.theme=context.theme;}
+function size(){const height=Math.min(2200,Math.ceil(Math.max(byId('shell').scrollHeight||0,byId('shell').getBoundingClientRect().bottom)+6));if(!connected||torn||height===lastHeight||height<0)return;lastHeight=height;send({method:'ui/notifications/size-changed',params:{height}});}
+window.addEventListener('message',event=>{
+ if(window.parent===window||event.source!==window.parent||connected&&event.origin!==origin)return;
+ const m=event.data;if(!m||typeof m!=='object'||m.jsonrpc!=='2.0')return;
+ if(!connected){
+  if(m.id!==request||!m.result||typeof m.result.protocolVersion!=='string')return;
+  connected=true;origin=event.origin;clearTimeout(wait);theme(m.result.hostContext);send({method:'ui/notifications/initialized'});size();return;
+ }
+ if(torn)return;
+ if(m.method==='ui/notifications/tool-result'&&m.id===undefined)show(m.params);
+ else if(m.method==='ui/notifications/tool-cancelled'&&m.id===undefined)fail('Analysis was cancelled.');
+ else if(m.method==='ui/notifications/host-context-changed'&&m.id===undefined)theme(m.params);
+ else if(m.method==='ping'&&m.id!==undefined)send({id:m.id,result:{}});
+ else if(m.method==='ui/resource-teardown'&&m.id!==undefined){torn=true;observer?.disconnect();legacySnapshot=undefined;fail('This insight view is closed.');send({id:m.id,result:{}});}
+});
+function legacy(){const output=window.openai?.toolOutput;if(connected||torn||!output||output===legacySnapshot)return;legacySnapshot=output;theme({theme:window.openai.theme});show({structuredContent:output});}
+window.addEventListener('openai:set_globals',legacy);
+if(typeof ResizeObserver==='function'){observer=new ResizeObserver(size);observer.observe(byId('shell'));}
+if(window.parent!==window){legacy();wait=setTimeout(()=>{if(!connected&&!legacySnapshot)fail('This chat did not connect OpenChess insights.');},10000);
+ send({id:request,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'OpenChess insights',version:'0.1.0'},appCapabilities:{availableDisplayModes:['inline']}}});
+}else fail('Open this report with OpenChess in a compatible chat.');
+})();
+</script>
+</body>
+</html>

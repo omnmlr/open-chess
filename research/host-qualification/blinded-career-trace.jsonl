@@ -1,0 +1,5 @@
+{"at":"2026-12-18T07:43:01.932Z","tool":"compare_chess_performance","isError":false,"kind":"career-comparison","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T07:43:07.099Z","tool":"analyze_history_with_stockfish","isError":false,"kind":"career-insights","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T07:43:13.445Z","tool":"plan_chess_training","isError":false,"kind":"learning-plan","status":null,"coverage":null,"uiAdvertised":false}
+{"at":"2026-12-18T07:43:15.996Z","tool":"show_chess_visual","isError":false,"kind":"openchess-visual","status":null,"coverage":null,"uiAdvertised":true}
+{"at":"2026-12-18T07:43:19.426Z","tool":"compare_chess_performance","isError":false,"kind":"career-comparison","status":null,"coverage":null,"uiAdvertised":false}

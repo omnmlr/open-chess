@@ -1,3 +1,4 @@
+import {choosePracticeDifficulty} from './assessment-strata.mjs';
 const DAY=86_400_000;
 const KINDS=new Set(['diagnostic','worked-example','guided-practice','independent-practice','delayed-review','transfer']);
 const GOALS={
@@ -79,9 +80,9 @@ function attemptState(items,attempts,exposures,cutoff,scopeId){
       const time=instant(row.occurredAt);
       const item=items.get(row.itemId);
       if(!item||time>cutoff){excluded++;continue;}
-      if(kind==='attempt'&&(!['correct','incorrect'].includes(row.result)||!Number.isSafeInteger(row.hintsUsed)||row.hintsUsed<0||row.hintsUsed>100))throw new TypeError('Invalid curriculum attempt outcome');
+      if(kind==='attempt'&&(!['correct','incorrect'].includes(row.result)||!Number.isSafeInteger(row.hintsUsed)||row.hintsUsed<0||row.hintsUsed>100||row.laterHintsUsed!==undefined&&(!Number.isSafeInteger(row.laterHintsUsed)||row.laterHintsUsed<0||row.laterHintsUsed>100)))throw new TypeError('Invalid curriculum attempt outcome');
       if(kind==='exposure'&&((row.answerSeen!==undefined&&typeof row.answerSeen!=='boolean')||(row.cueSeen!==undefined&&typeof row.cueSeen!=='boolean')))throw new TypeError('Invalid exposure answerSeen');
-      events.push({kind,item,time,sequence,result:row.result,hintsUsed:row.hintsUsed,evidence:row.evidence,answerSeen:row.answerSeen===true||row.cueSeen===true});
+      events.push({kind,item,time,sequence,result:row.result,hintsUsed:row.hintsUsed,laterHintsUsed:row.laterHintsUsed??0,evidence:row.evidence,answerSeen:row.answerSeen===true||row.cueSeen===true});
     }
   }
   // Same-time recorded exposures win ties, conservatively. Exact duplicated
@@ -90,10 +91,10 @@ function attemptState(items,attempts,exposures,cutoff,scopeId){
   const answers=new Set(), attemptedFamilies=new Set(), inspectedFamilies=new Map(), unique=new Set();
   for(const event of events){
     const {item}=event, k=item.family;
-    const u=JSON.stringify([event.kind,item.id,event.time,event.result,event.hintsUsed,event.evidence,event.answerSeen]);
+    const u=JSON.stringify([event.kind,item.id,event.time,event.result,event.hintsUsed,event.laterHintsUsed,event.evidence,event.answerSeen]);
     if(unique.has(u))continue;
     unique.add(u);
-    if(!perSkill.has(item.skill))perSkill.set(item.skill,{uncued:[],correctFamilies:new Set(),latest:null,lastFour:[],familyCount:0});
+    if(!perSkill.has(item.skill))perSkill.set(item.skill,{uncued:[],correctFamilies:new Set(),latest:null,recentByDifficulty:new Map(),familyCount:0});
     const p=perSkill.get(item.skill); p.latest=event.time;
     coveredItems.add(item.id);
     if(event.kind==='exposure'){
@@ -107,7 +108,8 @@ function attemptState(items,attempts,exposures,cutoff,scopeId){
       (!inspectedFamilies.has(k)||inspectedFamilies.get(k)===item.id)&&
       ['diagnostic','independent-practice','transfer'].includes(item.kind);
     const entry={...event,uncued};
-    p.lastFour.push(entry); if(p.lastFour.length>4)p.lastFour.shift();
+    const recent=p.recentByDifficulty.get(item.difficulty)??[];
+    recent.push(entry);if(recent.length>6)recent.shift();p.recentByDifficulty.set(item.difficulty,recent);
     if(uncued){
       p.uncued.push(entry);
       if(event.result==='correct')p.correctFamilies.add(k);
@@ -118,7 +120,7 @@ function attemptState(items,attempts,exposures,cutoff,scopeId){
   return {byItem,perSkill,seen,coveredItems,excluded};
 }
 function reviewAfter(last){
-  if(last.hintsUsed>0||last.result==='incorrect')return DAY;
+  if(last.hintsUsed>0||last.laterHintsUsed>0||last.result==='incorrect')return DAY;
   return 3*DAY;
 }
 
@@ -127,16 +129,21 @@ function reviewAfter(last){
  * Call again after actual observations; a recommendation does not write a receipt.
  */
 export function planCurriculum({
-  items,assessment,attempts=[],exposures=[],goal='balanced',minutes=20,now=Date.now(),
+  items,historicalItems=[],assessment,attempts=[],exposures=[],goal='balanced',minutes=20,now=Date.now(),
   level='intermediate',scopeId=assessment?.scopeId??null,strategy='adaptive',dueByItem
 }={}){
   if(!Object.hasOwn(GOALS,goal)||!Object.hasOwn(LEVELS,level)||!['adaptive','fixed','miss-frequency'].includes(strategy))throw new TypeError('Unknown curriculum goal, level or strategy');
   if(!Number.isSafeInteger(minutes)||minutes<1||minutes>120)throw new RangeError('Practice budget must be 1–120 minutes');
   if(scopeId!==null&&!id(scopeId))throw new TypeError('Invalid curriculum scope');
   if(assessment?.scopeId!=null&&assessment.scopeId!==scopeId)throw new Error('Assessment must use the selected scope');
-  const cutoff=instant(now), prepared=prepare(items);
+  const cutoff=instant(now), prepared=prepare(items), reference=prepare(historicalItems), catalogue=new Map(reference);
+  for(const [id,item] of prepared){
+    if(reference.has(id)&&JSON.stringify(reference.get(id))!==JSON.stringify(item))throw new TypeError('Candidate and historical curriculum descriptors disagree.');
+    catalogue.set(id,item);
+  }
+  if(catalogue.size>5000)throw new RangeError('Combined curriculum catalogue is too large.');
   if(assessment?.asOf!=null&&instant(assessment.asOf)>cutoff)throw new RangeError('Assessment was not available at the planning cutoff');
-  const report=evidence(assessment), state=attemptState(prepared,attempts,exposures,cutoff,scopeId);
+  const report=evidence(assessment), state=attemptState(catalogue,attempts,exposures,cutoff,scopeId);
   const wanted=new Set(GOALS[goal]);
   const goalAvailable=goal==='balanced'||[...prepared.values()].some(item=>wanted.has(item.skill));
   // Include prerequisites transitively, never fill an unavailable goal with
@@ -152,7 +159,7 @@ export function planCurriculum({
       }
     }
   }
-  const candidates=[], blocked=new Set(), tooLong=new Set();
+  const candidates=[], blocked=new Set(), tooLong=new Set(),difficultyBySkill=new Map();
   for(const item of prepared.values()){
     if(item.minutes>minutes){tooLong.add(item.id);continue;}
     if(goal!=='balanced'&&!wanted.has(item.skill))continue;
@@ -162,11 +169,12 @@ export function planCurriculum({
     const known=state.seen.has(item.family);
     const independentCount=practice?.uncued.length??0;
     const correctFamilies=practice?.correctFamilies.size??0;
-    const recent=practice?.lastFour??[];
-    const hintCount=recent.filter(x=>x.hintsUsed>0).length;
-    const lastIndependent=practice?.uncued.slice(-4)??[];
-    const failures=lastIndependent.filter(x=>x.result==='incorrect').length;
-    const target=Math.max(1,Math.min(3,LEVELS[level]+(lastIndependent.length>=3&&failures===0?1:failures>=2||hintCount>=2?-1:0)));
+    if(!difficultyBySkill.has(item.skill)){
+      const recent=[...(practice?.recentByDifficulty?.values()??[])].flat().map(x=>({difficulty:x.item.difficulty,hintsUsed:x.hintsUsed+x.laterHintsUsed,result:x.result}));
+      difficultyBySkill.set(item.skill,choosePracticeDifficulty({baseDifficulty:LEVELS[level],independent:(practice?.uncued??[]).map(x=>({difficulty:x.item.difficulty,result:x.result})),recent}));
+    }
+    const difficulty=difficultyBySkill.get(item.skill);
+    const target=difficulty.target,hintCount=difficulty.evidence.hintedRecentAttempts,scaffold=difficulty.scaffold;
     const due=dueByItem instanceof Map?dueByItem.get(item.id)===true:last&&cutoff-last.time>=reviewAfter(last);
     let activity=item.kind;
     if(due)activity='delayed-review';
@@ -188,9 +196,9 @@ export function planCurriculum({
       if(!game||game.stance==='limited-sample') {
         if(activity==='diagnostic'){score+=8;reasons.push('Sample this skill before inferring a recurring weakness.');}
       }
-      if(activity==='worked-example'&&(level==='novice'||hintCount>=2||failures>=2)){score+=14;reasons.push('A worked example comes before another unaided attempt.');}
-      if(activity==='guided-practice'&&(hintCount>=2||failures>=2||level==='novice'&&independentCount<2)){
-        score+=hintCount>=2||failures>=2?16:5;reasons.push(hintCount>=2?'Recent attempts often needed hints; practice with guidance.':'Use guided practice before increasing difficulty.');
+      if(activity==='worked-example'&&(level==='novice'||scaffold)){score+=14;reasons.push('A worked example comes before another unaided attempt.');}
+      if(activity==='guided-practice'&&(scaffold||level==='novice'&&independentCount<2)){
+        score+=scaffold?16:5;reasons.push(hintCount>=2?'Recent attempts often needed hints; practice with guidance.':'Use guided practice before increasing difficulty.');
       }
       if(activity==='delayed-review'){
         score+=18;reasons.push('A same-item recall check is due; success will not count as transfer.');
@@ -202,6 +210,10 @@ export function planCurriculum({
         score+=6;reasons.push('Use a first attempt without help to check application.');
       }
       if(activity==='familiar-practice'){score-=8;reasons.push('Related material was seen before; this is practice, not a transfer check.');}
+      if(difficulty.basis==='matched-band-hints'||difficulty.basis==='matched-band-misses'||difficulty.basis==='observed-easier-band-needs-support')
+        reasons.push('Observed difficulty '+difficulty.evidence.difficulty+' in this same skill needs support; prefer the adjacent easier category, without assigning a skill score.');
+      if(difficulty.basis==='adjacent-challenge'||difficulty.basis==='observed-harder-band-success')
+        reasons.push('Recent comparable first attempts support trying one adjacent challenge, not assuming mastery.');
       score-=Math.abs(item.difficulty-target)*5;
       if(practice?.latest!==null&&practice?.latest!==undefined&&cutoff-practice.latest<DAY&&activity!=='delayed-review')score-=5;
     }else if(strategy==='miss-frequency'){
@@ -209,7 +221,7 @@ export function planCurriculum({
       reasons.push('Baseline: ranks by raw observed miss count only.');
     } else reasons.push('Baseline: stable catalogue order.');
     if(!reasons.length)reasons.push('Fits the selected time budget and available catalogue; no strong evidence for a narrower recommendation.');
-    candidates.push({item,activity,score,target,game,reasons});
+    candidates.push({item,activity,score,target,game,reasons,difficulty});
   }
   candidates.sort((a,b)=>b.score-a.score||cmp(a.item.id,b.item.id));
   const activities=[], present=new Set();
@@ -220,7 +232,7 @@ export function planCurriculum({
     remaining-=item.minutes; present.add(family);
     activities.push({itemId:item.id,skill:item.skill,family:item.family,activity:c.activity,difficulty:item.difficulty,
       plannedMinutes:item.minutes,reason:c.reasons.join(' '),
-      ...(c.game?{gameEvidence:c.game}:{}),estimatedDifficultyTarget:c.target});
+      ...(c.game?{gameEvidence:c.game}:{}),estimatedDifficultyTarget:c.target,practiceDifficultyBasis:{reason:c.difficulty.basis,authoredBand:c.difficulty.evidence.difficulty,attempts:c.difficulty.evidence.attempts,correct:c.difficulty.evidence.correct,hintedRecentAttempts:c.difficulty.evidence.hintedRecentAttempts}});
     if(remaining===0||activities.length>=6)break;
   }
   return {version:'curriculum-v1',scopeId,goal,level,strategy,budgetMinutes:minutes,plannedMinutes:minutes-remaining,unfilledMinutes:remaining,
@@ -228,4 +240,27 @@ export function planCurriculum({
       goalAvailable,missingPrerequisites:[...blocked].sort(cmp),excludedFutureOrUnknownEvents:state.excluded,itemsOverBudget:tooLong.size,
       limits:'Selection and scheduling thresholds are heuristics, not calibrated chess ratings or evidence of mastery. Re-plan after recording actual results.'
     }};
+}
+
+/** Split an already chosen exercise slot into a soft challenge target and
+ * actual review time. Inputs are trusted authored catalogue descriptors, not
+ * inferred player speed. No timer or observation is written by planning. */
+export function timePressurePracticeTiming({difficulty,minutes,kind,multiMove=false}={}){
+  if(![1,2,3].includes(difficulty)||!Number.isSafeInteger(minutes)||minutes<1||minutes>60||!KINDS.has(kind)||typeof multiMove!=='boolean')
+    throw new TypeError('Invalid authored timed-practice descriptor.');
+  const plannedSeconds=minutes*60;
+  if(kind==='guided-practice'||kind==='worked-example')return {mode:'untimed',untimedSeconds:plannedSeconds,
+    reason:'Learn the method and review with guidance before a timed challenge. This is practice, not an independent assessment.'};
+  const difficultyLabel=['','Beginner','Intermediate','Advanced'][difficulty];
+  // Harder authored problems get a little more thinking time, not a claim
+  // that stronger players are faster or that this time is empirically ideal.
+  const starter=[0,45,60,90][difficulty]+(multiMove?30:0);
+  const minimumReviewSeconds=Math.min(60,Math.max(30,Math.floor(plannedSeconds/3)));
+  const maxWithinSlot=Math.min(300,plannedSeconds-minimumReviewSeconds);
+  const targetSeconds=Math.max(10,Math.min(starter,maxWithinSlot));
+  return {mode:'timed',targetSeconds,reviewSeconds:plannedSeconds-targetSeconds,minimumReviewSeconds,
+    adjustableTargetSeconds:{minimum:10,maximumWithinPlannedSlot:maxWithinSlot},
+    basis:`${difficultyLabel} authored exercise starter: ${[0,45,60,90][difficulty]}s${multiMove?' plus 30s for the multi-move challenge':''}, bounded by the chosen slot and minimum review reserve. Not calibrated to the player's decision speed.`,
+    review:'After the first attempt, review the legal goal, opponent checks/captures/threats and what the chosen move overlooked. Use the reserved time for reflection before a new exercise.',
+    interpretation:'Soft practice target. Service-observed time includes tool and network delay; a late answer can still be completed and reviewed. Adjust the target or use a local clock if helpful; this is not an independent assessment or measurement of player speed.'};
 }

@@ -25,7 +25,7 @@ test('Lichess uses public completed NDJSON and retains source, date, speed, and 
       assert.equal(target.origin, 'https://lichess.org');
       assert.equal(target.pathname, '/api/games/user/alice');
       assert.equal(target.searchParams.get('max'), '7');
-      assert.equal(target.searchParams.get('since'), String(STARTED_AT));
+      assert.equal(target.searchParams.get('since'), String(STARTED_AT-1));assert.equal(target.searchParams.has('perfType'),false);
       assert.equal(target.searchParams.get('ongoing'), 'false');
       assert.equal(target.searchParams.get('finished'), 'true');
       assert.equal(target.searchParams.get('pgnInJson'), 'true');
@@ -38,16 +38,22 @@ test('Lichess uses public completed NDJSON and retains source, date, speed, and 
       return RESP.ndjson([
         { ...LICHESS_GAME, status: 'started', id: 'started1' },
         { ...LICHESS_GAME, variant: 'chess960', id: 'variant1' },
-        { ...LICHESS_GAME, createdAt: STARTED_AT - 1, id: 'older123' },
         LICHESS_GAME,
         LICHESS_GAME,
         { ...LICHESS_GAME, pgn: PGN.replace('0-1', '*').replace('0-1', '*'), id: 'unknown1' },
+        { ...LICHESS_GAME, createdAt: STARTED_AT - 1, id: 'older123' },
       ]);
     },
   });
   assert.deepEqual(rows, [
     { source: 'lichess', sourceId: 'aB012CD3', pgn: PGN, playedAt: STARTED_AT, timeClass: 'rapid', rated: false },
   ]);
+});
+
+test('bounded Lichess prefix rejects nonmonotonic excluded rows and provider overrun instead of sorting them',async()=>{
+  const q={platform:'lichess',username:'alice',limit:2};
+  await assert.rejects(fetchHistory({...q,fetchImpl:async()=>RESP.ndjson([{...LICHESS_GAME,createdAt:STARTED_AT-1},{...LICHESS_GAME,variant:'chess960'}])}),/creation-date order/);
+  await assert.rejects(fetchHistory({...q,fetchImpl:async()=>RESP.ndjson([LICHESS_GAME,LICHESS_GAME,LICHESS_GAME])}),/raw count/);
 });
 
 test('Chess.com uses newest official archives only, deduplicates game URL forms, rejects variants', async () => {

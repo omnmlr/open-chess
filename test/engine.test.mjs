@@ -7,6 +7,7 @@ import test from 'node:test';
 import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { analyzePosition, analyzePlayed, analyzeCandidates, checkedPosition } from '../src/engine.mjs';
 import { exactMate } from '../src/puzzles.mjs';
+import {createReplay} from '../src/rules.mjs';
 
 const multipleMate = '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1';
 const stalemate = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1';
@@ -126,6 +127,26 @@ test('replay refuses moves after an earlier automatic draw but not a claimable d
   const cycles=n=>Array(n).fill(['g1f3','g8f6','f3g1','f6g8']).flat();
   assert.equal(checkedPosition(DEFAULT_POSITION,[...cycles(2),'a2a3']).terminal(),null);
   assert.throws(()=>checkedPosition(DEFAULT_POSITION,[...cycles(4),'a2a3']),/automatic termination: fivefold-repetition/);
+});
+
+test('verified replay forks preserve clocks, castling rights, legal en passant and exact independent repetition ledgers', () => {
+  const original=createReplay(DEFAULT_POSITION);
+  for(const m of Array(3).fill(['g1f3','g8f6','f3g1','f6g8']).flat())original.play(m);
+  const fork=original.fork(),other=original.fork();
+  assert.equal(fork.board.fen(),original.board.fen());assert.deepEqual(fork.repetitions,original.repetitions);
+  for(const m of ['g1f3','g8f6','f3g1','f6g8'])fork.play(m);
+  assert.equal(fork.terminal(),'fivefold-repetition');assert.throws(()=>fork.play('a2a3'),/automatic termination/);
+  assert.equal(original.terminal(),null);assert.equal(other.terminal(),null);
+  assert.deepEqual(other.repetitions,original.repetitions);assert.notDeepEqual(fork.repetitions,original.repetitions);
+  const castle=createReplay('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 17 42');
+  const after=castle.fork();assert.equal(after.play('e1g1').san,'O-O');
+  assert.equal(after.board.fen().split(' ').slice(1).join(' '),'b kq - 18 42');
+  assert.equal(after.fork().play('e8c8').san,'O-O-O');assert.equal(castle.board.fen().split(' ').slice(1).join(' '),'w KQkq - 17 42');
+  const ep=createReplay(DEFAULT_POSITION);for(const m of ['e2e4','a7a6','e4e5','d7d5'])ep.play(m);
+  const capture=ep.fork();assert.equal(capture.board.fen(),ep.board.fen());assert.equal(capture.board.fen().split(' ')[3],'d6');
+  assert.equal(capture.play('e5d6').isEnPassant(),true);assert.equal(capture.board.get('d5'),undefined);assert.equal(ep.board.get('d5')?.type,'p');
+  const fifty=createReplay('7k/8/8/8/8/8/R7/K7 w - - 149 99999');
+  const last=fifty.fork();last.play('a2b2');assert.equal(last.terminal(),'seventy-five-moves');assert.equal(fifty.terminal(),null);
 });
 
 test('scripted mixed-depth frames do not masquerade as a coherent final ranking', {

@@ -18,6 +18,10 @@ export function checkedBoard(fen) {
     if (army.length > 16 || army.filter((p) => p.type === 'p').length > 8) {
       throw new TypeError('A color has too many pieces or pawns.')
     }
+    // Promotions consume distinct original pawns. More extra pieces than
+    // missing pawns is impossible, regardless of unknown game history.
+    const promotedMinimum=[['q',1],['r',2],['b',2],['n',2]].reduce((n,[type,initial])=>n+Math.max(0,army.filter(p=>p.type===type).length-initial),0);
+    if(promotedMinimum>8-army.filter(p=>p.type==='p').length)throw new TypeError('The piece counts require more promotions than the missing pawns allow.')
   }
   const [, , castling, enPassant, halfmove] = fen.split(' ')
   for (const [flag, color, king, rook] of [['K', 'w', 'e1', 'h1'], ['Q', 'w', 'e1', 'a1'], ['k', 'b', 'e8', 'h8'], ['q', 'b', 'e8', 'a8']]) {
@@ -60,7 +64,15 @@ export function automaticTermination(board, occurrences=1) {
 
 export function createReplay(fen) {
   const board=checkedBoard(fen);
-  const repetitions=new Map([[repetitionKey(board),1]]);
+  return replayFromBoard(board,new Map([[repetitionKey(board),1]]));
+}
+
+// Only an internally validated replay can fork its current board. This is not
+// a FEN-only history substitute: copy the complete occurrence ledger, keep
+// castling/en-passant and both clocks, and give each branch an independent
+// board. No original undo stack is needed for forward legality or termination;
+// callers use the fork for speculative *new* moves, never historic undo.
+function replayFromBoard(board,repetitions) {
   const terminal=()=>automaticTermination(board,repetitions.get(repetitionKey(board))??0);
   function play(move) {
     const ended=terminal();
@@ -70,5 +82,6 @@ export function createReplay(fen) {
     repetitions.set(key,1+(repetitions.get(key)??0));
     return result;
   }
-  return {board,play,terminal,repetitions};
+  const fork=()=>replayFromBoard(new Chess(board.fen()),new Map(repetitions));
+  return {board,play,terminal,repetitions,fork};
 }

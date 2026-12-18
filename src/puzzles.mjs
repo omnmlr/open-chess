@@ -18,9 +18,27 @@ export function exactMate({ fen, maxMoves = 2, budget = 50_000 } = {}) {
     try { return fn(); }
     finally { board.undo(); }
   }
+  // A verbose legal Move returned by chess.js already has its exact SAN
+  // checkmate suffix calculated from the position *after* that move. At a
+  // terminal mating leaf, re-applying it, generating all replies again, and
+  // undoing it would repeat the same rule proof. Count the same logical
+  // visited node (including exhausted-budget behavior) without doing that
+  // duplicate work. Nonterminal branches, draw rules and all defender
+  // replies still traverse the actual board.
+  function mateLeaf(san) {
+    visit();
+    return san.endsWith('#');
+  }
   function winWithin(plies) {
     visit();
     if (plies === 0) return board.turn() !== solver && board.isCheckmate();
+    // The final solver's turn needs only SAN, not full Move objects with
+    // repeated FEN construction and move enumeration. Both public forms
+    // come from the same legal move generator, in the same order.
+    if (plies===1&&board.turn()===solver) {
+      if(board.isInsufficientMaterial()||halfmoves()>=150)return false;
+      return board.moves().some(mateLeaf);
+    }
     const legal = board.moves({ verbose: true });
     if (!legal.length) return board.turn() !== solver && board.isCheck();
     if (board.isInsufficientMaterial()) return false;
@@ -43,7 +61,7 @@ export function exactMate({ fen, maxMoves = 2, budget = 50_000 } = {}) {
     const solutions = [];
     for (const move of legal) {
       for (let limit = 1; limit <= maxMoves; ++limit) {
-        if (withMove(move, () => winWithin(2 * limit - 2))) {
+        if (limit===1?mateLeaf(move.san):withMove(move, () => winWithin(2 * limit - 2))) {
           solutions.push({ uci: toUci(move), san: move.san, mateIn: limit });
           break;
         }

@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createPublicHistoryServer,createPublicHistoryClient} from '../src/consumer-public-history.mjs';
+
+function makeFixture(){
+  let calls=0;
+  const server=createPublicHistoryServer({fetchCareerHistory:async args=>{
+    calls++;assert.equal(args.username,'tester');assert.ok(args.signal instanceof AbortSignal);
+    return {games:[{privateRawCanary:'do not echo'}],coverage:{eligible:1},rejected:[]};
+  },buildCareerReport:({games,player})=>({kind:'career-insights',player:{name:player},coverage:{eligibleGames:games.length}})});
+  return {server,calls:()=>calls};
+}
+test('public history handler only accepts a named platform and compact report, not arbitrary URLs',async t=>{
+  const {server,calls}=makeFixture();
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/career';
+  const ask=body=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  for(const body of [{platform:'lichess',username:'https://localhost/',permitted:true},
+    {platform:'lichess',username:'tester',url:'https://localhost/',permitted:true},
+    {platform:'lichess',username:'tester',permitted:false}])assert.equal((await ask(body)).status,400);
+  assert.equal(calls(),0);
+  const r=await ask({platform:'lichess',username:'tester',permitted:true});assert.equal(r.status,200);
+  const out=await r.json();assert.equal(out.coverage.eligibleGames,1);assert.ok(!JSON.stringify(out).includes('privateRawCanary'));
+  assert.equal((await ask({platform:'lichess',username:'tester',permitted:true})).status,429);assert.equal(calls(),1);
+});
+test('Unix socket client transfers only validated public-history requests',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'oc-import-'));const socketPath=join(dir,'report.sock');
+  const {server,calls}=makeFixture();
+  try{await new Promise((r,j)=>{server.once('error',j);server.listen(socketPath,r);});}
+  catch(err){
+    rmSync(dir,{recursive:true,force:true});
+    if(err.code==='EPERM'||err.code==='EACCES'){t.skip('Execution environment disallows Unix-domain listener; require real Unix socket qualification before hosted activation.');return;}
+    throw err;
+  }
+  t.after(()=>new Promise(r=>server.close(()=>{rmSync(dir,{recursive:true,force:true});r();})));
+  const client=createPublicHistoryClient({socketPath});
+  await assert.rejects(async()=>client({platform:'lichess',username:'https://localhost/',permitted:true}));
+  await assert.rejects(async()=>client({platform:'lichess',username:'tester',url:'https://localhost/',permitted:true}));
+  await assert.rejects(async()=>client({platform:'lichess',username:'tester',permitted:false}));
+  assert.equal(calls(),0);
+  const out=await client({platform:'lichess',username:'tester',permitted:true});
+  assert.equal(out.coverage.eligibleGames,1);assert.ok(!JSON.stringify(out).includes('privateRawCanary'));
+  await assert.rejects(client({platform:'lichess',username:'tester',permitted:true}));
+  assert.equal(calls(),1);
+});
+
+test('async public import job returns quickly, isolates opaque tokens, and supports cancellation',async t=>{
+  let clock=0, resolveFetch, observedSignal;
+  const server=createPublicHistoryServer({
+    now:()=>clock,
+    fetchCareerHistory:async ({signal})=>{
+      observedSignal=signal;
+      return await new Promise((resolve,reject)=>{
+        resolveFetch=()=>resolve({games:[{}],coverage:{eligible:1},rejected:[]});
+        signal.addEventListener('abort',()=>reject(new Error('cancelled')),{once:true});
+      });
+    },
+    buildCareerReport:({games})=>({kind:'career-insights',coverage:{eligibleGames:games.length}})
+  });
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/career';
+  const ask=(path,body)=>fetch(url+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const start=await ask('/start',{platform:'lichess',username:'tester',permitted:true});assert.equal(start.status,202);
+  const job=await start.json();assert.match(job.jobToken,/^[A-Za-z0-9_-]{43}$/);
+  assert.equal((await ask('/status',{jobToken:'a'.repeat(43)})).status,404);
+  assert.equal((await (await ask('/status',{jobToken:job.jobToken})).json()).status,'running');
+  assert.equal((await ask('/start',{platform:'lichess',username:'other',permitted:true})).status,429);
+  resolveFetch();await new Promise(r=>setImmediate(r));
+  const report=await (await ask('/status',{jobToken:job.jobToken})).json();
+  assert.equal(report.jobStatus,'complete');assert.equal(report.coverage.eligibleGames,1);
+  clock+=31_000;
+  const next=await (await ask('/start',{platform:'chess.com',username:'tester',permitted:true})).json();
+  const cancelled=await (await ask('/cancel',{jobToken:next.jobToken})).json();
+  assert.equal(cancelled.status,'cancelled');assert.equal(observedSignal.aborted,true);
+  clock+=600_001;
+  assert.equal((await ask('/status',{jobToken:job.jobToken})).status,404);
+});
+
+test('public job can explicitly request operator-enabled engine evidence; disabled helper rejects it before fetching',async t=>{
+  const {server,calls}=makeFixture();
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const body={platform:'lichess',username:'tester',permitted:true,engineSample:true};
+  const ask=(base,path,value)=>fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+  const base='http://127.0.0.1:'+server.address().port+'/career';
+  assert.equal((await ask(base,'/start',body)).status,422);assert.equal(calls(),0);
+  const opted=createPublicHistoryServer({
+    allowEngineEvidence:true,
+    fetchCareerHistory:async()=>({games:[{privateRawCanary:'never return'}],entries:[{pgn:'public completed game fixture',source:'lichess',sourceId:'fixture'}],coverage:{eligible:1},rejected:[]}),
+    buildCareerReport:({games,engineEvidence})=>{assert.equal(engineEvidence,undefined);return {kind:'career-insights',coverage:{eligibleGames:games.length}};}
+  });
+  await new Promise((r,j)=>{opted.once('error',j);opted.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>opted.close(r)));
+  const selected='http://127.0.0.1:'+opted.address().port+'/career';
+  const response=await ask(selected,'/start',body);assert.equal(response.status,202);
+  const job=await response.json();
+  const complete=await (await ask(selected,'/status',{jobToken:job.jobToken})).json();
+  assert.equal(complete.kind,'career-insights');assert.equal(complete.engineSampleAvailable,true);
+  assert.ok(!JSON.stringify(complete).includes('privateRawCanary'));assert.ok(!JSON.stringify(complete).includes('public completed game fixture'));
+  assert.equal((await ask(selected,'/evidence',{jobToken:'a'.repeat(43)})).status,404);
+  const input=await (await ask(selected,'/evidence',{jobToken:job.jobToken})).json();
+  assert.equal(input.kind,'public-career-input');assert.equal(input.entries[0].pgn,'public completed game fixture');assert.equal(input.selection.player,'tester');
+  await ask(selected,'/cancel',{jobToken:job.jobToken});assert.equal((await ask(selected,'/evidence',{jobToken:job.jobToken})).status,404);
+});
+
+test('public-history caps distinguish latest overall from balanced and smaller engine snapshot',async t=>{
+  const {server,calls}=makeFixture();
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/career/start';
+  const ask=body=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({platform:'lichess',username:'tester',permitted:true,...body})});
+  for(const wrong of [{latestLimit:100,timeClasses:['rapid']},{latestLimit:100,perPoolLimit:50},{latestLimit:101},{perPoolLimit:51,timeClasses:['rapid','blitz']},{latestLimit:41,engineSample:true}])
+    assert.equal((await ask(wrong)).status,400);
+  assert.equal(calls(),0);
+  const response=await ask({latestLimit:100});assert.equal(response.status,202);
+  const job=await response.json();assert.ok(job.jobToken);assert.equal(calls(),1);
+});
+
+test('single public game background job shares admission with career and exposes PGN only privately',async t=>{
+ let clock=0,finish,seen,calls=0;
+ const server=createPublicHistoryServer({now:()=>clock,fetchCareerHistory:async()=>({games:[],coverage:{},rejected:[]}),buildCareerReport:()=>({kind:'career-insights'}),
+   resolvePublicGame:async(args,{signal})=>{calls++;seen=signal;return new Promise((resolve,reject)=>{finish=()=>resolve({kind:'public-completed-game',platform:args.platform,sourceId:'abcdefgh',sourceUrl:'https://lichess.org/abcdefgh',pgn:'TEST_PRIVATE_PGN',totalPlies:4,result:'0-1'});signal.addEventListener('abort',()=>reject(new Error('cancel')),{once:true});});}});
+ await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});t.after(()=>new Promise(r=>server.close(r)));
+ const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ assert.equal((await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:false})).status,400);assert.equal(calls,0);
+ const accepted=await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:true});assert.equal(accepted.status,202);
+ const job=await accepted.json();assert.equal(job.status,'running');assert.match(job.jobToken,/^[A-Za-z0-9_-]{43}$/);
+ assert.equal((await ask('/career/start',{platform:'lichess',username:'test',permitted:true})).status,429);
+ assert.equal((await ask('/career/status',{jobToken:job.jobToken})).status,404);
+ assert.equal((await ask('/game/evidence',{jobToken:job.jobToken})).status,404);
+ finish();await new Promise(r=>setImmediate(r));
+ const status=await (await ask('/game/status',{jobToken:job.jobToken})).json();assert.equal(status.status,'complete');assert.equal(status.game.totalPlies,4);assert.ok(!JSON.stringify(status).includes('TEST_PRIVATE_PGN'));
+ const evidence=await (await ask('/game/evidence',{jobToken:job.jobToken})).json();assert.equal(evidence.pgn,'TEST_PRIVATE_PGN');
+ assert.equal((await (await ask('/game/cancel',{jobToken:job.jobToken})).json()).status,'cancelled');
+ assert.equal((await ask('/game/evidence',{jobToken:job.jobToken})).status,404);
+ clock+=31_000;const next=await(await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:true})).json();
+ await ask('/game/cancel',{jobToken:next.jobToken});assert.equal(seen.aborted,true);
+});
+
+
+test('no eligible bounded latest prefix returns actionable status, not raw provider data or a global no-games assertion',async t=>{
+ const server=createPublicHistoryServer({fetchCareerHistory:async()=>({games:[]}),buildCareerReport:()=>({kind:'career-insights'}),
+   resolvePublicGame:async()=>{throw Object.assign(Error('PRIVATE_PROVIDER_CANARY'),{code:'no_eligible_prefix'});}});
+ await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});t.after(()=>new Promise(r=>server.close(r)));
+ const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const started=await(await ask('/game/start',{platform:'lichess',username:'tester',permitted:true})).json();
+ const r=await(await ask('/game/status',{jobToken:started.jobToken})).json();assert.equal(r.status,'failed');assert.equal(r.code,'no_eligible_prefix');assert.match(r.summary,/bounded returned Lichess prefix/);assert.match(r.summary,/full history archive/);assert.doesNotMatch(JSON.stringify(r),/PRIVATE_PROVIDER_CANARY/);
+});

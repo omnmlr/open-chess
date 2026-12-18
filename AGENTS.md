@@ -1,33 +1,17 @@
-# Help the user use OpenChess
+# Work on the OpenChess repository
 
-OpenChess gives an existing assistant chess-specific tools for coaching, analysis,
-play and reproducible benchmarks. It is not a chess website or a separate AI account.
+OpenChess provides verified chess evidence, local and remote tool operations,
+optional visuals, and interactive training to an existing AI assistant.
+It is not a standalone chatbot.
 
-## When someone shares the repository link
+## Consumer assistance
 
-1. Read [INSTALL.md](INSTALL.md). Identify the user's actual client and whether it
-   can execute locally, add a remote MCP connector, or do neither. A repository
-   link alone does not install anything. Ask for their client only if it isn't clear.
-2. For a hosted chat, link to its settings from the
-   [connector table](INSTALL.md#connect-from-a-hosted-chat). Confirm a trusted
-   HTTPS MCP URL and the custom-add control in the active account before guiding
-   setup. Don't infer entitlement from a plan name, a previously installed connector,
-   or a different account. Announce any configuration change before making it.
-   Never install through an unofficial route or ask for credentials in chat.
-3. If the user requires on-device history, use the [local route](INSTALL.md#install-locally).
-   Verify checkout, Node.js 22.16+, Stockfish, and access to the intended file.
-   Show the install location and preview the single MCP entry if requested.
-   Preserve existing settings and respect host approvals, including before
-   installing system software. Use the checked-in lockfile.
-4. Verify a real tool call on a synthetic position per
-   [the smoke test](INSTALL.md#verify-with-stockfish). Report separately whether
-   the engine ran, the interactive board worked, or only plain text was available.
-   If setup is blocked, say what is missing and offer the documented fallback.
-   Do not present unaided move suggestions as engine analysis.
-5. Use the [OpenChess skill](skills/openchess/SKILL.md) for the actual chess task.
-   Request only what is necessary. Ask before sending a PGN or account history
-   elsewhere, and explain what is sent and to whom. Never upload private PGNs
-   to GitHub. Do not promise hosted access to personal local history.
+When a person asks to connect or use OpenChess, read
+[the dedicated assistant guide](docs/assistant-guide.md) and
+[INSTALL.md](INSTALL.md) first. The hosted route is the default for ordinary
+chat when genuinely available; local installation is a separate path for
+local coding agents or self-hosting. A repository link or installable skill
+does not by itself configure or verify an MCP connection.
 
 ## Engineering
 
@@ -36,3 +20,19 @@ mode. Use bounded inputs, time budgets and locally stored data. Exercise the
 integrated workflow with meaningful chess fixtures and the real engine where
 appropriate; report client and provider qualifications separately. Respect
 platform fair-play policies and preserve the isolation of unassisted benchmarks.
+
+Keep documentation and the live tool contract consistent. Never advertise
+a staged capability or fixture as an established public integration. Use the
+actual discovered schemas when checking the guide. Record data provenance
+and uncertainty; preserve private user data and never commit credentials.
+
+## Consumer design
+
+Before changing consumer-facing UI, read [the OpenChess design skill](design/SKILL.md).
+Conversation first, graphics on demand, interactive interfaces when needed.
+Evidence tools should not force a dashboard. Keep a concise text fallback,
+proper tool annotations, host contracts and verified chess behavior.
+Use dedicated presentation operations for requested graphics where possible.
+Review actual rendered output in both themes and on narrow screens.
+The [offline review preview](design/preview.html) uses fictional fixtures and
+is not a consumer deployment; download and open locally.

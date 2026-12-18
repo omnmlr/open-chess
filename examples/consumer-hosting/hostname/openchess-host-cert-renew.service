@@ -1,0 +1,9 @@
+[Unit]
+Description=Renew the approved OpenChess hostname certificate only
+After=network-online.target caddy.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/openchess-certbot/bin/certbot -c /etc/letsencrypt-openchess-host/cli.ini renew --non-interactive --no-random-sleep-on-renew --max-log-backups 3 --config-dir /etc/letsencrypt-openchess-host --work-dir /var/lib/letsencrypt-openchess-host --logs-dir /var/log/letsencrypt-openchess-host --cert-name openchess.omnmlr.me --no-directory-hooks --deploy-hook /usr/local/sbin/openchess-host-cert-deploy
+ExecStartPost=/usr/bin/openssl x509 -checkend 1209600 -noout -in /etc/caddy/openchess-host-tls/current/fullchain.pem

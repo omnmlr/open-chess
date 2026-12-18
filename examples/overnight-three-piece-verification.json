@@ -1,0 +1,49 @@
+{
+  "kind": "three-piece-native-reference-crosscheck-v1",
+  "seed": 20261217,
+  "samplePerMaterial": 200,
+  "payloadSha256": "c306057c6ab1d7f7c24147ae884a68e3f8f3f5f093d0037e9629ceff58d3f0c3",
+  "compressedBytes": 64891,
+  "canonicalCounts": {
+    "p": {
+      "canonicalLegalStates": 165676,
+      "wdlCounts": {
+        "0": 54394,
+        "2": 62480,
+        "-2": 48802
+      },
+      "maxAbsoluteRoundedDtz": 20
+    },
+    "r": {
+      "canonicalLegalStates": 50015,
+      "wdlCounts": {
+        "0": 2796,
+        "2": 21959,
+        "-2": 25260
+      },
+      "maxAbsoluteRoundedDtz": 32
+    },
+    "q": {
+      "canonicalLegalStates": 46137,
+      "wdlCounts": {
+        "0": 2896,
+        "2": 18081,
+        "-2": 25160
+      },
+      "maxAbsoluteRoundedDtz": 20
+    }
+  },
+  "testedPositions": 600,
+  "testedLegalChildEntries": 6499,
+  "counts": {
+    "p-white": 104,
+    "p-black": 96,
+    "r-white": 83,
+    "r-black": 117,
+    "q-white": 104,
+    "q-black": 96
+  },
+  "allRootWdlDtzAndChildMapsMatch": true,
+  "elapsedMs": 1625,
+  "boundary": "Compared native Node lookup against direct pinned Python Syzygy WDL50/DTZ50 reader. Randomized legal starting orientations including both strong-side colors; not proof of arbitrary larger tablebases or current nonzero-clock outcome."
+}

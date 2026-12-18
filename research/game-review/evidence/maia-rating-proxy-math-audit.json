@@ -1,0 +1,26 @@
+{
+  "kind": "independent-rating-proxy-mathematical-recomputation",
+  "selectionSha256": "7393d9eab3bcdc32f48ac6aae4816f7caf5f19c8f4afff4af931bf3d26855860",
+  "nativeSha256": "f0fbcf1066b0f11d1de06b73d8b4250b2f11d94f30185b890a77c6ee0e43df90",
+  "summarySha256": "d3439f640177dc38226cf5175e766d7ae348195ae5c9fbe11d0b3bc559f66f05",
+  "verifiedGames": 104,
+  "nativeQueries": 8320,
+  "independentOlsModels": 3,
+  "heldOutGames": 32,
+  "testPredictionsPerGame": 8,
+  "verifiedPairedBootstrapMethods": 5,
+  "intervalsCovered": 20,
+  "retained": 0,
+  "minimumIntervalWidth": 689.9894876476542,
+  "maximumIntervalWidth": 738.0184809175337,
+  "gatePassed": false,
+  "recoveryComparison": {
+    "preservedOriginalReceiptSha256": "7fce2568e61fbbf441cafad23dd94732b57ff10c89fb83a849f6be939dbd124e",
+    "numericAggregatesCompared": 97,
+    "maximumAbsoluteNumericDifference": 0,
+    "mismatchesOver1eMinus8Tolerance": [],
+    "matchesPreservedOriginalAggregates": true,
+    "originalRawRowsUnavailable": true,
+    "notClaimingOriginalRawDigestParity": true
+  }
+}

@@ -1,116 +1,146 @@
-# <img src="assets/openchess-mark.svg" width="40" height="40" alt=""> openchess
+<div align="center">
+  <img src="assets/openchess-mark.svg" width="64" height="64" alt="OpenChess knight">
+  <h1>OpenChess</h1>
+  <h3>Give your AI a chess brain.</h3>
+</div>
 
-**Give your AI a chess brain.**
+Free. Open source. No software installation required for supported hosted connections.
 
-Turn the assistant you already use into a chess coach, analyst, or match opponent.
-Review a completed game with Stockfish, practice the position you missed, or compare
-how models play under the same rules.
+**Join the community.** Meet players and developers, share ideas, report bugs,
+learn together and shape friendly challenges and tournaments.
+[Share an idea](https://github.com/omnmlr/open-chess/issues) · [Star OpenChess](https://github.com/omnmlr/open-chess)
 
-**Open source. Built for the AI you already use.**
+<!-- Release owner: add the verified community invite above and the official
+     demonstration video here when supplied. No fake invite or demo. -->
 
-Free · MIT · Local-first · No OpenChess account
+---
 
-[Get started](#get-started) · [See the workflow](#from-game-to-practice) · [Assistant compatibility](#what-runs-where) · [Privacy policy](PRIVACY.md)
+## Choose your AI assistant
 
-## Learn. Analyze. Play. Benchmark.
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/chatgpt-light.svg">
+    <img src="assets/readme/assistants/chatgpt.svg" width="68%" height="68" alt="ChatGPT — Free connection tested.">
+  </picture>
+  <a href="https://chatgpt.com/plugins">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/connect-light.svg">
+      <img src="assets/readme/assistants/connect.svg" width="30%" height="68" alt="Open ChatGPT connector settings">
+    </picture>
+  </a><br>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/claude-light.svg">
+    <img src="assets/readme/assistants/claude.svg" width="68%" height="68" alt="Claude — Free and paid accounts.">
+  </picture>
+  <a href="https://claude.ai/customize/connectors">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/connect-light.svg">
+      <img src="assets/readme/assistants/connect.svg" width="30%" height="68" alt="Open Claude connector settings">
+    </picture>
+  </a><br>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/gemini-light.svg">
+    <img src="assets/readme/assistants/gemini.svg" width="68%" height="68" alt="Gemini — US availability.">
+  </picture>
+  <a href="https://gemini.google.com/apps">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/connect-light.svg">
+      <img src="assets/readme/assistants/connect.svg" width="30%" height="68" alt="Open Gemini custom app settings">
+    </picture>
+  </a>
+</p>
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<h3><img src="assets/readme/coach.svg" width="34" height="34" alt=""> Coach</h3>
-<p><strong>Learn from your mistakes.</strong></p>
-<p>Turn recurring mistakes into verified exercises and revisit them over time.</p>
-<p><a href="docs/curriculum.md">Explore coaching →</a></p>
-</td>
-<td width="50%" valign="top">
-<h3><img src="assets/readme/analyze.svg" width="34" height="34" alt=""> Analyze</h3>
-<p><strong>Understand every move.</strong></p>
-<p>Compare Stockfish lines, study openings, and check exact endgame positions.</p>
-<p><a href="docs/professional-analysis.md">Explore analysis →</a></p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<h3><img src="assets/readme/play.svg" width="34" height="34" alt=""> Play</h3>
-<p><strong>Challenge any model.</strong></p>
-<p>Run a timed game between compatible assistants with validated moves and a replayable PGN.</p>
-<p><a href="docs/play.md">Explore local matches →</a></p>
-</td>
-<td width="50%" valign="top">
-<h3><img src="assets/readme/benchmark.svg" width="34" height="34" alt=""> Benchmark</h3>
-<p><strong>Measure chess intelligence.</strong></p>
-<p>Give models answer-free tests and score their original replies without fixing illegal moves.</p>
-<p><a href="docs/benchmark-supplement.md">Explore benchmarking →</a></p>
-</td>
-</tr>
-</table>
+---
 
-## Get started
+### Connector configuration
 
-**Send this to the assistant you already use:**
+Preview access is by invitation.
 
-> Help me set up https://github.com/omnmlr/open-chess in this app.
-> Find the supported route and test Stockfish with an example position first.
-> Ask before sending any of my games to a hosted service.
+```text
+https://16.170.51.127/mcp
+```
 
-- **ChatGPT, Claude, Grok or Gemini:** Open the [connector setup for your app](INSTALL.md#connect-from-a-hosted-chat).
-  You'll need a trusted, reachable HTTPS MCP URL and a custom connector option in your account.
-- **Codex, Claude Code, OpenCode or another local coding assistant:** Follow the
-  [local setup](INSTALL.md#install-locally). It works without a hosted OpenChess account
-  and is the right choice if your game history must stay on your device.
+1. In your assistant's settings, select **Add custom connector**.
+2. Name it **OpenChess**, paste the address above and choose **No authentication**
+   if offered.
+3. Save, enable OpenChess in a new chat and [verify the Stockfish connection](INSTALL.md#verify-with-stockfish). Check for an actual OpenChess tool call, not just a correct chess answer.
 
-[Installation guide](INSTALL.md) · [Instructions for assistants](AGENTS.md)
+[Connection guide and account setup](INSTALL.md).
 
-## From game to practice
+On mobile, if a settings link keeps opening the native app, try an Incognito or Private browser tab.
 
-Bring a PGN (a game record) or import completed public games from
-[Lichess or Chess.com](docs/platforms.md). OpenChess checks the moves,
-finds positions worth revisiting, and keeps practice attempts separate from
-later assessments.
+## What you can do
 
-**Import → Review → Practice → Reassess**
+- <img src="assets/readme/coach.svg" width="24" alt=""> **Learn chess.** Start from zero, work through real positions, get hints and build a personal training routine.
+- <img src="assets/readme/analyze.svg" width="24" alt=""> **Understand your games.** Review both sides of a completed game with Stockfish, see move quality and critical moments, discuss alternatives and practise your mistakes.
+- **Know your chess career.** Analyze your public history from Chess.com or Lichess, compare time controls, see rating progress, and identify training priorities.
+- <img src="assets/readme/play.svg" width="24" alt=""> **Play and practice.** Train against Stockfish, work on tactics, explore openings and practice endgames.
+- **Celebrate progress.** Ask for a Chess Wrapped recap, rating chart or personalized game-performance card, with source-reported player details and optional anonymity.
+- **AI vs AI.** Let OpenChess referee legal matches between two assistants, record every move and export the game. [Local and manually refereed matches](docs/play.md) · [Real two-agent match](research/host-qualification/extended-local-agent-match).
+- <img src="assets/readme/benchmark.svg" width="24" alt=""> **Benchmark your AI.** Evaluate chess reasoning and legal moves using reproducible tests, and compare models on the same cases. [Benchmark toolkit](docs/benchmark.md).
 
-<img src="assets/readme/coach-flow.svg" width="640" alt="Import completed games, review important positions, work through personalized exercises, then revisit them and reassess.">
+Your assistant explains the analysis in your own language and at your own level.
+You can stay in the conversation, ask about a move, or request a board, graph or
+replay when it helps. No separate OpenChess account is required for basic
+anonymous use.
 
-> Use my completed rapid games to pick one position I should practice.
-> Give me a hint before you show the answer.
+### See it in action
 
-[Try the training workflow](docs/evidence-training.md) · [Explore rook endings and positional studies](docs/advanced-training.md)
+<p align="center">
+  <a href="assets/readme/game-performance.png"><img src="assets/readme/game-performance.png" width="300" alt="An anonymous OpenChess game-performance card showing independently estimated accuracy and move classifications"></a><br>
+  <sub>Shareable card from an actual completed public Lichess game. Identity hidden; accuracy is OpenChess's independent, sample-based estimate.</sub>
+</p>
 
-## What runs where
+<details>
+<summary><strong>See a guided practice exercise from a missed defense</strong></summary>
 
-Your assistant handles the conversation. OpenChess verifies moves and connects
-it to Stockfish. The local route works without hosting; consumer chat connectors
-use a separate remote service and do not open your local history.
+<p align="center">
+  <a href="assets/readme/review-practice.png"><img src="assets/readme/review-practice.png" width="360" alt="An interactive chess lesson showing a verified defensive correction on the board"></a><br>
+  <sub>Actual local practice interface, using a controlled completed-game exercise and verified correction.</sub>
+</p>
 
-**Assistant → OpenChess → Stockfish and local history**
+</details>
 
-<img src="assets/readme/architecture.svg" width="600" alt="A compatible assistant connects to OpenChess through its local CLI or MCP. Stockfish provides engine lines, while a local SQLite database stores games and training.">
+[About these examples](assets/readme/SCREENSHOTS.md) · Both were rendered locally; appearance inside an AI assistant depends on its interface support.
 
-| Route | What to expect |
-| --- | --- |
-| **Local CLI and MCP** | Verified with real Stockfish. OpenCode v2.5.1 completed a [local chess workflow](docs/opencode-qualification.md) with a scripted provider, not a live model. |
-| **Hosted chat connectors** | [Direct setup](INSTALL.md#connect-from-a-hosted-chat) for accounts with compatible custom MCP settings. Check tool calls and board support separately in each client. |
-| **Other assistants** | [Setup guides](docs/compatibility.md) cover Codex, Claude Code, Antigravity, Gemini CLI, and more. The private ChatGPT Desktop package was tested independently of the Desktop app. |
-| **Lichess** | Public game imports are verified. [Private studies](docs/private-lichess-study.md) and [BOT play](docs/play.md#experimental-operator-approved-bot-invitations-and-moves) require owner authorization and have not been tested with live accounts. |
+## Try asking
 
-Game history and study notes stay local by default. Only use assistance where
-the game or platform allows it.
+> I've never played chess before. Teach me the basics, one move at a time.
 
-## Compare models on equal terms
+> Review this completed game. What were my biggest mistakes, and how could I have played better?
 
-Keep the answer key separate, lock each model's original replies, and score
-them against the same positions. Compare only runs with known assistance and
-matching conditions. The [public test set](docs/benchmark-supplement.md) is
-for diagnostics, not a model leaderboard.
+> Compare my rapid and blitz results on Lichess, then give me a 15-minute training plan.
 
-**Share prompts → Lock replies → Score offline**
+> I'm struggling with endgames. Give me a position to practise and recommend a lesson if you can verify one.
 
-<img src="assets/readme/benchmark-flow.svg" width="600" alt="Share answer-free prompts, lock the original replies, then score offline with a separate answer key.">
+> Make a shareable game-review card for my completed match.
 
-## Go deeper
+> Give me a Chess Wrapped recap of my public games this month.
 
-[Opening preparation](docs/professional-analysis.md) · [Local tournaments](docs/tournament.md) · [Benchmark protocol](docs/sealed-benchmark.md) · [Verification and limits](docs/phase-ii-handoff.md)
+> Help me set up an AI-vs-AI chess match, or benchmark an AI's chess ability.
 
-If OpenChess helps you, a [GitHub star](https://github.com/omnmlr/open-chess) is always appreciated.
-[Contribute](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · [MIT license](LICENSE)
+## For AI assistants
+
+**Helping someone connect to or use OpenChess?** Read the
+[dedicated agent guide](docs/assistant-guide.md) first.
+It covers hosted setup, how to verify real tools, what to do if a connection
+fails, and how to use chess evidence without overwhelming the conversation.
+Machine-readable entry point: [llms.txt](llms.txt).
+
+A copyable setup request:
+
+> Help me connect OpenChess from https://github.com/omnmlr/open-chess.
+> Read its assistant guide and choose the shortest setup path for this app.
+> Verify with a sample position before asking for any game data.
+
+## For developers
+
+- [Install locally or self-host](INSTALL.md) · [Coding-agent setup](docs/compatibility.md)
+- [Architecture](docs/architecture.md) · [Engine and analysis](docs/professional-analysis.md)
+- [Career analytics](docs/full-career-history.md) · [Local AI-agent matches](docs/play.md) · [Benchmark and tournament tools](docs/paired-benchmark.md)
+- [Contribute](CONTRIBUTING.md) · [Development workflow](AGENTS.md)
+
+OpenChess is for learning, offline study and completed games, never prohibited
+outside assistance in live play.
+
+[MIT license](LICENSE) · [Privacy policy](PRIVACY.md) · [Security reporting](SECURITY.md)

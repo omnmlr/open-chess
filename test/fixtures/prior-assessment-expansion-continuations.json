@@ -1,0 +1,558 @@
+{
+  "sourceCommit": "4745ae0f22049aab3f58de0088a86c4c887daba3",
+  "secret": "synthetic-4745ae0-learning-migration-fixture-key",
+  "now": 1800000000000,
+  "guided": {
+    "session": "oclearn1.W6nKTDoJdfcBsPS1.PcJtLwJNAUiBJRd3jGXGeVzMDvmnx2Uu8oqbr-R9czmyrqkxdUVeDTTiuhsi1n9FC-GCxrjJyf5xl6vxmJe179oJbYOaASmtL8AUfj4QDtdUdh3fKQ6LCeBMYDlf6krvoaFcSA8KufQ5h5H7C6RpnU61KWVRDpYOjt3QgoStSD9AetbeFADQ34YTCX1zD2hUyRlzsDEweDIFYtTF6ND9dPNLjiO3UKXo0qqG6CYBkhsNI5Z3OhKJoHc1QipJklRohAChJM0raqRqtpx7qDs7-eBKDryguZIj-1rxq7WZWn8Ku8D3UUkYEbKmYfHl2P8LFHC85C6D7nmQlbJt7SrpQj-G6QWILQk9OPvxOi6ZK09QRvaG8GNd6ex6Qulh0RsH1nHd_cRLgXr__GCuqKcAPRLs3M5DWGgQXjqNjUJuDXDixHIXnBSsHeguWETdIL34L13mrB_Z1R_7IVliEskscpGCpuInIn3icMuDbvw5inSOEEiL9su3ZvueMZNh-nVriPzsMEAcHzXMiOqnRBrwkojXozMW_yjVzhLlLTBakcMwNkIqn8i8DE1y4PrZ8cSlq7vJZaw-SYSyk5AJdnNjDH4QuqsZHTkyQ8zux2cik9140GV4RM6G4ca-fw27H15fNydxlxR8nWK0mAvPkKk_5AUqSrw4BvoFOu_jWLaWdhtmip_Q_2LbqpzLcNjdpi9xf-UpMJ7AiEg6BSbMttR49Y58W0IIT9dF1rRvCf0TewuJXMw.ol7evr5csbvSF0_nYtq2ng",
+    "exerciseId": "15f648b52c932edb01f90c92fdb7418d",
+    "title": "Meet the pieces",
+    "positions": [
+      {
+        "ply": 0,
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "turn": "white"
+      }
+    ],
+    "progress": {
+      "mode": "beginner",
+      "completed": 1,
+      "total": 28,
+      "step": 2,
+      "topic": "board",
+      "estimatedMinutesRemaining": 50,
+      "practiceBudgetMinutes": 15
+    },
+    "interaction": {
+      "type": "choice",
+      "choices": [
+        {
+          "id": "0",
+          "label": "Bishop"
+        },
+        {
+          "id": "1",
+          "label": "Knight"
+        },
+        {
+          "id": "2",
+          "label": "Rook"
+        },
+        {
+          "id": "3",
+          "label": "Queen"
+        }
+      ],
+      "canHint": true,
+      "canSkip": true
+    },
+    "evidence": {
+      "assessmentRecords": [],
+      "assessmentFirstAttempts": 0,
+      "practiceFirstAttempts": 0,
+      "personalPracticeCompletions": 0
+    }
+  },
+  "assessmentActive": {
+    "session": "oclearn1.4YzfzI9dBNxXIzQV.KvoKHouLeyQoLQQxTEX2pS4kIT76oqvzcdBJjbS5MNUMXzAQ_RRwPQqXlFpLKV1N3yOOQCXVsikUCBVQD5N4j7voKX4g9v6of2fxqSLlbFh95S2FUjvTNIGKxOoV9GW-LS4MLzzWdhUaQWLqEruepgGm_4y72Rry5ZxkRGMH6MscPexWNSXnXvxvYNETOgannMdmCJUSh4JIAtzQdmAYmdPgCJL5E5us-TaMvNRCh_0xygJyIjDCbdYInjne6N4miAHifx0kJyUsJcMT18EzeE-m8kh2sCN7qLIpWmCmDEWPYW4g121pFq-EZr0zepYqswk6NpAIa8tc0P4agj1TTAIG0DMtEIV3F7LLKGZSlv2feCysNwrdDRJp3UWXViQGtRmzzK1_zPxUFPRXf2CWNWJp2qWJvP47V1x0nbY0o4BuJa-6noIpVDgb6YTRHUylxtegqLdQ3pHdyLHBw4gdxeF1sR_OdoqTkPTAtJHpP3P4Jnx_UWr7rGaJgOHIXDVx_kHF3QrU8u4w0He7ZzxSCADKlQn4tQzegJKJEDshyfH4oCdtJucfnxWoTlnOA9nHDGqste7-BFf6GCpDX6o5kMTUMG-ujlyaJZQ4vVHrBCgVRJyrX4VaFCKZbM3JTNQwO9JoZ_fWnuMTh5gx4lCaMM48vS6brRlOGPsqaYCVzCRM3L8tRauSKg5UWjABzeecrg8Uy7PFeBQC.4B-ErqIiDySd4x5pbkHp-A",
+    "exerciseId": "fd029be3099333550054481d99b13ba6",
+    "title": "Opening principle assessment",
+    "positions": [
+      {
+        "ply": 0,
+        "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+        "turn": "white"
+      }
+    ],
+    "progress": {
+      "mode": "diagnostic",
+      "completed": 1,
+      "total": 5,
+      "step": 1,
+      "topic": "opening",
+      "estimatedMinutesRemaining": 8,
+      "practiceBudgetMinutes": 15
+    },
+    "interaction": {
+      "type": "next",
+      "canHint": false,
+      "canSkip": false
+    },
+    "feedback": {
+      "message": "Response recorded. Results and lesson recommendations will appear when the diagnostic ends."
+    },
+    "evidence": {
+      "withheld": true
+    }
+  },
+  "assessmentComplete": {
+    "session": "oclearn1.tVIXz_3Z7tOTITYj.MNHZNKjvc9iyFywitbESZ-5NGcw3sA_s8RhcGZXLFkD4xw8oM40gD_iC-40JeBUzqROaVlLPXnRRRtJpfNGfoldMpUuuIY0QvKagsbkAKwenxhXpO5bT6MgVOZFSC6fpYkg2Fhf1K6swyW9qrHuxBzhk9FVH4KFMtjO0OIqahaNbDq_tZNd5bdFvqlLK8NrmCvuP9zvXmUziSoByhQQatSAiqs5gKCuAXdrX_T8jLmaC7CxlJ7rUM31WtEjFEwnECTVCxb6G3lYkGyxdSVx8Je97PMdF1ywTrQPoMo8WeDYJ5M_2U3-wxW5sZJyrCQWRi1DUZ2kXvG3g8oOd-eJzCcqm6E9IiBg3W0IW0GEAQcEkWPab0-lBvihI5ARlooScrT5qMtmIRBNmF8yVsFAuISPu8zPQeqNx3d8j0KKt9qNbQO11FUpmiKuNGTiEP474uln0yEKw-PAd4hg85ch7bjUXKxncz3Jdy9SXU_lO9nBGZXn5LGbw7e0qjCvre7kFDQWjqn1rj7lQDnxni4cVZI1smgopOM4KbN29ZQa5xwiLwD88ATX_BeQM0q4d7RYbdE7U9YR42JqA2HVt6xCopjLMYzpHvyPqQFb7XIlQwVMZjPo1OYo_cGj1RQMLvNbLvgv9Eys5DRsLKb49fhpHGsKVXn7rCkevNX9ptFXRz2zuFeWh27xrwCNTEbtFqsiUz8ZoMZk3MvqIfmoizNXKxsWkP6eR6uxKXTRjozcKKoBdMSM0EzOfVYVPeG5CubTI2Q_ZP0hRR3eouisOInf9Xr6etTol0VkrLAGRHbk1hao9y83pj2HINpZPHOzRDkBCTGT12rQGgXsMw2ALcguAR-ggqZXWKcfGWvI7Ie8zfe12MVxZt7OhuVIKVFvVYStYV1A1bOQUERoy7nWZsFuQuuDDUGOWDrRoQ10ItV7ATCXJELkBFzFkYFXHtERE269ZynzanHA.dbBTVgM1wCRUr1f4dB0p3g",
+    "exerciseId": null,
+    "title": "Assessment complete",
+    "positions": [],
+    "progress": {
+      "mode": "diagnostic",
+      "completed": 5,
+      "total": 5,
+      "step": 5,
+      "topic": null,
+      "estimatedMinutesRemaining": 0,
+      "practiceBudgetMinutes": 15
+    },
+    "interaction": {
+      "type": "complete",
+      "canHint": false,
+      "canSkip": false
+    },
+    "evidence": {
+      "assessmentRecords": [
+        {
+          "itemId": "fd029be3099333550054481d99b13ba6",
+          "family": "a-opening",
+          "topic": "opening",
+          "difficulty": 1,
+          "occurredAt": 1800000000000,
+          "correct": true,
+          "afterRelatedPractice": false
+        },
+        {
+          "itemId": "2d876fff6ec7f341c0084f784e6d114a",
+          "family": "skill-supplement-supp-a-castle",
+          "topic": "opening",
+          "difficulty": 2,
+          "occurredAt": 1800000000000,
+          "correct": true,
+          "afterRelatedPractice": false
+        },
+        {
+          "itemId": "c44c2e7fc2c9d4e0d9b14dc67aabe9d8",
+          "family": "skill-supplement-supp-a-capture-center",
+          "topic": "opening",
+          "difficulty": 2,
+          "occurredAt": 1800000000000,
+          "correct": true,
+          "afterRelatedPractice": false
+        },
+        {
+          "itemId": "b0094c748e8a65d45d9ffd782cf96348",
+          "family": "skill-supplement-supp-a-french",
+          "topic": "opening",
+          "difficulty": 2,
+          "occurredAt": 1800000000000,
+          "correct": true,
+          "afterRelatedPractice": false
+        },
+        {
+          "itemId": "8b06b519b06bff72b1af4c82dc2bf839",
+          "family": "skill-supplement-supp-a-caro-kann",
+          "topic": "opening",
+          "difficulty": 2,
+          "occurredAt": 1800000000000,
+          "correct": true,
+          "afterRelatedPractice": false
+        }
+      ],
+      "assessmentFirstAttempts": 5,
+      "practiceFirstAttempts": 0,
+      "personalPracticeCompletions": 0
+    }
+  },
+  "personal": {
+    "session": "oclearn1.JXNLhBXXZ7_pBYpg.NQR8QvwQFcZbaygngIhpx_bg-paVjwn1-Yb4n2Sfz2o2nsqfeIZx6ECUOGf8D4uMw48Ae7-nClgU65UPndyYWMnMh73jJuH7VIcNTvv9xpHZwQPnE2QB6zf5UsQo_vScnCMeSR1472LrV91p_ei0OF2lCN50s2wz8VVYgnHJsEo3_S8PFSRY1X4GEkLp6ZsPft0Bx4NFiFXJmgtp40U1L37KAcic9IKqCP46Hq_I-KH2ioun6Lqi1u6lXIp3v7dFvYutPrdtdAhaOonQ1chGo-QK_fYneUC060C8o9Exjd4v6Qea0DvGkxNtfhUg1O9r2KS2xTdJfrIOruGRwLS6WlK-UHJ0L0HbWaqUi1t1ebPjvu3Ayqw5qN6p-ffTvnU8PYG4Ra1fB5VznjBakKi6eIvhoEybpZs1lSeEwHwsSAMix_6FdfprlWeoZsnIDjmg9wT4klj7Eb-ZToAlqCmVQ9rVeCJaG-pIzfMO8RCtpc54bAy9BlxCBikZ9HW-gk5vCZ43YcjHP3Uvi--m6Jy9uv9fbTg_GXuWDBjw0zrpxhtFHgMPpQyDY5Avi-2_oH54j_GBgd8o_GVkXHB3b3YeKgw_x9eA-G228lizokgTS-Ugr5dAXII6TKTnuRkXavJvzZwauFgvFt7RFY7GoN4mEbcXB0QGNRiKB1SjEbZnoQTWLEZ6rS9zJnLFr-XmYIa20WTYshQsOHW8kB7CtbIU86otUcgKRPIF1dDG9aC-NfZF-tIpEZsoaw8jlXSt_w9glJgArmpiqBz8t5TZQagdINcXmchY8KT6nuipzPhzs4rIkMjkP5kSb8ZE0bf4tFbVpVdJUcwynuDekH_wDf2zvGw58xGK7otNQ6_Jj41PPEbxFoyk5rEwqXSskXb3tmZRZl2O8CPVe65A1X2M1Ya-FRELOxoOT8Uk8y1pEnrANUDINxkLoIVQ9gICpOMdyhiYDtXNwZ-m87vp_HbFQVKKgpo3q59CMdAq0Q051PzRsHVNXYnWNd_6z8FQUBzlmHtFUGkHjebKBbRFcxI_m8sID5dTAXJ21g4lUOE.cOoi1cOFu--5QB_Cb0FjYw",
+    "exerciseId": "537a7bc2dce1a8b6dd101a36fb0b657d",
+    "title": "A defensive opportunity from your completed game",
+    "positions": [
+      {
+        "ply": 0,
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+        "turn": "white"
+      }
+    ],
+    "progress": {
+      "mode": "practice",
+      "completed": 0,
+      "total": 1,
+      "step": 1,
+      "topic": "defense",
+      "estimatedMinutesRemaining": 2,
+      "practiceBudgetMinutes": 5
+    },
+    "interaction": {
+      "type": "move",
+      "canHint": true,
+      "canSkip": true
+    },
+    "feedback": {
+      "message": "Not quite. Try again based on the requested goal, ask for a hint, or skip.",
+      "correct": false,
+      "legal": true
+    },
+    "evidence": {
+      "assessmentRecords": [],
+      "assessmentFirstAttempts": 0,
+      "practiceFirstAttempts": 0,
+      "personalPracticeCompletions": 0
+    }
+  },
+  "account": {
+    "row": {
+      "continuation": "oclearn1.yqjanOkK5W1d0FJz.PPPNRwWsAZqqrc8UARrjq10EfQhZGWcLqakJ_GTtQHv2zAdwpPgIYtJtj7x-1gn0McQPszSuB9iuohr-BE7pqVz3fCTdn5rDD0NXVI408Rtlvs7pG9pMcrSGq4F1Q8pfssWCHCa8w8Jk2DNn8lFEltGrneRPYmlWcRmOTZQ-BJ1M_bJcpSO7DoM-dWZEMIiKMvP2U2IPOHOBKyNvt4HHThaMr16iLFi_g-tzXtjES3ZMTe5yJsx7z6EvhpQaPt3pOpRl9h_UnHAm03A3ixDaWI6jZFxgIcjb53FpJuRyCTU4b3XgogyvyJ6wzDQ8nEaiBkB4_XUlTiZLxSIeAjsPehS2TnVjBxOLL49MxSVE5IExZ0Ozqxh_ot1vieEIgqkrL7XVvWkSIZ_HtRd9m_qoug9VC3POGXlr8z50CL6mRCI1_g4NqVUAkIyBGiimmIV2VvRGuNN-60DYpW9VwRhBVCqCgPeIc7PX1qaBg1sKxeV2WsUw9bJmH7GwPvSAz2o1Q0Bq8igqFt8TuPSxHsTZgJ-iG9Hy3rtxn3m9KaatT0b-SFZMD9mnPqQJUjy6oFOtz9VpCeJKVSn_P-4d2moI_tIc_8UNQMb2d8OfCaQqQrLJYbLCjdCobNGnsTV-.todv75qZJr1p42EaEBvarA",
+      "evidence": "{\"independentFirstAttempts\":0,\"independentFirstCorrect\":0,\"assessmentFirstAttempts\":0,\"assessmentFirstCorrect\":0,\"practiceFirstAttempts\":0,\"practiceFirstCorrect\":0,\"postPracticeAssessmentAttempts\":0,\"postPracticeAssessmentCorrect\":0,\"delayedRecallSuccesses\":0,\"guidedCompletions\":0,\"assistedCompletions\":0,\"familiarCompletions\":0,\"personalPracticeCompletions\":0,\"skipped\":0,\"assessmentRecords\":[],\"assessmentAvailability\":{\"bands\":[{\"topic\":\"board\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"pawn\",\"difficulty\":1,\"totalFamilies\":2,\"unseenFamilies\":2,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"knight\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"bishop\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"rook\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"queen\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"king\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"king-safety\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"defense\",\"threat\",\"comprehensive\"]},{\"topic\":\"special\",\"difficulty\":1,\"totalFamilies\":3,\"unseenFamilies\":3,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"draw\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"comprehensive\"]},{\"topic\":\"mate\",\"difficulty\":1,\"totalFamilies\":2,\"unseenFamilies\":2,\"currentRecordedFamilies\":0,\"foci\":[\"balanced\",\"beginner\",\"tactics\",\"time-pressure\",\"calculation\",\"comprehensive\"]},{\"topic\":\"legal-move\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"comprehensive\"]},{\"topic\":\"defense\",\"difficulty\":2,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"tactics\",\"defense\",\"time-pressure\",\"calculation\",\"threat\",\"comprehensive\"]},{\"topic\":\"endgame\",\"difficulty\":2,\"totalFamilies\":3,\"unseenFamilies\":3,\"currentRecordedFamilies\":0,\"foci\":[\"endgame\",\"calculation\",\"comprehensive\"]},{\"topic\":\"calculation\",\"difficulty\":3,\"totalFamilies\":3,\"unseenFamilies\":3,\"currentRecordedFamilies\":0,\"foci\":[\"tactics\",\"time-pressure\",\"calculation\",\"comprehensive\"]},{\"topic\":\"endgame\",\"difficulty\":3,\"totalFamilies\":6,\"unseenFamilies\":6,\"currentRecordedFamilies\":0,\"foci\":[\"endgame\",\"calculation\",\"comprehensive\"]},{\"topic\":\"opening\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"opening\",\"comprehensive\"]},{\"topic\":\"material\",\"difficulty\":1,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"time-pressure\",\"material\",\"comprehensive\"]},{\"topic\":\"tactics\",\"difficulty\":2,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"tactics\",\"time-pressure\",\"calculation\",\"comprehensive\"]},{\"topic\":\"positional\",\"difficulty\":2,\"totalFamilies\":5,\"unseenFamilies\":5,\"currentRecordedFamilies\":0,\"foci\":[\"positional\",\"strategy\",\"comprehensive\"]},{\"topic\":\"opening\",\"difficulty\":2,\"totalFamilies\":4,\"unseenFamilies\":4,\"currentRecordedFamilies\":0,\"foci\":[\"opening\",\"comprehensive\"]},{\"topic\":\"threat\",\"difficulty\":2,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"tactics\",\"defense\",\"time-pressure\",\"calculation\",\"threat\",\"comprehensive\"]},{\"topic\":\"material\",\"difficulty\":2,\"totalFamilies\":1,\"unseenFamilies\":1,\"currentRecordedFamilies\":0,\"foci\":[\"time-pressure\",\"material\",\"comprehensive\"]}],\"noveltyStatus\":\"not-known-exposed\",\"meaning\":\"Finite authored diagnostic family availability within this continuation. Board rows with uncertain personal exposure are conservatively familiar; outside exposure and item equivalence are not established.\"},\"topics\":[],\"limitation\":\"Observed first attempts in this saved learning record, not a calibrated skill score. Independent means no cue was requested here; outside help, other sessions and familiarity are unknown. A distinct assessment after recorded practice is not by itself proof that learning caused improvement.\",\"assessmentHistoryRecords\":[],\"assessmentHistoryTruncated\":false}",
+      "archive": "[]",
+      "version": 3,
+      "bytes": 5271,
+      "updated_ms": 1800000000000
+    },
+    "prior": {
+      "saved": true,
+      "version": 3,
+      "learning": {
+        "kind": "learning-step",
+        "exerciseId": "b54672df3dd440a13b087711d4578e6f",
+        "title": "Beginner mate not stalemate practice",
+        "goal": "Deliver checkmate in one move.",
+        "positions": [
+          {
+            "ply": 0,
+            "fen": "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1",
+            "turn": "white"
+          }
+        ],
+        "interaction": {
+          "type": "move",
+          "canHint": true,
+          "canSkip": true
+        },
+        "progress": {
+          "mode": "practice",
+          "completed": 0,
+          "total": 1,
+          "step": 1,
+          "topic": "mate",
+          "estimatedMinutesRemaining": 2,
+          "practiceBudgetMinutes": 15
+        },
+        "evidence": {
+          "independentFirstAttempts": 0,
+          "independentFirstCorrect": 0,
+          "assessmentFirstAttempts": 0,
+          "assessmentFirstCorrect": 0,
+          "practiceFirstAttempts": 0,
+          "practiceFirstCorrect": 0,
+          "postPracticeAssessmentAttempts": 0,
+          "postPracticeAssessmentCorrect": 0,
+          "delayedRecallSuccesses": 0,
+          "guidedCompletions": 0,
+          "assistedCompletions": 0,
+          "familiarCompletions": 0,
+          "personalPracticeCompletions": 0,
+          "skipped": 0,
+          "assessmentRecords": [],
+          "assessmentAvailability": {
+            "bands": [
+              {
+                "topic": "board",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "pawn",
+                "difficulty": 1,
+                "totalFamilies": 2,
+                "unseenFamilies": 2,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "knight",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "bishop",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "rook",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "queen",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "king",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "king-safety",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "defense",
+                  "threat",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "special",
+                "difficulty": 1,
+                "totalFamilies": 3,
+                "unseenFamilies": 3,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "draw",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "mate",
+                "difficulty": 1,
+                "totalFamilies": 2,
+                "unseenFamilies": 2,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "balanced",
+                  "beginner",
+                  "tactics",
+                  "time-pressure",
+                  "calculation",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "legal-move",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "defense",
+                "difficulty": 2,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "tactics",
+                  "defense",
+                  "time-pressure",
+                  "calculation",
+                  "threat",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "endgame",
+                "difficulty": 2,
+                "totalFamilies": 3,
+                "unseenFamilies": 3,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "endgame",
+                  "calculation",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "calculation",
+                "difficulty": 3,
+                "totalFamilies": 3,
+                "unseenFamilies": 3,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "tactics",
+                  "time-pressure",
+                  "calculation",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "endgame",
+                "difficulty": 3,
+                "totalFamilies": 6,
+                "unseenFamilies": 6,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "endgame",
+                  "calculation",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "opening",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "opening",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "material",
+                "difficulty": 1,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "time-pressure",
+                  "material",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "tactics",
+                "difficulty": 2,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "tactics",
+                  "time-pressure",
+                  "calculation",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "positional",
+                "difficulty": 2,
+                "totalFamilies": 5,
+                "unseenFamilies": 5,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "positional",
+                  "strategy",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "opening",
+                "difficulty": 2,
+                "totalFamilies": 4,
+                "unseenFamilies": 4,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "opening",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "threat",
+                "difficulty": 2,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "tactics",
+                  "defense",
+                  "time-pressure",
+                  "calculation",
+                  "threat",
+                  "comprehensive"
+                ]
+              },
+              {
+                "topic": "material",
+                "difficulty": 2,
+                "totalFamilies": 1,
+                "unseenFamilies": 1,
+                "currentRecordedFamilies": 0,
+                "foci": [
+                  "time-pressure",
+                  "material",
+                  "comprehensive"
+                ]
+              }
+            ],
+            "noveltyStatus": "not-known-exposed",
+            "meaning": "Finite authored diagnostic family availability within this continuation. Board rows with uncertain personal exposure are conservatively familiar; outside exposure and item equivalence are not established."
+          },
+          "topics": [],
+          "limitation": "Observed first attempts in this saved learning record, not a calibrated skill score. Independent means no cue was requested here; outside help, other sessions and familiarity are unknown. A distinct assessment after recorded practice is not by itself proof that learning caused improvement."
+        },
+        "hint": {
+          "level": 1,
+          "text": "Ask which squares the opposing king can escape to."
+        },
+        "actionReceipt": {
+          "action": "hint",
+          "exerciseId": "b54672df3dd440a13b087711d4578e6f"
+        },
+        "summary": "Ask which squares the opposing king can escape to.",
+        "sessionNotice": "Saved within this authenticated profile. Keep no token in chat; use the current version to continue.",
+        "accountAttribution": "Service-graded actions in this authenticated profile. Assistance or identity of the person making an action outside this service is not observable; not proof of independent performance or rating."
+      }
+    }
+  }
+}

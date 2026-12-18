@@ -1,0 +1,1158 @@
+{
+  "assumptions": {
+    "target": "Published pre-game Lichess pool rating; proxy only, not single-game performance or latent skill ground truth.",
+    "ratinglessFeatures": "Own game-move receipt features only; no pregame rating, opponent rating, result, identity, date, or clock metadata used in fitting.",
+    "minimumScoredChoices": 8,
+    "minimumPotentialSelectedChoiceCoverage": 0.6,
+    "minimumInformativeExactWdlChoices": 3,
+    "informativeExpectedScoreWindow": [
+      0.2,
+      0.8
+    ],
+    "modelSelection": "Validation-selection MAE, tie-break simpler model; no test tuning.",
+    "calibration": "Hash-selected calibration half of the chronological validation cohort (disjoint games), 90% empirical joint-game absolute-residual interval. Temporal exchangeability is not assumed, no formal coverage claim.",
+    "numericalGate": "Pilot gates: held-out MAE <=200, >=20% improvement vs pool-median baseline, absolute subgroup MAE <=300 where n>=10, median interval width <=600 and empirical individual coverage >=85%. Even a passing pilot does not qualify this sampling frame or proxy label for release.",
+    "abstention": "Insufficient engine evidence, forced choices, fewer than 8 scored decisions, low selected-coverage, or fewer than 3 informative exact WDL observations."
+  },
+  "selectionHash": "b99724af9e67b0d5b163f8a73fbdd5bafffed4e1ee9776ceeb1da346cf5d7890",
+  "metric": "openchess-wdl-rms-v1.1",
+  "engineSha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "scoringSourceSha": {
+    "engine.mjs": "3081b4ca78a3ecde48f7226b5ff332f0e6c9c14ab2278199ba54d2a5736947c2",
+    "consumer-advanced-analysis.mjs": "fbe1f81f622c339bae900977409fd7e94177674fe592829b18aedaeccb63ee92",
+    "review-metrics.mjs": "28b0d2d169032445250ba1b44a3193c1e2611d96d2b9a53ccaf5791fe4fe5b8b"
+  },
+  "numpy": "2.3.5",
+  "scikitLearn": "1.8.0",
+  "summary": {
+    "games": 367,
+    "distinctPlayers": 734,
+    "playerSides": 734,
+    "selectedPlies": 11141,
+    "measuredPlies": 11141,
+    "scoreablePlies": 10054,
+    "exactAbsoluteWdlScoreable": 10032,
+    "finalOnlyScoreablePlies": 6168,
+    "fallbackReceiptSources": {
+      "common-exact-frame": 6905,
+      "final": 4224,
+      "proved-immediate-mate": 12
+    },
+    "newlyScoreableByCommonDepthOrMateEvidence": 3886,
+    "lostScoreableByCommonDepthEvidence": 0,
+    "sameReturnedChoiceWithoutExactWdl": 22,
+    "categories": {
+      "best": 4284,
+      "excellent": 3076,
+      "unclassified": 988,
+      "good": 655,
+      "mistake": 423,
+      "blunder": 1135,
+      "inaccuracy": 477,
+      "miss": 4,
+      "forced": 99
+    },
+    "engineFailures": 0,
+    "requestedNodes": 143192000,
+    "reportedNodes": 142106376,
+    "searches": 17899,
+    "sumPerGameWallMs": 1990100,
+    "meanGameWallMs": 5422.6158,
+    "forcedMoveInflation": {
+      "sideSamplesWithAtLeastOneMeasuredForcedChoice": 82,
+      "meanRmsAccuracyInflationIfWronglyCountedAsPerfect": 0.655,
+      "maximumInflation": 2.7777
+    }
+  },
+  "eligibleCoverage": {
+    "train/blitz": {
+      "total": 192,
+      "eligible": 171,
+      "abstained": 21,
+      "reasons": {
+        "too-few-informative-exact-wdl": 19,
+        "too-few-scored-choices": 2
+      }
+    },
+    "train/rapid": {
+      "total": 190,
+      "eligible": 174,
+      "abstained": 16,
+      "reasons": {
+        "too-few-informative-exact-wdl": 16
+      }
+    },
+    "validation/blitz": {
+      "total": 80,
+      "eligible": 70,
+      "abstained": 10,
+      "reasons": {
+        "too-few-informative-exact-wdl": 9,
+        "too-few-scored-choices": 1
+      }
+    },
+    "validation/rapid": {
+      "total": 80,
+      "eligible": 76,
+      "abstained": 4,
+      "reasons": {
+        "too-few-scored-choices": 1,
+        "too-few-informative-exact-wdl": 3
+      }
+    },
+    "test/blitz": {
+      "total": 96,
+      "eligible": 87,
+      "abstained": 9,
+      "reasons": {
+        "too-few-informative-exact-wdl": 9
+      }
+    },
+    "test/rapid": {
+      "total": 96,
+      "eligible": 84,
+      "abstained": 12,
+      "reasons": {
+        "too-few-informative-exact-wdl": 12
+      }
+    }
+  },
+  "pools": [
+    {
+      "pool": "blitz",
+      "splitCounts": {
+        "trainEligible": 171,
+        "validationSelectionEligible": 30,
+        "validationCalibrationEligible": 40,
+        "testEligible": 87,
+        "allTestSides": 96,
+        "validationSelectionGames": 20,
+        "validationCalibrationGames": 20
+      },
+      "releaseGate": {
+        "status": "not-qualified-for-release",
+        "reason": "Representative population data and intrinsic game-strength labels are unavailable; this benchmark is a bounded stratified pilot.",
+        "criteria": {
+          "testMAEatMost200": false,
+          "relativeImprovementAtLeast20Percent": false,
+          "intervalWidthAtMost600": false,
+          "intervalIndividualCoverageAtLeast85Percent": true,
+          "subgroupsWithAtLeast10AtMost300MAE": false,
+          "representativeExternalCohort": false,
+          "validatedIntrinsicPerformanceTarget": false
+        },
+        "allPassed": false
+      },
+      "empiricalStatus": "evaluated",
+      "validationCandidates": [
+        {
+          "name": "pool-median",
+          "featureFamily": "baseline",
+          "validation": {
+            "n": 30,
+            "games": 16,
+            "mae": 339.9667,
+            "medianAbsoluteError": 390.0,
+            "rmse": 409.161,
+            "bias": -13.9,
+            "p10SignedError": -535.3,
+            "p50SignedError": -34.5,
+            "p90SignedError": 557.1,
+            "p90AbsoluteError": 613.6,
+            "within100": 0.2333,
+            "within200": 0.3333,
+            "within300": 0.4333
+          }
+        },
+        {
+          "name": "ridge-mean-loss",
+          "featureFamily": "mean",
+          "validation": {
+            "n": 30,
+            "games": 16,
+            "mae": 381.2257,
+            "medianAbsoluteError": 375.0667,
+            "rmse": 432.355,
+            "bias": -64.0667,
+            "p10SignedError": -572.2303,
+            "p50SignedError": -161.8029,
+            "p90SignedError": 564.0036,
+            "p90AbsoluteError": 612.0594,
+            "within100": 0.0667,
+            "within200": 0.3,
+            "within300": 0.4
+          }
+        },
+        {
+          "name": "ridge-rms-loss",
+          "featureFamily": "rms",
+          "validation": {
+            "n": 30,
+            "games": 16,
+            "mae": 369.9225,
+            "medianAbsoluteError": 377.9519,
+            "rmse": 424.7088,
+            "bias": -58.3089,
+            "p10SignedError": -567.2561,
+            "p50SignedError": -133.3098,
+            "p90SignedError": 560.7899,
+            "p90AbsoluteError": 614.4511,
+            "within100": 0.1,
+            "within200": 0.3333,
+            "within300": 0.4
+          }
+        },
+        {
+          "name": "ridge-detailed-evidence",
+          "featureFamily": "all",
+          "validation": {
+            "n": 30,
+            "games": 16,
+            "mae": 339.0434,
+            "medianAbsoluteError": 339.4684,
+            "rmse": 398.3466,
+            "bias": -93.5807,
+            "p10SignedError": -602.972,
+            "p50SignedError": -120.3649,
+            "p90SignedError": 371.1412,
+            "p90AbsoluteError": 645.4343,
+            "within100": 0.1333,
+            "within200": 0.3,
+            "within300": 0.4333
+          }
+        },
+        {
+          "name": "categorical-move-evidence",
+          "featureFamily": "categorical",
+          "validation": {
+            "n": 30,
+            "games": 16,
+            "mae": 348.2856,
+            "medianAbsoluteError": 362.7552,
+            "rmse": 412.687,
+            "bias": -44.8265,
+            "p10SignedError": -581.4252,
+            "p50SignedError": -70.2169,
+            "p90SignedError": 526.9936,
+            "p90AbsoluteError": 626.7138,
+            "within100": 0.1667,
+            "within200": 0.3667,
+            "within300": 0.4667
+          }
+        },
+        {
+          "name": "gradient-detailed-evidence",
+          "featureFamily": "all",
+          "validation": {
+            "n": 30,
+            "games": 16,
+            "mae": 363.7364,
+            "medianAbsoluteError": 358.2664,
+            "rmse": 420.2559,
+            "bias": -104.5281,
+            "p10SignedError": -607.7234,
+            "p50SignedError": -183.6025,
+            "p90SignedError": 470.0688,
+            "p90AbsoluteError": 618.96,
+            "within100": 0.1333,
+            "within200": 0.2667,
+            "within300": 0.4
+          }
+        }
+      ],
+      "selected": "ridge-detailed-evidence",
+      "calibrationGameCount": 20,
+      "testMetric": {
+        "n": 87,
+        "games": 47,
+        "mae": 347.3171,
+        "medianAbsoluteError": 374.553,
+        "rmse": 400.6045,
+        "bias": -25.0825,
+        "p10SignedError": -510.738,
+        "p50SignedError": -61.9458,
+        "p90SignedError": 555.2009,
+        "p90AbsoluteError": 576.2294,
+        "within100": 0.1379,
+        "within200": 0.3103,
+        "within300": 0.4368
+      },
+      "poolMedianBaseline": {
+        "n": 87,
+        "games": 47,
+        "mae": 362.8391,
+        "medianAbsoluteError": 403.0,
+        "rmse": 419.2879,
+        "bias": 0.6552,
+        "p10SignedError": -538.4,
+        "p50SignedError": -64.0,
+        "p90SignedError": 532.6,
+        "p90AbsoluteError": 595.8,
+        "within100": 0.1609,
+        "within200": 0.2989,
+        "within300": 0.3678
+      },
+      "interval": {
+        "available": true,
+        "halfWidth": 800.7063,
+        "medianWidth": 1601.4127,
+        "individualCoverage": 1.0,
+        "jointGameCoverage": 1.0
+      },
+      "maeImprovementVsMedian": 0.0428,
+      "sampledGameClusterBootstrapMaEImprovement95": [
+        -23.7116,
+        54.9107
+      ],
+      "contextualOpponentRatingBaselineNotForPerformanceModel": {
+        "n": 87,
+        "games": 47,
+        "mae": 38.2414,
+        "medianAbsoluteError": 31.0,
+        "rmse": 49.566,
+        "bias": 3.3678,
+        "p10SignedError": -57.0,
+        "p50SignedError": 3.0,
+        "p90SignedError": 72.0,
+        "p90AbsoluteError": 91.0,
+        "within100": 0.9195,
+        "within200": 1.0,
+        "within300": 1.0
+      },
+      "testSubgroups": {
+        "ownBand": {
+          "1200–1599": {
+            "n": 20,
+            "games": 14,
+            "mae": 247.8856,
+            "medianAbsoluteError": 154.8722,
+            "rmse": 330.4605,
+            "bias": 195.4583,
+            "p10SignedError": -70.7857,
+            "p50SignedError": 125.2441,
+            "p90SignedError": 523.4097,
+            "p90AbsoluteError": 523.4097,
+            "within100": 0.35,
+            "within200": 0.55,
+            "within300": 0.65,
+            "allSides": 24,
+            "interval": {
+              "available": true,
+              "halfWidth": 800.7063,
+              "medianWidth": 1601.4127,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          },
+          "1600–1999": {
+            "n": 25,
+            "games": 14,
+            "mae": 233.6315,
+            "medianAbsoluteError": 194.4686,
+            "rmse": 272.0255,
+            "bias": -188.358,
+            "p10SignedError": -421.1063,
+            "p50SignedError": -190.1321,
+            "p90SignedError": 67.5842,
+            "p90AbsoluteError": 421.1063,
+            "within100": 0.2,
+            "within200": 0.52,
+            "within300": 0.68,
+            "allSides": 26,
+            "interval": {
+              "available": true,
+              "halfWidth": 800.7063,
+              "medianWidth": 1601.4127,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          },
+          "2000–2600": {
+            "n": 23,
+            "games": 12,
+            "mae": 452.1845,
+            "medianAbsoluteError": 443.1132,
+            "rmse": 476.6345,
+            "bias": -452.1845,
+            "p10SignedError": -670.3393,
+            "p50SignedError": -443.1132,
+            "p90SignedError": -232.8913,
+            "p90AbsoluteError": 670.3393,
+            "within100": 0.0,
+            "within200": 0.0435,
+            "within300": 0.2174,
+            "allSides": 23,
+            "interval": {
+              "available": true,
+              "halfWidth": 800.7063,
+              "medianWidth": 1601.4127,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          },
+          "600–1199": {
+            "n": 19,
+            "games": 13,
+            "mae": 474.6235,
+            "medianAbsoluteError": 471.1692,
+            "rmse": 497.5163,
+            "bias": 474.6235,
+            "p10SignedError": 268.1933,
+            "p50SignedError": 471.1692,
+            "p90SignedError": 626.3376,
+            "p90AbsoluteError": 626.3376,
+            "within100": 0.0,
+            "within200": 0.1053,
+            "within300": 0.1579,
+            "allSides": 23,
+            "interval": {
+              "available": true,
+              "halfWidth": 800.7063,
+              "medianWidth": 1601.4127,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          }
+        },
+        "length": {
+          "long": {
+            "n": 21,
+            "games": 12,
+            "mae": 345.13,
+            "medianAbsoluteError": 387.3803,
+            "rmse": 395.5456,
+            "bias": -104.4718,
+            "p10SignedError": -509.6014,
+            "p50SignedError": -180.377,
+            "p90SignedError": 546.5847,
+            "p90AbsoluteError": 551.4297,
+            "within100": 0.1429,
+            "within200": 0.2857,
+            "within300": 0.381,
+            "allSides": 24,
+            "interval": {
+              "available": true,
+              "halfWidth": 800.7063,
+              "medianWidth": 1601.4127,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          },
+          "middle": {
+            "n": 43,
+            "games": 23,
+            "mae": 366.127,
+            "medianAbsoluteError": 401.7998,
+            "rmse": 412.7356,
+            "bias": -12.103,
+            "p10SignedError": -501.278,
+            "p50SignedError": -31.3793,
+            "p90SignedError": 557.9931,
+            "p90AbsoluteError": 600.6699,
+            "within100": 0.1163,
+            "within200": 0.2791,
+            "within300": 0.3953,
+            "allSides": 48,
+            "interval": {
+              "available": true,
+              "halfWidth": 800.7063,
+              "medianWidth": 1601.4127,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          },
+          "short": {
+            "n": 23,
+            "games": 12,
+            "mae": 314.1476,
+            "medianAbsoluteError": 226.4228,
+            "rmse": 381.7264,
+            "bias": 23.1373,
+            "p10SignedError": -455.4242,
+            "p50SignedError": 46.8867,
+            "p90SignedError": 542.9201,
+            "p90AbsoluteError": 569.0021,
+            "within100": 0.1739,
+            "within200": 0.3913,
+            "within300": 0.5652,
+            "allSides": 24,
+            "interval": {
+              "available": true,
+              "halfWidth": 800.7063,
+              "medianWidth": 1601.4127,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "pool": "rapid",
+      "splitCounts": {
+        "trainEligible": 174,
+        "validationSelectionEligible": 38,
+        "validationCalibrationEligible": 38,
+        "testEligible": 84,
+        "allTestSides": 96,
+        "validationSelectionGames": 20,
+        "validationCalibrationGames": 20
+      },
+      "releaseGate": {
+        "status": "not-qualified-for-release",
+        "reason": "Representative population data and intrinsic game-strength labels are unavailable; this benchmark is a bounded stratified pilot.",
+        "criteria": {
+          "testMAEatMost200": false,
+          "relativeImprovementAtLeast20Percent": false,
+          "intervalWidthAtMost600": false,
+          "intervalIndividualCoverageAtLeast85Percent": true,
+          "subgroupsWithAtLeast10AtMost300MAE": false,
+          "representativeExternalCohort": false,
+          "validatedIntrinsicPerformanceTarget": false
+        },
+        "allPassed": false
+      },
+      "empiricalStatus": "evaluated",
+      "validationCandidates": [
+        {
+          "name": "pool-median",
+          "featureFamily": "baseline",
+          "validation": {
+            "n": 38,
+            "games": 20,
+            "mae": 320.3947,
+            "medianAbsoluteError": 324.0,
+            "rmse": 386.1168,
+            "bias": 57.9737,
+            "p10SignedError": -456.9,
+            "p50SignedError": 61.0,
+            "p90SignedError": 560.9,
+            "p90AbsoluteError": 589.6,
+            "within100": 0.1579,
+            "within200": 0.4474,
+            "within300": 0.4737
+          }
+        },
+        {
+          "name": "ridge-mean-loss",
+          "featureFamily": "mean",
+          "validation": {
+            "n": 38,
+            "games": 20,
+            "mae": 299.1138,
+            "medianAbsoluteError": 253.6497,
+            "rmse": 369.948,
+            "bias": -3.3909,
+            "p10SignedError": -461.8985,
+            "p50SignedError": 81.6788,
+            "p90SignedError": 423.4143,
+            "p90AbsoluteError": 620.1853,
+            "within100": 0.2105,
+            "within200": 0.4474,
+            "within300": 0.6053
+          }
+        },
+        {
+          "name": "ridge-rms-loss",
+          "featureFamily": "rms",
+          "validation": {
+            "n": 38,
+            "games": 20,
+            "mae": 302.4607,
+            "medianAbsoluteError": 275.123,
+            "rmse": 370.6801,
+            "bias": 14.5336,
+            "p10SignedError": -440.2998,
+            "p50SignedError": 67.22,
+            "p90SignedError": 473.019,
+            "p90AbsoluteError": 609.2754,
+            "within100": 0.1842,
+            "within200": 0.3947,
+            "within300": 0.5526
+          }
+        },
+        {
+          "name": "ridge-detailed-evidence",
+          "featureFamily": "all",
+          "validation": {
+            "n": 38,
+            "games": 20,
+            "mae": 309.4321,
+            "medianAbsoluteError": 273.5878,
+            "rmse": 364.375,
+            "bias": 85.7696,
+            "p10SignedError": -429.2514,
+            "p50SignedError": 94.2009,
+            "p90SignedError": 505.4007,
+            "p90AbsoluteError": 584.8166,
+            "within100": 0.1842,
+            "within200": 0.2895,
+            "within300": 0.5526
+          }
+        },
+        {
+          "name": "categorical-move-evidence",
+          "featureFamily": "categorical",
+          "validation": {
+            "n": 38,
+            "games": 20,
+            "mae": 288.4948,
+            "medianAbsoluteError": 242.0483,
+            "rmse": 349.8564,
+            "bias": 26.9823,
+            "p10SignedError": -427.6915,
+            "p50SignedError": 32.8413,
+            "p90SignedError": 505.9134,
+            "p90AbsoluteError": 545.971,
+            "within100": 0.1842,
+            "within200": 0.4474,
+            "within300": 0.5526
+          }
+        },
+        {
+          "name": "gradient-detailed-evidence",
+          "featureFamily": "all",
+          "validation": {
+            "n": 38,
+            "games": 20,
+            "mae": 310.5072,
+            "medianAbsoluteError": 280.3495,
+            "rmse": 370.7825,
+            "bias": 70.7752,
+            "p10SignedError": -388.0835,
+            "p50SignedError": 122.7886,
+            "p90SignedError": 510.5967,
+            "p90AbsoluteError": 609.8611,
+            "within100": 0.1316,
+            "within200": 0.3158,
+            "within300": 0.5526
+          }
+        }
+      ],
+      "selected": "categorical-move-evidence",
+      "calibrationGameCount": 20,
+      "testMetric": {
+        "n": 84,
+        "games": 44,
+        "mae": 326.248,
+        "medianAbsoluteError": 317.1264,
+        "rmse": 389.325,
+        "bias": -11.5732,
+        "p10SignedError": -481.0668,
+        "p50SignedError": -44.2149,
+        "p90SignedError": 485.9657,
+        "p90AbsoluteError": 592.4624,
+        "within100": 0.1905,
+        "within200": 0.3333,
+        "within300": 0.4762
+      },
+      "poolMedianBaseline": {
+        "n": 84,
+        "games": 44,
+        "mae": 339.7738,
+        "medianAbsoluteError": 329.0,
+        "rmse": 408.126,
+        "bias": 17.6548,
+        "p10SignedError": -490.7,
+        "p50SignedError": -3.0,
+        "p90SignedError": 567.0,
+        "p90AbsoluteError": 575.2,
+        "within100": 0.1667,
+        "within200": 0.3571,
+        "within300": 0.4405
+      },
+      "interval": {
+        "available": true,
+        "halfWidth": 575.3214,
+        "medianWidth": 1150.6427,
+        "individualCoverage": 0.869,
+        "jointGameCoverage": 0.8182
+      },
+      "maeImprovementVsMedian": 0.0398,
+      "sampledGameClusterBootstrapMaEImprovement95": [
+        -3.0153,
+        28.9802
+      ],
+      "contextualOpponentRatingBaselineNotForPerformanceModel": {
+        "n": 84,
+        "games": 44,
+        "mae": 68.5476,
+        "medianAbsoluteError": 60.0,
+        "rmse": 98.357,
+        "bias": -0.8333,
+        "p10SignedError": -98.4,
+        "p50SignedError": 0.5,
+        "p90SignedError": 89.4,
+        "p90AbsoluteError": 143.0,
+        "within100": 0.7976,
+        "within200": 0.9524,
+        "within300": 0.9762
+      },
+      "testSubgroups": {
+        "ownBand": {
+          "1200–1599": {
+            "n": 20,
+            "games": 12,
+            "mae": 158.8957,
+            "medianAbsoluteError": 150.3848,
+            "rmse": 189.7271,
+            "bias": 154.298,
+            "p10SignedError": -2.7518,
+            "p50SignedError": 150.3848,
+            "p90SignedError": 293.8335,
+            "p90AbsoluteError": 293.8335,
+            "within100": 0.3,
+            "within200": 0.7,
+            "within300": 0.9,
+            "allSides": 23,
+            "interval": {
+              "available": true,
+              "halfWidth": 575.3214,
+              "medianWidth": 1150.6427,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          },
+          "1600–1999": {
+            "n": 28,
+            "games": 18,
+            "mae": 189.9521,
+            "medianAbsoluteError": 201.5917,
+            "rmse": 227.5774,
+            "bias": -188.4085,
+            "p10SignedError": -340.3132,
+            "p50SignedError": -201.5917,
+            "p90SignedError": -26.9069,
+            "p90AbsoluteError": 340.3132,
+            "within100": 0.3571,
+            "within200": 0.5,
+            "within300": 0.7857,
+            "allSides": 29,
+            "interval": {
+              "available": true,
+              "halfWidth": 575.3214,
+              "medianWidth": 1150.6427,
+              "individualCoverage": 1.0,
+              "jointGameCoverage": 1.0
+            }
+          },
+          "2000–2600": {
+            "n": 18,
+            "games": 11,
+            "mae": 491.4148,
+            "medianAbsoluteError": 479.1176,
+            "rmse": 496.8531,
+            "bias": -491.4148,
+            "p10SignedError": -588.8933,
+            "p50SignedError": -479.1176,
+            "p90SignedError": -397.1186,
+            "p90AbsoluteError": 588.8933,
+            "within100": 0.0,
+            "within200": 0.0,
+            "within300": 0.0,
+            "allSides": 20,
+            "interval": {
+              "available": true,
+              "halfWidth": 575.3214,
+              "medianWidth": 1150.6427,
+              "individualCoverage": 0.7778,
+              "jointGameCoverage": 0.6364
+            }
+          },
+          "600–1199": {
+            "n": 18,
+            "games": 11,
+            "mae": 559.0442,
+            "medianAbsoluteError": 479.6928,
+            "rmse": 583.0281,
+            "bias": 559.0442,
+            "p10SignedError": 378.3811,
+            "p50SignedError": 479.6928,
+            "p90SignedError": 797.0917,
+            "p90AbsoluteError": 797.0917,
+            "within100": 0.0,
+            "within200": 0.0,
+            "within300": 0.0,
+            "allSides": 24,
+            "interval": {
+              "available": true,
+              "halfWidth": 575.3214,
+              "medianWidth": 1150.6427,
+              "individualCoverage": 0.6111,
+              "jointGameCoverage": 0.6364
+            }
+          }
+        },
+        "length": {
+          "long": {
+            "n": 21,
+            "games": 11,
+            "mae": 341.5761,
+            "medianAbsoluteError": 398.85,
+            "rmse": 389.2735,
+            "bias": -182.3783,
+            "p10SignedError": -511.0579,
+            "p50SignedError": -247.3976,
+            "p90SignedError": 357.3415,
+            "p90AbsoluteError": 540.4464,
+            "within100": 0.1429,
+            "within200": 0.2857,
+            "within300": 0.381,
+            "allSides": 28,
+            "interval": {
+              "available": true,
+              "halfWidth": 575.3214,
+              "medianWidth": 1150.6427,
+              "individualCoverage": 0.9048,
+              "jointGameCoverage": 0.8182
+            }
+          },
+          "middle": {
+            "n": 44,
+            "games": 23,
+            "mae": 328.9731,
+            "medianAbsoluteError": 317.1264,
+            "rmse": 400.7023,
+            "bias": 47.4344,
+            "p10SignedError": -429.0917,
+            "p50SignedError": -21.2545,
+            "p90SignedError": 689.5946,
+            "p90AbsoluteError": 689.5946,
+            "within100": 0.2273,
+            "within200": 0.3409,
+            "within300": 0.4773,
+            "allSides": 48,
+            "interval": {
+              "available": true,
+              "halfWidth": 575.3214,
+              "medianWidth": 1150.6427,
+              "individualCoverage": 0.8409,
+              "jointGameCoverage": 0.8261
+            }
+          },
+          "short": {
+            "n": 19,
+            "games": 10,
+            "mae": 302.996,
+            "medianAbsoluteError": 263.2905,
+            "rmse": 361.6672,
+            "bias": 40.5622,
+            "p10SignedError": -353.4679,
+            "p50SignedError": 17.3096,
+            "p90SignedError": 455.7549,
+            "p90AbsoluteError": 554.7481,
+            "within100": 0.1579,
+            "within200": 0.3684,
+            "within300": 0.5789,
+            "allSides": 20,
+            "interval": {
+              "available": true,
+              "halfWidth": 575.3214,
+              "medianWidth": 1150.6427,
+              "individualCoverage": 0.8947,
+              "jointGameCoverage": 0.8
+            }
+          }
+        }
+      }
+    }
+  ],
+  "depthRepeat": {
+    "games": 24,
+    "matchedReceipts": 714,
+    "scoreableBoth": 614,
+    "lowNodeScoreable": 650,
+    "highNodeScoreable": 664,
+    "lowNodeOnlyScoreable": 36,
+    "highNodeOnlyScoreable": 50,
+    "categoryAgreementAmongJointlyScored": 0.7769,
+    "meanAbsoluteLossChange": 0.0179,
+    "medianAbsoluteLossChange": 0.0,
+    "p90AbsoluteLossChange": 0.0497,
+    "fractionLossChangeAbove10ExpectedPoints": 0.0586,
+    "severeLossAbove20Points": {
+      "lowNode": 73,
+      "highNode": 78,
+      "both": 67,
+      "agreementOfSevereLowAtHigh": 0.9178,
+      "agreementOfSevereHighAtLow": 0.859
+    },
+    "categoryTransitions": {
+      "best→best": 236,
+      "best→excellent": 26,
+      "excellent→excellent": 139,
+      "good→good": 18,
+      "good→excellent": 21,
+      "inaccuracy→mistake": 6,
+      "blunder→mistake": 4,
+      "blunder→blunder": 67,
+      "excellent→inaccuracy": 4,
+      "good→inaccuracy": 6,
+      "inaccuracy→inaccuracy": 12,
+      "excellent→best": 23,
+      "mistake→blunder": 4,
+      "inaccuracy→good": 8,
+      "best→good": 2,
+      "mistake→mistake": 5,
+      "best→inaccuracy": 2,
+      "inaccuracy→blunder": 3,
+      "inaccuracy→excellent": 2,
+      "mistake→excellent": 2,
+      "mistake→good": 1,
+      "good→blunder": 1,
+      "best→blunder": 2,
+      "blunder→excellent": 1,
+      "excellent→good": 7,
+      "mistake→inaccuracy": 4,
+      "best→mistake": 2,
+      "blunder→good": 1,
+      "good→mistake": 2,
+      "excellent→mistake": 1,
+      "excellent→blunder": 1,
+      "mistake→best": 1
+    },
+    "accuracyRmsChangeAcrossSideSamplesNotMatchedCoverage": 2.5837,
+    "matchedSideAccuracyRmsAbsoluteChange": {
+      "sides": 48,
+      "mean": 1.689,
+      "median": 1.5127,
+      "p90": 3.1447,
+      "max": 5.6812
+    },
+    "subgroups": {
+      "blitz/long": {
+        "matchedReceipts": 128,
+        "scoreableBoth": 107,
+        "lowNodeScoreable": 113,
+        "highNodeScoreable": 118,
+        "lowNodeOnlyScoreable": 6,
+        "highNodeOnlyScoreable": 11,
+        "categoryAgreementAmongJointlyScored": 0.785,
+        "meanAbsoluteLossChange": 0.0162,
+        "medianAbsoluteLossChange": 0.0,
+        "p90AbsoluteLossChange": 0.0307,
+        "fractionLossChangeAbove10ExpectedPoints": 0.0654,
+        "severeLossAbove20Points": {
+          "lowNode": 16,
+          "highNode": 15,
+          "both": 14,
+          "agreementOfSevereLowAtHigh": 0.875,
+          "agreementOfSevereHighAtLow": 0.9333
+        },
+        "categoryTransitions": {
+          "excellent→excellent": 27,
+          "good→excellent": 4,
+          "best→excellent": 5,
+          "best→best": 42,
+          "blunder→blunder": 14,
+          "good→good": 1,
+          "excellent→best": 5,
+          "inaccuracy→good": 2,
+          "best→mistake": 1,
+          "blunder→mistake": 1,
+          "mistake→excellent": 1,
+          "good→inaccuracy": 1,
+          "best→inaccuracy": 1,
+          "inaccuracy→blunder": 1,
+          "blunder→good": 1
+        }
+      },
+      "blitz/middle": {
+        "matchedReceipts": 128,
+        "scoreableBoth": 112,
+        "lowNodeScoreable": 119,
+        "highNodeScoreable": 118,
+        "lowNodeOnlyScoreable": 7,
+        "highNodeOnlyScoreable": 6,
+        "categoryAgreementAmongJointlyScored": 0.7321,
+        "meanAbsoluteLossChange": 0.0278,
+        "medianAbsoluteLossChange": 0.0017,
+        "p90AbsoluteLossChange": 0.0946,
+        "fractionLossChangeAbove10ExpectedPoints": 0.0982,
+        "severeLossAbove20Points": {
+          "lowNode": 20,
+          "highNode": 21,
+          "both": 18,
+          "agreementOfSevereLowAtHigh": 0.9,
+          "agreementOfSevereHighAtLow": 0.8571
+        },
+        "categoryTransitions": {
+          "best→best": 39,
+          "best→excellent": 5,
+          "good→excellent": 6,
+          "best→inaccuracy": 1,
+          "inaccuracy→inaccuracy": 2,
+          "blunder→blunder": 18,
+          "inaccuracy→mistake": 2,
+          "blunder→mistake": 1,
+          "excellent→excellent": 22,
+          "inaccuracy→blunder": 1,
+          "excellent→best": 4,
+          "inaccuracy→excellent": 1,
+          "mistake→excellent": 1,
+          "mistake→good": 1,
+          "good→blunder": 1,
+          "best→blunder": 1,
+          "mistake→mistake": 1,
+          "blunder→excellent": 1,
+          "excellent→good": 3,
+          "mistake→inaccuracy": 1
+        }
+      },
+      "blitz/short": {
+        "matchedReceipts": 104,
+        "scoreableBoth": 92,
+        "lowNodeScoreable": 93,
+        "highNodeScoreable": 100,
+        "lowNodeOnlyScoreable": 1,
+        "highNodeOnlyScoreable": 8,
+        "categoryAgreementAmongJointlyScored": 0.7935,
+        "meanAbsoluteLossChange": 0.0134,
+        "medianAbsoluteLossChange": 0.0,
+        "p90AbsoluteLossChange": 0.0445,
+        "fractionLossChangeAbove10ExpectedPoints": 0.0217,
+        "severeLossAbove20Points": {
+          "lowNode": 8,
+          "highNode": 10,
+          "both": 7,
+          "agreementOfSevereLowAtHigh": 0.875,
+          "agreementOfSevereHighAtLow": 0.7
+        },
+        "categoryTransitions": {
+          "best→best": 45,
+          "best→excellent": 2,
+          "excellent→excellent": 11,
+          "good→good": 7,
+          "good→excellent": 4,
+          "inaccuracy→mistake": 2,
+          "blunder→mistake": 1,
+          "blunder→blunder": 7,
+          "excellent→inaccuracy": 2,
+          "good→inaccuracy": 1,
+          "inaccuracy→inaccuracy": 2,
+          "excellent→best": 1,
+          "mistake→blunder": 3,
+          "inaccuracy→good": 1,
+          "best→good": 2,
+          "mistake→mistake": 1
+        }
+      },
+      "rapid/long": {
+        "matchedReceipts": 128,
+        "scoreableBoth": 105,
+        "lowNodeScoreable": 117,
+        "highNodeScoreable": 113,
+        "lowNodeOnlyScoreable": 12,
+        "highNodeOnlyScoreable": 8,
+        "categoryAgreementAmongJointlyScored": 0.8095,
+        "meanAbsoluteLossChange": 0.0133,
+        "medianAbsoluteLossChange": 0.0,
+        "p90AbsoluteLossChange": 0.0413,
+        "fractionLossChangeAbove10ExpectedPoints": 0.0571,
+        "severeLossAbove20Points": {
+          "lowNode": 7,
+          "highNode": 9,
+          "both": 7,
+          "agreementOfSevereLowAtHigh": 1.0,
+          "agreementOfSevereHighAtLow": 0.7778
+        },
+        "categoryTransitions": {
+          "best→best": 35,
+          "best→excellent": 5,
+          "mistake→inaccuracy": 1,
+          "excellent→excellent": 40,
+          "good→excellent": 2,
+          "excellent→inaccuracy": 1,
+          "good→mistake": 1,
+          "mistake→best": 1,
+          "blunder→blunder": 7,
+          "good→good": 2,
+          "inaccuracy→inaccuracy": 1,
+          "excellent→best": 6,
+          "inaccuracy→blunder": 1,
+          "best→blunder": 1,
+          "inaccuracy→good": 1
+        }
+      },
+      "rapid/middle": {
+        "matchedReceipts": 128,
+        "scoreableBoth": 112,
+        "lowNodeScoreable": 116,
+        "highNodeScoreable": 124,
+        "lowNodeOnlyScoreable": 4,
+        "highNodeOnlyScoreable": 12,
+        "categoryAgreementAmongJointlyScored": 0.7768,
+        "meanAbsoluteLossChange": 0.0216,
+        "medianAbsoluteLossChange": 0.0,
+        "p90AbsoluteLossChange": 0.0642,
+        "fractionLossChangeAbove10ExpectedPoints": 0.0625,
+        "severeLossAbove20Points": {
+          "lowNode": 15,
+          "highNode": 16,
+          "both": 14,
+          "agreementOfSevereLowAtHigh": 0.9333,
+          "agreementOfSevereHighAtLow": 0.875
+        },
+        "categoryTransitions": {
+          "best→best": 37,
+          "best→excellent": 6,
+          "good→good": 4,
+          "inaccuracy→inaccuracy": 2,
+          "excellent→inaccuracy": 1,
+          "blunder→blunder": 14,
+          "excellent→excellent": 29,
+          "good→inaccuracy": 3,
+          "good→excellent": 1,
+          "inaccuracy→good": 2,
+          "excellent→good": 1,
+          "good→mistake": 1,
+          "inaccuracy→excellent": 1,
+          "excellent→best": 4,
+          "mistake→blunder": 1,
+          "blunder→mistake": 1,
+          "excellent→mistake": 1,
+          "excellent→blunder": 1,
+          "mistake→mistake": 1,
+          "mistake→inaccuracy": 1
+        }
+      },
+      "rapid/short": {
+        "matchedReceipts": 98,
+        "scoreableBoth": 86,
+        "lowNodeScoreable": 92,
+        "highNodeScoreable": 91,
+        "lowNodeOnlyScoreable": 6,
+        "highNodeOnlyScoreable": 5,
+        "categoryAgreementAmongJointlyScored": 0.7674,
+        "meanAbsoluteLossChange": 0.0128,
+        "medianAbsoluteLossChange": 0.0003,
+        "p90AbsoluteLossChange": 0.0308,
+        "fractionLossChangeAbove10ExpectedPoints": 0.0349,
+        "severeLossAbove20Points": {
+          "lowNode": 7,
+          "highNode": 7,
+          "both": 7,
+          "agreementOfSevereLowAtHigh": 1.0,
+          "agreementOfSevereHighAtLow": 1.0
+        },
+        "categoryTransitions": {
+          "best→best": 38,
+          "excellent→best": 3,
+          "inaccuracy→inaccuracy": 5,
+          "good→excellent": 4,
+          "good→good": 4,
+          "excellent→good": 3,
+          "best→excellent": 3,
+          "inaccuracy→good": 2,
+          "mistake→mistake": 2,
+          "excellent→excellent": 10,
+          "blunder→blunder": 7,
+          "inaccuracy→mistake": 2,
+          "mistake→inaccuracy": 1,
+          "good→inaccuracy": 1,
+          "best→mistake": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1219 @@
+{
+  "kind": "maia-rating-proxy-summary-v1",
+  "selectionSha256": "7393d9eab3bcdc32f48ac6aae4816f7caf5f19c8f4afff4af931bf3d26855860",
+  "resultsSha256": "f0fbcf1066b0f11d1de06b73d8b4250b2f11d94f30185b890a77c6ee0e43df90",
+  "counts": {
+    "fit": 48,
+    "calibration": 24,
+    "test": 32,
+    "failed": 0,
+    "selected": 104
+  },
+  "models": {
+    "primary": {
+      "intercept": 525.5729975053757,
+      "slope": 0.6772327048309457
+    },
+    "fixedNll": {
+      "intercept": 2031.1264017127473,
+      "slope": -212.31505468213734
+    },
+    "opponentFit": {
+      "intercept": 41.21014268836416,
+      "slope": 0.975715043862803
+    }
+  },
+  "fitMedian": 1710.5,
+  "testMetrics": {
+    "primary": {
+      "n": 32,
+      "mae": 260.5958798684814,
+      "rmse": 318.7583879109176,
+      "medianAbsoluteError": 226.36328903097717,
+      "bias": -5.50153538080761
+    },
+    "fitMedian": {
+      "n": 32,
+      "mae": 293.84375,
+      "rmse": 342.17548494887825,
+      "medianAbsoluteError": 305,
+      "bias": -0.65625
+    },
+    "fixed1500": {
+      "n": 32,
+      "mae": 320.46875,
+      "rmse": 402.0828195160793,
+      "medianAbsoluteError": 231.5,
+      "bias": -211.15625
+    },
+    "fixedNll": {
+      "n": 32,
+      "mae": 293.82716314624355,
+      "rmse": 364.9673961112182,
+      "medianAbsoluteError": 218.20333146134737,
+      "bias": -22.202670585049837
+    },
+    "opponentFit": {
+      "n": 32,
+      "mae": 39.37399656777969,
+      "rmse": 47.84707390756636,
+      "medianAbsoluteError": 39.09147254404263,
+      "bias": 15.616078190703455
+    },
+    "rawOpponent": {
+      "n": 32,
+      "mae": 39.4375,
+      "rmse": 49.82343825951798,
+      "medianAbsoluteError": 37.5,
+      "bias": 15.8125
+    },
+    "rawArgmax": {
+      "n": 32,
+      "mae": 368.5625,
+      "rmse": 432.15289539698796,
+      "medianAbsoluteError": 359.5,
+      "bias": 70
+    },
+    "rawCenter": {
+      "n": 32,
+      "mae": 291.98298363132807,
+      "rmse": 349.97088089217453,
+      "medianAbsoluteError": 268.967870440684,
+      "bias": 31.349256151529985
+    }
+  },
+  "perBand": [
+    {
+      "band": 0,
+      "metrics": {
+        "primary": {
+          "n": 8,
+          "mae": 308.4813116171971,
+          "rmse": 355.28002331094865,
+          "medianAbsoluteError": 335.2491647209597,
+          "bias": 295.97637341441896
+        },
+        "fitMedian": {
+          "n": 8,
+          "mae": 407.125,
+          "rmse": 422.21824925031365,
+          "medianAbsoluteError": 359,
+          "bias": 407.125
+        },
+        "fixed1500": {
+          "n": 8,
+          "mae": 196.625,
+          "rmse": 226.2274850675753,
+          "medianAbsoluteError": 148.5,
+          "bias": 196.625
+        },
+        "fixedNll": {
+          "n": 8,
+          "mae": 360.1271008488326,
+          "rmse": 393.47474269243065,
+          "medianAbsoluteError": 359.01964900249686,
+          "bias": 360.1271008488326
+        },
+        "opponentFit": {
+          "n": 8,
+          "mae": 30.06942654789404,
+          "rmse": 36.39696037998923,
+          "medianAbsoluteError": 26.29620144276862,
+          "bias": 25.53507182629849
+        },
+        "rawOpponent": {
+          "n": 8,
+          "mae": 24.375,
+          "rmse": 29.872646350800593,
+          "medianAbsoluteError": 22,
+          "bias": 16.375
+        },
+        "rawArgmax": {
+          "n": 8,
+          "mae": 420.875,
+          "rmse": 521.0123558995506,
+          "medianAbsoluteError": 393.5,
+          "bias": 271.625
+        },
+        "rawCenter": {
+          "n": 8,
+          "mae": 343.7763257827256,
+          "rmse": 389.67892669346156,
+          "medianAbsoluteError": 364.519413727504,
+          "bias": 282.16327694586215
+        }
+      }
+    },
+    {
+      "band": 1,
+      "metrics": {
+        "primary": {
+          "n": 8,
+          "mae": 198.48874640017357,
+          "rmse": 252.935023058751,
+          "medianAbsoluteError": 176.98462416862537,
+          "bias": 64.22559360952704
+        },
+        "fitMedian": {
+          "n": 8,
+          "mae": 179.25,
+          "rmse": 195.42965486332926,
+          "medianAbsoluteError": 160.5,
+          "bias": 179.25
+        },
+        "fixed1500": {
+          "n": 8,
+          "mae": 75.25,
+          "rmse": 83.89725859645236,
+          "medianAbsoluteError": 64.5,
+          "bias": -31.25
+        },
+        "fixedNll": {
+          "n": 8,
+          "mae": 178.52949101047344,
+          "rmse": 204.67124949676293,
+          "medianAbsoluteError": 207.3764071499728,
+          "bias": 161.9314364610345
+        },
+        "opponentFit": {
+          "n": 8,
+          "mae": 24.2439287609657,
+          "rmse": 33.94124122911754,
+          "medianAbsoluteError": 12.832163706227107,
+          "bias": -5.48941807438095
+        },
+        "rawOpponent": {
+          "n": 8,
+          "mae": 25,
+          "rmse": 35.035696082709705,
+          "medianAbsoluteError": 13.5,
+          "bias": -9.75
+        },
+        "rawArgmax": {
+          "n": 8,
+          "mae": 374.25,
+          "rmse": 420.04612841924876,
+          "medianAbsoluteError": 331,
+          "bias": -31.25
+        },
+        "rawCenter": {
+          "n": 8,
+          "mae": 266.23954294910254,
+          "rmse": 333.93045939530464,
+          "medianAbsoluteError": 252.7562706799754,
+          "bias": 48.56531085570654
+        }
+      }
+    },
+    {
+      "band": 2,
+      "metrics": {
+        "primary": {
+          "n": 8,
+          "mae": 124.13575425954181,
+          "rmse": 154.17459520015498,
+          "medianAbsoluteError": 80.92964284548975,
+          "bias": 29.06959864983699
+        },
+        "fitMedian": {
+          "n": 8,
+          "mae": 118.125,
+          "rmse": 154.63667094192115,
+          "medianAbsoluteError": 102.5,
+          "bias": -118.125
+        },
+        "fixed1500": {
+          "n": 8,
+          "mae": 328.625,
+          "rmse": 343.44340872988084,
+          "medianAbsoluteError": 313,
+          "bias": -328.625
+        },
+        "fixedNll": {
+          "n": 8,
+          "mae": 109.76327344549972,
+          "rmse": 152.17018482134125,
+          "medianAbsoluteError": 52.94914624193518,
+          "bias": -83.98043236989812
+        },
+        "opponentFit": {
+          "n": 8,
+          "mae": 39.44443463894831,
+          "rmse": 46.25041607527514,
+          "medianAbsoluteError": 39.09147254404263,
+          "bias": 3.632070079022043
+        },
+        "rawOpponent": {
+          "n": 8,
+          "mae": 39.5,
+          "rmse": 47.58938957372746,
+          "medianAbsoluteError": 40.5,
+          "bias": 7
+        },
+        "rawArgmax": {
+          "n": 8,
+          "mae": 339.875,
+          "rmse": 360.9409577756451,
+          "medianAbsoluteError": 345,
+          "bias": 246.375
+        },
+        "rawCenter": {
+          "n": 8,
+          "mae": 214.20231047344274,
+          "rmse": 234.8246223090748,
+          "medianAbsoluteError": 210.5000932306259,
+          "bias": 138.3821921245923
+        }
+      }
+    },
+    {
+      "band": 3,
+      "metrics": {
+        "primary": {
+          "n": 8,
+          "mae": 411.2777071970134,
+          "rmse": 438.70013995390656,
+          "medianAbsoluteError": 379.5355626143356,
+          "bias": -411.2777071970134
+        },
+        "fitMedian": {
+          "n": 8,
+          "mae": 470.875,
+          "rmse": 477.45444808902977,
+          "medianAbsoluteError": 457,
+          "bias": -470.875
+        },
+        "fixed1500": {
+          "n": 8,
+          "mae": 681.375,
+          "rmse": 685.9383171976909,
+          "medianAbsoluteError": 667.5,
+          "bias": -681.375
+        },
+        "fixedNll": {
+          "n": 8,
+          "mae": 526.8887872801683,
+          "rmse": 559.4071345994879,
+          "medianAbsoluteError": 527.3080074313679,
+          "bias": -526.8887872801683
+        },
+        "opponentFit": {
+          "n": 8,
+          "mae": 63.73819632331072,
+          "rmse": 67.39081805300147,
+          "medianAbsoluteError": 64.94540819979761,
+          "bias": 38.786588931874235
+        },
+        "rawOpponent": {
+          "n": 8,
+          "mae": 68.875,
+          "rmse": 74.4639174365679,
+          "medianAbsoluteError": 72,
+          "bias": 49.625
+        },
+        "rawArgmax": {
+          "n": 8,
+          "mae": 339.25,
+          "rmse": 410.91787500667334,
+          "medianAbsoluteError": 295,
+          "bias": -206.75
+        },
+        "rawCenter": {
+          "n": 8,
+          "mae": 343.71375532004106,
+          "rmse": 414.0249376864291,
+          "medianAbsoluteError": 306.188086127366,
+          "bias": -343.71375532004106
+        }
+      }
+    }
+  ],
+  "strongestBaseline": "opponentFit",
+  "improvements": {
+    "fitMedian": {
+      "delta": 33.247870131518596,
+      "relative": 0.11314812764102894,
+      "bootstrap95": [
+        -25.45457882124822,
+        88.3880814396031
+      ]
+    },
+    "fixed1500": {
+      "delta": 59.872870131518596,
+      "relative": 0.18682904380386106,
+      "bootstrap95": [
+        -20.645735755621715,
+        142.86559640118395
+      ]
+    },
+    "fixedNll": {
+      "delta": 33.231283277762145,
+      "relative": 0.1130980639159705,
+      "bootstrap95": [
+        -31.44367169775412,
+        94.46348134193707
+      ]
+    },
+    "opponentFit": {
+      "delta": -221.2218833007017,
+      "relative": -5.618476725365765,
+      "bootstrap95": [
+        -281.3867754421606,
+        -161.26952701066548
+      ]
+    },
+    "rawOpponent": {
+      "delta": -221.1583798684814,
+      "relative": -5.607819457837881,
+      "bootstrap95": [
+        -281.20862895141425,
+        -160.94480219244232
+      ]
+    }
+  },
+  "calibration": {
+    "rank": 23,
+    "radius": 369.0092404587667,
+    "nominalCoverage": 0.9,
+    "actualTestCoverage": 0.625,
+    "medianTestWidth": 738.0184809175335
+  },
+  "abstention": {
+    "retained": 0,
+    "total": 32,
+    "retainedMetrics": null
+  },
+  "nllComparison": {
+    "fit": {
+      "games": 48,
+      "actualConditionMeanNll": 1.5179632356404982,
+      "fixed1500MeanNll": 1.5779485611496158,
+      "actualBetterGames": 35
+    },
+    "calibration": {
+      "games": 24,
+      "actualConditionMeanNll": 1.2927664923753124,
+      "fixed1500MeanNll": 1.387032513433674,
+      "actualBetterGames": 21
+    },
+    "test": {
+      "games": 32,
+      "actualConditionMeanNll": 1.576489675173856,
+      "fixed1500MeanNll": 1.6116276955022029,
+      "actualBetterGames": 16
+    }
+  },
+  "gate": {
+    "fullQuotaNoFailure": true,
+    "maeAtMost200": false,
+    "improvement": false,
+    "intervalCoverage": false,
+    "intervalWidth": false,
+    "perBand": false,
+    "retained": false
+  },
+  "gatePassed": false,
+  "testRows": [
+    {
+      "month": "2026-10",
+      "ordinal": 849,
+      "band": 2,
+      "target": 1884,
+      "actualOpponent": 1852,
+      "predictions": {
+        "primary": 1920.9243766054383,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1841.7279916205837,
+        "opponentFit": 1848.2344039222753,
+        "rawOpponent": 1852,
+        "rawArgmax": 2200,
+        "rawCenter": 2060.3721130809495
+      },
+      "interval": [
+        1551.9151361466716,
+        2289.933617064205
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.34743690792577286
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 850,
+      "band": 2,
+      "target": 1781,
+      "actualOpponent": 1725,
+      "predictions": {
+        "primary": 1849.286045228053,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1742.2131060223676,
+        "opponentFit": 1724.3185933516995,
+        "rawOpponent": 1725,
+        "rawArgmax": 2000,
+        "rawCenter": 1954.591144639285
+      },
+      "interval": [
+        1480.2768047692862,
+        2218.2952856868196
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.4475767322091406
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 853,
+      "band": 3,
+      "target": 2197,
+      "actualOpponent": 2274,
+      "predictions": {
+        "primary": 1490.188490150739,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1543.3129705701283,
+        "opponentFit": 2259.9861524323783,
+        "rawOpponent": 2274,
+        "rawArgmax": 1400,
+        "rawCenter": 1424.3486555867905
+      },
+      "interval": [
+        1121.1792496919722,
+        1859.1977306095057
+      ],
+      "width": 738.0184809175335,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.4888465821928212
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 899,
+      "band": 1,
+      "target": 1660,
+      "actualOpponent": 1613,
+      "predictions": {
+        "primary": 1321.3361706547419,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1593.6077818022443,
+        "opponentFit": 1615.0385084390655,
+        "rawOpponent": 1613,
+        "rawArgmax": 1000,
+        "rawCenter": 1175.0217723876885
+      },
+      "interval": [
+        1000,
+        1690.3454111135086
+      ],
+      "width": 690.3454111135086,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.7740720163504617
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 902,
+      "band": 2,
+      "target": 1747,
+      "actualOpponent": 1787,
+      "predictions": {
+        "primary": 1840.5732404629266,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1810.626284104454,
+        "opponentFit": 1784.8129260711933,
+        "rawOpponent": 1787,
+        "rawArgmax": 2200,
+        "rawCenter": 1941.7258404344311
+      },
+      "interval": [
+        1471.5640000041599,
+        2209.5824809216933
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.3141905786076441
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 906,
+      "band": 1,
+      "target": 1436,
+      "actualOpponent": 1434,
+      "predictions": {
+        "primary": 1876.2664881557628,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1572.1481574118625,
+        "opponentFit": 1440.3855155876238,
+        "rawOpponent": 1434,
+        "rawArgmax": 2000,
+        "rawCenter": 1994.4303944794783
+      },
+      "interval": [
+        1507.257247696996,
+        2245.2757286145297
+      ],
+      "width": 738.0184809175337,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.6154593397424017
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 912,
+      "band": 1,
+      "target": 1461,
+      "actualOpponent": 1395,
+      "predictions": {
+        "primary": 1447.8691416257461,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1681.4187787918352,
+        "opponentFit": 1402.3326288769745,
+        "rawOpponent": 1395,
+        "rawArgmax": 1200,
+        "rawCenter": 1361.8600187812826
+      },
+      "interval": [
+        1078.8599011669794,
+        1816.8783820845129
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.4971601164574202
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 920,
+      "band": 1,
+      "target": 1563,
+      "actualOpponent": 1559,
+      "predictions": {
+        "primary": 1601.0443680090955,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1778.9878841308596,
+        "opponentFit": 1562.3498960704742,
+        "rawOpponent": 1559,
+        "rawArgmax": 1400,
+        "rawCenter": 1588.0381482347113
+      },
+      "interval": [
+        1232.0351275503288,
+        1970.0536084678622
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.13241873369873458
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 921,
+      "band": 3,
+      "target": 2262,
+      "actualOpponent": 2233,
+      "predictions": {
+        "primary": 1887.246180393441,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1841.9687979507155,
+        "opponentFit": 2219.9818356340033,
+        "rawOpponent": 2233,
+        "rawArgmax": 2200,
+        "rawCenter": 2010.6429786611873
+      },
+      "interval": [
+        1518.2369399346742,
+        2256.255420852208
+      ],
+      "width": 738.0184809175337,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.49180416919545633
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 923,
+      "band": 1,
+      "target": 1601,
+      "actualOpponent": 1600,
+      "predictions": {
+        "primary": 1415.742076556926,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1614.0664347207708,
+        "opponentFit": 1602.3542128688491,
+        "rawOpponent": 1600,
+        "rawArgmax": 1200,
+        "rawCenter": 1314.4212804574447
+      },
+      "interval": [
+        1046.7328360981592,
+        1784.7513170156926
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.6000655856434072
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 927,
+      "band": 2,
+      "target": 1970,
+      "actualOpponent": 1969,
+      "predictions": {
+        "primary": 2012.9618134159357,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1638.0876129137448,
+        "opponentFit": 1962.3930640542235,
+        "rawOpponent": 1969,
+        "rawArgmax": 2200,
+        "rawCenter": 2196.2743460268207
+      },
+      "interval": [
+        1643.952572957169,
+        2381.971053874702
+      ],
+      "width": 738.0184809175332,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.9021157331387972
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 928,
+      "band": 1,
+      "target": 1537,
+      "actualOpponent": 1518,
+      "predictions": {
+        "primary": 1569.601304681851,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1751.522391989233,
+        "opponentFit": 1522.3455792720993,
+        "rawOpponent": 1518,
+        "rawArgmax": 1400,
+        "rawCenter": 1541.60940505242
+      },
+      "interval": [
+        1200.5920642230842,
+        1938.6105451406177
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.34151233790751045
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 929,
+      "band": 3,
+      "target": 2178,
+      "actualOpponent": 2287,
+      "predictions": {
+        "primary": 1945.8127039275628,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1774.42913103048,
+        "opponentFit": 2272.6704480025946,
+        "rawOpponent": 2287,
+        "rawArgmax": 2399,
+        "rawCenter": 2097.1221506154443
+      },
+      "interval": [
+        1576.803463468796,
+        2314.8219443863295
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.43031734085447804
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 953,
+      "band": 2,
+      "target": 1712,
+      "actualOpponent": 1671,
+      "predictions": {
+        "primary": 1887.2901649789835,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1735.9381716405387,
+        "opponentFit": 1671.629980983108,
+        "rawOpponent": 1671,
+        "rawArgmax": 2200,
+        "rawCenter": 2010.7079261825174
+      },
+      "interval": [
+        1518.2809245202168,
+        2256.2994054377505
+      ],
+      "width": 738.0184809175337,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.3779584361245951
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 954,
+      "band": 1,
+      "target": 1565,
+      "actualOpponent": 1573,
+      "predictions": {
+        "primary": 1733.7113248941766,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1765.2304223107126,
+        "opponentFit": 1576.0099066845535,
+        "rawOpponent": 1573,
+        "rawArgmax": 1800,
+        "rawCenter": 1783.9338218173955
+      },
+      "interval": [
+        1364.70208443541,
+        2102.7205653529436
+      ],
+      "width": 738.0184809175337,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.26894913388939745
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 970,
+      "band": 3,
+      "target": 2332,
+      "actualOpponent": 2450,
+      "predictions": {
+        "primary": 1957.0732486799334,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1529.8633939338765,
+        "opponentFit": 2399,
+        "rawOpponent": 2399,
+        "rawArgmax": 2399,
+        "rawCenter": 2113.74944086892
+      },
+      "interval": [
+        1588.0640082211667,
+        2326.0824891387
+      ],
+      "width": 738.0184809175335,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.5358554209567505
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 971,
+      "band": 1,
+      "target": 1427,
+      "actualOpponent": 1480,
+      "predictions": {
+        "primary": 1798.2338742979166,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1788.4696405307582,
+        "opponentFit": 1485.2684076053126,
+        "rawOpponent": 1480,
+        "rawArgmax": 2000,
+        "rawCenter": 1879.2076456352313
+      },
+      "interval": [
+        1429.2246338391499,
+        2167.243114756683
+      ],
+      "width": 738.0184809175332,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.4329627396139091
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 975,
+      "band": 2,
+      "target": 1716,
+      "actualOpponent": 1770,
+      "predictions": {
+        "primary": 1911.7857709461782,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1731.5669085574136,
+        "opponentFit": 1768.2257703255257,
+        "rawOpponent": 1770,
+        "rawArgmax": 2200,
+        "rawCenter": 2046.8780724150586
+      },
+      "interval": [
+        1542.7765304874115,
+        2280.795011404945
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.5450072814689415
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 977,
+      "band": 2,
+      "target": 1974,
+      "actualOpponent": 1978,
+      "predictions": {
+        "primary": 1657.038901521685,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1766.521878834651,
+        "opponentFit": 1971.1744994489886,
+        "rawOpponent": 1978,
+        "rawArgmax": 1600,
+        "rawCenter": 1670.7195266045983
+      },
+      "interval": [
+        1288.0296610629182,
+        2026.0481419804516
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.359187653236239
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 983,
+      "band": 0,
+      "target": 1371,
+      "actualOpponent": 1392,
+      "predictions": {
+        "primary": 1320.9802471888875,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1550.978955452557,
+        "opponentFit": 1399.405483745386,
+        "rawOpponent": 1392,
+        "rawArgmax": 1000,
+        "rawCenter": 1174.4962167502902
+      },
+      "interval": [
+        1000,
+        1689.9894876476542
+      ],
+      "width": 689.9894876476542,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.9464682208996096
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 984,
+      "band": 3,
+      "target": 2116,
+      "actualOpponent": 2195,
+      "predictions": {
+        "primary": 1557.372768887807,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1564.7835491000044,
+        "opponentFit": 2182.904663967217,
+        "rawOpponent": 2195,
+        "rawArgmax": 1600,
+        "rawCenter": 1523.552781816694
+      },
+      "interval": [
+        1188.3635284290403,
+        1926.3820093465738
+      ],
+      "width": 738.0184809175335,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.47904657098191716
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1004,
+      "band": 0,
+      "target": 1384,
+      "actualOpponent": 1401,
+      "predictions": {
+        "primary": 1770.52498139888,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1728.9209691996357,
+        "opponentFit": 1408.1869191401513,
+        "rawOpponent": 1401,
+        "rawArgmax": 1800,
+        "rawCenter": 1838.2927685163636
+      },
+      "interval": [
+        1401.5157409401133,
+        2139.534221857647
+      ],
+      "width": 738.0184809175337,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.3697906168371812
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1023,
+      "band": 2,
+      "target": 1845,
+      "actualOpponent": 1933,
+      "predictions": {
+        "primary": 1781.6964760394958,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1690.4745873470615,
+        "opponentFit": 1927.2673224751625,
+        "rawOpponent": 1933,
+        "rawArgmax": 2000,
+        "rawCenter": 1854.788567613078
+      },
+      "interval": [
+        1412.687235580729,
+        2150.7057164982625
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.3785076216340113
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1039,
+      "band": 0,
+      "target": 1226,
+      "actualOpponent": 1249,
+      "predictions": {
+        "primary": 1322.0335954011493,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1599.118328805358,
+        "opponentFit": 1259.8782324730053,
+        "rawOpponent": 1249,
+        "rawArgmax": 1000,
+        "rawCenter": 1176.051587902256
+      },
+      "interval": [
+        1000,
+        1691.042835859916
+      ],
+      "width": 691.0428358599161,
+      "covered": true,
+      "abstain": true,
+      "flatness": 1.1235588408341897
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1046,
+      "band": 3,
+      "target": 2157,
+      "actualOpponent": 2264,
+      "predictions": {
+        "primary": 1947.0673145976832,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1653.60043603726,
+        "opponentFit": 2250.2290019937504,
+        "rawOpponent": 2264,
+        "rawArgmax": 2399,
+        "rawCenter": 2098.974705374201
+      },
+      "interval": [
+        1578.0580741389165,
+        2316.07655505645
+      ],
+      "width": 738.0184809175337,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.5188436157474068
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1098,
+      "band": 0,
+      "target": 1338,
+      "actualOpponent": 1333,
+      "predictions": {
+        "primary": 1632.5019857422412,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1623.6175566270445,
+        "opponentFit": 1341.8382961574807,
+        "rawOpponent": 1333,
+        "rawArgmax": 1600,
+        "rawCenter": 1634.4883824138158
+      },
+      "interval": [
+        1263.4927452834745,
+        2001.511226201008
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.2704045380550715
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1142,
+      "band": 0,
+      "target": 1344,
+      "actualOpponent": 1345,
+      "predictions": {
+        "primary": 1564.5392819895171,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1819.0557610970318,
+        "opponentFit": 1353.5468766838342,
+        "rawOpponent": 1345,
+        "rawArgmax": 1400,
+        "rawCenter": 1534.1348358884904
+      },
+      "interval": [
+        1195.5300415307504,
+        1933.5485224482838
+      ],
+      "width": 738.0184809175335,
+      "covered": true,
+      "abstain": true,
+      "flatness": 0.3446682998033537
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1153,
+      "band": 3,
+      "target": 2061,
+      "actualOpponent": 2096,
+      "predictions": {
+        "primary": 1676.8556260913954,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1892.562751615843,
+        "opponentFit": 2086.3088746247995,
+        "rawOpponent": 2096,
+        "rawArgmax": 1600,
+        "rawCenter": 1699.9808490840808
+      },
+      "interval": [
+        1307.8463856326287,
+        2045.864866550162
+      ],
+      "width": 738.0184809175335,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.14535008342878897
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1162,
+      "band": 3,
+      "target": 2148,
+      "actualOpponent": 2100,
+      "predictions": {
+        "primary": 1699.1620096953307,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1435.368671520346,
+        "opponentFit": 2090.2117348002507,
+        "rawOpponent": 2100,
+        "rawArgmax": 1800,
+        "rawCenter": 1732.9183954323535
+      },
+      "interval": [
+        1330.152769236564,
+        2068.1712501540974
+      ],
+      "width": 738.0184809175335,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.19045617985596275
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1165,
+      "band": 0,
+      "target": 1034,
+      "actualOpponent": 1088,
+      "predictions": {
+        "primary": 1671.6811688390271,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1718.3402036376206,
+        "opponentFit": 1102.7881104110938,
+        "rawOpponent": 1088,
+        "rawArgmax": 2200,
+        "rawCenter": 1692.3402593496262
+      },
+      "interval": [
+        1302.6719283802604,
+        2040.6904092977938
+      ],
+      "width": 738.0184809175335,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.04080225282878924
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1167,
+      "band": 0,
+      "target": 1371,
+      "actualOpponent": 1418,
+      "predictions": {
+        "primary": 1746.9963436996782,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1522.289559411585,
+        "opponentFit": 1424.774074885819,
+        "rawOpponent": 1418,
+        "rawArgmax": 1800,
+        "rawCenter": 1803.5504450411922
+      },
+      "interval": [
+        1377.9871032409114,
+        2116.005584158445
+      ],
+      "width": 738.0184809175335,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.26677703837737976
+    },
+    {
+      "month": "2026-10",
+      "ordinal": 1170,
+      "band": 0,
+      "target": 1359,
+      "actualOpponent": 1332,
+      "predictions": {
+        "primary": 1765.5533830559714,
+        "fitMedian": 1710.5,
+        "fixed1500": 1500,
+        "fixedNll": 1745.695472559828,
+        "opponentFit": 1340.8625811136178,
+        "rawOpponent": 1332,
+        "rawArgmax": 1800,
+        "rawCenter": 1830.9517197048629
+      },
+      "interval": [
+        1396.5441425972047,
+        2134.5626235147383
+      ],
+      "width": 738.0184809175337,
+      "covered": false,
+      "abstain": true,
+      "flatness": 0.4671052249837584
+    }
+  ],
+  "scope": "Post-training recorded pre-game rating proxy research only; no intrinsic rating or product claim."
+}

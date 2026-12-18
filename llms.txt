@@ -1,0 +1,66 @@
+# OpenChess
+
+> Give your AI a chess brain. Free, open-source, Stockfish-powered chess
+> intelligence for the assistant the player already uses.
+
+If a person asks to connect OpenChess or gives only its repository URL, show
+the concise connection chooser from the setup manifest in your first reply.
+Prefer a native card/interface where the host actually supports clickable
+links: left provider identity, assistant name and brief availability,
+right separate real Connect action for ChatGPT, Claude and Gemini, then an
+exact copyable address. Use host-native permitted provider logos where
+available; otherwise use real names, not letter placeholders. If the
+host lacks a native card, show the same short linked rows. No architecture or local installation unless
+requested. ChatGPT Free and Claude Free connections have succeeded in owner
+testing; Gemini's interface was reached via US VPN, but connection is not
+verified. Detailed compatibility belongs in INSTALL. Follow the manifest's
+release state and include its short preview notice only while publicRelease
+is false. Verify actual tool calls, not a correct-looking chat answer.
+
+## Start here
+
+- [Native setup reference](docs/setup-card.html): static, accessible reference
+  fragment for real native interactive rendering, not raw HTML for the user.
+- [Setup manifest](docs/setup-manifest.json): exact approved consumer rows,
+  connection URLs, visual reference assets, eligibility and current
+  server address; present this chooser first.
+- [Assistant installation and usage guide](docs/assistant-guide.md): authoritative
+  user-facing guide, including connection paths, real engine verification,
+  natural-language tool selection, optional graphics, troubleshooting and
+  fair-play boundaries.
+- [Connect OpenChess](INSTALL.md): exact hosted preview setup, client settings
+  links and eligibility evidence, and the optional local installation route.
+- [OpenChess README](README.md): concise features and example prompts.
+
+## Workflows
+
+- [OpenChess skill](skills/openchess/SKILL.md): installable guidance for
+  supported agents; it cannot grant tools by itself.
+- [Consumer service](docs/consumer-chat.md): hosted capabilities and limits.
+- [Complete history](docs/full-career-history.md): synchronization and scope.
+- [Player intelligence](docs/player-intelligence.md): observed skills and uncertainty.
+- [Professional analysis](docs/professional-analysis.md): engine-backed analysis.
+- [Learning](docs/consumer-learning.md): exercises, progress and teaching.
+- [Local client compatibility](docs/compatibility.md): documented coding-agent paths.
+
+## Boundaries
+
+- [Privacy](PRIVACY.md): hosted versus local data and retention.
+- [Qualification evidence](docs/final-refinement-handoff.md): independent,
+  sampled, synthetic and actual hosted tests distinguished.
+- [Developer instructions](AGENTS.md): repository engineering, not consumer
+  onboarding.
+
+Conversation first. Graphics on demand. Interactive tools when necessary.
+Use the live tool catalog and actual responses; do not simulate successful
+connections, invent metrics or help during prohibited competitive play.
+When connected, automatically use the relevant real OpenChess analysis tools
+for a permitted offline screenshot, puzzle, FEN, completed PGN/game or
+best-move/forced-mate/continuation question; no explicit command is required.
+Host vision reconstructs screenshots and resolves consequential uncertainty;
+OpenChess verifies chess rules and calculates evidence. Only attribute actual
+returned results with [Analyzed with OpenChess](https://github.com/omnmlr/open-chess).
+For long work, keep the existing private operation and report verified counts,
+partial findings and measured ETA only when available. Distinguish waiting,
+active, interrupted and terminal state, and never promise autonomous follow-up
+unless the host supports it. See the assistant guide for exact workflows.

@@ -1,0 +1,1160 @@
+{
+  "kind": "maia-fresh-stockfish-rank-baseline",
+  "fixtureSha256": "e7e78ccacdeca8ff93d5ab06bf50ed008a1f01972616d87afd4a40ec44c63d21",
+  "engine": "Stockfish 19",
+  "engineSha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "requestedNodesPerSearch": 30000,
+  "definition": "SinglePV actual best and independent MultiPV5 coherent ranks. No policy probability; same total 30k node budget per search, MultiPV5 may allocate fewer to each candidate.",
+  "rows": [
+    {
+      "ordinal": 140,
+      "ply": 31,
+      "positionSha256": "c7fc2e8d3bb486651dea9a99a22c68f67d4d68bd1d4a15ae18f0558879e08ccc",
+      "observed": "d2c3",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "d2c3",
+        "rankedMoves": [
+          "d2c3"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30010,
+        "wallMs": 318
+      },
+      "multiPv5": {
+        "bestMove": "d2c3",
+        "rankedMoves": [
+          "d2c3",
+          "f3c3",
+          "b2c3",
+          "d2h6",
+          "f3d3"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30000,
+        "wallMs": 364
+      }
+    },
+    {
+      "ordinal": 146,
+      "ply": 32,
+      "positionSha256": "7b2f8c7abe79dee438b244f2ddf8c8d78e53adb67303a4efd943754fed140666",
+      "observed": "g7f6",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "g7f6",
+        "rankedMoves": [
+          "g7f6"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30004,
+        "wallMs": 310
+      },
+      "multiPv5": {
+        "bestMove": "g7f6",
+        "rankedMoves": [
+          "g7f6",
+          "e8g8",
+          "e8f8",
+          "h6h5",
+          "h8g8"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30018,
+        "wallMs": 336
+      }
+    },
+    {
+      "ordinal": 174,
+      "ply": 31,
+      "positionSha256": "a90b6dd059fac42335487ebc633bee35d18569620496e3f6eee251db1136b40f",
+      "observed": "d2c3",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "a1c1",
+        "rankedMoves": [
+          "a1c1"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30007,
+        "wallMs": 298
+      },
+      "multiPv5": {
+        "bestMove": "d2c3",
+        "rankedMoves": [
+          "d2c3",
+          "a1c1",
+          "b2c3",
+          "d1c1",
+          "a3a4"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30017,
+        "wallMs": 303
+      }
+    },
+    {
+      "ordinal": 178,
+      "ply": 32,
+      "positionSha256": "98a51ac909057fac170653e5cfc83e3af7e8176106e0a44f040182e82303dda9",
+      "observed": "d7b5",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "d7b5",
+        "rankedMoves": [
+          "d7b5"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30025,
+        "wallMs": 303
+      },
+      "multiPv5": {
+        "bestMove": "d7b5",
+        "rankedMoves": [
+          "d7b5",
+          "c8b8",
+          "f8d6",
+          "b4a5",
+          "f7f6"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30033,
+        "wallMs": 400
+      }
+    },
+    {
+      "ordinal": 197,
+      "ply": 31,
+      "positionSha256": "4c170e73504952e9ee7d1fd95b8de7aebeea6e2e71c82deff579e033e8809519",
+      "observed": "d2c4",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "c3c4",
+        "rankedMoves": [
+          "c3c4"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30000,
+        "wallMs": 311
+      },
+      "multiPv5": {
+        "bestMove": "c3c4",
+        "rankedMoves": [
+          "d2c4",
+          "c3c4",
+          "a1e1",
+          "a1d1",
+          "a4b3"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30027,
+        "wallMs": 332
+      }
+    },
+    {
+      "ordinal": 204,
+      "ply": 32,
+      "positionSha256": "6a05b53c26acda36b89e58904b0ec83116fb6a27976432e321af623d3644d9aa",
+      "observed": "e5c4",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "c5d4",
+        "rankedMoves": [
+          "c5d4"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30013,
+        "wallMs": 309
+      },
+      "multiPv5": {
+        "bestMove": "c5d4",
+        "rankedMoves": [
+          "c5d4",
+          "d8d4",
+          "e5g4",
+          "f6g4",
+          "c5b6"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30015,
+        "wallMs": 333
+      }
+    },
+    {
+      "ordinal": 210,
+      "ply": 31,
+      "positionSha256": "eb786df4ceac483d90a9df5e4a0ea1f17e8c73c68733c2eab0734546f40c4452",
+      "observed": "d3f5",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "h4b4",
+        "rankedMoves": [
+          "h4b4"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30032,
+        "wallMs": 327
+      },
+      "multiPv5": {
+        "bestMove": "h4b4",
+        "rankedMoves": [
+          "h4b4",
+          "d3f5",
+          "d2e1",
+          "d2e2",
+          "h4f4"
+        ],
+        "rank": 2,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30025,
+        "wallMs": 373
+      }
+    },
+    {
+      "ordinal": 223,
+      "ply": 32,
+      "positionSha256": "0a9a160c4ad2f3b0a76dfd9272f2ae6d51a80b163a9875efa63bc728131de509",
+      "observed": "c7d6",
+      "band": [
+        1000,
+        1399
+      ],
+      "multiPv1": {
+        "bestMove": "c6d6",
+        "rankedMoves": [
+          "c6d6"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30010,
+        "wallMs": 318
+      },
+      "multiPv5": {
+        "bestMove": "c6d6",
+        "rankedMoves": [
+          "c6d6",
+          "c7d6",
+          "c8d7",
+          "c8b8",
+          "c8d8"
+        ],
+        "rank": 2,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30025,
+        "wallMs": 344
+      }
+    },
+    {
+      "ordinal": 110,
+      "ply": 31,
+      "positionSha256": "e053d9429e37c662ee4d55fa14fe339e43c4da0b418628ec2fc5abbe7020de1f",
+      "observed": "d1d3",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "f3g5",
+        "rankedMoves": [
+          "f3g5"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30022,
+        "wallMs": 341
+      },
+      "multiPv5": {
+        "bestMove": "f3g5",
+        "rankedMoves": [
+          "f3g5",
+          "c1d2",
+          "c1g5",
+          "c2b3",
+          "d1d3"
+        ],
+        "rank": 5,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30038,
+        "wallMs": 330
+      }
+    },
+    {
+      "ordinal": 143,
+      "ply": 32,
+      "positionSha256": "196debffb271081d92d3427345aed9eb21cb75f7ee624862fbecfa8d7927e5c8",
+      "observed": "e7g7",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "a7a6",
+        "rankedMoves": [
+          "a7a6"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30003,
+        "wallMs": 386
+      },
+      "multiPv5": {
+        "bestMove": "d7c5",
+        "rankedMoves": [
+          "d7c5",
+          "a7a6",
+          "e7e6",
+          "e7c5",
+          "e7f7"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30010,
+        "wallMs": 942
+      }
+    },
+    {
+      "ordinal": 184,
+      "ply": 31,
+      "positionSha256": "9eb245d8be16227ceba9c691484f58ea221485bb31876eda6901c607e6a6433f",
+      "observed": "c3d2",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "f1d1",
+        "rankedMoves": [
+          "f1d1"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30021,
+        "wallMs": 638
+      },
+      "multiPv5": {
+        "bestMove": "f1d1",
+        "rankedMoves": [
+          "a1b1",
+          "c3d2",
+          "f1d1",
+          "e2e4",
+          "f1b1"
+        ],
+        "rank": 2,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30014,
+        "wallMs": 581
+      }
+    },
+    {
+      "ordinal": 186,
+      "ply": 32,
+      "positionSha256": "a11a1f0057d7a89b174d332b52a2e1338d85ed83e1e548f815421f0512585696",
+      "observed": "e7d6",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "e7d6",
+        "rankedMoves": [
+          "e7d6"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30021,
+        "wallMs": 558
+      },
+      "multiPv5": {
+        "bestMove": "e7d6",
+        "rankedMoves": [
+          "e7d6",
+          "g8h6",
+          "a6b7",
+          "b8d7",
+          "a6c8"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30009,
+        "wallMs": 549
+      }
+    },
+    {
+      "ordinal": 195,
+      "ply": 31,
+      "positionSha256": "89dd671324aa4d00e408441a3e69194728a874b7317fb555acfdd1962019cba7",
+      "observed": "g5f6",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "g5f6",
+        "rankedMoves": [
+          "g5f6"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30030,
+        "wallMs": 496
+      },
+      "multiPv5": {
+        "bestMove": "g3h5",
+        "rankedMoves": [
+          "g3h5",
+          "g5f6",
+          "a1b1",
+          "b2b3",
+          "g5h4"
+        ],
+        "rank": 2,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30007,
+        "wallMs": 983
+      }
+    },
+    {
+      "ordinal": 199,
+      "ply": 32,
+      "positionSha256": "fc0020991081b9a8ef2924adedc24bdb77376b52a5193a3c1acbc9f805465fc9",
+      "observed": "c6e7",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "c6e7",
+        "rankedMoves": [
+          "c6e7"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30038,
+        "wallMs": 460
+      },
+      "multiPv5": {
+        "bestMove": "d5e7",
+        "rankedMoves": [
+          "d5e7",
+          "c6e7",
+          "c6e5",
+          "d5e3",
+          "a8b8"
+        ],
+        "rank": 2,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30004,
+        "wallMs": 491
+      }
+    },
+    {
+      "ordinal": 206,
+      "ply": 31,
+      "positionSha256": "93cc954bef471f61af54356e980105998f64733b9203334e24a9ffa7291e7681",
+      "observed": "d2g5",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "d2g5",
+        "rankedMoves": [
+          "d2g5"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30022,
+        "wallMs": 965
+      },
+      "multiPv5": {
+        "bestMove": "d2g5",
+        "rankedMoves": [
+          "d2g5",
+          "f3h4",
+          "f1e2",
+          "g1f2",
+          "f3e1"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30018,
+        "wallMs": 594
+      }
+    },
+    {
+      "ordinal": 209,
+      "ply": 32,
+      "positionSha256": "f0727610d3ba30479bba72bb809616385bc8add43ab0063134bbf7227b3da803",
+      "observed": "e7f5",
+      "band": [
+        1400,
+        1699
+      ],
+      "multiPv1": {
+        "bestMove": "h6h5",
+        "rankedMoves": [
+          "h6h5"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30017,
+        "wallMs": 717
+      },
+      "multiPv5": {
+        "bestMove": "h6h5",
+        "rankedMoves": [
+          "h6h5",
+          "g7f8",
+          "d8c8",
+          "f7g6",
+          "e7f5"
+        ],
+        "rank": 5,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30020,
+        "wallMs": 712
+      }
+    },
+    {
+      "ordinal": 62,
+      "ply": 31,
+      "positionSha256": "639c19c295b55345d6e9716e1613c1e67db65d822bd3206e1d41f958015f1170",
+      "observed": "c1h6",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "c1h6",
+        "rankedMoves": [
+          "c1h6"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30052,
+        "wallMs": 572
+      },
+      "multiPv5": {
+        "bestMove": "c1h6",
+        "rankedMoves": [
+          "c1h6",
+          "c1f4",
+          "a2a4",
+          "g2f1",
+          "a2a3"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30033,
+        "wallMs": 677
+      }
+    },
+    {
+      "ordinal": 85,
+      "ply": 32,
+      "positionSha256": "60c9ffabcaab510ab1923b9b5b0041430faa8c167a6fcc0cc586b392050e0d9a",
+      "observed": "g8h8",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "e7d8",
+        "rankedMoves": [
+          "e7d8"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30001,
+        "wallMs": 598
+      },
+      "multiPv5": {
+        "bestMove": "b6b5",
+        "rankedMoves": [
+          "g8h8",
+          "e7d8",
+          "b6b5",
+          "c8d7",
+          "a8b8"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30008,
+        "wallMs": 824
+      }
+    },
+    {
+      "ordinal": 144,
+      "ply": 31,
+      "positionSha256": "4af6c607ef24c4f1ffa10e969d319a3056d90d94a528050cd8d8fb6d1323aa4f",
+      "observed": "f1f3",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "g2g4",
+        "rankedMoves": [
+          "g2g4"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30012,
+        "wallMs": 584
+      },
+      "multiPv5": {
+        "bestMove": "c1h6",
+        "rankedMoves": [
+          "c1h6",
+          "g2g4",
+          "d1f3",
+          "d1e2",
+          "c1d2"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30011,
+        "wallMs": 574
+      }
+    },
+    {
+      "ordinal": 148,
+      "ply": 32,
+      "positionSha256": "c97e255860576e23e5c72b56329064a162e5326a49b1e0a673108a632aa64f17",
+      "observed": "g8e7",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "g8e7",
+        "rankedMoves": [
+          "g8e7"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30038,
+        "wallMs": 668
+      },
+      "multiPv5": {
+        "bestMove": "c8e6",
+        "rankedMoves": [
+          "c8e6",
+          "b8b7",
+          "g8e7",
+          "c6e5",
+          "c6d4"
+        ],
+        "rank": 3,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30007,
+        "wallMs": 702
+      }
+    },
+    {
+      "ordinal": 149,
+      "ply": 31,
+      "positionSha256": "fa1088e429d0c626c19eeb5d2b756cfd84e6e26e7fe30751b1cca0bc063f4c34",
+      "observed": "b3d5",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "f1f2",
+        "rankedMoves": [
+          "f1f2"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30002,
+        "wallMs": 776
+      },
+      "multiPv5": {
+        "bestMove": "f1f2",
+        "rankedMoves": [
+          "f1f2",
+          "a1e1",
+          "b3c4",
+          "a2a4",
+          "h2h3"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30027,
+        "wallMs": 619
+      }
+    },
+    {
+      "ordinal": 154,
+      "ply": 32,
+      "positionSha256": "662969a419b14396bceec902b3a13b7ffa23d7051638349907fd558e296ac7da",
+      "observed": "g7g5",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "e7g5",
+        "rankedMoves": [
+          "e7g5"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30022,
+        "wallMs": 544
+      },
+      "multiPv5": {
+        "bestMove": "d4c6",
+        "rankedMoves": [
+          "e7g5",
+          "e7f6",
+          "d4c6",
+          "c8b8",
+          "a7a5"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30026,
+        "wallMs": 558
+      }
+    },
+    {
+      "ordinal": 172,
+      "ply": 31,
+      "positionSha256": "8c11f84b28c69b476939b6871dce15ef19f3181195dbd4db585adc6ecefa4b97",
+      "observed": "f3f4",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "f3f4",
+        "rankedMoves": [
+          "f3f4"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30013,
+        "wallMs": 596
+      },
+      "multiPv5": {
+        "bestMove": "h2h3",
+        "rankedMoves": [
+          "f3f4",
+          "d2d4",
+          "h2h3",
+          "f1b1",
+          "f1d1"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30026,
+        "wallMs": 541
+      }
+    },
+    {
+      "ordinal": 173,
+      "ply": 32,
+      "positionSha256": "665a978c0065e82648e473ea86b03135e355450f7004fdde48adffb9e01650f4",
+      "observed": "g7h6",
+      "band": [
+        1700,
+        1999
+      ],
+      "multiPv1": {
+        "bestMove": "d8f6",
+        "rankedMoves": [
+          "d8f6"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30025,
+        "wallMs": 516
+      },
+      "multiPv5": {
+        "bestMove": "d8f6",
+        "rankedMoves": [
+          "g7h6",
+          "d8f6",
+          "b8c6",
+          "f8e8",
+          "a8a7"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30025,
+        "wallMs": 1155
+      }
+    },
+    {
+      "ordinal": 103,
+      "ply": 31,
+      "positionSha256": "74adc1423bb5254771614a291d83c02264005b5d15aac3e60f811ea56c54f07b",
+      "observed": "e1f2",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "e1f2",
+        "rankedMoves": [
+          "e1f2"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30014,
+        "wallMs": 727
+      },
+      "multiPv5": {
+        "bestMove": "e1f2",
+        "rankedMoves": [
+          "e1f2",
+          "e1d2",
+          "e1e2"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30016,
+        "wallMs": 690
+      }
+    },
+    {
+      "ordinal": 181,
+      "ply": 32,
+      "positionSha256": "e56be85db4cbd4fa7fbac2619f7b8e24faa64cff66d2de6cf2484af34363efb1",
+      "observed": "d7d8",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "g8d8",
+        "rankedMoves": [
+          "g8d8"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30024,
+        "wallMs": 869
+      },
+      "multiPv5": {
+        "bestMove": "c8b8",
+        "rankedMoves": [
+          "g8d8",
+          "c8d8",
+          "c8b8",
+          "c8f8",
+          "c8e8"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30016,
+        "wallMs": 600
+      }
+    },
+    {
+      "ordinal": 205,
+      "ply": 31,
+      "positionSha256": "a679853c147bdc42bd124e0f2fb449c98683275a41927124dfe86c391bbbb536",
+      "observed": "h1h7",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "h1h7",
+        "rankedMoves": [
+          "h1h7"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30030,
+        "wallMs": 592
+      },
+      "multiPv5": {
+        "bestMove": "h1h7",
+        "rankedMoves": [
+          "h1h7",
+          "f3f4",
+          "a2a3",
+          "d1g1",
+          "d1f1"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30028,
+        "wallMs": 826
+      }
+    },
+    {
+      "ordinal": 208,
+      "ply": 32,
+      "positionSha256": "22b646fb643872a074f327548b874acc64ef657ebbda154bd1f24350ecdd866b",
+      "observed": "f8f5",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "f8f5",
+        "rankedMoves": [
+          "f8f5"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30006,
+        "wallMs": 753
+      },
+      "multiPv5": {
+        "bestMove": "f8f5",
+        "rankedMoves": [
+          "f8f5",
+          "g7g6",
+          "h7h6",
+          "b7e4",
+          "b3d4"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30017,
+        "wallMs": 567
+      }
+    },
+    {
+      "ordinal": 211,
+      "ply": 31,
+      "positionSha256": "a5c68e15e4dfd794a5bf2ed05443105d735de8628db96f7babd874f4d64337c7",
+      "observed": "f3e4",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "f3e4",
+        "rankedMoves": [
+          "f3e4"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30030,
+        "wallMs": 732
+      },
+      "multiPv5": {
+        "bestMove": "f3e4",
+        "rankedMoves": [
+          "f3e4",
+          "f1e1",
+          "f1d1",
+          "c1g5",
+          "c1e3"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30013,
+        "wallMs": 605
+      }
+    },
+    {
+      "ordinal": 353,
+      "ply": 32,
+      "positionSha256": "cdc2be4b1bbbde5fda83528fb8e42d8b4763be5c0dc622c02e31d515df4ee765",
+      "observed": "b6b5",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "f6d5",
+        "rankedMoves": [
+          "f6d5"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30018,
+        "wallMs": 611
+      },
+      "multiPv5": {
+        "bestMove": "a6a5",
+        "rankedMoves": [
+          "f6d5",
+          "h7h6",
+          "b6b5",
+          "f6e4",
+          "a6a5"
+        ],
+        "rank": 3,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30028,
+        "wallMs": 527
+      }
+    },
+    {
+      "ordinal": 356,
+      "ply": 31,
+      "positionSha256": "a796eac629f077f8ac18d8cb7c35a23d895ce2f9ef75235dd79bc37272189f2d",
+      "observed": "f3e5",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "d4c5",
+        "rankedMoves": [
+          "d4c5"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30000,
+        "wallMs": 699
+      },
+      "multiPv5": {
+        "bestMove": "d4c5",
+        "rankedMoves": [
+          "d4c5",
+          "a1b1",
+          "h2h3",
+          "f1e1",
+          "f1d1"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": false,
+        "actualNodes": 30023,
+        "wallMs": 508
+      }
+    },
+    {
+      "ordinal": 360,
+      "ply": 32,
+      "positionSha256": "5f5afd7a30270e07f2e523342031f2abfd19d5ee34507ba200fd83f53f34e21c",
+      "observed": "a8c8",
+      "band": [
+        2000,
+        2399
+      ],
+      "multiPv1": {
+        "bestMove": "d8b6",
+        "rankedMoves": [
+          "d8b6"
+        ],
+        "rank": null,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30001,
+        "wallMs": 564
+      },
+      "multiPv5": {
+        "bestMove": "a8c8",
+        "rankedMoves": [
+          "a8c8",
+          "d7b8",
+          "d8b6",
+          "g7g6",
+          "f8e8"
+        ],
+        "rank": 1,
+        "coherentRanking": true,
+        "hasBounds": true,
+        "actualNodes": 30020,
+        "wallMs": 771
+      }
+    }
+  ]
+}

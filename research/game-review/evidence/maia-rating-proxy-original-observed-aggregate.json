@@ -1,0 +1,58 @@
+{
+  "kind": "maia-rating-proxy-original-observed-aggregate-recovery-receipt-v1",
+  "warning": "Aggregate values preserved from actual completed native run and independent recomputation output after cloud rollback erased the uncommitted row artifacts. This is not the original raw result or original summary file and must not be presented as either. No rows or probabilities reconstructed.",
+  "selectionSha256": "7393d9eab3bcdc32f48ac6aae4816f7caf5f19c8f4afff4af931bf3d26855860",
+  "sourceAuditSha256": "fcbd148238465da0906a060b8abf1f85003cc008ad019e9b3c65bbeed1fce7b0",
+  "lostNativeResultsSha256": "7041ba84685cb8af282a1214b4f5524f3a9aaaf3b41fc11f5829d3f39a6925fd",
+  "lostSummarySha256": "62dd5de4e5b4f7f9ea9740289cb293da18b4db260444d7b9bd00c654b0a17e0b",
+  "wrapperSha256": "cce2318c4d37f6452691c9c28d629513cfe2e3f03f79bbb0274526a974804471",
+  "modelSha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f",
+  "counts": {"fit":48,"calibration":24,"test":32,"failed":0,"selected":104},
+  "nativeQueries":8320,
+  "maxLegalPolicyMassAbsError":6.661338147750939e-16,
+  "medianQueryMs":11.24026999968919,
+  "p95QueryMs":14.21813100023428,
+  "wallSeconds":103.21489892299996,
+  "peakRssKiB":304012,
+  "sampledIsolatedApparentBytesPeak":988828150,
+  "models": {
+    "primary":{"intercept":525.5729975053757,"slope":0.6772327048309457},
+    "fixedNll":{"intercept":2031.1264017127473,"slope":-212.31505468213734},
+    "opponentFit":{"intercept":41.21014268836416,"slope":0.975715043862803}
+  },
+  "fitMedian":1710.5,
+  "testMetrics": {
+    "primary":{"mae":260.5958798684814,"rmse":318.7583879109176,"medianAbsoluteError":226.36328903097717,"bias":-5.50153538080761},
+    "fitMedian":{"mae":293.84375,"rmse":342.17548494887825,"medianAbsoluteError":305,"bias":-0.65625},
+    "fixed1500":{"mae":320.46875,"rmse":402.0828195160793,"medianAbsoluteError":231.5,"bias":-211.15625},
+    "fixedNll":{"mae":293.82716314624355,"rmse":364.9673961112182,"medianAbsoluteError":218.20333146134737,"bias":-22.202670585049837},
+    "opponentFit":{"mae":39.37399656777969,"rmse":47.84707390756636,"medianAbsoluteError":39.09147254404263,"bias":15.616078190703455},
+    "rawOpponent":{"mae":39.4375,"rmse":49.82343825951798,"medianAbsoluteError":37.5,"bias":15.8125},
+    "rawArgmax":{"mae":368.5625,"rmse":432.15289539698796,"medianAbsoluteError":359.5,"bias":70},
+    "rawCenter":{"mae":291.98298363132807,"rmse":349.97088089217453,"medianAbsoluteError":268.967870440684,"bias":31.349256151529985}
+  },
+  "primaryPerBand":[
+    {"band":[1000,1399],"n":8,"mae":308.4813116171971,"bias":295.97637341441896},
+    {"band":[1400,1699],"n":8,"mae":198.48874640017357,"bias":64.22559360952704},
+    {"band":[1700,1999],"n":8,"mae":124.13575425954181,"bias":29.06959864983699},
+    {"band":[2000,2399],"n":8,"mae":411.2777071970134,"bias":-411.2777071970134}
+  ],
+  "improvements": {
+    "fitMedian":{"delta":33.247870131518596,"relative":0.11314812764102894,"bootstrap95":[-25.45457882124822,88.3880814396031]},
+    "fixed1500":{"delta":59.872870131518596,"relative":0.18682904380386106,"bootstrap95":[-20.645735755621715,142.86559640118395]},
+    "fixedNll":{"delta":33.231283277762145,"relative":0.1130980639159705,"bootstrap95":[-31.44367169775412,94.46348134193707]},
+    "opponentFit":{"delta":-221.2218833007017,"relative":-5.618476725365765,"bootstrap95":[-281.3867754421606,-161.26952701066548]},
+    "rawOpponent":{"delta":-221.1583798684814,"relative":-5.607819457837881,"bootstrap95":[-281.20862895141425,-160.94480219244232]}
+  },
+  "strongestBaseline":"opponentFit",
+  "calibration":{"rank":23,"radius":369.0092404587667,"nominalCoverage":0.9,"actualTestCoverage":0.625,"covered":20,"medianTestWidth":738.0184809175335,"minimumTestWidth":689.9894876476542,"maximumTestWidth":738.0184809175337},
+  "abstention":{"retained":0,"total":32,"retainedMetrics":null},
+  "nllComparison":{
+    "fit":{"games":48,"actualConditionMeanNll":1.5179632356404982,"fixed1500MeanNll":1.5779485611496158,"actualBetterGames":35},
+    "calibration":{"games":24,"actualConditionMeanNll":1.2927664923753124,"fixed1500MeanNll":1.387032513433674,"actualBetterGames":21},
+    "test":{"games":32,"actualConditionMeanNll":1.576489675173856,"fixed1500MeanNll":1.6116276955022029,"actualBetterGames":16}
+  },
+  "independentRecomputationBeforeLoss":{"verifiedGames":104,"nativeQueries":8320,"independentOlsModels":3,"heldOutGames":32,"testPredictionsPerGame":8,"verifiedPairedBootstrapMethods":5,"intervalsCovered":20,"retained":0,"minimumIntervalWidth":689.9894876476542,"maximumIntervalWidth":738.0184809175337,"gatePassed":false},
+  "gate":{"fullQuotaNoFailure":true,"maeAtMost200":false,"improvement":false,"intervalCoverage":false,"intervalWidth":false,"perBand":false,"retained":false},
+  "gatePassed":false
+}

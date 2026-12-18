@@ -1,0 +1,380 @@
+{
+  "schema": 1,
+  "date": "2026-12-18T07:30:17.744Z",
+  "scope": "Three independent local MCP calls using synthetic and permitted public completed-game inputs; no personal profile.",
+  "workflows": [
+    {
+      "id": "immediate-mate",
+      "source": "Controlled alternate from CC0 Lichess puzzle 086WA; see research/game-review/evidence/mates-evaluation.json. Not a reported human error.",
+      "engine": "Stockfish 19",
+      "frame": "3kr3/2bp1p2/1Bp3pp/4q3/1Q6/3P4/1PP3PP/R6K w - - 6 24",
+      "coverage": {
+        "covered": 2,
+        "total": 2,
+        "complete": true,
+        "nodesPerSearch": 8000
+      },
+      "finding": {
+        "ply": 1,
+        "san": "Qc3",
+        "phase": "opening",
+        "best": {
+          "san": "Ra8#",
+          "score": {
+            "kind": "mate",
+            "value": 1,
+            "bound": "exact",
+            "perspective": "white",
+            "label": "Mate +1"
+          },
+          "wdl": {
+            "win": 1000,
+            "draw": 0,
+            "loss": 0,
+            "units": "per-mille",
+            "perspective": "white",
+            "expectedScore": 1,
+            "basis": "engine self-play WDL estimate, not human win probability"
+          },
+          "line": [
+            "Ra8#"
+          ]
+        },
+        "played": {
+          "score": {
+            "kind": "mate",
+            "value": -1,
+            "bound": "exact",
+            "perspective": "white",
+            "label": "Mate -1"
+          },
+          "wdl": {
+            "win": 0,
+            "draw": 0,
+            "loss": 1000,
+            "units": "per-mille",
+            "perspective": "white",
+            "expectedScore": 0,
+            "basis": "engine self-play WDL estimate, not human win probability"
+          }
+        },
+        "quality": {
+          "category": "miss",
+          "status": "classified",
+          "expectedScoreLoss": 1,
+          "expectedScore": {
+            "best": 1,
+            "played": 0
+          },
+          "moveAccuracy": 0,
+          "accuracyEligible": true,
+          "legalMoveCount": 48,
+          "basis": "Same-root Stockfish self-play expected score; not human win probability or official platform metric.",
+          "flags": [
+            "missed-mate-in-one"
+          ],
+          "evidence": {
+            "kind": "missed-mate-in-one",
+            "underlyingCategory": "blunder",
+            "proof": "A legal immediate mating move was available but not played, and same-root expected score decreased meaningfully."
+          }
+        },
+        "comparison": {
+          "status": "exact-estimates",
+          "cpLoss": null,
+          "cpLossLowerBound": null,
+          "expectedScoreLoss": 1,
+          "mateTransition": "winning-mate-not-preserved",
+          "lostAdvantage": false,
+          "critical": "winning-mate-not-preserved",
+          "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+        },
+        "tactical": {
+          "kind": "missed-mate-in-one",
+          "legalMates": [
+            {
+              "uci": "a1a8",
+              "san": "Ra8#"
+            }
+          ],
+          "basis": "Exhaustive legal mate-in-one enumeration at the pre-move board."
+        }
+      },
+      "verifiedTerminal": "Black checkmate after the synthetic played line",
+      "independentLegalMates": [
+        "a1a8"
+      ],
+      "searchIntent": "chess mate in one scan every check rook mating patterns beginner exercises",
+      "localFallback": {
+        "tool": "search_learning_library",
+        "resultCount": 10,
+        "example": {
+          "exerciseId": "b54672df3dd440a13b087711d4578e6f",
+          "title": "Beginner mate not stalemate practice",
+          "topic": "mate",
+          "goal": "Deliver checkmate in one move.",
+          "difficulty": "beginner",
+          "estimatedMinutes": 2,
+          "evidenceMethod": "exhaustive-forced-mate",
+          "provenance": {
+            "type": "original-position",
+            "license": "MIT",
+            "url": "https://handbook.fide.com/chapter/E012023"
+          }
+        },
+        "explicitPersonalPracticeOffered": true
+      }
+    },
+    {
+      "id": "rook-conversion",
+      "source": "Constructed K+R versus K training game; not real-player evidence.",
+      "engine": "Stockfish 19",
+      "frame": "k7/3R4/2K5/8/8/8/8/8 w - - 0 1",
+      "coverage": {
+        "covered": 1,
+        "total": 1,
+        "complete": true,
+        "nodesPerSearch": 8000
+      },
+      "finding": {
+        "ply": 1,
+        "san": "Rb7",
+        "phase": "endgame",
+        "best": {
+          "san": "Kb6",
+          "score": {
+            "kind": "mate",
+            "value": 2,
+            "bound": "exact",
+            "perspective": "white",
+            "label": "Mate +2"
+          },
+          "wdl": {
+            "win": 1000,
+            "draw": 0,
+            "loss": 0,
+            "units": "per-mille",
+            "perspective": "white",
+            "expectedScore": 1,
+            "basis": "engine self-play WDL estimate, not human win probability"
+          },
+          "line": [
+            "Kb6",
+            "Kb8",
+            "Rd8#"
+          ]
+        },
+        "played": {
+          "score": {
+            "kind": "cp",
+            "value": 0,
+            "bound": "exact",
+            "perspective": "white",
+            "label": "0.00"
+          },
+          "wdl": {
+            "win": 4,
+            "draw": 992,
+            "loss": 4,
+            "units": "per-mille",
+            "perspective": "white",
+            "expectedScore": 0.5,
+            "basis": "engine self-play WDL estimate, not human win probability"
+          }
+        },
+        "quality": {
+          "category": "blunder",
+          "status": "classified",
+          "expectedScoreLoss": 0.5,
+          "expectedScore": {
+            "best": 1,
+            "played": 0.5
+          },
+          "moveAccuracy": 50,
+          "accuracyEligible": true,
+          "legalMoveCount": 20,
+          "basis": "Same-root Stockfish self-play expected score; not human win probability or official platform metric.",
+          "flags": [],
+          "evidence": null
+        },
+        "comparison": {
+          "status": "different-score-kinds",
+          "cpLoss": null,
+          "cpLossLowerBound": null,
+          "expectedScoreLoss": 0.5,
+          "mateTransition": "winning-mate-not-preserved",
+          "lostAdvantage": false,
+          "critical": "winning-mate-not-preserved",
+          "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+        },
+        "tactical": null
+      },
+      "verifiedTerminal": "Actual legal stalemate after Rb7",
+      "searchIntent": "king and rook versus lone king checkmate avoid stalemate beginner practice",
+      "localFallback": {
+        "tool": "search_learning_library",
+        "resultCount": 1,
+        "example": {
+          "exerciseId": "b54672df3dd440a13b087711d4578e6f",
+          "title": "Beginner mate not stalemate practice",
+          "topic": "mate",
+          "goal": "Deliver checkmate in one move.",
+          "difficulty": "beginner",
+          "estimatedMinutes": 2,
+          "evidenceMethod": "exhaustive-forced-mate",
+          "provenance": {
+            "type": "original-position",
+            "license": "MIT",
+            "url": "https://handbook.fide.com/chapter/E012023"
+          }
+        },
+        "explicitEndgameSparring": {
+          "phase": "white-to-move",
+          "startFen": "k7/3R4/2K5/8/8/8/8/8 w - - 0 1",
+          "moves": 0
+        }
+      }
+    },
+    {
+      "id": "opening-decision",
+      "source": {
+        "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst",
+        "license": "CC0-1.0",
+        "archiveSha256": "aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635",
+        "ordinal": 6,
+        "pgnSha256": "6ab604f96bed28f3221e52135acb329338dd1303d3504c342ad36ef3c74d71bb"
+      },
+      "engine": "Stockfish 19",
+      "coverage": {
+        "covered": 8,
+        "total": 63,
+        "complete": false,
+        "nodesPerSearch": 8000
+      },
+      "opening": {
+        "status": "recognized-reference-position",
+        "identified": {
+          "eco": "B00",
+          "name": "Owen Defense",
+          "recognizedThroughPly": 2
+        },
+        "searchedPrefixPlies": 32,
+        "source": {
+          "repository": "https://github.com/lichess-org/chess-openings",
+          "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+          "license": "CC0-1.0",
+          "lines": 3865
+        },
+        "basis": "Latest named legal position in the first 32 plies; reference label, not a claim that other moves are out of book or inaccurate."
+      },
+      "finding": {
+        "ply": 6,
+        "san": "Nh6",
+        "phase": "opening",
+        "best": {
+          "san": "e6",
+          "score": {
+            "kind": "cp",
+            "value": -16,
+            "bound": "upperbound",
+            "perspective": "black",
+            "label": "≤ -0.16"
+          },
+          "wdl": {
+            "win": 10,
+            "draw": 956,
+            "loss": 34,
+            "units": "per-mille",
+            "perspective": "black",
+            "expectedScore": 0.488,
+            "basis": "engine self-play WDL estimate, not human win probability"
+          },
+          "line": [
+            "e6",
+            "Nf3"
+          ]
+        },
+        "played": {
+          "score": {
+            "kind": "cp",
+            "value": -89,
+            "bound": "upperbound",
+            "perspective": "black",
+            "label": "≤ -0.89"
+          },
+          "wdl": {
+            "win": 1,
+            "draw": 607,
+            "loss": 392,
+            "units": "per-mille",
+            "perspective": "black",
+            "expectedScore": 0.3045,
+            "basis": "engine self-play WDL estimate, not human win probability"
+          }
+        },
+        "quality": {
+          "category": "mistake",
+          "status": "classified",
+          "expectedScoreLoss": 0.1675,
+          "expectedScore": {
+            "best": 0.49,
+            "played": 0.3225
+          },
+          "moveAccuracy": 83.25,
+          "accuracyEligible": true,
+          "legalMoveCount": 25,
+          "basis": "Same-root Stockfish self-play expected score; not human win probability or official platform metric.",
+          "flags": [],
+          "evidence": null
+        },
+        "comparison": {
+          "status": "bounded",
+          "cpLoss": null,
+          "cpLossLowerBound": null,
+          "expectedScoreLoss": null,
+          "mateTransition": null,
+          "lostAdvantage": false,
+          "critical": null,
+          "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+        },
+        "tactical": null
+      },
+      "searchIntent": "chess Owen Defense Black b7 bishop central e-pawn pressure piece development plans",
+      "localFallback": {
+        "tool": "explore_chess_opening",
+        "legalReferencePlies": 2,
+        "summary": "Owen Defense (B00). Step through this verified legal opening reference. These are named lines, not Stockfish recommendations or move popularity.",
+        "library": {
+          "resultCount": 1,
+          "example": {
+            "exerciseId": "f932245050703c7fa7eb92e174669a58",
+            "title": "Opening: develop a knight",
+            "topic": "opening",
+            "goal": "Develop either white knight to a square that attacks d4, d5, e4 or e5.",
+            "difficulty": "beginner",
+            "estimatedMinutes": 2,
+            "evidenceMethod": "verified legal move and stated exercise criteria",
+            "provenance": {
+              "type": "original-position",
+              "license": "MIT",
+              "url": "https://handbook.fide.com/chapter/e012023"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "searchPrivacy": {
+    "scope": "20 controlled legal completed records grouped by labels",
+    "untrusted": "generic",
+    "mismatched": "generic",
+    "mixedLatest": "generic",
+    "canonical": {
+      "query": "chess Italian Game white common plans pawn structures annotated games",
+      "corroboratedGames": 2
+    },
+    "privateSourceLabelLeaked": false
+  },
+  "elapsedMs": 9868,
+  "qualification": "Actual local MCP requests, Stockfish decisions and answer-hidden local learning options; no external web results generated by this code, no live consumer account, no efficacy or calibrated skill inference."
+}

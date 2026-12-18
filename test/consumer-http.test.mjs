@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {request as httpRequest} from 'node:http';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -25,12 +26,18 @@ test('stateless HTTP serves only the approved read-only tools and a shared board
   const url=await open(t);
   const c=await client(t,url);
   const list=await c.listTools();
-  assert.deepEqual(list.tools.map(x=>x.name),['review_completed_game','analyze_offline_position','compare_offline_move','start_practice','check_practice_move','open_training_board','play_training_turn','explore_chess_opening','make_chess_diagnostic','score_chess_diagnostic']);
-  assert.ok(list.tools.every(x=>x.annotations.readOnlyHint) && list.tools.filter(x=>x._meta?.ui?.resourceUri).length===7);
-  const resource=await c.readResource({uri:list.tools[0]._meta.ui.resourceUri});
+  assert.deepEqual(list.tools.map(x=>x.name),['review_completed_game','analyze_offline_position','compare_offline_move','show_review_board','show_chess_replay','start_practice','check_practice_move','open_training_board','play_training_turn','explore_chess_opening','make_chess_diagnostic','score_chess_diagnostic']);
+  assert.ok(list.tools.every(x=>x.annotations.readOnlyHint) && list.tools.filter(x=>x._meta?.ui?.resourceUri).length===5);
+  const resource=await c.readResource({uri:list.tools.find(x=>x.name==='show_chess_replay')._meta.ui.resourceUri});
   assert.equal(resource.contents[0].mimeType,'text/html;profile=mcp-app');
   assert.deepEqual(resource.contents[0]._meta.ui.csp.connectDomains,[]);
+  assert.equal(resource.contents[0]._meta.ui.domain,undefined);
   assert.ok(resource.contents[0].text.includes('ui/initialize'));
+  for(const name of ['review_completed_game','analyze_offline_position','compare_offline_move','explore_chess_opening'])assert.equal(list.tools.find(t=>t.name===name)._meta?.ui?.resourceUri,undefined);
+  const replay=await c.callTool({name:'show_chess_replay',arguments:{pgn,permitted:true}});
+  assert.ok(!replay.isError,JSON.stringify(replay));assert.equal(replay.structuredContent.positions.at(-1).san,'Qh4#');
+  assert.equal(replay.structuredContent.coverage.analyzedPlies.length,0);
+  assert.ok(!JSON.stringify(replay).includes('Canary'));
   const denied=await c.callTool({name:'review_completed_game',arguments:{pgn,permitted:false}});
   assert.ok(denied.isError);
 });
@@ -147,4 +154,36 @@ test('consumer compares a poorer legal move and replays the actual Stockfish alt
   assert.notEqual(data.candidate.evaluation.label,'Mate +1');
   assert.equal(data.positions[1].san,'Qh4#');
   assert.equal(data.coverage.searches,2);
+});
+
+test('explicit secondary HTTPS host can preserve the installed pilot without opening other hosts',async t=>{
+  assert.throws(()=>createConsumerHttp({alternatePublicOrigins:['https://16.170.51.127']}));
+  assert.throws(()=>createConsumerHttp({publicOrigin:'https://openchess.example',alternatePublicOrigins:['http://bad.example']}));
+  const uri='ui://openchess/game-review-v1.html',extensionUri='ui://openchess/migration-test.html';
+  const extension={register({registerResource}){registerResource({name:'migration-test',uri:extensionUri,title:'Migration test',asset:'review.html'});}};
+  const url=await open(t,{publicOrigin:'https://openchess.example',alternatePublicOrigins:['https://16.170.51.127'],
+    allowedOrigins:['https://relay.example'],extension});
+  const status=host=>new Promise((resolve,reject)=>{const req=httpRequest(url,{headers:{host}},res=>{res.resume();resolve(res.statusCode);});req.on('error',reject);req.end();});
+  for(const host of ['openchess.example','16.170.51.127'])assert.equal(await status(host),405);
+  assert.equal(await status('unrelated.example'),403);
+  const read=(host,target,extra={})=>new Promise((resolve,reject)=>{
+    const req=httpRequest(url,{method:'POST',headers:{host,'content-type':'application/json',accept:'application/json, text/event-stream',...extra}},res=>{
+      let body='';res.setEncoding('utf8');res.on('data',chunk=>body+=chunk);
+      res.on('end',()=>{try{resolve({status:res.statusCode,headers:res.headers,body:JSON.parse(body)});}catch(error){reject(error);}});
+    });
+    req.on('error',reject);
+    req.end(JSON.stringify({jsonrpc:'2.0',id:1,method:'resources/read',params:{uri:target}}));
+  });
+  for(const [host,expected] of [['openchess.example','https://openchess.example'],
+    ['16.170.51.127','https://16.170.51.127'],[url.host,'https://openchess.example']]){
+    for(const target of [uri,extensionUri]){
+      const r=await read(host,target,{origin:'https://relay.example','x-forwarded-host':'unrelated.example'});
+      assert.equal(r.status,200);
+      assert.equal(r.body.result.contents[0]._meta.ui.domain,expected);
+      assert.deepEqual(r.body.result.contents[0]._meta.ui.csp,{connectDomains:[],resourceDomains:[],frameDomains:[]});
+      assert.equal(r.headers['access-control-allow-origin'],undefined);
+    }
+  }
+  assert.equal((await read('unrelated.example',uri)).status,403);
+  assert.equal((await read('openchess.example',uri,{origin:'https://unapproved.example'})).status,403);
 });

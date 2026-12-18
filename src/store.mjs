@@ -8,7 +8,7 @@ import {initRepertoire,exportRepertoire,eraseRepertoire} from './repertoire.mjs'
 import {initStudyMemory,exportAllStudyMemory,eraseAllStudyMemory} from './study-memory.mjs';
 import {initReviewJournal,exportReviews} from './review-journal.mjs';
 import {initStudyJournal,exportStudyJournal,eraseStudyJournal} from './study-journal.mjs';
-import {initArchiveIndex,upsertArchiveGame,queryArchiveIds,archivePlayedTime} from './archive-index.mjs';
+import {initArchiveIndex,upsertArchiveGame,queryArchiveIds,iterateArchiveIds,localArchivePage,localArchiveSnapshot,archivePlayedTime} from './archive-index.mjs';
 const PLAYER_APPLICATION_ID=1329808208;
 export const defaultDb=()=>resolve(process.env.OPENCHESS_DB||join(homedir(),'.openchess','player.sqlite'));
 export function openStore(path=defaultDb()){
@@ -50,6 +50,18 @@ const joined=(db,g)=>{
 export const game=(db,id)=>joined(db,get(db,'games',id));
 export const playedTime=archivePlayedTime;
 export const filteredGames=(db,filters)=>queryArchiveIds(db,filters).map(id=>game(db,id));
+/** Complete local traversal with one parsed replay in memory at a time. */
+export function* iterateArchiveGames(db,filters={}){
+  for(const id of iterateArchiveIds(db,filters)){
+    const record=game(db,id);
+    if(record)yield record;
+  }
+}
+export const localCareerSnapshot=localArchiveSnapshot;
+export function localCareerPage(db,filters,after,upper,limit){
+  const page=localArchivePage(db,filters,after,upper,limit);
+  return {...page,records:page.records.map(r=>({cursor:r.cursor,game:game(db,r.id)}))};
+}
 export const games=(db,limit=10000)=>filteredGames(db,{limit});
 export const exercise=(db,id)=>get(db,'exercises',id);
 export const exercises=db=>all(db,'exercises');
@@ -58,6 +70,34 @@ export const observations=db=>all(db,'observations');
 export function saveExercise(db,item){return put(db,'exercises',item.id,item);}
 export function saveObservation(db,id,item){return put(db,'observations',id,item);}
 export function addAttempt(db,item){db.prepare('INSERT INTO attempts(payload) VALUES (?)').run(JSON.stringify(item));}
+// A source ID is a provenance key, not permission to merge unrelated games.
+// Earlier archive schemas discarded clocks/termination; re-import may enrich
+// only the same canonical replay and never overwrite already recorded data.
+const normalizedHeader=x=>typeof x==='string'?x.trim().toLowerCase():'';
+function sameCanonicalReplay(a,b){
+  if(!a||!b||a.startFen!==b.startFen||a.result!==b.result||a.plies?.length!==b.plies?.length)return false;
+  const x=a.headers??{},y=b.headers??{};
+  const identity=h=>[h.White,h.Black,h.UTCDate??h.Date,h.UTCTime,h.Round].map(normalizedHeader);
+  return JSON.stringify(identity(x))===JSON.stringify(identity(y))&&a.plies.every((move,i)=>move.uci===b.plies[i].uci&&move.turn===b.plies[i].turn);
+}
+function enrichArchiveReplay(db,previous,incoming){
+  if(!sameCanonicalReplay(previous,incoming))return false;
+  let changed=false;
+  for(let i=0;i<previous.plies.length;i++){
+    if(!Number.isFinite(previous.plies[i].clockSeconds)&&Number.isFinite(incoming.plies[i].clockSeconds)){
+      previous.plies[i].clockSeconds=incoming.plies[i].clockSeconds;changed=true;
+    }
+  }
+  if(!previous.headers?.Termination&&incoming.headers?.Termination){previous.headers??={};previous.headers.Termination=incoming.headers.Termination;changed=true;}
+  if(previous.source==='pgn'&&incoming.source!=='pgn'&&incoming.sourceId){
+    previous.source=incoming.source;previous.sourceId=incoming.sourceId;
+    previous.timeClass=incoming.timeClass;previous.playedAt=incoming.playedAt;previous.rated=incoming.rated;changed=true;
+  }else if(previous.source===incoming.source&&previous.sourceId&&previous.sourceId===incoming.sourceId){
+    for(const key of ['timeClass','playedAt','rated'])if(previous[key]===undefined&&incoming[key]!==undefined){previous[key]=incoming[key];changed=true;}
+  }
+  if(changed){db.prepare('UPDATE games SET payload=? WHERE id=?').run(JSON.stringify(previous),previous.id);upsertArchiveGame(db,previous);}
+  return true;
+}
 export function importHistory(db,entries){
   let inserted=0,duplicates=0;const rejected=[]; let index=0;
   db.exec('BEGIN IMMEDIATE');
@@ -68,26 +108,30 @@ export function importHistory(db,entries){
       rejected.push(...parsed.rejected.map(x=>({input:index,...x})));
       if(e.sourceId && parsed.games.length!==1){if(parsed.games.length>1)rejected.push({input:index, reason:'One source ID must identify one game'});continue;}
       for(const g of parsed.games){
-        if(e.sourceId && db.prepare('SELECT game FROM sources WHERE source=? AND external_id=?').get(g.source,e.sourceId)){duplicates++;continue;}
+        if(e.timeClass)g.timeClass=e.timeClass;
+        if(Number.isSafeInteger(e.playedAt) && e.playedAt>=0)g.playedAt=e.playedAt;
+        if(typeof e.rated==='boolean')g.rated=e.rated;
+        if(e.sourceId){
+          const linked=db.prepare('SELECT game FROM sources WHERE source=? AND external_id=?').get(g.source,e.sourceId);
+          if(linked){
+            const previous=get(db,'games',linked.game);
+            if(enrichArchiveReplay(db,previous,g))duplicates++;
+            else rejected.push({input:index,reason:'Source ID already refers to a different replay'});
+            continue;
+          }
+        }
         if(e.sourceId){
           const existing=get(db,'games',g.id);
           if(existing?.sourceId && (existing.source!==g.source||existing.sourceId!==g.sourceId)){
             g.id=digest(JSON.stringify([g.id,g.source,e.sourceId])).slice(0,32);
           }
         }
-        if(e.timeClass)g.timeClass=e.timeClass;
-        if(Number.isSafeInteger(e.playedAt) && e.playedAt>=0)g.playedAt=e.playedAt;
-        if(typeof e.rated==='boolean')g.rated=e.rated;
+
         const n=put(db,'games',g.id,g);inserted+=n;duplicates+=1-n;
         if(n)upsertArchiveGame(db,g);
-        if(!n && e.sourceId){
+        if(!n){
           const previous=get(db,'games',g.id);
-          if(previous.source==='pgn' && g.source!=='pgn'){
-            previous.source=g.source;previous.sourceId=g.sourceId;
-            previous.timeClass=g.timeClass;previous.playedAt=g.playedAt;previous.rated=g.rated;
-            db.prepare('UPDATE games SET payload=? WHERE id=?').run(JSON.stringify(previous),g.id);
-            upsertArchiveGame(db,previous);
-          }
+          if(!enrichArchiveReplay(db,previous,g)){rejected.push({input:index,reason:'Game ID does not match existing replay'});continue;}
         }
         if(e.sourceId)db.prepare('INSERT INTO sources VALUES(?,?,?)').run(g.source,e.sourceId,g.id);
       }

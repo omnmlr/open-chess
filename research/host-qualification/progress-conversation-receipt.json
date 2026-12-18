@@ -1,0 +1,1607 @@
+{
+  "schema": 1,
+  "scope": "Fresh independent assistants using actual local HTTP MCP and pinned native Stockfish 19. Authored completed PGN and synthetic pre-seeded career; not real personal data, named consumer host, or autonomous out-of-turn notifications.",
+  "review": {
+    "actualCalls": [
+      {
+        "tool": "start_chess_game_review",
+        "isError": false,
+        "kind": "premium-review-job",
+        "status": "queued",
+        "coverage": {
+          "reviewedPlies": 0,
+          "totalPlies": 28,
+          "complete": false
+        },
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 0,
+          "totalUnits": 28,
+          "unit": "half-moves",
+          "remainingUnits": 28,
+          "unreviewedPrefixUnits": 0,
+          "fullCoveragePossible": true,
+          "observedRatePerSecond": null,
+          "observedWallRatePerSecond": null,
+          "measuredPageCount": 0,
+          "comparablePageCount": 0,
+          "measuredWallIntervalCount": 0,
+          "etaSeconds": null,
+          "etaRangeSeconds": null,
+          "etaBasis": "insufficient-comparable-commits",
+          "remainingProcessingSeconds": null,
+          "remainingProcessingRangeSeconds": null,
+          "processingBasis": "insufficient-comparable-pages",
+          "startedAt": "2026-12-18T12:52:34.818Z",
+          "statusSince": "2026-12-18T12:52:34.818Z",
+          "activePageStartedAt": null,
+          "lastProgressAt": null,
+          "secondsSinceProgress": null,
+          "elapsedSeconds": 0.001,
+          "activeSeconds": 0,
+          "queueContended": false,
+          "retrying": false
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_status",
+        "isError": false,
+        "kind": "premium-review-job",
+        "status": "queued",
+        "coverage": {
+          "reviewedFromPly": 1,
+          "reviewedThroughPly": 8,
+          "reviewedPlies": 8,
+          "totalPlies": 28,
+          "complete": false,
+          "nodesPerSearch": 6000,
+          "specialVerification": "one-eligible-recheck-per-page",
+          "continuationExpiresAt": "2026-12-25T12:52:40.430Z",
+          "persistentAcrossRestart": true
+        },
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 8,
+          "totalUnits": 28,
+          "unit": "half-moves",
+          "remainingUnits": 20,
+          "unreviewedPrefixUnits": 0,
+          "fullCoveragePossible": true,
+          "observedRatePerSecond": 3.061,
+          "observedWallRatePerSecond": 0.983,
+          "measuredPageCount": 2,
+          "comparablePageCount": 2,
+          "measuredWallIntervalCount": 1,
+          "etaSeconds": null,
+          "etaRangeSeconds": null,
+          "etaBasis": "insufficient-comparable-commits",
+          "remainingProcessingSeconds": null,
+          "remainingProcessingRangeSeconds": null,
+          "processingBasis": "insufficient-comparable-pages",
+          "startedAt": "2026-12-18T12:52:34.818Z",
+          "statusSince": "2026-12-18T12:52:40.436Z",
+          "activePageStartedAt": null,
+          "lastProgressAt": "2026-12-18T12:52:40.436Z",
+          "secondsSinceProgress": 1.633,
+          "elapsedSeconds": 7.251,
+          "activeSeconds": 2.614,
+          "queueContended": false,
+          "retrying": false
+        },
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_status",
+        "isError": false,
+        "kind": "premium-review-job",
+        "status": "queued",
+        "coverage": {
+          "reviewedFromPly": 1,
+          "reviewedThroughPly": 16,
+          "reviewedPlies": 16,
+          "totalPlies": 28,
+          "complete": false,
+          "nodesPerSearch": 6000,
+          "specialVerification": "one-eligible-recheck-per-page",
+          "continuationExpiresAt": "2026-12-25T12:52:47.761Z",
+          "persistentAcrossRestart": true
+        },
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 16,
+          "totalUnits": 28,
+          "unit": "half-moves",
+          "remainingUnits": 12,
+          "unreviewedPrefixUnits": 0,
+          "fullCoveragePossible": true,
+          "observedRatePerSecond": 4.059,
+          "observedWallRatePerSecond": 1.053,
+          "measuredPageCount": 4,
+          "comparablePageCount": 4,
+          "measuredWallIntervalCount": 3,
+          "etaSeconds": 12,
+          "etaRangeSeconds": [
+            11,
+            13
+          ],
+          "etaBasis": "recent-commit-to-commit-pace-if-it-holds; empirical range, not guaranteed",
+          "remainingProcessingSeconds": 3,
+          "remainingProcessingRangeSeconds": [
+            2,
+            5
+          ],
+          "processingBasis": "observed-full-page-costs-for-uncommitted-tail; excludes queue, retries and credit for in-flight work",
+          "startedAt": "2026-12-18T12:52:34.818Z",
+          "statusSince": "2026-12-18T12:52:47.767Z",
+          "activePageStartedAt": null,
+          "lastProgressAt": "2026-12-18T12:52:47.767Z",
+          "secondsSinceProgress": 0.047,
+          "elapsedSeconds": 12.995,
+          "activeSeconds": 3.942,
+          "queueContended": false,
+          "retrying": false
+        },
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_status",
+        "isError": false,
+        "kind": "premium-review-job",
+        "status": "queued",
+        "coverage": {
+          "reviewedFromPly": 1,
+          "reviewedThroughPly": 20,
+          "reviewedPlies": 20,
+          "totalPlies": 28,
+          "complete": false,
+          "nodesPerSearch": 6000,
+          "specialVerification": "one-eligible-recheck-per-page",
+          "continuationExpiresAt": "2026-12-25T12:52:51.421Z",
+          "persistentAcrossRestart": true
+        },
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 20,
+          "totalUnits": 28,
+          "unit": "half-moves",
+          "remainingUnits": 8,
+          "unreviewedPrefixUnits": 0,
+          "fullCoveragePossible": true,
+          "observedRatePerSecond": 4.331,
+          "observedWallRatePerSecond": 1.061,
+          "measuredPageCount": 5,
+          "comparablePageCount": 5,
+          "measuredWallIntervalCount": 4,
+          "etaSeconds": 7,
+          "etaRangeSeconds": [
+            6,
+            7
+          ],
+          "etaBasis": "recent-commit-to-commit-pace-if-it-holds; empirical range, not guaranteed",
+          "remainingProcessingSeconds": 2,
+          "remainingProcessingRangeSeconds": [
+            2,
+            4
+          ],
+          "processingBasis": "observed-full-page-costs-for-uncommitted-tail; excludes queue, retries and credit for in-flight work",
+          "startedAt": "2026-12-18T12:52:34.818Z",
+          "statusSince": "2026-12-18T12:52:51.446Z",
+          "activePageStartedAt": null,
+          "lastProgressAt": "2026-12-18T12:52:51.446Z",
+          "secondsSinceProgress": 1.364,
+          "elapsedSeconds": 17.991,
+          "activeSeconds": 4.618,
+          "queueContended": false,
+          "retrying": false
+        },
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_status",
+        "isError": false,
+        "kind": "premium-review-job",
+        "status": "complete",
+        "coverage": {
+          "reviewedFromPly": 1,
+          "reviewedThroughPly": 28,
+          "reviewedPlies": 28,
+          "totalPlies": 28,
+          "complete": true,
+          "nodesPerSearch": 6000,
+          "specialVerification": "one-eligible-recheck-per-page",
+          "continuationExpiresAt": "2026-12-25T12:52:58.828Z",
+          "persistentAcrossRestart": true
+        },
+        "operationProgress": {
+          "phase": "complete",
+          "completedUnits": 28,
+          "totalUnits": 28,
+          "unit": "half-moves",
+          "remainingUnits": 0,
+          "unreviewedPrefixUnits": 0,
+          "fullCoveragePossible": true,
+          "observedRatePerSecond": 4.664,
+          "observedWallRatePerSecond": 1.068,
+          "measuredPageCount": 7,
+          "comparablePageCount": 7,
+          "measuredWallIntervalCount": 6,
+          "etaSeconds": 0,
+          "etaRangeSeconds": [
+            0,
+            0
+          ],
+          "etaBasis": "complete",
+          "remainingProcessingSeconds": 0,
+          "remainingProcessingRangeSeconds": [
+            0,
+            0
+          ],
+          "processingBasis": "complete",
+          "startedAt": "2026-12-18T12:52:34.818Z",
+          "statusSince": "2026-12-18T12:52:58.834Z",
+          "activePageStartedAt": null,
+          "lastProgressAt": "2026-12-18T12:52:58.834Z",
+          "secondsSinceProgress": 0,
+          "elapsedSeconds": 24.015,
+          "activeSeconds": 6.003,
+          "queueContended": false,
+          "retrying": false
+        },
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_chess_game_review_move",
+        "isError": false,
+        "kind": "premium-review-detail",
+        "uiAdvertised": false
+      }
+    ],
+    "assessment": {
+      "firstMessage": "28 half-moves to review; reliable estimate not yet available.",
+      "intermediate": "8/28 with partial clock observations and unknown ETA; 16/28 with observed 12s conditional estimate; 20/28 with 7s conditional estimate.",
+      "final": "28 verified half-moves completed in 24.015 seconds, seven pages, 6.003 seconds active. Individual review evidence retrieved using the same job. No restart."
+    }
+  },
+  "career": {
+    "actualCalls": [
+      {
+        "tool": "analyze_full_chess_history",
+        "isError": false,
+        "kind": "career-insights",
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "start_full_history_analysis",
+        "isError": false,
+        "kind": "career-analysis-job",
+        "status": "queued",
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 0,
+          "totalUnits": 20,
+          "unit": "games-traversed",
+          "observedRatePerSecond": null,
+          "etaSeconds": null,
+          "etaBasis": "No completed timed page with known traversed-game count yet.",
+          "lastProgressAt": null,
+          "elapsedSeconds": 0
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "investigate_full_chess_history",
+        "isError": false,
+        "kind": "career-investigation",
+        "engine": {
+          "available": true,
+          "measuredGames": 4,
+          "profileCount": 1,
+          "profiles": [
+            {
+              "engine": "Stockfish 19",
+              "requestedNodesPerSearch": 4000,
+              "games": 4,
+              "moves": 10,
+              "finalPositions": 0,
+              "comparableCentipawnMoves": 2,
+              "largeCentipawnLossMoves": 0,
+              "largeCentipawnLossPercentage": 0,
+              "gamesWithLargeCentipawnLoss": 0,
+              "meanCentipawnLoss": 0,
+              "expectedScoreComparableMoves": 2,
+              "expectedScoreDropAtLeast10PointsMoves": 0,
+              "meanExpectedScoreLossPoints": 0,
+              "rootEvaluationMoves": 4,
+              "rootEvaluationGames": 4,
+              "decisionCoverage": "Sampled exact same-root searches; not all eligible moves, not human accuracy.",
+              "clockBuckets": {
+                "below": {
+                  "games": 3,
+                  "moves": 3,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "at-or-above": {
+                  "games": 2,
+                  "moves": 3,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "unknown": {
+                  "games": 4,
+                  "moves": 4,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 2,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": 0,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": 0,
+                  "expectedScoreComparableMoves": 2,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": 0,
+                  "rootEvaluationMoves": 4,
+                  "rootEvaluationGames": 4
+                }
+              },
+              "phases": {
+                "middle": {
+                  "games": 2,
+                  "moves": 2,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "opening": {
+                  "games": 4,
+                  "moves": 8,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 2,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": 0,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": 0,
+                  "expectedScoreComparableMoves": 2,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": 0,
+                  "rootEvaluationMoves": 4,
+                  "rootEvaluationGames": 4
+                }
+              },
+              "favorableEstimatedPosition": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0,
+                "scorePercentage": null,
+                "winPercentage": null,
+                "winInterval95": null,
+                "scoreInterval95": null,
+                "meaning": "Games with at least one qualifying sampled position; this is a game-result association, not proof of the player\u2019s ability or of a forced win.",
+                "threshold": "Exact bounded root >= +200cp or positive mate, mover-relative."
+              },
+              "unfavorableEstimatedPosition": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0,
+                "scorePercentage": null,
+                "winPercentage": null,
+                "winInterval95": null,
+                "scoreInterval95": null,
+                "meaning": "Games with at least one qualifying sampled position; this is a game-result association, not proof of the player\u2019s ability or of a forced win.",
+                "threshold": "Exact bounded root <= \u2212200cp or negative mate, mover-relative."
+              },
+              "flaggedFinalPositionsMeasured": 0,
+              "flaggedWithFinalAdvantage": 0,
+              "firstMissedMateInOne": {
+                "games": 0,
+                "handled": 0,
+                "missed": 0,
+                "handledPercentage": null,
+                "handledInterval95": null,
+                "meaning": "First observed legal mate-in-one opportunity per measured game, not all opportunities."
+              },
+              "failedImmediateMateDefense": {
+                "games": 2,
+                "moves": 2,
+                "checked": 2,
+                "meaning": "Count of exact rule-based failures after a selectively triggered check; not all defensive opportunities."
+              },
+              "motifCandidates": [],
+              "patterns": {
+                "coverage": {
+                  "sampledDecisions": 10,
+                  "playedPatternFactsMoves": 10,
+                  "playedPatternFactsGames": 4,
+                  "decisionsWithoutPlayedPatternFacts": 0,
+                  "actualOpponentRepliesChecked": 2,
+                  "actualReplyGamesChecked": 2
+                },
+                "exchanges": {
+                  "observedCaptureRecaptureStarts": 2,
+                  "gamesWithCaptureRecapture": 2,
+                  "startsWithComparableEngineSearch": 0,
+                  "startsWithMeasuredLossOrMateError": 0,
+                  "gamesWithSuchError": 0,
+                  "errorsAndNegativeObservedMaterialChange": 0,
+                  "gamesWithErrorAndNegativeMaterialChange": 0,
+                  "chainsLongerThanSixPlies": 0,
+                  "meaning": "Contiguous same-square capture/recapture initiated by a sampled player move; nominal material change across the observed replay. A measured loss or rule-/bounded-score-based mate error at that starting decision does not prove the exchange caused it."
+                },
+                "actualReplyMotifs": [
+                  {
+                    "motif": "checkmate",
+                    "moves": 2,
+                    "games": 2,
+                    "meaning": "Geometry in the actually played opponent reply following a sampled error, not all tactical opportunities or a forced gain."
+                  }
+                ],
+                "conversionUnderClock": {
+                  "thresholdSeconds": 60,
+                  "buckets": {
+                    "below": {
+                      "rootEvaluationMoves": 0,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    },
+                    "at-or-above": {
+                      "rootEvaluationMoves": 0,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    },
+                    "unknown": {
+                      "rootEvaluationMoves": 4,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    }
+                  },
+                  "favorableRule": "Exact bounded mover-relative root >= +200cp or positive mate; played nonpositive means exact played root <= 0cp or negative mate.",
+                  "meaning": "Observed sampled favorable and deterioration decisions joined to the actual pre-move clock. Distinct games can occur in multiple clock buckets. Eventual result and explicit time-forfeit labels are associations, not causal attribution. No unobserved clock or score is guessed."
+                }
+              },
+              "examples": [
+                {
+                  "positionRef": "1df7e8514d964bbce3b97cb6",
+                  "gameId": "pgn:380779dd9e2855f371602a98dcf3c3b9",
+                  "playedAt": 1778284800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                },
+                {
+                  "positionRef": "c637241c8946ae2ba40257b5",
+                  "gameId": "pgn:c93eb172d3b767cb9a03f2e547108022",
+                  "playedAt": 1778371200000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 38,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                }
+              ],
+              "conversionExamples": [],
+              "patternExamples": [
+                {
+                  "positionRef": "1df7e8514d964bbce3b97cb6",
+                  "gameId": "pgn:380779dd9e2855f371602a98dcf3c3b9",
+                  "playedAt": 1778284800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "patternId": "opponent-checkmate",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                }
+              ],
+              "visibleGroups": [
+                {
+                  "groupId": "7545146c0f711d947ec4bc1b",
+                  "games": 3,
+                  "moves": 7,
+                  "comparableCentipawnMoves": 1,
+                  "largeCentipawnLossMoves": 0,
+                  "expectedScoreComparableMoves": 1,
+                  "meanExpectedScoreLossPoints": 0,
+                  "rootEvaluationMoves": 3
+                },
+                {
+                  "groupId": "97bb3ca83570940ccdd3ea07",
+                  "games": 1,
+                  "moves": 3,
+                  "comparableCentipawnMoves": 1,
+                  "largeCentipawnLossMoves": 0,
+                  "expectedScoreComparableMoves": 1,
+                  "meanExpectedScoreLossPoints": 0,
+                  "rootEvaluationMoves": 1
+                }
+              ]
+            }
+          ],
+          "omittedProfiles": 0,
+          "phase": null
+        },
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_full_history_analysis_status",
+        "isError": false,
+        "kind": "career-analysis-job",
+        "status": "queued",
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 4,
+          "totalUnits": 20,
+          "unit": "games-traversed",
+          "observedRatePerSecond": 1.9445794846864366,
+          "etaSeconds": null,
+          "etaBasis": "Processing estimate from committed pages only; shared-engine queue wait is unknown.",
+          "remainingProcessingSeconds": 9,
+          "lastProgressAt": "2026-12-18T12:52:57.381Z",
+          "secondsSinceProgress": 2,
+          "elapsedSeconds": 4
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_full_history_analysis_status",
+        "isError": false,
+        "kind": "career-analysis-job",
+        "status": "queued",
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 8,
+          "totalUnits": 20,
+          "unit": "games-traversed",
+          "observedRatePerSecond": 2.168609379235565,
+          "etaSeconds": null,
+          "etaBasis": "Processing estimate from committed pages only; shared-engine queue wait is unknown.",
+          "remainingProcessingSeconds": 6,
+          "lastProgressAt": "2026-12-18T12:53:02.014Z",
+          "secondsSinceProgress": 2,
+          "elapsedSeconds": 9
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "investigate_full_chess_history",
+        "isError": false,
+        "kind": "career-investigation",
+        "engine": {
+          "available": true,
+          "measuredGames": 12,
+          "profileCount": 1,
+          "profiles": [
+            {
+              "engine": "Stockfish 19",
+              "requestedNodesPerSearch": 4000,
+              "games": 12,
+              "moves": 32,
+              "finalPositions": 0,
+              "comparableCentipawnMoves": 8,
+              "largeCentipawnLossMoves": 0,
+              "largeCentipawnLossPercentage": 0,
+              "gamesWithLargeCentipawnLoss": 0,
+              "meanCentipawnLoss": 5.5,
+              "expectedScoreComparableMoves": 8,
+              "expectedScoreDropAtLeast10PointsMoves": 0,
+              "meanExpectedScoreLossPoints": 0.53,
+              "rootEvaluationMoves": 12,
+              "rootEvaluationGames": 12,
+              "decisionCoverage": "Sampled exact same-root searches; not all eligible moves, not human accuracy.",
+              "clockBuckets": {
+                "below": {
+                  "games": 8,
+                  "moves": 8,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "at-or-above": {
+                  "games": 8,
+                  "moves": 12,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "unknown": {
+                  "games": 12,
+                  "moves": 12,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 8,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": 0,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": 5.5,
+                  "expectedScoreComparableMoves": 8,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 12,
+                  "rootEvaluationGames": 12
+                }
+              },
+              "phases": {
+                "middle": {
+                  "games": 8,
+                  "moves": 8,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "opening": {
+                  "games": 12,
+                  "moves": 24,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 8,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": 0,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": 5.5,
+                  "expectedScoreComparableMoves": 8,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 12,
+                  "rootEvaluationGames": 12
+                }
+              },
+              "favorableEstimatedPosition": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0,
+                "scorePercentage": null,
+                "winPercentage": null,
+                "winInterval95": null,
+                "scoreInterval95": null,
+                "meaning": "Games with at least one qualifying sampled position; this is a game-result association, not proof of the player\u2019s ability or of a forced win.",
+                "threshold": "Exact bounded root >= +200cp or positive mate, mover-relative."
+              },
+              "unfavorableEstimatedPosition": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0,
+                "scorePercentage": null,
+                "winPercentage": null,
+                "winInterval95": null,
+                "scoreInterval95": null,
+                "meaning": "Games with at least one qualifying sampled position; this is a game-result association, not proof of the player\u2019s ability or of a forced win.",
+                "threshold": "Exact bounded root <= \u2212200cp or negative mate, mover-relative."
+              },
+              "flaggedFinalPositionsMeasured": 0,
+              "flaggedWithFinalAdvantage": 0,
+              "firstMissedMateInOne": {
+                "games": 0,
+                "handled": 0,
+                "missed": 0,
+                "handledPercentage": null,
+                "handledInterval95": null,
+                "meaning": "First observed legal mate-in-one opportunity per measured game, not all opportunities."
+              },
+              "failedImmediateMateDefense": {
+                "games": 4,
+                "moves": 4,
+                "checked": 4,
+                "meaning": "Count of exact rule-based failures after a selectively triggered check; not all defensive opportunities."
+              },
+              "motifCandidates": [],
+              "patterns": {
+                "coverage": {
+                  "sampledDecisions": 32,
+                  "playedPatternFactsMoves": 32,
+                  "playedPatternFactsGames": 12,
+                  "decisionsWithoutPlayedPatternFacts": 0,
+                  "actualOpponentRepliesChecked": 4,
+                  "actualReplyGamesChecked": 4
+                },
+                "exchanges": {
+                  "observedCaptureRecaptureStarts": 8,
+                  "gamesWithCaptureRecapture": 8,
+                  "startsWithComparableEngineSearch": 0,
+                  "startsWithMeasuredLossOrMateError": 0,
+                  "gamesWithSuchError": 0,
+                  "errorsAndNegativeObservedMaterialChange": 0,
+                  "gamesWithErrorAndNegativeMaterialChange": 0,
+                  "chainsLongerThanSixPlies": 0,
+                  "meaning": "Contiguous same-square capture/recapture initiated by a sampled player move; nominal material change across the observed replay. A measured loss or rule-/bounded-score-based mate error at that starting decision does not prove the exchange caused it."
+                },
+                "actualReplyMotifs": [
+                  {
+                    "motif": "checkmate",
+                    "moves": 4,
+                    "games": 4,
+                    "meaning": "Geometry in the actually played opponent reply following a sampled error, not all tactical opportunities or a forced gain."
+                  }
+                ],
+                "conversionUnderClock": {
+                  "thresholdSeconds": 60,
+                  "buckets": {
+                    "below": {
+                      "rootEvaluationMoves": 0,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    },
+                    "at-or-above": {
+                      "rootEvaluationMoves": 0,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    },
+                    "unknown": {
+                      "rootEvaluationMoves": 12,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    }
+                  },
+                  "favorableRule": "Exact bounded mover-relative root >= +200cp or positive mate; played nonpositive means exact played root <= 0cp or negative mate.",
+                  "meaning": "Observed sampled favorable and deterioration decisions joined to the actual pre-move clock. Distinct games can occur in multiple clock buckets. Eventual result and explicit time-forfeit labels are associations, not causal attribution. No unobserved clock or score is guessed."
+                }
+              },
+              "examples": [
+                {
+                  "positionRef": "1df7e8514d964bbce3b97cb6",
+                  "gameId": "pgn:380779dd9e2855f371602a98dcf3c3b9",
+                  "playedAt": 1778284800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                },
+                {
+                  "positionRef": "402f82298a3d7fb89119d24c",
+                  "gameId": "pgn:b289604b6cd6a88f314568bd44fb23bf",
+                  "playedAt": 1775692800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                },
+                {
+                  "positionRef": "0ecdf644e9268f89f6fa66db",
+                  "gameId": "pgn:b47137e61e6fab6fe13b451f1c9af5cc",
+                  "playedAt": 1775779200000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 38,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                }
+              ],
+              "conversionExamples": [],
+              "patternExamples": [
+                {
+                  "positionRef": "1df7e8514d964bbce3b97cb6",
+                  "gameId": "pgn:380779dd9e2855f371602a98dcf3c3b9",
+                  "playedAt": 1778284800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "patternId": "opponent-checkmate",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                }
+              ],
+              "visibleGroups": [
+                {
+                  "groupId": "7545146c0f711d947ec4bc1b",
+                  "games": 8,
+                  "moves": 20,
+                  "comparableCentipawnMoves": 4,
+                  "largeCentipawnLossMoves": 0,
+                  "expectedScoreComparableMoves": 4,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 8
+                },
+                {
+                  "groupId": "97bb3ca83570940ccdd3ea07",
+                  "games": 4,
+                  "moves": 12,
+                  "comparableCentipawnMoves": 4,
+                  "largeCentipawnLossMoves": 0,
+                  "expectedScoreComparableMoves": 4,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 4
+                }
+              ]
+            }
+          ],
+          "omittedProfiles": 0,
+          "phase": null
+        },
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_full_history_analysis_status",
+        "isError": false,
+        "kind": "career-analysis-job",
+        "status": "queued",
+        "operationProgress": {
+          "phase": "queued",
+          "completedUnits": 12,
+          "totalUnits": 20,
+          "unit": "games-traversed",
+          "observedRatePerSecond": 2.2831050228310503,
+          "etaSeconds": null,
+          "etaBasis": "Processing estimate from committed pages only; shared-engine queue wait is unknown.",
+          "remainingProcessingSeconds": 4,
+          "lastProgressAt": "2026-12-18T12:53:06.581Z",
+          "secondsSinceProgress": 2,
+          "elapsedSeconds": 13
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "get_full_history_analysis_status",
+        "isError": false,
+        "kind": "career-analysis-job",
+        "status": "complete",
+        "operationProgress": {
+          "phase": "complete",
+          "completedUnits": 20,
+          "totalUnits": 20,
+          "unit": "games-traversed",
+          "observedRatePerSecond": 2.2670596236681027,
+          "etaSeconds": 0,
+          "etaBasis": "Verified selected traversal complete; this is sampled evidence, not every move.",
+          "lastProgressAt": "2026-12-18T12:53:16.148Z",
+          "secondsSinceProgress": 1,
+          "elapsedSeconds": 22
+        },
+        "uiAdvertised": false
+      },
+      {
+        "tool": "investigate_full_chess_history",
+        "isError": false,
+        "kind": "career-investigation",
+        "engine": {
+          "available": true,
+          "measuredGames": 20,
+          "profileCount": 1,
+          "profiles": [
+            {
+              "engine": "Stockfish 19",
+              "requestedNodesPerSearch": 4000,
+              "games": 20,
+              "moves": 56,
+              "finalPositions": 0,
+              "comparableCentipawnMoves": 16,
+              "largeCentipawnLossMoves": 0,
+              "largeCentipawnLossPercentage": 0,
+              "gamesWithLargeCentipawnLoss": 0,
+              "meanCentipawnLoss": 5.5,
+              "expectedScoreComparableMoves": 16,
+              "expectedScoreDropAtLeast10PointsMoves": 0,
+              "meanExpectedScoreLossPoints": 0.53,
+              "rootEvaluationMoves": 20,
+              "rootEvaluationGames": 20,
+              "decisionCoverage": "Sampled exact same-root searches; not all eligible moves, not human accuracy.",
+              "clockBuckets": {
+                "below": {
+                  "games": 12,
+                  "moves": 12,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "at-or-above": {
+                  "games": 16,
+                  "moves": 24,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "unknown": {
+                  "games": 20,
+                  "moves": 20,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 16,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": 0,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": 5.5,
+                  "expectedScoreComparableMoves": 16,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 20,
+                  "rootEvaluationGames": 20
+                }
+              },
+              "phases": {
+                "middle": {
+                  "games": 16,
+                  "moves": 16,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 0,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": null,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": null,
+                  "expectedScoreComparableMoves": 0,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": null,
+                  "rootEvaluationMoves": 0,
+                  "rootEvaluationGames": 0
+                },
+                "opening": {
+                  "games": 20,
+                  "moves": 40,
+                  "finalPositions": 0,
+                  "comparableCentipawnMoves": 16,
+                  "largeCentipawnLossMoves": 0,
+                  "largeCentipawnLossPercentage": 0,
+                  "gamesWithLargeCentipawnLoss": 0,
+                  "meanCentipawnLoss": 5.5,
+                  "expectedScoreComparableMoves": 16,
+                  "expectedScoreDropAtLeast10PointsMoves": 0,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 20,
+                  "rootEvaluationGames": 20
+                }
+              },
+              "favorableEstimatedPosition": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0,
+                "scorePercentage": null,
+                "winPercentage": null,
+                "winInterval95": null,
+                "scoreInterval95": null,
+                "meaning": "Games with at least one qualifying sampled position; this is a game-result association, not proof of the player\u2019s ability or of a forced win.",
+                "threshold": "Exact bounded root >= +200cp or positive mate, mover-relative."
+              },
+              "unfavorableEstimatedPosition": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0,
+                "scorePercentage": null,
+                "winPercentage": null,
+                "winInterval95": null,
+                "scoreInterval95": null,
+                "meaning": "Games with at least one qualifying sampled position; this is a game-result association, not proof of the player\u2019s ability or of a forced win.",
+                "threshold": "Exact bounded root <= \u2212200cp or negative mate, mover-relative."
+              },
+              "flaggedFinalPositionsMeasured": 0,
+              "flaggedWithFinalAdvantage": 0,
+              "firstMissedMateInOne": {
+                "games": 0,
+                "handled": 0,
+                "missed": 0,
+                "handledPercentage": null,
+                "handledInterval95": null,
+                "meaning": "First observed legal mate-in-one opportunity per measured game, not all opportunities."
+              },
+              "failedImmediateMateDefense": {
+                "games": 4,
+                "moves": 4,
+                "checked": 4,
+                "meaning": "Count of exact rule-based failures after a selectively triggered check; not all defensive opportunities."
+              },
+              "motifCandidates": [],
+              "patterns": {
+                "coverage": {
+                  "sampledDecisions": 56,
+                  "playedPatternFactsMoves": 56,
+                  "playedPatternFactsGames": 20,
+                  "decisionsWithoutPlayedPatternFacts": 0,
+                  "actualOpponentRepliesChecked": 4,
+                  "actualReplyGamesChecked": 4
+                },
+                "exchanges": {
+                  "observedCaptureRecaptureStarts": 16,
+                  "gamesWithCaptureRecapture": 16,
+                  "startsWithComparableEngineSearch": 0,
+                  "startsWithMeasuredLossOrMateError": 0,
+                  "gamesWithSuchError": 0,
+                  "errorsAndNegativeObservedMaterialChange": 0,
+                  "gamesWithErrorAndNegativeMaterialChange": 0,
+                  "chainsLongerThanSixPlies": 0,
+                  "meaning": "Contiguous same-square capture/recapture initiated by a sampled player move; nominal material change across the observed replay. A measured loss or rule-/bounded-score-based mate error at that starting decision does not prove the exchange caused it."
+                },
+                "actualReplyMotifs": [
+                  {
+                    "motif": "checkmate",
+                    "moves": 4,
+                    "games": 4,
+                    "meaning": "Geometry in the actually played opponent reply following a sampled error, not all tactical opportunities or a forced gain."
+                  }
+                ],
+                "conversionUnderClock": {
+                  "thresholdSeconds": 60,
+                  "buckets": {
+                    "below": {
+                      "rootEvaluationMoves": 0,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    },
+                    "at-or-above": {
+                      "rootEvaluationMoves": 0,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    },
+                    "unknown": {
+                      "rootEvaluationMoves": 20,
+                      "favorableMoves": 0,
+                      "gamesWithFavorableRoot": 0,
+                      "suchGamesEventuallyLost": 0,
+                      "suchGamesExplicitlyFlagged": 0,
+                      "pairsWithExactPlayedEvaluation": 0,
+                      "favorableToNonpositiveMoves": 0,
+                      "gamesWithFavorableToNonpositiveMove": 0,
+                      "suchGamesWithDeteriorationAndLoss": 0,
+                      "favorableToNonpositivePercentage": null
+                    }
+                  },
+                  "favorableRule": "Exact bounded mover-relative root >= +200cp or positive mate; played nonpositive means exact played root <= 0cp or negative mate.",
+                  "meaning": "Observed sampled favorable and deterioration decisions joined to the actual pre-move clock. Distinct games can occur in multiple clock buckets. Eventual result and explicit time-forfeit labels are associations, not causal attribution. No unobserved clock or score is guessed."
+                }
+              },
+              "examples": [
+                {
+                  "positionRef": "1df7e8514d964bbce3b97cb6",
+                  "gameId": "pgn:380779dd9e2855f371602a98dcf3c3b9",
+                  "playedAt": 1778284800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                },
+                {
+                  "positionRef": "402f82298a3d7fb89119d24c",
+                  "gameId": "pgn:b289604b6cd6a88f314568bd44fb23bf",
+                  "playedAt": 1775692800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                },
+                {
+                  "positionRef": "0ecdf644e9268f89f6fa66db",
+                  "gameId": "pgn:b47137e61e6fab6fe13b451f1c9af5cc",
+                  "playedAt": 1775779200000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 38,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                }
+              ],
+              "conversionExamples": [],
+              "patternExamples": [
+                {
+                  "positionRef": "1df7e8514d964bbce3b97cb6",
+                  "gameId": "pgn:380779dd9e2855f371602a98dcf3c3b9",
+                  "playedAt": 1778284800000,
+                  "ply": 3,
+                  "phase": "opening",
+                  "played": "g4",
+                  "positionFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+                  "patternId": "opponent-checkmate",
+                  "reviewEvidence": {
+                    "playedUci": "g2g4",
+                    "completedSourceGameUrl": null,
+                    "actualOpponentReply": {
+                      "san": "Qh4#",
+                      "motifs": [
+                        "checkmate"
+                      ]
+                    },
+                    "use": "Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts."
+                  },
+                  "playedEstimate": {
+                    "kind": "mate",
+                    "value": -1,
+                    "perspective": "player",
+                    "meaning": "Exact score bound of recorded bounded same-root search for played move."
+                  },
+                  "remainingSeconds": 43,
+                  "centipawnLoss": null,
+                  "expectedScoreLossPoints": null,
+                  "kind": "failed-immediate-mate-defense",
+                  "motifCandidates": [],
+                  "practice": {
+                    "goal": "Find a legal move that avoids the opponent\u2019s immediate checkmate.",
+                    "practiceOnly": true,
+                    "answerHidden": true
+                  }
+                }
+              ],
+              "visibleGroups": [
+                {
+                  "groupId": "7545146c0f711d947ec4bc1b",
+                  "games": 12,
+                  "moves": 32,
+                  "comparableCentipawnMoves": 8,
+                  "largeCentipawnLossMoves": 0,
+                  "expectedScoreComparableMoves": 8,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 12
+                },
+                {
+                  "groupId": "97bb3ca83570940ccdd3ea07",
+                  "games": 8,
+                  "moves": 24,
+                  "comparableCentipawnMoves": 8,
+                  "largeCentipawnLossMoves": 0,
+                  "expectedScoreComparableMoves": 8,
+                  "meanExpectedScoreLossPoints": 0.53,
+                  "rootEvaluationMoves": 8
+                }
+              ]
+            }
+          ],
+          "omittedProfiles": 0,
+          "phase": null
+        },
+        "attribution": {
+          "label": "Analyzed with OpenChess",
+          "url": "https://github.com/omnmlr/open-chess"
+        },
+        "uiAdvertised": false
+      }
+    ],
+    "assessment": {
+      "firstMessage": "20 synthetic completed games; immediate committed game and time-control observations, not a real personal diagnosis.",
+      "intermediate": "4/20 traversed, 10 sampled decisions, two immediate mate-defense failures, nine seconds measured active processing remaining; unknown shared-engine wait, not a completion promise.",
+      "final": "20/20 traversed, 56/232 sampled decisions, five pages, 22 seconds elapsed; measured rate 2.267 games/sec active; four verified immediate mate-defense failures; no extrapolation to unsampled games/decisions."
+    }
+  }
+}

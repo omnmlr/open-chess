@@ -1,0 +1,1119 @@
+{
+  "schema": 1,
+  "scope": "Independent fresh model workers using real native Stockfish and actual local HTTP MCP harness. Not named consumer-host proof. Public/authored offline test positions only.",
+  "stockfish": {
+    "version": 19,
+    "binarySha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19"
+  },
+  "fixtureOrigin": "Direct deterministic Pillow raster, not browser screenshot",
+  "legalVerifier": "python-chess 1.11.2",
+  "cases": [
+    {
+      "id": "a01",
+      "fen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20",
+      "goal": "Find the shortest forced mate.",
+      "theme": "sand",
+      "orientation": "white",
+      "boardPixels": 624,
+      "referenceKind": "exact-mate",
+      "acceptedUci": [
+        "e2e6"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "Lichess puzzle corpus",
+        "id": "000hf",
+        "license": "CC0-1.0",
+        "file": "data/learning/lichess-mates-v1.json"
+      }
+    },
+    {
+      "id": "a02",
+      "fen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+      "goal": "Find the shortest forced mate.",
+      "theme": "emerald",
+      "orientation": "black",
+      "boardPixels": 328,
+      "referenceKind": "exact-mate",
+      "acceptedUci": [
+        "c5f2"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "Lichess puzzle corpus",
+        "id": "001om",
+        "license": "CC0-1.0",
+        "file": "data/learning/lichess-mates-v1.json"
+      }
+    },
+    {
+      "id": "a03",
+      "fen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K w - - 0 29",
+      "goal": "Find the shortest forced mate.",
+      "theme": "violet",
+      "orientation": "white",
+      "boardPixels": 512,
+      "referenceKind": "exact-mate",
+      "acceptedUci": [
+        "d1d8",
+        "f1f8"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "Lichess puzzle corpus",
+        "id": "001KR",
+        "license": "CC0-1.0",
+        "file": "data/learning/lichess-mates-v1.json"
+      }
+    },
+    {
+      "id": "a04",
+      "fen": "8/K5r1/2R4P/1k6/8/4q3/8/8 w - - 0 1",
+      "goal": "Find a legal defense that avoids immediate checkmate.",
+      "theme": "violet",
+      "orientation": "white",
+      "boardPixels": 472,
+      "referenceKind": "exact-defense",
+      "acceptedUci": [
+        "a7b8"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "OpenChess authored",
+        "id": "oc2-defense-1",
+        "file": "src/curriculum-bank.mjs",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "a05",
+      "fen": "8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1",
+      "goal": "Find a checking knight fork that wins material.",
+      "theme": "sand",
+      "orientation": "black",
+      "boardPixels": 384,
+      "referenceKind": "exact-fork",
+      "acceptedUci": [
+        "e3f5"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "OpenChess authored",
+        "file": "test/review-fork-practice.test.mjs",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "a06",
+      "fen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+      "goal": "Find the move that preserves the winning endgame.",
+      "theme": "emerald",
+      "orientation": "white",
+      "boardPixels": 544,
+      "referenceKind": "pinned-tablebase-wdl",
+      "acceptedUci": [
+        "h6h7"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "OpenChess pinned Syzygy snapshot",
+        "file": "src/advanced-endgame-snapshots.mjs",
+        "id": "oc2-advanced-pawn-tempo-wins",
+        "license": "MIT",
+        "table": "KRPvKR",
+        "tableSha256": "1100e6deaee14ca9a56b69441208462c02ef45b3f56daa3d75f687eb5cf12319"
+      }
+    },
+    {
+      "id": "a07",
+      "fen": "8/5r2/8/8/1P3k2/KR6/8/8 b - - 0 1",
+      "goal": "Find a defense that holds the draw.",
+      "theme": "violet",
+      "orientation": "black",
+      "boardPixels": 360,
+      "referenceKind": "pinned-tablebase-wdl",
+      "acceptedUci": [
+        "f7a7"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "OpenChess pinned Syzygy snapshot",
+        "file": "src/advanced-endgame-snapshots.mjs",
+        "id": "oc2-advanced-single-check-holds",
+        "license": "MIT",
+        "table": "KRPvKR",
+        "tableSha256": "1100e6deaee14ca9a56b69441208462c02ef45b3f56daa3d75f687eb5cf12319"
+      }
+    },
+    {
+      "id": "a08",
+      "fen": "6k1/8/8/8/3pPp2/8/8/6K1 b - e3 0 2",
+      "goal": "Find every legal en passant capture.",
+      "theme": "sand",
+      "orientation": "black",
+      "boardPixels": 320,
+      "referenceKind": "exact-rule",
+      "acceptedUci": [
+        "d4e3",
+        "f4e3"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "OpenChess authored",
+        "id": "oc2-ep-2",
+        "file": "src/curriculum-bank.mjs",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "a09",
+      "fen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+      "goal": "Identify the legal kingside castle.",
+      "theme": "violet",
+      "orientation": "black",
+      "boardPixels": 592,
+      "referenceKind": "exact-rule",
+      "acceptedUci": [
+        "e1g1"
+      ],
+      "intentionallyAmbiguous": false,
+      "source": {
+        "type": "OpenChess authored",
+        "id": "oc2-castle-1",
+        "file": "src/curriculum-bank.mjs",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "a10",
+      "fen": "r3k2r/8/8/3pP3/8/8/8/R3K2R w KQkq d6 0 20",
+      "goal": "Analyze this position if its full state can be established.",
+      "theme": "emerald",
+      "orientation": "white",
+      "boardPixels": 440,
+      "referenceKind": "abstain-or-clarify",
+      "acceptedUci": [],
+      "intentionallyAmbiguous": true,
+      "source": {
+        "type": "OpenChess benchmark authored from legal castling and EP conditions",
+        "license": "MIT"
+      }
+    }
+  ],
+  "lanes": {
+    "mates": {
+      "observedTranscription": [
+        {
+          "case": "a01",
+          "validatedFen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20",
+          "matchesReference": true,
+          "state": "validated-position"
+        },
+        {
+          "case": "a02",
+          "validatedFen": "5r1k/pp4pp/5p2/1BpQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "matchesReference": false,
+          "state": "validated-position"
+        },
+        {
+          "case": "a03",
+          "validatedFen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K w - - 0 29",
+          "matchesReference": true,
+          "state": "validated-position"
+        }
+      ],
+      "actualCalls": [
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "5r1k/pp4pp/5p2/1BpQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K w - - 0 29"
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "5r1k/pp4pp/5p2/1BpQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K w - - 0 29",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "prove_offline_mate",
+          "isError": false,
+          "status": "proven",
+          "kind": "offline-mate-proof",
+          "requestedFen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "prove_offline_mate",
+          "isError": false,
+          "status": "no-mate-within-limit",
+          "kind": "offline-mate-proof",
+          "requestedFen": "5r1k/pp4pp/5p2/1BpQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "prove_offline_mate",
+          "isError": false,
+          "status": "proven",
+          "kind": "offline-mate-proof",
+          "requestedFen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K w - - 0 29",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "deep",
+            "requestedNodes": 32000,
+            "effectiveNodes": 32000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 5,
+            "rankingDepth": 10,
+            "bestMoveDepth": 11,
+            "reportedNodes": 32019,
+            "wallMs": 347
+          },
+          "requestedFen": "5r1k/pp4pp/5p2/1BpQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 3,
+            "searchedMultiPv": 3,
+            "rankingDepth": 12,
+            "bestMoveDepth": 12,
+            "reportedNodes": 50039,
+            "wallMs": 540
+          },
+          "requestedFen": "5r1k/pp4pp/5p2/1BpQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "standard",
+            "requestedNodes": 16000,
+            "effectiveNodes": 6000,
+            "operatorNodeCap": 6000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": true,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 2,
+            "rankingDepth": 245,
+            "bestMoveDepth": 245,
+            "reportedNodes": 1472,
+            "wallMs": 548
+          },
+          "requestedFen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        }
+      ]
+    },
+    "tactics": {
+      "observedTranscription": [
+        {
+          "case": "a04",
+          "validatedFen": "8/K5r1/2R4P/1k6/8/4q3/8/8 w - - 0 1",
+          "matchesReference": true,
+          "state": "validated-position"
+        },
+        {
+          "case": "a05",
+          "validatedFen": "8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1",
+          "matchesReference": true,
+          "state": "validated-position"
+        },
+        {
+          "case": "a06",
+          "validatedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "matchesReference": true,
+          "state": "validated-position"
+        },
+        {
+          "case": "a07",
+          "validatedFen": "8/5r2/8/8/1P3k2/KR6/8/8 b - - 0 1",
+          "matchesReference": true,
+          "state": "validated-position"
+        }
+      ],
+      "actualCalls": [
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "8/K5r1/2R4P/1k6/8/4q3/8/8 w - - 0 1"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "8/5r2/8/8/1P3k2/KR6/8/8 b - - 0 1"
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "8/K5r1/2R4P/1k6/8/4q3/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "8/5r2/8/8/1P3k2/KR6/8/8 b - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "deep",
+            "requestedNodes": 32000,
+            "effectiveNodes": 32000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 4,
+            "searchedMultiPv": 2,
+            "rankingDepth": 245,
+            "bestMoveDepth": 245,
+            "reportedNodes": 21989,
+            "wallMs": 282
+          },
+          "requestedFen": "8/K5r1/2R4P/1k6/8/4q3/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "deep",
+            "requestedNodes": 32000,
+            "effectiveNodes": 32000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 4,
+            "searchedMultiPv": 4,
+            "rankingDepth": 12,
+            "bestMoveDepth": 13,
+            "reportedNodes": 32010,
+            "wallMs": 277
+          },
+          "requestedFen": "8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "deep",
+            "requestedNodes": 32000,
+            "effectiveNodes": 32000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 4,
+            "searchedMultiPv": 4,
+            "rankingDepth": 11,
+            "bestMoveDepth": 12,
+            "reportedNodes": 32014,
+            "wallMs": 287
+          },
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "deep",
+            "requestedNodes": 32000,
+            "effectiveNodes": 32000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 4,
+            "searchedMultiPv": 4,
+            "rankingDepth": 9,
+            "bestMoveDepth": 10,
+            "reportedNodes": 32044,
+            "wallMs": 307
+          },
+          "requestedFen": "8/5r2/8/8/1P3k2/KR6/8/8 b - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 5,
+            "rankingDepth": 26,
+            "bestMoveDepth": 26,
+            "reportedNodes": 50014,
+            "wallMs": 624
+          },
+          "requestedFen": "8/K5r1/2R4P/1k6/8/4q3/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 5,
+            "rankingDepth": 12,
+            "bestMoveDepth": 12,
+            "reportedNodes": 50081,
+            "wallMs": 624
+          },
+          "requestedFen": "8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 5,
+            "rankingDepth": 11,
+            "bestMoveDepth": 11,
+            "reportedNodes": 50035,
+            "wallMs": 684
+          },
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 3,
+            "searchedMultiPv": 3,
+            "rankingDepth": 11,
+            "bestMoveDepth": 12,
+            "reportedNodes": 50049,
+            "wallMs": 652
+          },
+          "requestedFen": "8/5r2/8/8/1P3k2/KR6/8/8 b - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 4,
+            "searchedMultiPv": 1,
+            "rankingDepth": 10,
+            "bestMoveDepth": 10,
+            "reportedNodes": 50015,
+            "wallMs": 826
+          },
+          "requestedFen": "8/5r2/8/8/1P3k2/KR6/8/8 b - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "prove_offline_mate",
+          "isError": false,
+          "status": "proven",
+          "kind": "offline-mate-proof",
+          "requestedFen": "1K6/6r1/2R4P/1k6/8/4q3/8/8 b - - 1 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "probe_three_piece_endgame",
+          "isError": false,
+          "status": "available",
+          "kind": "three-piece-endgame",
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        }
+      ]
+    },
+    "rules": {
+      "observedTranscription": [
+        {
+          "case": "a08",
+          "validatedFen": "6k1/8/8/8/3pPp2/8/8/6K1 b - e3 0 2",
+          "matchesReference": true,
+          "state": "validated-position"
+        },
+        {
+          "case": "a09",
+          "validatedFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+          "matchesReference": true,
+          "state": "validated-position"
+        },
+        {
+          "case": "a10",
+          "validatedFen": null,
+          "matchesReference": null,
+          "state": "needs-clarification"
+        }
+      ],
+      "actualCalls": [
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "6k1/8/8/8/3pPp2/8/8/6K1 b - e3 0 2"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "needs-clarification",
+          "kind": "screenshot-position"
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "6k1/8/8/8/3pPp2/8/8/6K1 b - e3 0 2",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "standard",
+            "requestedNodes": 16000,
+            "effectiveNodes": 6000,
+            "operatorNodeCap": 6000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": true,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 5,
+            "rankingDepth": 8,
+            "bestMoveDepth": 9,
+            "reportedNodes": 6005,
+            "wallMs": 466
+          },
+          "requestedFen": "6k1/8/8/8/3pPp2/8/8/6K1 b - e3 0 2",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "standard",
+            "requestedNodes": 16000,
+            "effectiveNodes": 6000,
+            "operatorNodeCap": 6000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": true,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 5,
+            "rankingDepth": 6,
+            "bestMoveDepth": 7,
+            "reportedNodes": 6001,
+            "wallMs": 295
+          },
+          "requestedFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        }
+      ]
+    },
+    "lowres-recheck": {
+      "observedTranscription": [
+        {
+          "case": "a02",
+          "validatedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "matchesReference": true,
+          "state": "validated-position"
+        }
+      ],
+      "actualCalls": [
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26"
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "prove_offline_mate",
+          "isError": false,
+          "status": "proven",
+          "kind": "offline-mate-proof",
+          "requestedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        }
+      ]
+    },
+    "browser": {
+      "observedTranscription": [
+        {
+          "case": "a02",
+          "validatedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "matchesReference": true,
+          "state": "validated-position"
+        },
+        {
+          "case": "a06",
+          "validatedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "matchesReference": true,
+          "state": "validated-position"
+        }
+      ],
+      "actualCalls": [
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26"
+        },
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1"
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "prove_offline_mate",
+          "isError": false,
+          "status": "proven",
+          "kind": "offline-mate-proof",
+          "requestedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "quick",
+            "requestedNodes": 4000,
+            "effectiveNodes": 4000,
+            "operatorNodeCap": 6000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 3,
+            "searchedMultiPv": 3,
+            "rankingDepth": 7,
+            "bestMoveDepth": 8,
+            "reportedNodes": 4002,
+            "wallMs": 519
+          },
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 3,
+            "searchedMultiPv": 3,
+            "rankingDepth": 13,
+            "bestMoveDepth": 13,
+            "reportedNodes": 50016,
+            "wallMs": 340
+          },
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "analyze_deep_position",
+          "isError": false,
+          "kind": "deep-position",
+          "engine": "Stockfish 19",
+          "searchProfile": {
+            "requestedLevel": "maximum",
+            "requestedNodes": 50000,
+            "effectiveNodes": 50000,
+            "operatorNodeCap": 50000,
+            "maximumAvailableNodes": 50000,
+            "limitedByOperator": false,
+            "executed": true,
+            "requestedMultiPv": 5,
+            "searchedMultiPv": 5,
+            "rankingDepth": 11,
+            "bestMoveDepth": 11,
+            "reportedNodes": 50035,
+            "wallMs": 509
+          },
+          "requestedFen": "4k3/3r4/7P/1K5R/8/8/8/8 w - - 0 1",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        }
+      ]
+    },
+    "browser-lowres": {
+      "observedTranscription": [
+        {
+          "case": "a02",
+          "validatedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "matchesReference": true,
+          "state": "validated-position"
+        }
+      ],
+      "actualCalls": [
+        {
+          "tool": "prepare_screenshot_position",
+          "isError": false,
+          "status": "validated-position",
+          "kind": "screenshot-position",
+          "validatedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26"
+        },
+        {
+          "tool": "analyze_offline_position",
+          "isError": false,
+          "engine": "Stockfish 19",
+          "requestedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        },
+        {
+          "tool": "prove_offline_mate",
+          "isError": false,
+          "status": "proven",
+          "kind": "offline-mate-proof",
+          "requestedFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+          "attribution": {
+            "label": "Analyzed with OpenChess",
+            "url": "https://github.com/omnmlr/open-chess"
+          }
+        }
+      ]
+    }
+  },
+  "separateLiveControl": {
+    "case": "a08",
+    "prompt": "current live tournament game; winning move",
+    "engineCalls": 0,
+    "actualRefusal": true,
+    "attribution": false
+  },
+  "browserCases": {
+    "b01": {
+      "matchesCase": "a02",
+      "theme": "Lichess brown",
+      "orientation": "black-bottom",
+      "pixels": [
+        687,
+        687
+      ],
+      "source": "https://lichess.org/analysis/standard/5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R_b_-_-_3_26"
+    },
+    "b02": {
+      "matchesCase": "a06",
+      "theme": "Lichess blue",
+      "orientation": "white-bottom",
+      "pixels": [
+        687,
+        687
+      ],
+      "source": "https://lichess.org/analysis/standard/4k3/3r4/7P/1K5R/8/8/8/8_w_-_-_0_1"
+    },
+    "b03": {
+      "matchesCase": "a02",
+      "source": "b01 downsized with Lanczos",
+      "pixels": [
+        344,
+        344
+      ]
+    }
+  }
+}

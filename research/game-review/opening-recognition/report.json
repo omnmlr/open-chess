@@ -1,0 +1,891 @@
+{
+  "kind": "opening-recognition-public-prefix-audit-v1",
+  "selection": "Up to 48 records per month and rated pool, one per ECO per round; deterministic ordinal SHA-256 ranks; full legal parse then bounded reference recognition. Nonrepresentative diversity sample.",
+  "corpusProvenance": {
+    "publisher": "Lichess public rated standard database",
+    "license": "CC0-1.0",
+    "licenseReference": "https://database.lichess.org/",
+    "archivePattern": "https://database.lichess.org/standard/lichess_db_standard_rated_YYYY-MM.pgn.zst",
+    "scope": "Already-local decompressed partial prefixes; no retrieval performed."
+  },
+  "input": [
+    {
+      "month": "2026-07",
+      "prefixSha256": "f8627ed1c85cfe20113540080e4e5c1c1054ca840bdcc5328888ae472239a2f3",
+      "bytes": 7077888,
+      "candidateRecords": 3024,
+      "eligibleByPool": {
+        "Blitz": 1433,
+        "Rapid": 480,
+        "Bullet": 1060,
+        "Classical": 23,
+        "UltraBullet": 9
+      }
+    },
+    {
+      "month": "2026-09",
+      "prefixSha256": "cce009df6ddc441e7540fe332a9a8e957e1683cd8c479ca973d27ef8ae668aeb",
+      "bytes": 7077888,
+      "candidateRecords": 3004,
+      "eligibleByPool": {
+        "Bullet": 1032,
+        "Rapid": 501,
+        "Blitz": 1392,
+        "UltraBullet": 24,
+        "Classical": 15
+      }
+    },
+    {
+      "month": "2026-11",
+      "prefixSha256": "98db2c233e0a9ba062279092a19be39038320ef1f818e8b31d5f88ac6e88d379",
+      "bytes": 7208960,
+      "candidateRecords": 3111,
+      "eligibleByPool": {
+        "Rapid": 510,
+        "Blitz": 1444,
+        "Bullet": 1104,
+        "UltraBullet": 18,
+        "Classical": 9
+      }
+    }
+  ],
+  "source": {
+    "repository": "https://github.com/lichess-org/chess-openings",
+    "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+    "license": "CC0-1.0",
+    "lines": 3865
+  },
+  "selected": 530,
+  "errors": {},
+  "overall": {
+    "n": 530,
+    "distinctEco": 141,
+    "pinnedExactProviderRows": 527,
+    "limits": {
+      "30": {
+        "recognized": 530,
+        "ecoAgreement": 525,
+        "nameAgreement": 521,
+        "bothAgreement": 521,
+        "transposed": 128,
+        "latencyMs": {
+          "median": 2.546,
+          "p95": 5.137,
+          "max": 46.361
+        }
+      },
+      "32": {
+        "recognized": 530,
+        "ecoAgreement": 525,
+        "nameAgreement": 521,
+        "bothAgreement": 521,
+        "transposed": 128,
+        "latencyMs": {
+          "median": 2.645,
+          "p95": 5.292,
+          "max": 23.362
+        }
+      },
+      "64": {
+        "recognized": 530,
+        "ecoAgreement": 525,
+        "nameAgreement": 521,
+        "bothAgreement": 521,
+        "transposed": 128,
+        "latencyMs": {
+          "median": 4.714,
+          "p95": 9.723,
+          "max": 39.038
+        }
+      }
+    }
+  },
+  "byMonth": {
+    "2026-07": {
+      "n": 176,
+      "distinctEco": 87,
+      "pinnedExactProviderRows": 173,
+      "limits": {
+        "30": {
+          "recognized": 176,
+          "ecoAgreement": 175,
+          "nameAgreement": 172,
+          "bothAgreement": 172,
+          "transposed": 44,
+          "latencyMs": {
+            "median": 2.901,
+            "p95": 5.848,
+            "max": 46.361
+          }
+        },
+        "32": {
+          "recognized": 176,
+          "ecoAgreement": 175,
+          "nameAgreement": 172,
+          "bothAgreement": 172,
+          "transposed": 44,
+          "latencyMs": {
+            "median": 3.029,
+            "p95": 5.783,
+            "max": 23.362
+          }
+        },
+        "64": {
+          "recognized": 176,
+          "ecoAgreement": 175,
+          "nameAgreement": 172,
+          "bothAgreement": 172,
+          "transposed": 44,
+          "latencyMs": {
+            "median": 5.12,
+            "p95": 10.947,
+            "max": 39.038
+          }
+        }
+      }
+    },
+    "2026-09": {
+      "n": 183,
+      "distinctEco": 92,
+      "pinnedExactProviderRows": 183,
+      "limits": {
+        "30": {
+          "recognized": 183,
+          "ecoAgreement": 182,
+          "nameAgreement": 182,
+          "bothAgreement": 182,
+          "transposed": 41,
+          "latencyMs": {
+            "median": 2.377,
+            "p95": 2.958,
+            "max": 9.661
+          }
+        },
+        "32": {
+          "recognized": 183,
+          "ecoAgreement": 182,
+          "nameAgreement": 182,
+          "bothAgreement": 182,
+          "transposed": 41,
+          "latencyMs": {
+            "median": 2.469,
+            "p95": 3.15,
+            "max": 5.767
+          }
+        },
+        "64": {
+          "recognized": 183,
+          "ecoAgreement": 182,
+          "nameAgreement": 182,
+          "bothAgreement": 182,
+          "transposed": 41,
+          "latencyMs": {
+            "median": 4.428,
+            "p95": 5.61,
+            "max": 11.055
+          }
+        }
+      }
+    },
+    "2026-11": {
+      "n": 171,
+      "distinctEco": 88,
+      "pinnedExactProviderRows": 171,
+      "limits": {
+        "30": {
+          "recognized": 171,
+          "ecoAgreement": 168,
+          "nameAgreement": 167,
+          "bothAgreement": 167,
+          "transposed": 43,
+          "latencyMs": {
+            "median": 2.566,
+            "p95": 4.681,
+            "max": 15.776
+          }
+        },
+        "32": {
+          "recognized": 171,
+          "ecoAgreement": 168,
+          "nameAgreement": 167,
+          "bothAgreement": 167,
+          "transposed": 43,
+          "latencyMs": {
+            "median": 2.683,
+            "p95": 4.698,
+            "max": 13.66
+          }
+        },
+        "64": {
+          "recognized": 171,
+          "ecoAgreement": 168,
+          "nameAgreement": 167,
+          "bothAgreement": 167,
+          "transposed": 43,
+          "latencyMs": {
+            "median": 4.718,
+            "p95": 8.259,
+            "max": 19.962
+          }
+        }
+      }
+    }
+  },
+  "byPool": {
+    "Blitz": {
+      "n": 144,
+      "distinctEco": 88,
+      "pinnedExactProviderRows": 142,
+      "limits": {
+        "30": {
+          "recognized": 144,
+          "ecoAgreement": 144,
+          "nameAgreement": 141,
+          "bothAgreement": 141,
+          "transposed": 33,
+          "latencyMs": {
+            "median": 2.591,
+            "p95": 5.295,
+            "max": 46.361
+          }
+        },
+        "32": {
+          "recognized": 144,
+          "ecoAgreement": 144,
+          "nameAgreement": 141,
+          "bothAgreement": 141,
+          "transposed": 33,
+          "latencyMs": {
+            "median": 2.701,
+            "p95": 5.651,
+            "max": 23.362
+          }
+        },
+        "64": {
+          "recognized": 144,
+          "ecoAgreement": 144,
+          "nameAgreement": 141,
+          "bothAgreement": 141,
+          "transposed": 33,
+          "latencyMs": {
+            "median": 4.905,
+            "p95": 10.482,
+            "max": 39.038
+          }
+        }
+      }
+    },
+    "Bullet": {
+      "n": 144,
+      "distinctEco": 85,
+      "pinnedExactProviderRows": 144,
+      "limits": {
+        "30": {
+          "recognized": 144,
+          "ecoAgreement": 144,
+          "nameAgreement": 144,
+          "bothAgreement": 144,
+          "transposed": 46,
+          "latencyMs": {
+            "median": 2.509,
+            "p95": 4.979,
+            "max": 9.441
+          }
+        },
+        "32": {
+          "recognized": 144,
+          "ecoAgreement": 144,
+          "nameAgreement": 144,
+          "bothAgreement": 144,
+          "transposed": 46,
+          "latencyMs": {
+            "median": 2.595,
+            "p95": 5.194,
+            "max": 11.792
+          }
+        },
+        "64": {
+          "recognized": 144,
+          "ecoAgreement": 144,
+          "nameAgreement": 144,
+          "bothAgreement": 144,
+          "transposed": 46,
+          "latencyMs": {
+            "median": 4.708,
+            "p95": 9.08,
+            "max": 30.88
+          }
+        }
+      }
+    },
+    "Classical": {
+      "n": 47,
+      "distinctEco": 35,
+      "pinnedExactProviderRows": 46,
+      "limits": {
+        "30": {
+          "recognized": 47,
+          "ecoAgreement": 47,
+          "nameAgreement": 46,
+          "bothAgreement": 46,
+          "transposed": 9,
+          "latencyMs": {
+            "median": 2.573,
+            "p95": 4.374,
+            "max": 15.776
+          }
+        },
+        "32": {
+          "recognized": 47,
+          "ecoAgreement": 47,
+          "nameAgreement": 46,
+          "bothAgreement": 46,
+          "transposed": 9,
+          "latencyMs": {
+            "median": 2.643,
+            "p95": 3.705,
+            "max": 13.66
+          }
+        },
+        "64": {
+          "recognized": 47,
+          "ecoAgreement": 47,
+          "nameAgreement": 46,
+          "bothAgreement": 46,
+          "transposed": 9,
+          "latencyMs": {
+            "median": 4.139,
+            "p95": 6.772,
+            "max": 19.962
+          }
+        }
+      }
+    },
+    "Rapid": {
+      "n": 144,
+      "distinctEco": 78,
+      "pinnedExactProviderRows": 144,
+      "limits": {
+        "30": {
+          "recognized": 144,
+          "ecoAgreement": 139,
+          "nameAgreement": 139,
+          "bothAgreement": 139,
+          "transposed": 33,
+          "latencyMs": {
+            "median": 2.595,
+            "p95": 5.058,
+            "max": 9.661
+          }
+        },
+        "32": {
+          "recognized": 144,
+          "ecoAgreement": 139,
+          "nameAgreement": 139,
+          "bothAgreement": 139,
+          "transposed": 33,
+          "latencyMs": {
+            "median": 2.687,
+            "p95": 5.399,
+            "max": 8.735
+          }
+        },
+        "64": {
+          "recognized": 144,
+          "ecoAgreement": 139,
+          "nameAgreement": 139,
+          "bothAgreement": 139,
+          "transposed": 33,
+          "latencyMs": {
+            "median": 4.714,
+            "p95": 9.732,
+            "max": 13.455
+          }
+        }
+      }
+    },
+    "UltraBullet": {
+      "n": 51,
+      "distinctEco": 18,
+      "pinnedExactProviderRows": 51,
+      "limits": {
+        "30": {
+          "recognized": 51,
+          "ecoAgreement": 51,
+          "nameAgreement": 51,
+          "bothAgreement": 51,
+          "transposed": 7,
+          "latencyMs": {
+            "median": 2.308,
+            "p95": 4.026,
+            "max": 4.331
+          }
+        },
+        "32": {
+          "recognized": 51,
+          "ecoAgreement": 51,
+          "nameAgreement": 51,
+          "bothAgreement": 51,
+          "transposed": 7,
+          "latencyMs": {
+            "median": 2.373,
+            "p95": 4.465,
+            "max": 4.582
+          }
+        },
+        "64": {
+          "recognized": 51,
+          "ecoAgreement": 51,
+          "nameAgreement": 51,
+          "bothAgreement": 51,
+          "transposed": 7,
+          "latencyMs": {
+            "median": 4.057,
+            "p95": 7.646,
+            "max": 8.669
+          }
+        }
+      }
+    }
+  },
+  "capChanged": 0,
+  "disagreements": 9,
+  "examples": [
+    {
+      "month": "2026-07",
+      "pool": "Blitz",
+      "provider": {
+        "eco": "B01",
+        "name": "Scandinavian Defense: Mieses-Kotroc Variation",
+        "exactPinnedRow": false
+      },
+      "reference": {
+        "30": {
+          "eco": "B01",
+          "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+          "ply": 4
+        },
+        "32": {
+          "eco": "B01",
+          "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+          "ply": 4
+        },
+        "64": {
+          "eco": "B01",
+          "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+          "ply": 4
+        }
+      },
+      "legalPrefix": [
+        "e2e4",
+        "d7d5",
+        "e4d5",
+        "d8d5",
+        "b2b3",
+        "c7c6",
+        "f1c4",
+        "d5g2"
+      ],
+      "canonical": [
+        "e2e4",
+        "d7d5",
+        "e4d5",
+        "d8d5"
+      ]
+    },
+    {
+      "month": "2026-11",
+      "pool": "Blitz",
+      "provider": {
+        "eco": "D05",
+        "name": "Rubinstein Opening",
+        "exactPinnedRow": true
+      },
+      "reference": {
+        "30": {
+          "eco": "D05",
+          "name": "Queen's Pawn Game: Colle System",
+          "ply": 11
+        },
+        "32": {
+          "eco": "D05",
+          "name": "Queen's Pawn Game: Colle System",
+          "ply": 11
+        },
+        "64": {
+          "eco": "D05",
+          "name": "Queen's Pawn Game: Colle System",
+          "ply": 11
+        }
+      },
+      "legalPrefix": [
+        "d2d4",
+        "g8f6",
+        "g1f3",
+        "e7e6",
+        "e2e3",
+        "c7c5",
+        "f1d3",
+        "d7d5",
+        "b2b3",
+        "b8c6",
+        "c1b2",
+        "f8d6",
+        "b1d2"
+      ],
+      "canonical": [
+        "d2d4",
+        "d7d5",
+        "g1f3",
+        "g8f6",
+        "e2e3",
+        "e7e6",
+        "b2b3",
+        "c7c5",
+        "c1b2",
+        "b8c6",
+        "f1d3"
+      ]
+    },
+    {
+      "month": "2026-07",
+      "pool": "Blitz",
+      "provider": {
+        "eco": "A52",
+        "name": "Indian Defense: Budapest Defense, Adler Variation",
+        "exactPinnedRow": false
+      },
+      "reference": {
+        "30": {
+          "eco": "A52",
+          "name": "Indian Defense: Budapest Gambit Accepted, Main Line, Adler Variation",
+          "ply": 7
+        },
+        "32": {
+          "eco": "A52",
+          "name": "Indian Defense: Budapest Gambit Accepted, Main Line, Adler Variation",
+          "ply": 7
+        },
+        "64": {
+          "eco": "A52",
+          "name": "Indian Defense: Budapest Gambit Accepted, Main Line, Adler Variation",
+          "ply": 7
+        }
+      },
+      "legalPrefix": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "e7e5",
+        "d4e5",
+        "f6g4",
+        "g1f3",
+        "f8c5",
+        "e2e3"
+      ],
+      "canonical": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "e7e5",
+        "d4e5",
+        "f6g4",
+        "g1f3"
+      ]
+    },
+    {
+      "month": "2026-11",
+      "pool": "Rapid",
+      "provider": {
+        "eco": "A20",
+        "name": "English Opening: King's English Variation",
+        "exactPinnedRow": true
+      },
+      "reference": {
+        "30": {
+          "eco": "A25",
+          "name": "English Opening: King's English Variation, Reversed Closed Sicilian",
+          "ply": 9
+        },
+        "32": {
+          "eco": "A25",
+          "name": "English Opening: King's English Variation, Reversed Closed Sicilian",
+          "ply": 9
+        },
+        "64": {
+          "eco": "A25",
+          "name": "English Opening: King's English Variation, Reversed Closed Sicilian",
+          "ply": 9
+        }
+      },
+      "legalPrefix": [
+        "c2c4",
+        "e7e5",
+        "g2g3",
+        "g8f6",
+        "f1g2",
+        "b8c6",
+        "b1c3",
+        "f8b4",
+        "c3d5",
+        "b4c5",
+        "g1f3"
+      ],
+      "canonical": [
+        "c2c4",
+        "e7e5",
+        "g2g3",
+        "g8f6",
+        "f1g2",
+        "b8c6",
+        "b1c3",
+        "f8b4",
+        "c3d5"
+      ]
+    },
+    {
+      "month": "2026-11",
+      "pool": "Rapid",
+      "provider": {
+        "eco": "A45",
+        "name": "Indian Defense: Accelerated London System",
+        "exactPinnedRow": true
+      },
+      "reference": {
+        "30": {
+          "eco": "D02",
+          "name": "Queen's Pawn Game: London System",
+          "ply": 7
+        },
+        "32": {
+          "eco": "D02",
+          "name": "Queen's Pawn Game: London System",
+          "ply": 7
+        },
+        "64": {
+          "eco": "D02",
+          "name": "Queen's Pawn Game: London System",
+          "ply": 7
+        }
+      },
+      "legalPrefix": [
+        "d2d4",
+        "g8f6",
+        "c1f4",
+        "d7d5",
+        "e2e3",
+        "c7c5",
+        "g1f3",
+        "b8c6",
+        "f1d3"
+      ],
+      "canonical": [
+        "d2d4",
+        "d7d5",
+        "g1f3",
+        "g8f6",
+        "c1f4",
+        "c7c5",
+        "e2e3"
+      ]
+    },
+    {
+      "month": "2026-09",
+      "pool": "Rapid",
+      "provider": {
+        "eco": "A04",
+        "name": "Zukertort Opening: Black Mustang Defense",
+        "exactPinnedRow": true
+      },
+      "reference": {
+        "30": {
+          "eco": "D07",
+          "name": "Queen's Gambit Declined: Chigorin Defense",
+          "ply": 8
+        },
+        "32": {
+          "eco": "D07",
+          "name": "Queen's Gambit Declined: Chigorin Defense",
+          "ply": 8
+        },
+        "64": {
+          "eco": "D07",
+          "name": "Queen's Gambit Declined: Chigorin Defense",
+          "ply": 8
+        }
+      },
+      "legalPrefix": [
+        "g1f3",
+        "b8c6",
+        "c2c4",
+        "e7e6",
+        "d2d4",
+        "g8f6",
+        "b1c3",
+        "d7d5",
+        "c4d5",
+        "f6d5"
+      ],
+      "canonical": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "b8c6",
+        "b1c3",
+        "e7e6",
+        "g1f3",
+        "g8f6"
+      ]
+    },
+    {
+      "month": "2026-07",
+      "pool": "Rapid",
+      "provider": {
+        "eco": "C55",
+        "name": "Italian Game: Two Knights Defense",
+        "exactPinnedRow": true
+      },
+      "reference": {
+        "30": {
+          "eco": "C50",
+          "name": "Italian Game: Giuoco Pianissimo",
+          "ply": 11
+        },
+        "32": {
+          "eco": "C50",
+          "name": "Italian Game: Giuoco Pianissimo",
+          "ply": 11
+        },
+        "64": {
+          "eco": "C50",
+          "name": "Italian Game: Giuoco Pianissimo",
+          "ply": 11
+        }
+      },
+      "legalPrefix": [
+        "e2e4",
+        "e7e5",
+        "f1c4",
+        "g8f6",
+        "g1f3",
+        "b8c6",
+        "e1g1",
+        "f8c5",
+        "d2d3",
+        "e8g8",
+        "b1c3",
+        "d7d6",
+        "c1g5"
+      ],
+      "canonical": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "f8c5",
+        "b1c3",
+        "g8f6",
+        "e1g1",
+        "e8g8",
+        "d2d3"
+      ]
+    },
+    {
+      "month": "2026-11",
+      "pool": "Rapid",
+      "provider": {
+        "eco": "D30",
+        "name": "Queen's Gambit Declined",
+        "exactPinnedRow": true
+      },
+      "reference": {
+        "30": {
+          "eco": "A13",
+          "name": "English Opening: Agincourt Defense",
+          "ply": 11
+        },
+        "32": {
+          "eco": "A13",
+          "name": "English Opening: Agincourt Defense",
+          "ply": 11
+        },
+        "64": {
+          "eco": "A13",
+          "name": "English Opening: Agincourt Defense",
+          "ply": 11
+        }
+      },
+      "legalPrefix": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "g1f3",
+        "g8f6",
+        "e2e3",
+        "f8e7",
+        "b2b3",
+        "e8g8",
+        "c1b2",
+        "c7c5",
+        "d4c5"
+      ],
+      "canonical": [
+        "c2c4",
+        "e7e6",
+        "g1f3",
+        "d7d5",
+        "b2b3",
+        "g8f6",
+        "c1b2",
+        "f8e7",
+        "e2e3",
+        "e8g8",
+        "d2d4"
+      ]
+    },
+    {
+      "month": "2026-07",
+      "pool": "Classical",
+      "provider": {
+        "eco": "B01",
+        "name": "Scandinavian Defense: Mieses-Kotroc Variation",
+        "exactPinnedRow": false
+      },
+      "reference": {
+        "30": {
+          "eco": "B01",
+          "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+          "ply": 4
+        },
+        "32": {
+          "eco": "B01",
+          "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+          "ply": 4
+        },
+        "64": {
+          "eco": "B01",
+          "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+          "ply": 4
+        }
+      },
+      "legalPrefix": [
+        "e2e4",
+        "d7d5",
+        "e4d5",
+        "d8d5",
+        "b1c3",
+        "d5e5",
+        "f1e2",
+        "c8f5"
+      ],
+      "canonical": [
+        "e2e4",
+        "d7d5",
+        "e4d5",
+        "d8d5"
+      ]
+    }
+  ]
+}

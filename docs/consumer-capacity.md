@@ -73,5 +73,32 @@ nine busy responses over three waves; two slots returned six of each.
 A repeated FEN measured 470 ms cold and 8–14 ms with the optional cache.
 These are small-sample diagnostic figures, not service-level promises.
 The official Stockfish 19 ARM64 build also returned a verified mate in one
-over the real MCP handler under AArch64 userspace emulation; performance
-on native AWS hardware remains unmeasured.
+over the real MCP handler under AArch64 userspace emulation; the later native AWS candidate workload is recorded in
+[overnight qualification](overnight-candidate.md). A shared-engine career
+sample of 12 own moves across four actual public completed games took 5.525 s
+under a 60% CPU quota; combined consumer/helper/lightweight client cgroup peak
+was approximately 340 MiB. An earlier helper-engine attempt exceeded its
+350 MiB cap and was killed only within staging, motivating the shared engine
+admission. This supports keeping one engine slot on the 1 GiB pilot. At the
+existing 30 HTTP-request/min and five engine-admission/min ceilings, and one
+public import per 30 seconds, report actual workload capacity in requests,
+not a speculative user count. For example, ten simultaneously active
+players each making a new engine request in a minute exceed the five-per-minute
+budget; idle or read-only learners have different usage. No capacity increase
+or extra recurring cost is authorized by this test.
+
+
+### Native pilot contention rehearsal (private candidate, December 17)
+
+Using exact candidate commit `561d6e10b9dfc2e1558a421dcd271ed0818372ed`,
+350 MiB memory cap, 60% CPU quota, one engine slot and the stable-pilot
+30 HTTP / five engine-per-minute settings, a lightweight loopback client
+issued three four-request bursts of completed eight-ply review. Exactly one
+per burst completed (1.616–1.779 s); all nine overlapping engine requests
+returned busy (97–324 ms). One concurrent learning-plan call in each burst
+completed (84–320 ms). A subsequent real MultiPV request completed in 854 ms.
+Peak aggregate candidate cgroup memory was 306,429,952 bytes (~292 MiB);
+15.19 CPU seconds, 251 throttled periods. The transient service was removed;
+existing OpenChess and Caddy stayed active. This is controlled contention and
+recovery evidence, not a guarantee of external throughput or capacity under
+arbitrary workloads. No new AWS resources or public routes were created.

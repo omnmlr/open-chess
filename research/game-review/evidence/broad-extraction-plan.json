@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "seed": "openchess-broad-parquet-v1",
+  "dataset": "https://huggingface.co/datasets/Lichess/standard-chess-games",
+  "revision": "de4e636eddf568a9394cc01fb0b9e1da04a6babf",
+  "license": "CC0-1.0",
+  "datasetCardSha256": "27447efc56de5fa7309161d0afa38633e342d452e7d3220c2fb618fbeb56f60a",
+  "periods": {
+    "2025-01": "train",
+    "2025-02": "train",
+    "2025-04": "validation",
+    "2025-05": "validation",
+    "2025-08": "test",
+    "2025-09": "test"
+  },
+  "rangeCapBytes": 150000000,
+  "chosenShards": [
+    {
+      "month": "2025-01",
+      "path": "data/year=2025/month=01/train-00012-of-00072.parquet",
+      "bytes": 1014710726,
+      "lfsSha256": "7d66631ea4d631d1143812678f7bd602f78f160064a13a31b5dd952a0cea1dc4"
+    },
+    {
+      "month": "2025-01",
+      "path": "data/year=2025/month=01/train-00040-of-00072.parquet",
+      "bytes": 1008091766,
+      "lfsSha256": "b67d47ba387cc75ea7b7d13de1bdfc57deaf8898f32bba899d8e1f7f2c07f4b9"
+    },
+    {
+      "month": "2025-01",
+      "path": "data/year=2025/month=01/train-00068-of-00072.parquet",
+      "bytes": 1006577493,
+      "lfsSha256": "6364a05684132f8a9e9f8c9cf8f88dc37525f515473f515da26dd306cd4f167e"
+    },
+    {
+      "month": "2025-02",
+      "path": "data/year=2025/month=02/train-00020-of-00064.parquet",
+      "bytes": 1015547366,
+      "lfsSha256": "23bdb8e2b66bbaeaf1db5fb55c76c5b6b2390f14f26521669ef626cec86eca0b"
+    },
+    {
+      "month": "2025-02",
+      "path": "data/year=2025/month=02/train-00022-of-00064.parquet",
+      "bytes": 1016063679,
+      "lfsSha256": "e10d4850723d16e18b51f42809a15645ddcfa8ec7e5a6aa988572733e75049e6"
+    },
+    {
+      "month": "2025-02",
+      "path": "data/year=2025/month=02/train-00058-of-00064.parquet",
+      "bytes": 1008940728,
+      "lfsSha256": "40efae789b00f89b4b30aeab51304d531ec6369dbb5bb3c7b1e57b92abfc7a13"
+    },
+    {
+      "month": "2025-04",
+      "path": "data/year=2025/month=04/train-00016-of-00065.parquet",
+      "bytes": 1020576257,
+      "lfsSha256": "27e9db3dff71ef75b98034ed4f45fee75c17dee111b6f7fed4f29c58918e5f84"
+    },
+    {
+      "month": "2025-04",
+      "path": "data/year=2025/month=04/train-00035-of-00065.parquet",
+      "bytes": 1013456731,
+      "lfsSha256": "1615d673f4fc07ecdd2a2bc6bd4655b58757f7269e3c9eb99def2d789268abf4"
+    },
+    {
+      "month": "2025-04",
+      "path": "data/year=2025/month=04/train-00056-of-00065.parquet",
+      "bytes": 1022403650,
+      "lfsSha256": "6b8da7d5fea18846420d694d3d465f8bb31f83b416a53996ffad49a85c00bb7f"
+    },
+    {
+      "month": "2025-05",
+      "path": "data/year=2025/month=05/train-00021-of-00067.parquet",
+      "bytes": 1018454480,
+      "lfsSha256": "ba9ad1704f3d8e443d5877719f2f9feb37f4eb8aaeda2c0536320ca7f6f097da"
+    },
+    {
+      "month": "2025-05",
+      "path": "data/year=2025/month=05/train-00033-of-00067.parquet",
+      "bytes": 1008672924,
+      "lfsSha256": "7ef3c47fd835967ef3920089379d6e4b27a273b8c05c37b7b5eca01836bd781b"
+    },
+    {
+      "month": "2025-05",
+      "path": "data/year=2025/month=05/train-00058-of-00067.parquet",
+      "bytes": 1012856746,
+      "lfsSha256": "ab8fe01570398af18ceef9e15e2396079b7c2a661dfaf79164e61ce1b375d1c5"
+    },
+    {
+      "month": "2025-08",
+      "path": "data/year=2025/month=08/train-00021-of-00066.parquet",
+      "bytes": 1012801418,
+      "lfsSha256": "8d5a7fb237d1f8a86b583045f36e7132533f886d586ad0b49c64494b6a7fcc05"
+    },
+    {
+      "month": "2025-08",
+      "path": "data/year=2025/month=08/train-00039-of-00066.parquet",
+      "bytes": 1009807679,
+      "lfsSha256": "7f547b4492dbe8c7edb113f01c5765098cad365811228ea0b4bed607a538501f"
+    },
+    {
+      "month": "2025-08",
+      "path": "data/year=2025/month=08/train-00049-of-00066.parquet",
+      "bytes": 1015498743,
+      "lfsSha256": "bd12ab100a1e24caf8601ef637d4e5ece909f8d87dfdd0e3db73aede3debc9db"
+    },
+    {
+      "month": "2025-09",
+      "path": "data/year=2025/month=09/train-00004-of-00062.parquet",
+      "bytes": 1002972416,
+      "lfsSha256": "322dfe00417125c1a0ea586b959fe1efda976ef74610f914cc5f217f6a35c2df"
+    },
+    {
+      "month": "2025-09",
+      "path": "data/year=2025/month=09/train-00024-of-00062.parquet",
+      "bytes": 1012881846,
+      "lfsSha256": "bc90b8afc1b4461e3965f7005164d81e3615c7a18a921d11658a6a50136337ad"
+    },
+    {
+      "month": "2025-09",
+      "path": "data/year=2025/month=09/train-00050-of-00062.parquet",
+      "bytes": 1002451933,
+      "lfsSha256": "23621743fbeb86310aaab3b8533d21ccedd96101ddf812591bdca844eaa710c6"
+    }
+  ]
+}

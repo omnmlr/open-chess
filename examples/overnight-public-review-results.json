@@ -1,0 +1,1599 @@
+{
+  "kind": "local-public-game-review-and-opponent-diagnostic-v1",
+  "source": {
+    "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2013-01.pgn.zst",
+    "license": "CC0-1.0",
+    "archiveSha256": "aa40b3671fa3cf1072eb182892cd90b0e1e003a4a5943492f64b77e7f3fd1635",
+    "licenseUrl": "https://database.lichess.org/",
+    "selection": "First legal completed standard game in archive order with both ratings inside band, minimum 40/50/60 plies for three bands respectively and maximum 140; default starting board. PGN stripped of identifiers, tags, comments and annotations; one archive ordinal per selection. Historical ratings and moves only; bot status not independently established."
+  },
+  "engine": "Stockfish 19",
+  "engineSha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "nodesPerReviewSearch": 8000,
+  "opponentNodes": 30000,
+  "results": [
+    {
+      "fixture": "1200–1599",
+      "archiveGameOrdinal": 6,
+      "plies": 63,
+      "reviewedPlies": 63,
+      "pages": 8,
+      "reviewWallMs": 5725,
+      "searches": 98,
+      "processes": 8,
+      "maxPageBytes": 22049,
+      "statuses": {
+        "same-returned-move": 28,
+        "bounded": 14,
+        "exact-estimates": 15,
+        "unstable-search-order": 6
+      },
+      "criticalKinds": {
+        "large-centipawn-loss-lower-bound": 1,
+        "large-centipawn-loss": 1
+      },
+      "examples": [
+        {
+          "ply": 26,
+          "side": "black",
+          "san": "b5",
+          "kind": "large-centipawn-loss-lower-bound",
+          "best": {
+            "uci": "b6c5",
+            "san": "bxc5",
+            "pv": [
+              "b6c5",
+              "b1d2"
+            ],
+            "sanLine": [
+              "bxc5",
+              "Nd2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 136,
+              "bound": "lowerbound",
+              "perspective": "black",
+              "label": "≥ +1.36"
+            },
+            "wdl": {
+              "win": 858,
+              "draw": 142,
+              "loss": 0,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0.929,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 12,
+            "nodes": 8004
+          },
+          "played": {
+            "uci": "b6b5",
+            "san": "b5",
+            "pv": [
+              "b6b5",
+              "c5e3",
+              "b5c4",
+              "g1h1",
+              "b7c8",
+              "b2b4",
+              "g7f8",
+              "a2a4",
+              "f8b4",
+              "a4a5"
+            ],
+            "sanLine": [
+              "b5",
+              "Qe3",
+              "bxc4",
+              "Kh1",
+              "Bc8",
+              "b4",
+              "Bf8",
+              "a4",
+              "Bxb4",
+              "a5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -925,
+              "bound": "exact",
+              "perspective": "black",
+              "label": "-9.25"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 14,
+            "nodes": 8006
+          },
+          "comparison": {
+            "status": "bounded",
+            "cpLoss": null,
+            "cpLossLowerBound": 1061,
+            "expectedScoreLoss": null,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss-lower-bound",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 8,
+                "n": 2,
+                "b": 0,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [
+                "c3",
+                "c4"
+              ],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f2",
+                "g2",
+                "h2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 8,
+                "n": 0,
+                "b": 2,
+                "r": 2,
+                "q": 0,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [
+                "h6",
+                "h7"
+              ],
+              "doubledPawns": [
+                "h6",
+                "h7"
+              ],
+              "bishopPair": true,
+              "kingFrontPawns": [
+                "d7",
+                "f7"
+              ],
+              "absolutePins": []
+            }
+          }
+        },
+        {
+          "ply": 58,
+          "side": "black",
+          "san": "d5",
+          "kind": "large-centipawn-loss",
+          "best": {
+            "uci": "e7d7",
+            "san": "Kd7",
+            "pv": [
+              "e7d7",
+              "h8h6",
+              "e5e4",
+              "h6h5",
+              "c5f5",
+              "h2h4",
+              "f5f2",
+              "f1f2"
+            ],
+            "sanLine": [
+              "Kd7",
+              "Qxh6",
+              "e4",
+              "Qh5",
+              "Rf5",
+              "h4",
+              "Rxf2",
+              "Rfxf2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -1068,
+              "bound": "exact",
+              "perspective": "black",
+              "label": "-10.68"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 12,
+            "nodes": 8004
+          },
+          "played": {
+            "uci": "d6d5",
+            "san": "d5",
+            "pv": [
+              "d6d5",
+              "h8e5",
+              "e7f8",
+              "e5h8",
+              "f8e7",
+              "f1e1",
+              "e7d7",
+              "h8e8",
+              "d7d6",
+              "e8d8",
+              "d6c6",
+              "d8a8"
+            ],
+            "sanLine": [
+              "d5",
+              "Qxe5+",
+              "Kf8",
+              "Qh8+",
+              "Ke7",
+              "Re1+",
+              "Kd7",
+              "Qe8+",
+              "Kd6",
+              "Qd8+",
+              "Kc6",
+              "Qa8+"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -1251,
+              "bound": "exact",
+              "perspective": "black",
+              "label": "-12.51"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 15,
+            "nodes": 8011
+          },
+          "comparison": {
+            "status": "exact-estimates",
+            "cpLoss": 183,
+            "cpLossLowerBound": 183,
+            "expectedScoreLoss": 0,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 4,
+                "n": 0,
+                "b": 0,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [
+                "a2"
+              ],
+              "isolatedPawns": [
+                "a2"
+              ],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f2",
+                "h2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 6,
+                "n": 0,
+                "b": 0,
+                "r": 1,
+                "q": 0,
+                "k": 1
+              },
+              "passedPawns": [
+                "c7",
+                "d6"
+              ],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "d6"
+              ],
+              "absolutePins": []
+            }
+          }
+        }
+      ],
+      "opponent": [
+        {
+          "ply": 13,
+          "side": "w",
+          "observed": "c2c3",
+          "choices": {
+            "gentle": {
+              "chosen": "c2c3",
+              "engineReturnedMove": "c2c3",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 1,
+              "rankingDepth": 8,
+              "hadBounds": false,
+              "wallMs": 329
+            },
+            "balanced": {
+              "chosen": "c2c3",
+              "engineReturnedMove": "c2c3",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 1,
+              "rankingDepth": 9,
+              "hadBounds": false,
+              "wallMs": 357
+            },
+            "strong": {
+              "chosen": "c2c3",
+              "engineReturnedMove": "c2c3",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 12,
+              "hadBounds": true,
+              "wallMs": 438
+            }
+          }
+        },
+        {
+          "ply": 32,
+          "side": "b",
+          "observed": "g7c3",
+          "choices": {
+            "gentle": {
+              "chosen": "g7c3",
+              "engineReturnedMove": "g7c3",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 5,
+              "rankingDepth": 11,
+              "hadBounds": false,
+              "wallMs": 563
+            },
+            "balanced": {
+              "chosen": "g7c3",
+              "engineReturnedMove": "g7c3",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 1,
+              "rankingDepth": 12,
+              "hadBounds": false,
+              "wallMs": 447
+            },
+            "strong": {
+              "chosen": "g7c3",
+              "engineReturnedMove": "g7c3",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 14,
+              "hadBounds": false,
+              "wallMs": 360
+            }
+          }
+        },
+        {
+          "ply": 50,
+          "side": "b",
+          "observed": "b8b5",
+          "choices": {
+            "gentle": {
+              "chosen": "g8g7",
+              "engineReturnedMove": "b8b6",
+              "differentFromEngineReturnedMove": true,
+              "observedMoveMatch": false,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 5,
+              "rankingDepth": 12,
+              "hadBounds": false,
+              "wallMs": 386
+            },
+            "balanced": {
+              "chosen": "e8d7",
+              "engineReturnedMove": "g5g4",
+              "differentFromEngineReturnedMove": true,
+              "observedMoveMatch": false,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 3,
+              "rankingDepth": 11,
+              "hadBounds": false,
+              "wallMs": 422
+            },
+            "strong": {
+              "chosen": "g5g4",
+              "engineReturnedMove": "g5g4",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 13,
+              "hadBounds": false,
+              "wallMs": 300
+            }
+          }
+        }
+      ]
+    },
+    {
+      "fixture": "1600–1899",
+      "archiveGameOrdinal": 8,
+      "plies": 55,
+      "reviewedPlies": 55,
+      "pages": 7,
+      "reviewWallMs": 3993,
+      "searches": 94,
+      "processes": 7,
+      "maxPageBytes": 32894,
+      "statuses": {
+        "same-returned-move": 16,
+        "bounded": 29,
+        "exact-estimates": 6,
+        "different-score-kinds": 4
+      },
+      "criticalKinds": {
+        "large-centipawn-loss-lower-bound": 2,
+        "large-centipawn-loss": 3,
+        "played-line-allows-mate": 2,
+        "winning-mate-not-preserved": 2
+      },
+      "examples": [
+        {
+          "ply": 36,
+          "side": "black",
+          "san": "Nf6",
+          "kind": "large-centipawn-loss-lower-bound",
+          "best": {
+            "uci": "f7f5",
+            "san": "f5",
+            "pv": [
+              "f7f5",
+              "h3h4"
+            ],
+            "sanLine": [
+              "f5",
+              "h4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 8,
+              "bound": "lowerbound",
+              "perspective": "black",
+              "label": "≥ +0.08"
+            },
+            "wdl": {
+              "win": 13,
+              "draw": 981,
+              "loss": 6,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0.5035,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 10,
+            "nodes": 8021
+          },
+          "played": {
+            "uci": "d7f6",
+            "san": "Nf6",
+            "pv": [
+              "d7f6",
+              "c4c5"
+            ],
+            "sanLine": [
+              "Nf6",
+              "c5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -202,
+              "bound": "upperbound",
+              "perspective": "black",
+              "label": "≤ -2.02"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 8,
+              "loss": 992,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0.004,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 10,
+            "nodes": 8000
+          },
+          "comparison": {
+            "status": "bounded",
+            "cpLoss": null,
+            "cpLossLowerBound": 210,
+            "expectedScoreLoss": null,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss-lower-bound",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 8,
+                "n": 1,
+                "b": 1,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f2",
+                "g2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 8,
+                "n": 2,
+                "b": 0,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f7"
+              ],
+              "absolutePins": []
+            }
+          }
+        },
+        {
+          "ply": 44,
+          "side": "black",
+          "san": "Nfxd5",
+          "kind": "large-centipawn-loss-lower-bound",
+          "best": {
+            "uci": "e8g8",
+            "san": "O-O",
+            "pv": [
+              "e8g8",
+              "d5d6"
+            ],
+            "sanLine": [
+              "O-O",
+              "d6"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -188,
+              "bound": "lowerbound",
+              "perspective": "black",
+              "label": "≥ -1.88"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 15,
+              "loss": 985,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0.0075,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 11,
+            "nodes": 8009
+          },
+          "played": {
+            "uci": "f6d5",
+            "san": "Nfxd5",
+            "pv": [
+              "f6d5",
+              "e3e5",
+              "e8g8",
+              "b6d7",
+              "f7f6",
+              "d7f8",
+              "b8f8",
+              "e5e6",
+              "f8f7",
+              "e2f3",
+              "d5f4",
+              "e6e4"
+            ],
+            "sanLine": [
+              "Nfxd5",
+              "Qxe5",
+              "O-O",
+              "Nd7",
+              "f6",
+              "Nxf8",
+              "Rxf8",
+              "Qe6+",
+              "Rf7",
+              "Bf3",
+              "Nf4",
+              "Qe4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -408,
+              "bound": "exact",
+              "perspective": "black",
+              "label": "-4.08"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 13,
+            "nodes": 8003
+          },
+          "comparison": {
+            "status": "bounded",
+            "cpLoss": null,
+            "cpLossLowerBound": 220,
+            "expectedScoreLoss": null,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss-lower-bound",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 8,
+                "n": 1,
+                "b": 1,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [
+                "d3",
+                "d5"
+              ],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f2",
+                "g2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 7,
+                "n": 2,
+                "b": 0,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f7"
+              ],
+              "absolutePins": []
+            }
+          }
+        },
+        {
+          "ply": 46,
+          "side": "black",
+          "san": "Rd8",
+          "kind": "large-centipawn-loss",
+          "best": {
+            "uci": "e8g8",
+            "san": "O-O",
+            "pv": [
+              "e8g8",
+              "b6d7",
+              "g6g7",
+              "e5g7",
+              "g8g7",
+              "d7b8",
+              "d5c3",
+              "b8d7",
+              "c3e2",
+              "g1h2"
+            ],
+            "sanLine": [
+              "O-O",
+              "Nd7",
+              "Qg7",
+              "Qxg7+",
+              "Kxg7",
+              "Nxb8",
+              "Nc3",
+              "Nd7",
+              "Nxe2+",
+              "Kh2"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -403,
+              "bound": "exact",
+              "perspective": "black",
+              "label": "-4.03"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 14,
+            "nodes": 8016
+          },
+          "played": {
+            "uci": "b8d8",
+            "san": "Rd8",
+            "pv": [
+              "b8d8",
+              "e5h8",
+              "g6g8",
+              "h8g8",
+              "e7g8",
+              "e2h5",
+              "d5f4",
+              "b1e1",
+              "e8f8",
+              "h5f7",
+              "f8f7"
+            ],
+            "sanLine": [
+              "Rd8",
+              "Qxh8+",
+              "Qg8",
+              "Qxg8+",
+              "Nxg8",
+              "Bxh5",
+              "Nf4",
+              "Rbe1+",
+              "Kf8",
+              "Bxf7",
+              "Kxf7"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -860,
+              "bound": "exact",
+              "perspective": "black",
+              "label": "-8.60"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 15,
+            "nodes": 8000
+          },
+          "comparison": {
+            "status": "exact-estimates",
+            "cpLoss": 457,
+            "cpLossLowerBound": 457,
+            "expectedScoreLoss": 0,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 7,
+                "n": 1,
+                "b": 1,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f2",
+                "g2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 6,
+                "n": 2,
+                "b": 0,
+                "r": 2,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "f7"
+              ],
+              "absolutePins": [
+                {
+                  "king": "e8",
+                  "piece": "n",
+                  "pinned": "e7",
+                  "pinner": "e5",
+                  "slider": "q"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "opponent": [
+        {
+          "ply": 11,
+          "side": "w",
+          "observed": "h2h3",
+          "choices": {
+            "gentle": {
+              "chosen": "f1e2",
+              "engineReturnedMove": "f1e2",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 8,
+              "hadBounds": false,
+              "wallMs": 308
+            },
+            "balanced": {
+              "chosen": "f1e2",
+              "engineReturnedMove": "f1e2",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 10,
+              "hadBounds": true,
+              "wallMs": 314
+            },
+            "strong": {
+              "chosen": "f1e2",
+              "engineReturnedMove": "f1e2",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 13,
+              "hadBounds": false,
+              "wallMs": 316
+            }
+          }
+        },
+        {
+          "ply": 28,
+          "side": "b",
+          "observed": "d4a7",
+          "choices": {
+            "gentle": {
+              "chosen": "d7c5",
+              "engineReturnedMove": "d7c5",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 7,
+              "hadBounds": false,
+              "wallMs": 447
+            },
+            "balanced": {
+              "chosen": "e8c8",
+              "engineReturnedMove": "d7c5",
+              "differentFromEngineReturnedMove": true,
+              "observedMoveMatch": false,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 3,
+              "rankingDepth": 8,
+              "hadBounds": false,
+              "wallMs": 360
+            },
+            "strong": {
+              "chosen": "d7c5",
+              "engineReturnedMove": "d7c5",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 12,
+              "hadBounds": true,
+              "wallMs": 336
+            }
+          }
+        },
+        {
+          "ply": 44,
+          "side": "b",
+          "observed": "f6d5",
+          "choices": {
+            "gentle": {
+              "chosen": "e8g8",
+              "engineReturnedMove": "e8g8",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 2,
+              "rankingDepth": 10,
+              "hadBounds": false,
+              "wallMs": 384
+            },
+            "balanced": {
+              "chosen": "e8g8",
+              "engineReturnedMove": "e8g8",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 1,
+              "rankingDepth": 10,
+              "hadBounds": false,
+              "wallMs": 498
+            },
+            "strong": {
+              "chosen": "e8g8",
+              "engineReturnedMove": "e8g8",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 12,
+              "hadBounds": true,
+              "wallMs": 384
+            }
+          }
+        }
+      ]
+    },
+    {
+      "fixture": "1900+",
+      "archiveGameOrdinal": 336,
+      "plies": 101,
+      "reviewedPlies": 101,
+      "pages": 13,
+      "reviewWallMs": 8194,
+      "searches": 151,
+      "processes": 13,
+      "maxPageBytes": 24309,
+      "statuses": {
+        "bounded": 33,
+        "exact-estimates": 15,
+        "same-returned-move": 51,
+        "unstable-search-order": 2
+      },
+      "criticalKinds": {
+        "large-centipawn-loss-lower-bound": 4,
+        "large-centipawn-loss": 1,
+        "large-advantage-not-preserved": 1
+      },
+      "examples": [
+        {
+          "ply": 29,
+          "side": "white",
+          "san": "Nd2",
+          "kind": "large-centipawn-loss-lower-bound",
+          "best": {
+            "uci": "f3e5",
+            "san": "Ne5",
+            "pv": [
+              "f3e5",
+              "d7e5"
+            ],
+            "sanLine": [
+              "Ne5",
+              "Nxe5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 102,
+              "bound": "lowerbound",
+              "perspective": "white",
+              "label": "≥ +1.02"
+            },
+            "wdl": {
+              "win": 520,
+              "draw": 480,
+              "loss": 0,
+              "units": "per-mille",
+              "perspective": "white",
+              "expectedScore": 0.76,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 11,
+            "nodes": 8005
+          },
+          "played": {
+            "uci": "f3d2",
+            "san": "Nd2",
+            "pv": [
+              "f3d2",
+              "e6e5"
+            ],
+            "sanLine": [
+              "Nd2",
+              "e5"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -70,
+              "bound": "upperbound",
+              "perspective": "white",
+              "label": "≤ -0.70"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 818,
+              "loss": 182,
+              "units": "per-mille",
+              "perspective": "white",
+              "expectedScore": 0.409,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 12,
+            "nodes": 8005
+          },
+          "comparison": {
+            "status": "bounded",
+            "cpLoss": null,
+            "cpLossLowerBound": 172,
+            "expectedScoreLoss": null,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss-lower-bound",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 6,
+                "n": 1,
+                "b": 2,
+                "r": 1,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": true,
+              "kingFrontPawns": [
+                "f2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 6,
+                "n": 1,
+                "b": 2,
+                "r": 1,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [
+                "c6"
+              ],
+              "doubledPawns": [
+                "e4",
+                "e6"
+              ],
+              "bishopPair": true,
+              "kingFrontPawns": [
+                "f7",
+                "g7",
+                "h7"
+              ],
+              "absolutePins": []
+            }
+          }
+        },
+        {
+          "ply": 47,
+          "side": "white",
+          "san": "Qa6",
+          "kind": "large-centipawn-loss",
+          "best": {
+            "uci": "c4d5",
+            "san": "Bxd5",
+            "pv": [
+              "c4d5",
+              "e6d5",
+              "c5c6",
+              "e7d6",
+              "h2d6",
+              "d8d6",
+              "c6c7",
+              "e8d7",
+              "c7c8q",
+              "d7c8",
+              "b7c8",
+              "g8g7"
+            ],
+            "sanLine": [
+              "Bxd5",
+              "exd5",
+              "c6",
+              "Bd6",
+              "Bxd6",
+              "Qxd6",
+              "c7",
+              "Bd7",
+              "c8=Q+",
+              "Bxc8",
+              "Qxc8+",
+              "Kg7"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 661,
+              "bound": "exact",
+              "perspective": "white",
+              "label": "+6.61"
+            },
+            "wdl": {
+              "win": 1000,
+              "draw": 0,
+              "loss": 0,
+              "units": "per-mille",
+              "perspective": "white",
+              "expectedScore": 1,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 13,
+            "nodes": 8002
+          },
+          "played": {
+            "uci": "b7a6",
+            "san": "Qa6",
+            "pv": [
+              "b7a6",
+              "d8d7",
+              "a6a2",
+              "g8f7",
+              "h2e5",
+              "f7g6",
+              "f1g3",
+              "d7a4"
+            ],
+            "sanLine": [
+              "Qa6",
+              "Qd7",
+              "Qa2",
+              "Kf7",
+              "Be5",
+              "Kg6",
+              "Ng3",
+              "Qa4"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": 494,
+              "bound": "exact",
+              "perspective": "white",
+              "label": "+4.94"
+            },
+            "wdl": {
+              "win": 1000,
+              "draw": 0,
+              "loss": 0,
+              "units": "per-mille",
+              "perspective": "white",
+              "expectedScore": 1,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 12,
+            "nodes": 8002
+          },
+          "comparison": {
+            "status": "exact-estimates",
+            "cpLoss": 167,
+            "cpLossLowerBound": 167,
+            "expectedScoreLoss": 0,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 5,
+                "n": 1,
+                "b": 2,
+                "r": 0,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [
+                "c5"
+              ],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": true,
+              "kingFrontPawns": [
+                "g2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 4,
+                "n": 1,
+                "b": 2,
+                "r": 0,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [
+                "e4",
+                "e6"
+              ],
+              "doubledPawns": [
+                "e4",
+                "e6"
+              ],
+              "bishopPair": true,
+              "kingFrontPawns": [
+                "h7"
+              ],
+              "absolutePins": []
+            }
+          }
+        },
+        {
+          "ply": 52,
+          "side": "black",
+          "san": "Qe7",
+          "kind": "large-centipawn-loss-lower-bound",
+          "best": {
+            "uci": "d8c7",
+            "san": "Qc7",
+            "pv": [
+              "d8c7",
+              "d6a6"
+            ],
+            "sanLine": [
+              "Qc7",
+              "Qa6"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -380,
+              "bound": "lowerbound",
+              "perspective": "black",
+              "label": "≥ -3.80"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 13,
+            "nodes": 8005
+          },
+          "played": {
+            "uci": "d8e7",
+            "san": "Qe7",
+            "pv": [
+              "d8e7",
+              "d6e5",
+              "e7f6",
+              "e5b8",
+              "g8g7",
+              "b8b7"
+            ],
+            "sanLine": [
+              "Qe7",
+              "Qe5",
+              "Qf6",
+              "Qb8+",
+              "Kg7",
+              "Qb7"
+            ],
+            "score": {
+              "kind": "cp",
+              "value": -545,
+              "bound": "exact",
+              "perspective": "black",
+              "label": "-5.45"
+            },
+            "wdl": {
+              "win": 0,
+              "draw": 0,
+              "loss": 1000,
+              "units": "per-mille",
+              "perspective": "black",
+              "expectedScore": 0,
+              "basis": "engine self-play WDL estimate, not human win probability"
+            },
+            "depth": 13,
+            "nodes": 8003
+          },
+          "comparison": {
+            "status": "bounded",
+            "cpLoss": null,
+            "cpLossLowerBound": 165,
+            "expectedScoreLoss": null,
+            "mateTransition": null,
+            "lostAdvantage": false,
+            "critical": "large-centipawn-loss-lower-bound",
+            "interpretation": "Heuristic flag from limited same-root engine searches; deeper verification may change it."
+          },
+          "tactical": null,
+          "rootBoardEvidence": {
+            "white": {
+              "material": {
+                "p": 5,
+                "n": 1,
+                "b": 1,
+                "r": 0,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [
+                "c5"
+              ],
+              "isolatedPawns": [],
+              "doubledPawns": [],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "g2"
+              ],
+              "absolutePins": []
+            },
+            "black": {
+              "material": {
+                "p": 4,
+                "n": 1,
+                "b": 1,
+                "r": 0,
+                "q": 1,
+                "k": 1
+              },
+              "passedPawns": [],
+              "isolatedPawns": [
+                "e4",
+                "e6"
+              ],
+              "doubledPawns": [
+                "e4",
+                "e6"
+              ],
+              "bishopPair": false,
+              "kingFrontPawns": [
+                "h7"
+              ],
+              "absolutePins": []
+            }
+          }
+        }
+      ],
+      "opponent": [
+        {
+          "ply": 21,
+          "side": "w",
+          "observed": "a3b4",
+          "choices": {
+            "gentle": {
+              "chosen": "a3b4",
+              "engineReturnedMove": "a3b4",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 1,
+              "rankingDepth": 10,
+              "hadBounds": false,
+              "wallMs": 431
+            },
+            "balanced": {
+              "chosen": "a3b4",
+              "engineReturnedMove": "a3b4",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 1,
+              "rankingDepth": 13,
+              "hadBounds": false,
+              "wallMs": 325
+            },
+            "strong": {
+              "chosen": "a3b4",
+              "engineReturnedMove": "a3b4",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 13,
+              "hadBounds": true,
+              "wallMs": 315
+            }
+          }
+        },
+        {
+          "ply": 51,
+          "side": "w",
+          "observed": "a6d6",
+          "choices": {
+            "gentle": {
+              "chosen": "a6d6",
+              "engineReturnedMove": "c4d5",
+              "differentFromEngineReturnedMove": true,
+              "observedMoveMatch": true,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 2,
+              "rankingDepth": 11,
+              "hadBounds": false,
+              "wallMs": 355
+            },
+            "balanced": {
+              "chosen": "c4d5",
+              "engineReturnedMove": "c4d5",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 1,
+              "rankingDepth": 12,
+              "hadBounds": false,
+              "wallMs": 347
+            },
+            "strong": {
+              "chosen": "c4d5",
+              "engineReturnedMove": "c4d5",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": false,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 15,
+              "hadBounds": false,
+              "wallMs": 395
+            }
+          }
+        },
+        {
+          "ply": 81,
+          "side": "w",
+          "observed": "f2e2",
+          "choices": {
+            "gentle": {
+              "chosen": "f2e2",
+              "engineReturnedMove": "f2e1",
+              "differentFromEngineReturnedMove": true,
+              "observedMoveMatch": true,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 3,
+              "rankingDepth": 10,
+              "hadBounds": false,
+              "wallMs": 363
+            },
+            "balanced": {
+              "chosen": "f2f1",
+              "engineReturnedMove": "f2e2",
+              "differentFromEngineReturnedMove": true,
+              "observedMoveMatch": false,
+              "method": "deterministic-bounded-multipv-choice",
+              "eligibleAlternatives": 3,
+              "rankingDepth": 21,
+              "hadBounds": false,
+              "wallMs": 337
+            },
+            "strong": {
+              "chosen": "f2e2",
+              "engineReturnedMove": "f2e2",
+              "differentFromEngineReturnedMove": false,
+              "observedMoveMatch": true,
+              "method": "actual-best-move",
+              "eligibleAlternatives": 0,
+              "rankingDepth": 30,
+              "hadBounds": false,
+              "wallMs": 375
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "totalPlies": 219,
+    "totalReviewed": 219,
+    "opponentPositions": 9,
+    "profileObservedMoveMatches": {
+      "gentle": 5,
+      "balanced": 3,
+      "strong": 4
+    },
+    "profileBoundedSelectionCount": {
+      "gentle": 5,
+      "balanced": 3,
+      "strong": 0
+    },
+    "profileActualNonBestChoices": {
+      "gentle": 3,
+      "balanced": 3,
+      "strong": 0
+    },
+    "profileDifferentFromStrong": {
+      "gentle": 2,
+      "balanced": 3,
+      "strong": 0
+    }
+  },
+  "limitations": "Three historical dataset games; rating bands help vary complexity but are not a representative sample, past human decisions are not move distributions, and bot status is not independently established. Profile match counts are descriptive only, not a human-likeness/Elo claim. Engine losses and candidate lines are bounded proposals, exact immediate-mate facts are legal enumeration. Local serial runtime, no cloud qualification."
+}

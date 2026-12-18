@@ -1,0 +1,325 @@
+{
+  "kind": "authored-local-career-20k-qualification",
+  "complete": true,
+  "source": "20,000 deterministic legally replayed LOCAL completed PGNs authored solely for scale; no public provider or real player",
+  "reopenedAfterSigkill": {
+    "committedBefore": 10000,
+    "completeBefore": false,
+    "statusBefore": "importing",
+    "reopenMs": 11.73796299999998,
+    "partialReportMs": 1128.810147
+  },
+  "secondImport": {
+    "elapsed": 31030.778543,
+    "resources": {
+      "userCpuSeconds": 30.676208,
+      "systemCpuSeconds": 1.070547,
+      "processPeakRssKiB": 242744
+    },
+    "batchCount": 101,
+    "batchMedianMs": 301.26367500000197,
+    "batchP95Ms": 370.69534700000077,
+    "maxBatchWallMs": 381.24046599999997,
+    "sampledScratchBytesPeak": 64072906,
+    "sampledRSSKiB": 242744,
+    "committedSegments": 10100,
+    "committedGames": 20000,
+    "observations": 20100,
+    "duplicates": 100,
+    "rejected": 0,
+    "complete": false
+  },
+  "final": {
+    "games": 20000,
+    "observations": 20100,
+    "duplicates": 100,
+    "rejected": 0,
+    "complete": true,
+    "dbBytes": 52887552
+  },
+  "expected": {
+    "games": 20000,
+    "wins": 11429,
+    "draws": 2857,
+    "losses": 5714,
+    "moves": 106656,
+    "flags": 359,
+    "clockMoves": 86656,
+    "median": 13.5,
+    "score": 64.2875
+  },
+  "actual": {
+    "games": 20000,
+    "wins": 11429,
+    "draws": 2857,
+    "losses": 5714,
+    "moves": 106656,
+    "clockMoves": 86656,
+    "median": 13.5,
+    "flags": 359
+  },
+  "directReport": {
+    "overallMs": 2258.0120849999985,
+    "overallBytes": 62477,
+    "leftMs": 27.028270999995584,
+    "rightMs": 33.57218799999828,
+    "left": {
+      "games": 30,
+      "wins": 17,
+      "draws": 5,
+      "losses": 8,
+      "moves": 120,
+      "flags": 0,
+      "clockMoves": 90,
+      "median": 19,
+      "score": 65
+    },
+    "right": {
+      "games": 117,
+      "wins": 69,
+      "draws": 15,
+      "losses": 33,
+      "moves": 468,
+      "flags": 0,
+      "clockMoves": 351,
+      "median": 8,
+      "score": 65.38461538461539
+    },
+    "filters": {
+      "left": {
+        "from": 1672531200000,
+        "through": 1704067199000,
+        "timeClasses": [
+          "rapid"
+        ],
+        "color": "white",
+        "opening": "B20",
+        "relativeOpponentRatingMin": 0
+      },
+      "right": {
+        "from": 1704067200000,
+        "through": 1767225599000,
+        "timeClasses": [
+          "blitz"
+        ],
+        "color": "black",
+        "opening": "D30",
+        "opponentRatingMax": 1500
+      },
+      "month": {
+        "from": 1748736000000,
+        "through": 1751327999000,
+        "source": "pgn",
+        "rated": null
+      }
+    }
+  },
+  "privateEvidenceTraversal": {
+    "pages": 200,
+    "distinctGames": 20000,
+    "maxPageBytes": 77593,
+    "wallMs": 3346.1208629999965
+  },
+  "consumer": {
+    "transport": "controlled loopback HTTP private-helper fallback (Unix unavailable)",
+    "setupMs": 1083.6135320000103,
+    "calls": [
+      {
+        "name": "get_full_chess_history_status",
+        "wallMs": 27.84321700000146,
+        "structuredBytes": 1092,
+        "totalReturnBytes": 1477,
+        "textChars": 324
+      },
+      {
+        "name": "analyze_full_chess_history",
+        "wallMs": 2233.2506439999997,
+        "structuredBytes": 70877,
+        "totalReturnBytes": 81019,
+        "textChars": 1440
+      },
+      {
+        "name": "compare_full_chess_history",
+        "wallMs": 84.75210199999856,
+        "structuredBytes": 7084,
+        "totalReturnBytes": 11130,
+        "textChars": 1204
+      },
+      {
+        "name": "analyze_full_chess_history",
+        "wallMs": 2262.912621999996,
+        "structuredBytes": 70877,
+        "totalReturnBytes": 81019,
+        "textChars": 1440
+      },
+      {
+        "name": "compare_full_chess_history",
+        "wallMs": 76.01619599999685,
+        "structuredBytes": 7084,
+        "totalReturnBytes": 11130,
+        "textChars": 1204
+      },
+      {
+        "name": "analyze_full_chess_history",
+        "wallMs": 2382.8408249999993,
+        "structuredBytes": 70877,
+        "totalReturnBytes": 81019,
+        "textChars": 1440
+      },
+      {
+        "name": "compare_full_chess_history",
+        "wallMs": 71.01554299999407,
+        "structuredBytes": 7084,
+        "totalReturnBytes": 11130,
+        "textChars": 1204
+      },
+      {
+        "name": "compare_full_chess_history",
+        "wallMs": 1719.5012669999996,
+        "structuredBytes": 5221,
+        "totalReturnBytes": 7811,
+        "textChars": 908
+      },
+      {
+        "name": "analyze_full_chess_history",
+        "wallMs": 49.23799799999688,
+        "structuredBytes": 52754,
+        "totalReturnBytes": 62794,
+        "textChars": 1415
+      },
+      {
+        "name": "investigate_full_chess_history",
+        "wallMs": 167.941485000003,
+        "structuredBytes": 18672,
+        "totalReturnBytes": 21981,
+        "textChars": 3220
+      },
+      {
+        "name": "get_full_history_skill_profile",
+        "wallMs": 2306.1986470000047,
+        "structuredBytes": 35159,
+        "totalReturnBytes": 40142,
+        "textChars": 2929
+      }
+    ],
+    "providerAttempts": 0,
+    "ordinaryAnalyticalToolsWithoutAutomaticGraphics": 5,
+    "phaseComparison": {
+      "left": {
+        "games": 833,
+        "wins": 476,
+        "draws": 119,
+        "losses": 238,
+        "moves": 9996,
+        "flags": 0,
+        "clockMoves": 1666,
+        "median": 19,
+        "score": 64.28571428571429
+      },
+      "right": {
+        "games": 833,
+        "wins": 476,
+        "draws": 119,
+        "losses": 238,
+        "moves": 9996,
+        "flags": 0,
+        "clockMoves": 1666,
+        "median": 8,
+        "score": 64.28571428571429
+      }
+    }
+  },
+  "secondProcessPeakRSSKiB": 318136,
+  "scratchBytesAfter": 64072394,
+  "fixtureManifest": {
+    "games": 20000,
+    "checkpoint": 10000,
+    "duplicateOverlap": 100,
+    "files": [
+      {
+        "label": "first",
+        "bytes": 5557789,
+        "sha256": "5f57a1a2df68a8bebe041e1747a61f3aac8ca92d681f52ea9c4146f5a1621ca5"
+      },
+      {
+        "label": "second",
+        "bytes": 5625668,
+        "sha256": "9bbefd02f9a972562c700ec9e44865e0eeb5728090c4c72285a1edf7188f0716"
+      }
+    ],
+    "baseUtc": "2022-01-01T00:00:00.000Z",
+    "dateStepMs": 7200000,
+    "templatePlies": [
+      8,
+      8,
+      8,
+      8,
+      24,
+      8
+    ],
+    "timeClasses": [
+      "bullet",
+      "blitz",
+      "rapid",
+      "classical"
+    ]
+  },
+  "firstProcessActuallyKilledAfterCommit": true,
+  "firstPhase": {
+    "phase": "first-committed-import",
+    "import": {
+      "elapsed": 28676.823921,
+      "resources": {
+        "userCpuSeconds": 28.903324,
+        "systemCpuSeconds": 0.409246,
+        "processPeakRssKiB": 242100
+      },
+      "batchCount": 100,
+      "batchMedianMs": 277.09337300000016,
+      "batchP95Ms": 334.77319799999987,
+      "maxBatchWallMs": 394.18368799999996,
+      "sampledScratchBytesPeak": 37566348,
+      "sampledRSSKiB": 242100,
+      "committedSegments": 10000,
+      "committedGames": 10000,
+      "observations": 10000,
+      "duplicates": 0,
+      "rejected": 0,
+      "complete": false
+    },
+    "expected": {
+      "games": 10000,
+      "wins": 5716,
+      "draws": 1428,
+      "losses": 2856,
+      "moves": 53312,
+      "flags": 180,
+      "clockMoves": 43312,
+      "median": 13.5,
+      "score": 64.3
+    },
+    "partialReportMs": 1127.0400979999977,
+    "partialReportBytes": 62300,
+    "dbBytes": 26382336,
+    "progress": {
+      "stage": "importing",
+      "work": {
+        "unit": "local-input",
+        "totalKnown": false,
+        "committedSourceCursor": null
+      },
+      "committedGames": 10000,
+      "hasPartialStatistics": true,
+      "providerRecordsSeen": 10000,
+      "rejectedObservations": 0,
+      "duplicateObservations": 0,
+      "countersScope": "Cumulative record observations, including overlap and refresh; not a provider total."
+    },
+    "source": "authored local fixture"
+  },
+  "totalWallMs": 80556.964648,
+  "node": "v24.24.0",
+  "arch": "x64",
+  "scriptSha256": "eb347b77079898971bb402c5b4ef9f681eea407c9166d0d5fbbf125be4824b39",
+  "qualification": "Controlled local-file and local MCP transport only; not a real-provider sync, real-player analysis, device or production hosting qualification."
+}

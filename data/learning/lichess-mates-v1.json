@@ -1,0 +1,461 @@
+{
+  "source": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+  "license": "CC0-1.0",
+  "sourceRange": "bytes=0-262143",
+  "sourcePrefixSha256": "344e6e1f7a0a9193cb156f4084240bafd96a733d7164bf3899e250340587230e",
+  "sourceDecodedSha256": "f2d3870b1d7f7e0b29199a4f0cd08329a8803ec47ea5aaaabc1f059f737a1fec",
+  "validSourceRows": 4143,
+  "proofsAttempted": 24,
+  "selection": "Deterministic first suitable sample in source order; 16 mate-in-one and eight mate-in-two, stratified by color, endgame vs other phase, and source rating threshold. A convenience sample, not representative.",
+  "rows": [
+    {
+      "puzzleId": "0000H",
+      "initialFen": "r4rk1/pp3ppp/8/2bqp2b/3N4/P2Bn2P/1PPN1P2/R1BQ1RK1 w - - 1 15",
+      "sourceMoves": [
+        "d1h5",
+        "d5g2"
+      ],
+      "displayFen": "r4rk1/pp3ppp/8/2bqp2Q/3N4/P2Bn2P/1PPN1P2/R1B2RK1 b - - 0 15",
+      "depth": 1,
+      "rating": 916,
+      "sourceGameId": "EwHRkfas",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 100,
+      "solutions": [
+        "d5g2"
+      ],
+      "visited": 47
+    },
+    {
+      "puzzleId": "000Zo",
+      "initialFen": "4r3/1k6/pp3r2/1b2P2p/3R1p2/P1R2P2/1P4PP/6K1 w - - 0 35",
+      "sourceMoves": [
+        "e5f6",
+        "e8e1",
+        "g1f2",
+        "e1f1"
+      ],
+      "displayFen": "4r3/1k6/pp3P2/1b5p/3R1p2/P1R2P2/1P4PP/6K1 b - - 0 35",
+      "depth": 2,
+      "rating": 1350,
+      "sourceGameId": "n8Ff742v",
+      "phase": "endgame",
+      "sourcePopularity": 86,
+      "solutions": [
+        "e8e1"
+      ],
+      "visited": 718
+    },
+    {
+      "puzzleId": "000hf",
+      "initialFen": "r1bqk2r/pp1nbNp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 b kq - 0 19",
+      "sourceMoves": [
+        "e8f7",
+        "e2e6",
+        "f7f8",
+        "e6f7"
+      ],
+      "displayFen": "r1bq3r/pp1nbkp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 w - - 0 20",
+      "depth": 2,
+      "rating": 1386,
+      "sourceGameId": "71ygsFeE",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 92,
+      "solutions": [
+        "e2e6"
+      ],
+      "visited": 1718
+    },
+    {
+      "puzzleId": "000pA",
+      "initialFen": "5rk1/5pp1/7p/3p4/1ppPn3/1K2PPP1/1P2N1P1/r4R1R w - - 0 24",
+      "sourceMoves": [
+        "b3b4",
+        "f8b8"
+      ],
+      "displayFen": "5rk1/5pp1/7p/3p4/1KpPn3/4PPP1/1P2N1P1/r4R1R b - - 0 24",
+      "depth": 1,
+      "rating": 975,
+      "sourceGameId": "3dA5upN3",
+      "phase": "endgame",
+      "sourcePopularity": 100,
+      "solutions": [
+        "f8b8"
+      ],
+      "visited": 34
+    },
+    {
+      "puzzleId": "000rZ",
+      "initialFen": "2kr1b1r/p1p2pp1/2pqb3/7p/3N2n1/2NPB3/PPP2PPP/R2Q1RK1 w - - 2 13",
+      "sourceMoves": [
+        "d4e6",
+        "d6h2"
+      ],
+      "displayFen": "2kr1b1r/p1p2pp1/2pqN3/7p/6n1/2NPB3/PPP2PPP/R2Q1RK1 b - - 0 13",
+      "depth": 1,
+      "rating": 697,
+      "sourceGameId": "seIMDWkD",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 100,
+      "solutions": [
+        "d6h2"
+      ],
+      "visited": 38
+    },
+    {
+      "puzzleId": "001KR",
+      "initialFen": "6Qk/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K b - - 0 28",
+      "sourceMoves": [
+        "h8g8",
+        "f1f8"
+      ],
+      "displayFen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K w - - 0 29",
+      "depth": 1,
+      "rating": 533,
+      "sourceGameId": "TaT1Zl7z",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 100,
+      "solutions": [
+        "d1d8",
+        "f1f8"
+      ],
+      "visited": 45
+    },
+    {
+      "puzzleId": "001Wz",
+      "initialFen": "4r1k1/5ppp/r1p5/p1n1RP2/8/2P2N1P/2P3P1/3R2K1 b - - 0 21",
+      "sourceMoves": [
+        "e8e5",
+        "d1d8",
+        "e5e8",
+        "d8e8"
+      ],
+      "displayFen": "6k1/5ppp/r1p5/p1n1rP2/8/2P2N1P/2P3P1/3R2K1 w - - 0 22",
+      "depth": 2,
+      "rating": 1134,
+      "sourceGameId": "84RH3LaP",
+      "phase": "endgame",
+      "sourcePopularity": 89,
+      "solutions": [
+        "d1d8"
+      ],
+      "visited": 799
+    },
+    {
+      "puzzleId": "001cr",
+      "initialFen": "8/3B2pp/p5k1/2p3P1/1p1p1K2/8/1P6/8 b - - 0 38",
+      "sourceMoves": [
+        "c5c4",
+        "d7e8"
+      ],
+      "displayFen": "8/3B2pp/p5k1/6P1/1ppp1K2/8/1P6/8 w - - 0 39",
+      "depth": 1,
+      "rating": 1559,
+      "sourceGameId": "7FFNwibw",
+      "phase": "endgame",
+      "sourcePopularity": 94,
+      "solutions": [
+        "d7e8"
+      ],
+      "visited": 16
+    },
+    {
+      "puzzleId": "001om",
+      "initialFen": "5r1k/pp4pp/5p2/1BbQp1r1/6K1/7P/1PP3P1/3R3R w - - 2 26",
+      "sourceMoves": [
+        "g4h4",
+        "c5f2",
+        "g2g3",
+        "f2g3"
+      ],
+      "displayFen": "5r1k/pp4pp/5p2/1BbQp1r1/7K/7P/1PP3P1/3R3R b - - 3 26",
+      "depth": 2,
+      "rating": 1016,
+      "sourceGameId": "VWOIWtIh",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 89,
+      "solutions": [
+        "c5f2"
+      ],
+      "visited": 978
+    },
+    {
+      "puzzleId": "001w5",
+      "initialFen": "1rb2rk1/q5P1/4p2p/3p3p/3P1P2/2P5/2QK3P/3R2R1 b - - 0 29",
+      "sourceMoves": [
+        "f8f7",
+        "c2h7",
+        "g8h7",
+        "g7g8q"
+      ],
+      "displayFen": "1rb3k1/q4rP1/4p2p/3p3p/3P1P2/2P5/2QK3P/3R2R1 w - - 1 30",
+      "depth": 2,
+      "rating": 1034,
+      "sourceGameId": "0e1vxAEn",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 85,
+      "solutions": [
+        "c2h7"
+      ],
+      "visited": 1211
+    },
+    {
+      "puzzleId": "001wb",
+      "initialFen": "r3k2r/pb1p1ppp/1b4q1/1Q2P3/8/2NP1Pn1/PP4PP/R1B2R1K w kq - 1 17",
+      "sourceMoves": [
+        "h2g3",
+        "g6h5"
+      ],
+      "displayFen": "r3k2r/pb1p1ppp/1b4q1/1Q2P3/8/2NP1PP1/PP4P1/R1B2R1K b kq - 0 17",
+      "depth": 1,
+      "rating": 1248,
+      "sourceGameId": "hNzYRMWP",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 95,
+      "solutions": [
+        "g6h5"
+      ],
+      "visited": 43
+    },
+    {
+      "puzzleId": "002CP",
+      "initialFen": "r5k1/pp4pp/4p1q1/4p3/3n4/P5P1/1PP2Q1P/2KR1R2 w - - 4 24",
+      "sourceMoves": [
+        "f2e3",
+        "g6c2"
+      ],
+      "displayFen": "r5k1/pp4pp/4p1q1/4p3/3n4/P3Q1P1/1PP4P/2KR1R2 b - - 5 24",
+      "depth": 1,
+      "rating": 923,
+      "sourceGameId": "pHZnIFdb",
+      "phase": "endgame",
+      "sourcePopularity": 69,
+      "solutions": [
+        "g6c2"
+      ],
+      "visited": 33
+    },
+    {
+      "puzzleId": "002HE",
+      "initialFen": "1qr2rk1/1p1p1ppp/pB2p1n1/7n/2P1P3/1Q2NP1P/PP2B1Pb/3R1RK1 w - - 1 20",
+      "sourceMoves": [
+        "g1f2",
+        "b8g3"
+      ],
+      "displayFen": "1qr2rk1/1p1p1ppp/pB2p1n1/7n/2P1P3/1Q2NP1P/PP2BKPb/3R1R2 b - - 2 20",
+      "depth": 1,
+      "rating": 1134,
+      "sourceGameId": "U21EXYdv",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 94,
+      "solutions": [
+        "b8g3"
+      ],
+      "visited": 38
+    },
+    {
+      "puzzleId": "002Z9",
+      "initialFen": "4r1k1/1p2R1p1/p2p2Pp/P1pP4/5q2/1R3p2/1P1Q3P/5B1K b - - 0 34",
+      "sourceMoves": [
+        "f4d2",
+        "e7e8"
+      ],
+      "displayFen": "4r1k1/1p2R1p1/p2p2Pp/P1pP4/8/1R3p2/1P1q3P/5B1K w - - 0 35",
+      "depth": 1,
+      "rating": 1231,
+      "sourceGameId": "Ek4aENjD",
+      "phase": "endgame",
+      "sourcePopularity": 69,
+      "solutions": [
+        "e7e8"
+      ],
+      "visited": 32
+    },
+    {
+      "puzzleId": "002vV",
+      "initialFen": "8/6k1/2R4p/5p1P/5P1K/6P1/8/r7 w - - 2 58",
+      "sourceMoves": [
+        "c6b6",
+        "a1h1"
+      ],
+      "displayFen": "8/6k1/1R5p/5p1P/5P1K/6P1/8/r7 b - - 3 58",
+      "depth": 1,
+      "rating": 548,
+      "sourceGameId": "KB7FAntf",
+      "phase": "endgame",
+      "sourcePopularity": 100,
+      "solutions": [
+        "a1h1"
+      ],
+      "visited": 20
+    },
+    {
+      "puzzleId": "003AX",
+      "initialFen": "2r2rk1/5ppp/bq2p3/p1ppP1N1/Pb1P2P1/1P2P2P/2QN4/2R1K2R b K - 1 18",
+      "sourceMoves": [
+        "c5d4",
+        "c2h7"
+      ],
+      "displayFen": "2r2rk1/5ppp/bq2p3/p2pP1N1/Pb1p2P1/1P2P2P/2QN4/2R1K2R w K - 0 19",
+      "depth": 1,
+      "rating": 1033,
+      "sourceGameId": "kRgejRSt",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 94,
+      "solutions": [
+        "c2h7"
+      ],
+      "visited": 32
+    },
+    {
+      "puzzleId": "003IX",
+      "initialFen": "8/3pk3/R7/1R2Pp1p/2PPnKr1/8/8/8 w - - 4 43",
+      "sourceMoves": [
+        "f4f5",
+        "e4g3"
+      ],
+      "displayFen": "8/3pk3/R7/1R2PK1p/2PPn1r1/8/8/8 b - - 0 43",
+      "depth": 1,
+      "rating": 1706,
+      "sourceGameId": "576Btq56",
+      "phase": "endgame",
+      "sourcePopularity": 89,
+      "solutions": [
+        "e4g3"
+      ],
+      "visited": 25
+    },
+    {
+      "puzzleId": "00465",
+      "initialFen": "3r1Q1k/pp4pp/2p5/6q1/5R2/2P5/P1P2PPP/3rR1K1 b - - 8 27",
+      "sourceMoves": [
+        "d8f8",
+        "f4f8"
+      ],
+      "displayFen": "5r1k/pp4pp/2p5/6q1/5R2/2P5/P1P2PPP/3rR1K1 w - - 0 28",
+      "depth": 1,
+      "rating": 570,
+      "sourceGameId": "h21VtqGG",
+      "phase": "endgame",
+      "sourcePopularity": 91,
+      "solutions": [
+        "f4f8"
+      ],
+      "visited": 25
+    },
+    {
+      "puzzleId": "004X6",
+      "initialFen": "1r4k1/p4ppp/2Q5/3pq3/8/P6P/2PR1PP1/Rr4K1 w - - 1 26",
+      "sourceMoves": [
+        "a1b1",
+        "b8b1",
+        "d2d1",
+        "b1d1"
+      ],
+      "displayFen": "1r4k1/p4ppp/2Q5/3pq3/8/P6P/2PR1PP1/1R4K1 b - - 0 26",
+      "depth": 2,
+      "rating": 1152,
+      "sourceGameId": "wvPFkjF9",
+      "phase": "endgame",
+      "sourcePopularity": 83,
+      "solutions": [
+        "b8b1"
+      ],
+      "visited": 1662
+    },
+    {
+      "puzzleId": "004iZ",
+      "initialFen": "r2r2k1/2q1bpp1/3p1n1p/1ppN4/1P1BP3/P5Q1/4RPPP/R5K1 b - - 1 20",
+      "sourceMoves": [
+        "f6d5",
+        "g3g7"
+      ],
+      "displayFen": "r2r2k1/2q1bpp1/3p3p/1ppn4/1P1BP3/P5Q1/4RPPP/R5K1 w - - 0 21",
+      "depth": 1,
+      "rating": 499,
+      "sourceGameId": "dQ85JUe1",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 89,
+      "solutions": [
+        "g3g7"
+      ],
+      "visited": 44
+    },
+    {
+      "puzzleId": "005Ep",
+      "initialFen": "5kr1/ppR3p1/3R3p/8/1r1n4/8/1P3PPP/2K5 b - - 4 31",
+      "sourceMoves": [
+        "d4b5",
+        "d6d8"
+      ],
+      "displayFen": "5kr1/ppR3p1/3R3p/1n6/1r6/8/1P3PPP/2K5 w - - 5 32",
+      "depth": 1,
+      "rating": 599,
+      "sourceGameId": "ttFEoJfQ",
+      "phase": "endgame",
+      "sourcePopularity": 100,
+      "solutions": [
+        "d6d8"
+      ],
+      "visited": 37
+    },
+    {
+      "puzzleId": "006GK",
+      "initialFen": "2kr1br1/ppBb1ppp/8/3P2Q1/3n2n1/5N2/PP3qPP/RN2R2K b - - 0 16",
+      "sourceMoves": [
+        "d4f3",
+        "g5d8"
+      ],
+      "displayFen": "2kr1br1/ppBb1ppp/8/3P2Q1/6n1/5n2/PP3qPP/RN2R2K w - - 0 17",
+      "depth": 1,
+      "rating": 1020,
+      "sourceGameId": "CSpoYrv7",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 71,
+      "solutions": [
+        "g5d8"
+      ],
+      "visited": 47
+    },
+    {
+      "puzzleId": "009BH",
+      "initialFen": "3r2k1/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 b - - 17 51",
+      "sourceMoves": [
+        "g8h8",
+        "e6h6",
+        "h8g8",
+        "h6g7"
+      ],
+      "displayFen": "3r3k/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 w - - 18 52",
+      "depth": 2,
+      "rating": 1400,
+      "sourceGameId": "QauOOpOY",
+      "phase": "endgame",
+      "sourcePopularity": 96,
+      "solutions": [
+        "e6h6"
+      ],
+      "visited": 1252
+    },
+    {
+      "puzzleId": "00Cwz",
+      "initialFen": "1r5r/5pk1/4p3/2Np2PP/p1nP4/n1P5/P3B3/K1R4R w - - 2 34",
+      "sourceMoves": [
+        "c5a4",
+        "b8b1",
+        "c1b1",
+        "a3c2"
+      ],
+      "displayFen": "1r5r/5pk1/4p3/3p2PP/N1nP4/n1P5/P3B3/K1R4R b - - 0 34",
+      "depth": 2,
+      "rating": 1461,
+      "sourceGameId": "o6LOeNAf",
+      "phase": "opening-middlegame",
+      "sourcePopularity": 89,
+      "solutions": [
+        "b8b1"
+      ],
+      "visited": 1389
+    }
+  ]
+}

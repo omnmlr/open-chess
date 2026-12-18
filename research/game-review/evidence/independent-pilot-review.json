@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "numpy": "2.3.5",
+  "sklearn": "1.8.0",
+  "artifactSHA256": {
+    "selection.json": "d5b1e2f4c8621d7c4816ba88a5a18dc7cd3f7d4ec4039353c798970d5fac2f80",
+    "primary.jsonl": "00e65a5e3cd82e59f8f7bfe236d1f3d3c02153e8e09249346284ddf6afa1abb9",
+    "depth-repeat.jsonl": "3f12a8a94ab1972ec6f1e9ad517f6575d09621e608d7809a41dcc1b4ff0f3383",
+    "evaluation.json": "2aee9471c48ba0977fcf331a5ef55838219d85a267ad6e83ec90bf9ddea10dfe",
+    "outcome-labels.json": "b1da5892059639310075a50bc2b7a8140eb720c0e8563e1cbf0b27aba2418a13",
+    "outcome-evaluation.json": "d4bc820ee1f8a60f2628c83e49d84f0cc390ade252cbbcf93350db0a07587632"
+  },
+  "sourceAudit": {
+    "checked": true,
+    "selectedGames": 367,
+    "distinctNormalizedHandles": 734,
+    "sourceRanges": {
+      "2026-07": {
+        "first": "2026.07.01 00:00:01",
+        "last": "2026.07.01 00:02:43",
+        "selected": 191
+      },
+      "2026-09": {
+        "first": "2026.09.01 00:00:02",
+        "last": "2026.09.01 00:02:17",
+        "selected": 80
+      },
+      "2026-11": {
+        "first": "2026.11.01 00:00:01",
+        "last": "2026.11.01 00:02:27",
+        "selected": 96
+      }
+    },
+    "splitPoolCounts": {
+      "train/blitz": 96,
+      "train/rapid": 95,
+      "validation/blitz": 40,
+      "validation/rapid": 40,
+      "test/blitz": 48,
+      "test/rapid": 48
+    },
+    "sourceHashes": {
+      "2026-07": {
+        "compressed": "a7c5ec8f9070c8480f21e6e4d484ddc46bf9239316bc0e7f9b84ad60bb187b37",
+        "decoded": "f8627ed1c85cfe20113540080e4e5c1c1054ca840bdcc5328888ae472239a2f3"
+      },
+      "2026-09": {
+        "compressed": "ea2225ee27cabf15fb2a1aad3b71e5dea7f20fad53ab191aa192d4af0d5dec88",
+        "decoded": "cce009df6ddc441e7540fe332a9a8e957e1683cd8c479ca973d27ef8ae668aeb"
+      },
+      "2026-11": {
+        "compressed": "14c61c41022a47fbaef316d3452825ef16d89602c01ace5a22b815be741fc335",
+        "decoded": "98db2c233e0a9ba062279092a19be39038320ef1f818e8b31d5f88ac6e88d379"
+      }
+    },
+    "independentHeaderOnly": true
+  },
+  "receiptAudit": {
+    "receiptCounts": {
+      "scoreable": 10054,
+      "absolute": 10032,
+      "best": 4284,
+      "measured": 11141,
+      "excellent": 3076,
+      "unclassified": 988,
+      "good": 655,
+      "mistake": 423,
+      "blunder": 1135,
+      "inaccuracy": 477,
+      "miss": 4,
+      "forced": 99,
+      "relativeOnly": 22
+    },
+    "statusCounts": {
+      "classified": 10032,
+      "unresolved-search": 980,
+      "one-legal-move": 99,
+      "same-returned-choice-no-exact-wdl": 22,
+      "unstable-search-order": 8
+    },
+    "primaryCommonExactDepthRange": [
+      5,
+      15
+    ],
+    "primaryCommonExactDepthMedian": 9.0,
+    "repeatPlanExactlyMatched": true,
+    "selectionHashVerified": true,
+    "allSelectedNativeReceiptsPresent": true
+  },
+  "rating": [
+    {
+      "pool": "blitz",
+      "trainSides": 171,
+      "selectionSides": 30,
+      "calibrationSides": 40,
+      "testSides": 87,
+      "allTestSides": 96,
+      "validationGameOverlap": 0,
+      "allEligibleGamePartitionsDisjoint": true,
+      "validationMAE": {
+        "pool-median": 339.9667,
+        "ridge-mean-loss": 381.2257,
+        "ridge-rms-loss": 369.9225,
+        "ridge-detailed-evidence": 339.0434,
+        "categorical-move-evidence": 348.2856,
+        "gradient-detailed-evidence": 363.7364
+      },
+      "selected": "ridge-detailed-evidence",
+      "testGames": 47,
+      "testMAE": 347.3171,
+      "testMedianBaselineMAE": 362.8391,
+      "improvementFraction": 0.0428,
+      "matchedSampleGameBootstrap95": [
+        -23.7116,
+        54.9107
+      ],
+      "calibrationGames": 20,
+      "residualOrderStatistic": 19,
+      "intervalHalfWidth": 800.7063,
+      "intervalWidth": 1601.4127,
+      "individualCoverage": 1.0,
+      "jointGameCoverage": 1.0,
+      "opponentContextBaselineMAE": 38.2414,
+      "subgroupsTenOrMoreMAE": {
+        "ownBand/1200–1599": 247.8856,
+        "ownBand/1600–1999": 233.6315,
+        "ownBand/2000–2600": 452.1845,
+        "ownBand/600–1199": 474.6235,
+        "length/long": 345.13,
+        "length/middle": 366.127,
+        "length/short": 314.1476
+      }
+    },
+    {
+      "pool": "rapid",
+      "trainSides": 174,
+      "selectionSides": 38,
+      "calibrationSides": 38,
+      "testSides": 84,
+      "allTestSides": 96,
+      "validationGameOverlap": 0,
+      "allEligibleGamePartitionsDisjoint": true,
+      "validationMAE": {
+        "pool-median": 320.3947,
+        "ridge-mean-loss": 299.1138,
+        "ridge-rms-loss": 302.4607,
+        "ridge-detailed-evidence": 309.4321,
+        "categorical-move-evidence": 288.4948,
+        "gradient-detailed-evidence": 310.5072
+      },
+      "selected": "categorical-move-evidence",
+      "testGames": 44,
+      "testMAE": 326.248,
+      "testMedianBaselineMAE": 339.7738,
+      "improvementFraction": 0.0398,
+      "matchedSampleGameBootstrap95": [
+        -3.0153,
+        28.9802
+      ],
+      "calibrationGames": 20,
+      "residualOrderStatistic": 19,
+      "intervalHalfWidth": 575.3214,
+      "intervalWidth": 1150.6427,
+      "individualCoverage": 0.869,
+      "jointGameCoverage": 0.8182,
+      "opponentContextBaselineMAE": 68.5476,
+      "subgroupsTenOrMoreMAE": {
+        "ownBand/1200–1599": 158.8957,
+        "ownBand/1600–1999": 189.9521,
+        "ownBand/2000–2600": 491.4148,
+        "ownBand/600–1199": 559.0442,
+        "length/long": 341.5761,
+        "length/middle": 328.9731,
+        "length/short": 302.996
+      }
+    }
+  ],
+  "depth": {
+    "games": 24,
+    "matchedReceipts": 714,
+    "scoreableBoth": 614,
+    "lowNodeScoreable": 650,
+    "highNodeScoreable": 664,
+    "lowNodeOnlyScoreable": 36,
+    "highNodeOnlyScoreable": 50,
+    "categoryAgreementAmongJointlyScored": 0.7769,
+    "meanAbsoluteLossChange": 0.0179,
+    "medianAbsoluteLossChange": 0.0,
+    "p90AbsoluteLossChange": 0.0497,
+    "fractionLossChangeAbove10ExpectedPoints": 0.0586,
+    "severeLossAbove20Points": {
+      "lowNode": 73,
+      "highNode": 78,
+      "both": 67,
+      "agreementOfSevereLowAtHigh": 0.9178,
+      "agreementOfSevereHighAtLow": 0.859
+    },
+    "categoryTransitions": {
+      "best→best": 236,
+      "best→excellent": 26,
+      "excellent→excellent": 139,
+      "good→good": 18,
+      "good→excellent": 21,
+      "inaccuracy→mistake": 6,
+      "blunder→mistake": 4,
+      "blunder→blunder": 67,
+      "excellent→inaccuracy": 4,
+      "good→inaccuracy": 6,
+      "inaccuracy→inaccuracy": 12,
+      "excellent→best": 23,
+      "mistake→blunder": 4,
+      "inaccuracy→good": 8,
+      "best→good": 2,
+      "mistake→mistake": 5,
+      "best→inaccuracy": 2,
+      "inaccuracy→blunder": 3,
+      "inaccuracy→excellent": 2,
+      "mistake→excellent": 2,
+      "mistake→good": 1,
+      "good→blunder": 1,
+      "best→blunder": 2,
+      "blunder→excellent": 1,
+      "excellent→good": 7,
+      "mistake→inaccuracy": 4,
+      "best→mistake": 2,
+      "blunder→good": 1,
+      "good→mistake": 2,
+      "excellent→mistake": 1,
+      "excellent→blunder": 1,
+      "mistake→best": 1
+    },
+    "matchedSideAccuracyRmsAbsoluteChange": {
+      "sides": 48,
+      "mean": 1.689,
+      "median": 1.5127,
+      "p90": 3.1447,
+      "max": 5.6812
+    },
+    "allSubgroupStatsMatch": true
+  },
+  "outcome": [
+    {
+      "pool": "blitz",
+      "selected": "isotonic-calibration",
+      "testGames": 48,
+      "testObservations": 1312,
+      "gameTotalWeightOne": true,
+      "rawMetrics": {
+        "weightedSquaredError": 0.22741,
+        "weightedMeanAbsoluteError": 0.34825
+      },
+      "selectedMetrics": {
+        "weightedSquaredError": 0.20492,
+        "weightedMeanAbsoluteError": 0.41279
+      },
+      "sampledGameClusterBootstrapSquaredErrorImprovement95": [
+        0.00219,
+        0.0445
+      ],
+      "extremeRawBins": [
+        {
+          "weightedPredicted": 0.00646,
+          "weightedObserved": 0.2441
+        },
+        {
+          "weightedPredicted": 0.99583,
+          "weightedObserved": 0.81897
+        }
+      ]
+    },
+    {
+      "pool": "rapid",
+      "selected": "isotonic-calibration",
+      "testGames": 48,
+      "testObservations": 1309,
+      "gameTotalWeightOne": true,
+      "rawMetrics": {
+        "weightedSquaredError": 0.23128,
+        "weightedMeanAbsoluteError": 0.35313
+      },
+      "selectedMetrics": {
+        "weightedSquaredError": 0.20102,
+        "weightedMeanAbsoluteError": 0.40112
+      },
+      "sampledGameClusterBootstrapSquaredErrorImprovement95": [
+        0.00728,
+        0.05893
+      ],
+      "extremeRawBins": [
+        {
+          "weightedPredicted": 0.00549,
+          "weightedObserved": 0.24101
+        },
+        {
+          "weightedPredicted": 0.99453,
+          "weightedObserved": 0.7809
+        }
+      ]
+    }
+  ],
+  "scope": "Frozen 367-game pilot only; no new predictors, tuning, future/broad holdout access, or population-level inference."
+}

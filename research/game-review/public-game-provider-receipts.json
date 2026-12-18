@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "scope": "development standalone exact public game retrieval; no source archive or PGN retained",
+  "observations": [
+    {
+      "platform": "lichess",
+      "mode": "exact-id",
+      "status": "verified",
+      "result": "0-1",
+      "totalPlies": 30,
+      "selection": {
+        "kind": "exact-public-id"
+      },
+      "providerFreshness": {
+        "observedAt": 1797577630873,
+        "cacheMayLag": true,
+        "timestampMeaning": "Lichess createdAt and lastMoveAt are start/last recorded move, not a guaranteed game-completion instant."
+      },
+      "completedAt": null,
+      "pgnBytes": 1141,
+      "pgnSha256": "b3972fd6439411a7b817e4485f0dc5ec08658d6369c1630a0ab190d3b34d1f9c",
+      "fetches": 1,
+      "wallMs": 8738,
+      "sourceId": "EwHRkfas",
+      "sourceUrl": "https://lichess.org/EwHRkfas"
+    },
+    {
+      "platform": "lichess",
+      "mode": "latest-published",
+      "status": "verified",
+      "result": "1-0",
+      "totalPlies": 97,
+      "selection": {
+        "kind": "latest-published-completed",
+        "order": "provider-created-date-desc",
+        "limit": 1,
+        "qualification": "Most recently started finished standard game returned by the provider; not guaranteed most recent end time (e.g. long correspondence)."
+      },
+      "providerFreshness": {
+        "observedAt": 1797577639611,
+        "cacheMayLag": true,
+        "timestampMeaning": "Lichess createdAt and lastMoveAt are start/last recorded move, not a guaranteed game-completion instant."
+      },
+      "completedAt": null,
+      "pgnBytes": 1257,
+      "pgnSha256": "1d435bd46d298847fda489c82290a11b72879a40f205c467165925d15b32f45c",
+      "fetches": 1,
+      "wallMs": 211,
+      "sourceId": "8j8fJuKa",
+      "sourceUrl": "https://lichess.org/8j8fJuKa"
+    },
+    {
+      "platform": "chess.com",
+      "mode": "latest-month",
+      "status": "verified",
+      "result": "0-1",
+      "totalPlies": 178,
+      "selection": {
+        "kind": "latest-published-completed",
+        "order": "provider-archive-end-time-desc",
+        "archiveMonth": "2009-10",
+        "archiveMonthsScanned": 1,
+        "equalCompletionTimestamps": 1,
+        "qualification": "Latest published completed standard game within the explicitly selected UTC archive month."
+      },
+      "providerFreshness": {
+        "observedAt": 1797577639823,
+        "cacheMayLag": true,
+        "timestampMeaning": "Chess.com archive end_time is a reported completion timestamp. The Published-Data API is cached and not real time."
+      },
+      "completedAt": 1257011597000,
+      "pgnBytes": 1994,
+      "pgnSha256": "e9ce1b7f933ca549d3cb05ef65ffac830e64ee44bcdd87911985744c7605b27d",
+      "fetches": 1,
+      "wallMs": 9731,
+      "sourceId": "daily/28103371",
+      "sourceUrl": "https://www.chess.com/game/daily/28103371"
+    },
+    {
+      "platform": "chess.com",
+      "mode": "exact-id",
+      "status": "verified",
+      "sourceId": "daily/28103371",
+      "sourceUrl": "https://www.chess.com/game/daily/28103371",
+      "result": "0-1",
+      "totalPlies": 178,
+      "selection": {
+        "kind": "exact-public-id",
+        "archiveMonth": "2009-10",
+        "archiveMonthsScanned": 1
+      },
+      "providerFreshness": {
+        "observedAt": 1797577700616,
+        "cacheMayLag": true,
+        "timestampMeaning": "Chess.com archive end_time is a reported completion timestamp. The Published-Data API is cached and not real time."
+      },
+      "completedAt": 1257011597000,
+      "pgnBytes": 1994,
+      "pgnSha256": "e9ce1b7f933ca549d3cb05ef65ffac830e64ee44bcdd87911985744c7605b27d",
+      "fetches": 1,
+      "wallMs": 11251
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "kind": "independent-python-chess-source-audit",
+  "selectionSha256": "7393d9eab3bcdc32f48ac6aae4816f7caf5f19c8f4afff4af931bf3d26855860",
+  "identityDenySha256": "22b00175ada22aafb2331cd373ac3bbfd435ce93dc2ad90035cc54f2eceb29eb",
+  "knownExcludedHashes": 1694,
+  "priorDiagnosticDistinctIdentities": 112,
+  "unionExcludedIdentities": 1806,
+  "selectedDistinctIdentities": 208,
+  "selectedGames": 104,
+  "distinctNewNormalizedRoots": 832,
+  "distinctNewOpeningFamilies": 104,
+  "minClockSeconds": 30.0,
+  "counts": [
+    {
+      "month": "2026-06",
+      "split": "fit",
+      "quotaPerBand": 12,
+      "counts": [
+        12,
+        12,
+        12,
+        12
+      ],
+      "scannedCompleteEligiblePrefixRecords": 587
+    },
+    {
+      "month": "2026-08",
+      "split": "calibration",
+      "quotaPerBand": 6,
+      "counts": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "scannedCompleteEligiblePrefixRecords": 437
+    },
+    {
+      "month": "2026-10",
+      "split": "test",
+      "quotaPerBand": 8,
+      "counts": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "scannedCompleteEligiblePrefixRecords": 322
+    }
+  ],
+  "pythonChessVersion": "1.11.2",
+  "noIdentityHashesPublished": true
+}

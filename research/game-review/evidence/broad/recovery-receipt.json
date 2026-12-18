@@ -1,0 +1,23 @@
+{
+  "status": "COMPLETE independently verified; fixed six-family evaluation gate failed, research only",
+  "records": 480,
+  "target": 480,
+  "coverageCompleteRecords": 107,
+  "recordsReportingFailures": 0,
+  "selectionHash": "0c77b2a6c87700aeaa3d490100046bdb7bcc77261bff8fc58a4c16cc811849a0",
+  "engineSha": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "scoringSourceSha": {
+    "engine.mjs": "3081b4ca78a3ecde48f7226b5ff332f0e6c9c14ab2278199ba54d2a5736947c2",
+    "consumer-advanced-analysis.mjs": "fbe1f81f622c339bae900977409fd7e94177674fe592829b18aedaeccb63ee92",
+    "review-metrics.mjs": "28b0d2d169032445250ba1b44a3193c1e2611d96d2b9a53ccaf5791fe4fe5b8b"
+  },
+  "primaryNodes": 8000,
+  "rawSha256": "589c0eca1597ebb89d6c51d64823ad4d430a7b3019264bd745f01b9a43a2898e",
+  "gzipSha256": "e39de10b4dbb1b9947da5216eb81eb507fc99e99f19767b62eb3fdaa7faa57a2",
+  "frozenSelectionFileSha256": "4f4b537ad37f74ab0c67250a97bf09f6c996bea8f3b3efa31d948b7c0fd04362",
+  "checkpointUTC": "2026-12-18T09:38:22.756825+00:00",
+  "scope": "Recovery after unexpected workspace reset; exact frozen cohort. Complete ledger rows are not full move coverage. Actual fixed evaluator executed only once 480 unique rows completed; independent audit pending. Contains anonymous hashed game keys and bounded engine evidence, no player names or raw game content.",
+  "evaluatorSha256": "eaf6fa783f1a72a0816111348d22294d0c5b36d72bed0a0fb0b09183201334f4",
+  "priorPilotReproducedSHA256": "729c2571296220e69fb78fe8b91fe95c9237f847f059ac5e473c0b95dac84021",
+  "correctedComparison": "Recovered exact categorical comparator from original predeclared source after cloud reset, reproduced prior pilot byte-for-byte, then reran fixed evaluation; selected models and numeric results unchanged."
+}
