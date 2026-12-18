@@ -1,0 +1,73 @@
+diff --git a/INSTALL.md b/INSTALL.md
+index d7fba1e..3520511 100644
+--- a/INSTALL.md
++++ b/INSTALL.md
+@@ -14,7 +14,7 @@ Preview access is by invitation. Use the address below only when the
+ maintainer has authorized you to test.
+ 
+ ```text
+-https://16.170.51.127/mcp
++https://openchess.omnmlr.me/mcp
+ ```
+ 
+ Use the full HTTPS address including `/mcp`. The anonymous pilot requires **no
+diff --git a/README.md b/README.md
+index acc1a0a..a94170b 100644
+--- a/README.md
++++ b/README.md
+@@ -57,7 +57,7 @@ learn together and shape friendly challenges and tournaments.
+ Preview access is by invitation.
+ 
+ ```text
+-https://16.170.51.127/mcp
++https://openchess.omnmlr.me/mcp
+ ```
+ 
+ 1. In your assistant's settings, select **Add custom connector**.
+diff --git a/docs/assistant-guide.md b/docs/assistant-guide.md
+index dbefff9..9aeb84f 100644
+--- a/docs/assistant-guide.md
++++ b/docs/assistant-guide.md
+@@ -40,7 +40,7 @@ Choose your AI assistant
+  Gemini     US availability              [Connect]
+ 
+  OpenChess connector address
+- [https://16.170.51.127/mcp]
++ [https://openchess.omnmlr.me/mcp]
+ ```
+ 
+ Replace the schematic actions with the actual manifest links. A Connect
+@@ -61,7 +61,7 @@ linked rows instead of giving the user code or asking for a computer:
+ | **Gemini** | US availability | [Connect](https://gemini.google.com/apps) |
+ 
+ ```text
+-https://16.170.51.127/mcp
++https://openchess.omnmlr.me/mcp
+ ```
+ 
+ Follow the manifest's current release state. While it says
+diff --git a/docs/setup-card.html b/docs/setup-card.html
+index 14b3707..4a82e03 100644
+--- a/docs/setup-card.html
++++ b/docs/setup-card.html
+@@ -37,6 +37,6 @@
+ <hr>
+ <h3>Connector configuration</h3>
+ <p class="foot" data-preview-notice>Preview access is by invitation.</p>
+-<code class="endpoint" aria-label="Select and copy the OpenChess connector address">https://16.170.51.127/mcp</code>
++<code class="endpoint" aria-label="Select and copy the OpenChess connector address">https://openchess.omnmlr.me/mcp</code>
+ <p class="foot">Name it OpenChess, choose No authentication if offered, then enable it in a new chat. <a class="guide" href="https://github.com/omnmlr/open-chess/blob/final/release-candidate/INSTALL.md#verify-with-stockfish" target="_blank" rel="noopener noreferrer">Verify the engine.</a> <a class="guide" href="https://github.com/omnmlr/open-chess/blob/final/release-candidate/INSTALL.md" target="_blank" rel="noopener noreferrer">Connection guide.</a></p>
+ </section>
+diff --git a/docs/setup-manifest.json b/docs/setup-manifest.json
+index 08a9ae7..bcb2ab4 100644
+--- a/docs/setup-manifest.json
++++ b/docs/setup-manifest.json
+@@ -12,7 +12,7 @@
+     "publicRelease": false,
+     "notice": "Preview access is by invitation.",
+     "name": "OpenChess",
+-    "endpoint": "https://16.170.51.127/mcp",
++    "endpoint": "https://openchess.omnmlr.me/mcp",
+     "authentication": "none",
+     "endpointPresentation": "copyable plain text or native copy control only when genuinely supported",
+     "settingsActions": "open the verified official settings page; never automatically install, approve permissions or modify accounts",

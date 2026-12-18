@@ -1,0 +1,12 @@
+[Unit]
+Description=Check the approved OpenChess hostname certificate twice daily
+
+[Timer]
+OnCalendar=*-*-* 03:25:00 UTC
+OnCalendar=*-*-* 15:25:00 UTC
+Persistent=true
+RandomizedDelaySec=180
+Unit=openchess-host-cert-renew.service
+
+[Install]
+WantedBy=timers.target

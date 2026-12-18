@@ -1,5 +1,9 @@
 # OpenChess final refinement — engineering candidate
 
+> Historical handoff: use the [current setup manifest](setup-manifest.json)
+> for the approved connector address. The address below records this earlier
+> qualification and is not the authoritative setup instruction.
+
 This development candidate integrates the overnight baseline and the approved
 pure-black design from PR #26. On 18 December 2026 the exact independently
 verified code was promoted to the existing limited anonymous AWS pilot. This

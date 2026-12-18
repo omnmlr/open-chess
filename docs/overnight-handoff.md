@@ -1,5 +1,9 @@
 # OpenChess overnight engineering handoff
 
+> Historical handoff: use the [current setup manifest](setup-manifest.json)
+> for the approved connector address. The address below records this earlier
+> qualification and is not the authoritative setup instruction.
+
 Development candidate: [draft PR #25](https://github.com/omnmlr/open-chess/pull/25).
 Stable public pilot is separate. This is not a release announcement or a
 claim that named consumer clients have been qualified.

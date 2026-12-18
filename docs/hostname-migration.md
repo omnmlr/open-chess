@@ -8,6 +8,10 @@ add records, issue a certificate, or configure SpiderzAI's DNS for this work.
 Leave the existing authorized limited IP preview unchanged until the owner
 confirms the new domain and DNS access.
 
+The [tested-configuration operator cutover runbook](hostname-cutover-runbook.md)
+contains the exact DNS record, offline staging artifacts, isolated Certbot
+renewal, dual-route testing and rollback commands. It is not yet activated.
+
 ## Pre-migration checks
 
 - Confirm the owner's exact hostname and DNS control (not just a public DNS
