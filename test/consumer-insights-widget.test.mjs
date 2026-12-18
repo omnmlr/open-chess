@@ -49,6 +49,8 @@ test('career insight views render bounded evidence, actual timestamps, and separ
  assert.equal(n.content.hidden,false);assert.equal(n.title.textContent,'Test <img src=x> · Insights');
  assert.equal(n.title.children.length,0);
  assert.match(n.scope.textContent,/12 eligible games.*9 with clocks.*0 with engine evidence/);
+ assert.equal(n.scopeSummary.textContent,'12 completed games analysed');
+ assert.equal(n.limitations.hidden,false);
  assert.equal(n.overview.hidden,false);assert.equal(n.compare.hidden,true);
  assert.match(text(n.overview),/58\.3%|54\.2%/);
  assert.match(text(n.overview),/1500|1,500/);assert.match(text(n.overview),/1,189/);
