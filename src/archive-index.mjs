@@ -152,6 +152,34 @@ export function queryArchiveIds(db, filters) {
   return db.prepare(sql).all(...args).map(row=>row.id);
 }
 
+/** Internal streaming traversal of the complete matching local archive.
+ * There is no public result-size override: consumers must aggregate or write
+ * bounded batches, never return the entire iterator as chat content. */
+export function* iterateArchiveIds(db, filters={}) {
+  const {sql,args}=querySpec({...filters,limit:1});
+  const unbounded=sql.replace(/ LIMIT \?$/,'');
+  if(unbounded===sql)throw new Error('Unexpected archive query shape');
+  for(const row of db.prepare(unbounded).iterate(...args.slice(0,-1)))yield row.id;
+}
+
+/** Stable import-order page for a local snapshot. A later synchronization can
+ * take a new high-water mark; inserts during this scan cannot change its scope. */
+export function localArchiveSnapshot(db){
+  return db.prepare('SELECT COALESCE(MAX(import_order),0) AS upper FROM openchess_archive_game_v1').get().upper;
+}
+export function localArchivePage(db,filters={},after=0,upper=localArchiveSnapshot(db),limit=50){
+  if(!Number.isSafeInteger(after)||after<0||!Number.isSafeInteger(upper)||upper<after||!Number.isSafeInteger(limit)||limit<1||limit>100)
+    throw new RangeError('Invalid local archive cursor or batch.');
+  const {sql,args}=querySpec({...filters,limit:1});
+  const parts=sql.split(' ORDER BY a.played_at DESC, a.import_order DESC LIMIT ?');
+  if(parts.length!==2)throw new Error('Unexpected archive query shape');
+  const from=parts[0].replace(/^SELECT a.id /,'SELECT a.id, a.import_order AS cursor ');
+  const rows=db.prepare(from+(from.includes(' WHERE ')?' AND ':' WHERE ')+
+    'a.import_order>? AND a.import_order<=? ORDER BY a.import_order LIMIT ?').all(...args.slice(0,-1),after,upper,limit+1);
+  const records=rows.slice(0,limit),complete=rows.length<=limit;
+  return {records,nextCursor:complete?upper:records.at(-1).cursor,upper,complete};
+}
+
 /** Read-only diagnostic; no raw game contents. */
 export function explainArchiveQuery(db, filters) {
   const {sql,args}=querySpec(filters);

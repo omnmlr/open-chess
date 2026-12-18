@@ -8,7 +8,7 @@ import {initRepertoire,exportRepertoire,eraseRepertoire} from './repertoire.mjs'
 import {initStudyMemory,exportAllStudyMemory,eraseAllStudyMemory} from './study-memory.mjs';
 import {initReviewJournal,exportReviews} from './review-journal.mjs';
 import {initStudyJournal,exportStudyJournal,eraseStudyJournal} from './study-journal.mjs';
-import {initArchiveIndex,upsertArchiveGame,queryArchiveIds,archivePlayedTime} from './archive-index.mjs';
+import {initArchiveIndex,upsertArchiveGame,queryArchiveIds,iterateArchiveIds,localArchivePage,localArchiveSnapshot,archivePlayedTime} from './archive-index.mjs';
 const PLAYER_APPLICATION_ID=1329808208;
 export const defaultDb=()=>resolve(process.env.OPENCHESS_DB||join(homedir(),'.openchess','player.sqlite'));
 export function openStore(path=defaultDb()){
@@ -50,6 +50,18 @@ const joined=(db,g)=>{
 export const game=(db,id)=>joined(db,get(db,'games',id));
 export const playedTime=archivePlayedTime;
 export const filteredGames=(db,filters)=>queryArchiveIds(db,filters).map(id=>game(db,id));
+/** Complete local traversal with one parsed replay in memory at a time. */
+export function* iterateArchiveGames(db,filters={}){
+  for(const id of iterateArchiveIds(db,filters)){
+    const record=game(db,id);
+    if(record)yield record;
+  }
+}
+export const localCareerSnapshot=localArchiveSnapshot;
+export function localCareerPage(db,filters,after,upper,limit){
+  const page=localArchivePage(db,filters,after,upper,limit);
+  return {...page,records:page.records.map(r=>({cursor:r.cursor,game:game(db,r.id)}))};
+}
 export const games=(db,limit=10000)=>filteredGames(db,{limit});
 export const exercise=(db,id)=>get(db,'exercises',id);
 export const exercises=db=>all(db,'exercises');
