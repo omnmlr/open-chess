@@ -62,8 +62,14 @@ SQLite. There is no fixed total game-count cap.
 On the consumer service, `start_full_chess_history` starts synchronization;
 `get_full_chess_history_status` shows progress, `resume_full_chess_history`
 recovers pauses, `refresh_full_chess_history` adds new source records and
-`analyze_full_chess_history` reports the selected committed career. Ask for a
-comparison or skill profile naturally. `analyze_full_history_positions` runs
+`analyze_full_chess_history` reports the selected committed career. Its default
+conversation summary retains exact selected totals, rating/clock/phase pool
+summaries, coverage and recommendations while omitting repeated chart and
+example lists, explicitly named in `omittedFields`. Request `detail: "full"` for
+the existing bounded detailed view or use a focused investigation for specific
+questions. This does not change the selected game population or engine scope;
+optional graphics consume the full report's verified visual evidence and are
+shown only on request. Ask for a comparison or skill profile naturally. `analyze_full_history_positions` runs
 the next small real Stockfish page once the archive scan completes, and
 `get_full_history_engine_progress` summarizes durable measured game/position
 counts by exact engine and search budget. This is resumable page-by-page

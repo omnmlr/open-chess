@@ -231,7 +231,11 @@ credentials unless the user expressly chooses that action.
   explain differences in samples, not causal conclusions. If a query cannot
   be supported, say what evidence is missing or request the relevant
   supplied-record analysis. Plain aggregate results are normally enough;
-  render a chart only if appropriate or requested.
+  render a chart only if appropriate or requested. The full-history tool
+  defaults to compact whole-cohort evidence; omitted detail is not zero or
+  unavailable evidence. Request `detail: "full"` for bounded detailed
+  series/examples, or use the focused investigation tool. The same exact
+  optional chart receipt remains usable without another analysis.
 - To enrich with real engine evidence, follow `get_full_history_engine_progress`
   and `analyze_full_history_positions` if available, respecting provider,
   concurrency, cursor and search limits. The smaller historic engine sample
