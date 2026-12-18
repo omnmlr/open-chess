@@ -553,7 +553,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const previous=input.session===undefined?null:decode(input.session,t);
     const verified=verifiedPersonalMates({games:input.games,player:input.player,engineEvidence:input.engineEvidence,
       limit:Math.min(input.limit??PERSONAL_LEARNING_LIMIT,Math.floor(minutes/2))});
-    if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one, avoidable immediate mate or qualifying checking knight fork was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
+    if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one, avoidable immediate mate or qualifying checking knight fork or checking king skewer was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
     return beginPersonal(input,verified,t,minutes,previous,'Measured completed-game positions, not exhaustive career history; prior exposure makes these familiar practice.');
   }
   /** Internal only: a verified review capability is never a JSON argument. */

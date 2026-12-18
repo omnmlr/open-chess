@@ -51,7 +51,7 @@ continuation token in its ordinary explanation.
 ## Practice a reviewed mistake
 
 If a player explicitly asks to rehearse a reviewed exact missed mate in one,
-a preventable immediate mate or a qualifying checking knight fork, the service can start the existing learning
+a preventable immediate mate, qualifying checking knight fork or checking king skewer, the service can start the existing learning
 workflow without accepting an answer key from the assistant. Use the same
 reviewer key and the player's latest private review continuation:
 
@@ -83,6 +83,16 @@ historical and standalone positions, contain the engine candidate, and exclude
 the recorded move. This is a precise bounded tactical exercise, not a proof of
 the best move or eventual win. A review may offer to check whether a fork exercise
 exists without claiming its answer is already proven.
+
+For a checking king skewer, every legal checking bishop, rook or queen root
+is enumerated. Every legal answer to the check must leave the original
+non-pawn target behind the king capturable by that same slider, with at
+least one nominal material point surviving every immediate legal recapture.
+Automatic draws and opposing immediate mate are excluded; the actual
+chronological history and standalone answer sets must agree, contain
+the measured better candidate, and exclude the played move. Geometry alone
+is not a proven exercise. The bounded proof does not establish a deeper
+engine optimum, claimable draw adjudication or eventual game result.
 
 An authored control with `1. h3 Qc6` from the position `8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1`
 produced Stockfish 19's `Nf5+` candidate and a recorded `Nxd6` queen capture in its

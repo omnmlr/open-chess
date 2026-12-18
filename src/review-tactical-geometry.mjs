@@ -180,3 +180,60 @@ export function proveCheckingKnightForks({fen,moves=[]}={}){
   return {status:'exact-enumeration',legalMoveCount:legal.length,checkedBranches,solutions,
     basis:'Every legal root checking-knight move was considered. For each accepted fork, all legal check replies leave its original rook/queen target legally capturable by that knight; at least 100 nominal material points survive every immediate legal recapture. Automatic draws and immediate opposing mates are excluded. This finite tactical criterion is not deeper optimality or a game-result proof.'};
 }
+/** Exact checking king-skewer criterion. No claim about deeper engine
+ * optimality. Every legal root checking slider is considered, every legal
+ * response to the check is tested, and a positive nominal material gain
+ * must survive all immediate legal recaptures of the same checking slider.
+ * Reject automatic draws/immediate opposing mates as in knight-fork proof. */
+export function proveCheckingKingSkewers({fen,moves=[]}={}){
+  const state=preflight(fen,moves),board=state.board,c=board.turn(),enemy=other(c);
+  const legal=board.moves({verbose:true}),initial=balance(board,c),solutions=[];
+  const MAX_ROOTS=80,MAX_BRANCHES=768;
+  let checkedBranches=0;
+  const abstain=()=>({status:'abstained',legalMoveCount:legal.length,checkedBranches,solutions:[],reason:'legal-skewer-enumeration-cap'});
+  if(legal.length>MAX_ROOTS)return abstain();
+  for(const action of legal.filter(m=>['b','r','q'].includes(m.piece)&&m.san.endsWith('+'))){
+    const next=state.fork();next.play(toUci(action));
+    if(next.terminal()||!next.board.attackers(king(next.board,enemy),c).includes(action.to))continue;
+    const targets=[];
+    for(const [dx,dy] of RAYS){
+      if(!slider(action.piece,dx,dy))continue;
+      const [front,behind]=rayPieces(next.board,action.to,dx,dy);
+      if(front?.color===enemy&&front.type==='k'&&behind?.color===enemy&&['n','b','r','q'].includes(behind.type))
+        targets.push(behind);
+    }
+    const replies=next.board.moves({verbose:true});
+    for(const target of targets){
+      const witnesses=[];let valid=replies.length>0,minGain=Infinity;
+      for(const reply of replies){
+        if(++checkedBranches>MAX_BRANCHES)return abstain();
+        const branch=next.fork();branch.play(toUci(reply));
+        const sameSlider=branch.board.get(action.to);
+        if(branch.terminal()||reply.from===target.square||sameSlider?.type!==action.piece||sameSlider.color!==c){valid=false;break;}
+        const capture=branch.board.moves({verbose:true}).find(m=>m.from===action.to&&m.to===target.square&&m.captured===target.type);
+        if(!capture){valid=false;break;}
+        branch.play(toUci(capture));
+        const ending=branch.terminal();let replyGain=balance(branch.board,c)-initial;
+        if(replyGain<100||(ending&&ending!=='checkmate')){valid=false;break;}
+        const after=ending?[]:branch.board.moves({verbose:true});
+        if(after.some(m=>m.san.endsWith('#'))){valid=false;break;}
+        const recaptures=after.filter(m=>m.to===target.square&&m.captured===action.piece);
+        for(const recapture of recaptures){
+          if(++checkedBranches>MAX_BRANCHES)return abstain();
+          const continuation=branch.fork();continuation.play(toUci(recapture));
+          replyGain=Math.min(replyGain,balance(continuation.board,c)-initial);
+          if(replyGain<100||continuation.terminal()){valid=false;break;}
+        }
+        if(!valid)break;
+        minGain=Math.min(minGain,replyGain);
+        witnesses.push({reply:reply.san,capture:capture.san,recaptures:recaptures.map(m=>m.san),minimumNominalGainCp:replyGain});
+      }
+      if(valid){
+        solutions.push({uci:toUci(action),san:action.san,target:cell(target),opponentReplies:replies.length,
+          minimumNominalGainCp:minGain,witnesses});break;
+      }
+    }
+  }
+  return {status:'exact-enumeration',legalMoveCount:legal.length,checkedBranches,solutions,
+    basis:'Every legal root checking slider was considered. For each accepted king skewer, every legal answer to check leaves the original non-pawn target legally capturable by the same slider, and at least 100 nominal material points survive every immediate legal recapture. Automatic draws and immediate opposing mates are excluded. This is a bounded tactical criterion, not deeper optimality, claimable-draw adjudication or a game-result proof.'};
+}

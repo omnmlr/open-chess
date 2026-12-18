@@ -306,14 +306,14 @@ planner can schedule them later.
 Bounded Stockfish candidate comparisons remain useful review references
 but are not single-answer personal drills: an approximate engine score
 does not prove that only one human move is acceptable. When the measured
-sample contains no supported exact missed mate, immediate defense or checking
-knight fork, the tool reports that absence
+sample contains no supported exact missed mate, immediate defense, checking
+knight fork or checking king skewer, the tool reports that absence
 rather than inventing an exercise. A sample of measured positions is
 not exhaustive game history, and a PGN result alone is not identity
 verification or proof of externally completed real-world play.
 
-Both individual game-review and career practice support a narrowly proven
-missed checking knight fork. In career practice, a measured loss, a different
+Both individual game-review and career practice support narrowly proven
+missed checking knight forks and king skewers. In career practice, a measured loss, a different
 engine-returned checking knight candidate and fork geometry serve only as
 a prefilter; complete standalone and historical solution sets must match.
 Mate and immediate defense retain priority, and at most 12 extra candidate
@@ -322,7 +322,11 @@ knight move, all check replies, legal capture of the original rook/queen target,
 and immediate recaptures. Material gain must survive the checked sequence and
 the historical/standalone solution sets must match; it does not grade arbitrary
 engine alternatives. See [the specific proof and native controls](premium-game-review.md#practice-a-reviewed-mistake).
-The new fork has its own durable drill ID, so prior defense practice on the
+A king skewer follows the same all-reply material criterion with a checking
+bishop, rook or queen and any non-pawn piece behind the enemy king. The
+complete historical and standalone answer sets must agree; a geometric
+skewer alone is not evidence that the tactic works. Both tactical drill
+types have their own durable IDs, so prior defense practice on the
 same board retains its original topic, completion and recall schedule. Both
 share the existing board-exposure key and remain familiar, never fresh
 diagnostic evidence.

@@ -276,7 +276,7 @@ rendering operations. Prefer them where advertised and appropriate.
   tools. Explain why a line works and why a competing move fails using
   verified moves and the concrete board state.
 
-**Follow-up:** Offer to teach one theme, practice an exact verified critical position using `practice_reviewed_chess_mistake` when available (only after the user chooses practice; e.g. a verified missed mate, defense or checking-knight fork), show
+**Follow-up:** Offer to teach one theme, practice an exact verified critical position using `practice_reviewed_chess_mistake` when available (only after the user chooses practice; e.g. a verified missed mate, defense, checking-knight fork or king skewer), show
 an evaluation graph or replay, generate an annotated PGN/analysis link using `export_reviewed_chess_game` where
 supported, or show a share card. `get_chess_game_review_move` reads exact
 retained per-ply evidence from a background review. `control_chess_game_review`
