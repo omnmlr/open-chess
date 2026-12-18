@@ -114,7 +114,7 @@ const jobs=[
   ['analyze_offline_position',{fen:mateFen,permitted:true},null,'engine'],
   ['review_completed_game',{pgn:pgn('testsmall',1),permitted:true},null,'engine'],
   ['analyze_public_chess_history',{platform:'chess.com',username:'testlarge',latestLimit:12,permitted:true},'get_public_chess_history','quick'],
-  ['start_personal_practice',{player:'testsmall',pgn:pgn('testsmall',1),permitted:true},null,'personal-practice'],
+  ['start_personal_practice',{player:'testsmall',pgn:"[Event \"Defense fixture\"]\n[White \"testsmall\"]\n[Black \"FixtureOpponent\"]\n[Result \"0-1\"]\n\n1. f3 e5 2. g4 Qh4# 0-1",permitted:true},null,'personal-practice'],
   ['start_practice',{},null,'light']
 ];
 
@@ -155,6 +155,10 @@ try{
     const first=await call(tool,args);
     if(!first)return {kind,terminal:'not-admitted',ms:performance.now()-begin};
     if(!statusTool){
+      if(kind==='personal-practice'&&first.kind==='learning-step'&&first.personalPractice?.source==='verified-completed-game'){
+        const result=await call('advance_learning',{session:first.session,action:'move',move:'g2g3'});
+        return {kind,terminal:result?.feedback?.legal&&result.feedback.correct?'exercise-verified':'exercise-not-graded',ms:performance.now()-begin};
+      }
       const terminal=kind==='engine'&&/Stockfish/i.test(first.engine??'')?'engine-complete':kind==='light'?'reply':kind==='personal-practice'?(first.kind==='personal-practice-unavailable'?'no-supported-exercise':'exercise-reply'):'unverified-engine';
       return {kind,terminal,ms:performance.now()-begin};
     }
