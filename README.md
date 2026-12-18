@@ -6,11 +6,9 @@
 
 Free. Open source. No software installation required for supported hosted connections.
 
-**Join the community.** Meet players and developers, share ideas, report bugs,
+**[Join the WhatsApp community](https://chat.whatsapp.com/IPe9IU8Zg3bG4FlrcZW2Kk).** Meet players and developers, share ideas, report bugs,
 learn together and shape friendly challenges and tournaments.
 [Share an idea](https://github.com/omnmlr/open-chess/issues) · [Star OpenChess](https://github.com/omnmlr/open-chess)
-
-<!-- Release owner: add the verified community invite above when supplied. -->
 
 [![Watch the OpenChess launch film](assets/readme/launch-preview.jpg)](assets/readme/launch-film.mp4)
 
