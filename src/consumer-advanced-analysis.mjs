@@ -208,9 +208,13 @@ export async function analyzeDeepPosition(input,runtime={}){
   try{data=await analyzePosition({fen,moves,nodes,multiPv,enginePath:runtime.enginePath,signal,timeoutMs});
     cancellation(runtime.signal);if(wall.aborted)throw Error('timed out');}
   catch(e){throw searchError(status(e,wall,runtime.signal));}
+  const profile=runtime.searchProfile??{requestedLevel:'direct',requestedNodes:nodes,effectiveNodes:nodes,operatorNodeCap:nodes,maximumAvailableNodes:nodes,limitedByOperator:false};
+  const searchProfile={...profile,executed:!data.terminal,requestedMultiPv:multiPv,searchedMultiPv:data.engine?.multiPv??0,
+    rankingDepth:data.ranking?.depth??null,bestMoveDepth:data.bestMoveEvidence?.depth??null,
+    reportedNodes:data.resources?.reportedNodes??null,wallMs:data.resources?.wallMs??null};
   const root=rowPosition(0,checked.board.fen(),null,null);
   const facts=conciseFacts(describePosition({fen,moves}));
-  if(data.terminal)return {kind:'deep-position',positions:[root],terminal:data.terminal,alternatives:[],facts,
+  if(data.terminal)return {kind:'deep-position',positions:[root],terminal:data.terminal,alternatives:[],facts,searchProfile,
     summary:'This legal position is already terminal; no search was performed.'};
   // Coherent ranked frame and actual returned best move can differ after an
   // interrupted iteration. Show both, never synthesize missing rankings.
@@ -227,7 +231,7 @@ export async function analyzeDeepPosition(input,runtime={}){
   }
   const separateBest=bestMove?{...bestMove,positions:replayPositions(fen,moves,data.bestMoveEvidence)}:null;
   return {kind:'deep-position',positions:[root],engine:safeEngine(data.engine?.name),actualBestMove:{uci:data.bestMove,san:data.bestSan,evidence:separateBest},
-    alternatives,ranking:{...data.ranking,requested:multiPv,searched:data.engine.multiPv},facts,resources:data.resources,
+    alternatives,ranking:{...data.ranking,requested:multiPv,searched:data.engine.multiPv},facts,resources:data.resources,searchProfile,
     summary:'Legal principal variations and board changes at one root. Alternative ranking is from a coherent engine iteration; actual best move is separate. Scores are bounded estimates, not proofs. WDL models engine self-play, not this player’s odds.'};
 }
 
