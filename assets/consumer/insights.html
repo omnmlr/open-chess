@@ -115,8 +115,8 @@ li{margin:4px 0;overflow-wrap:anywhere}
 
 /* OpenChess consumer design: editorial hierarchy, restrained chrome, host-aware color. */
 :root{--page:#fff;--surface:#f7f8fa;--ink:#17181b;--sub:#62666e;--rule:#e4e6eb;--soft:#eef0f3;--chart:#416c9b;--chartwash:#416c9b;--focus:#315b91}
-:root[data-theme=dark]{--page:#121315;--surface:#1a1c20;--ink:#f4f4f5;--sub:#b1b5be;--rule:#303238;--soft:#25282e;--chart:#89add1;--chartwash:#89add1;--focus:#99bde7}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#121315;--surface:#1a1c20;--ink:#f4f4f5;--sub:#b1b5be;--rule:#303238;--soft:#25282e;--chart:#89add1;--chartwash:#89add1;--focus:#99bde7}}
+:root[data-theme=dark]{--page:#000000;--surface:#121212;--ink:#ffffff;--sub:#a1a1aa;--rule:#222222;--soft:#121212;--chart:#719bc1;--chartwash:#719bc1;--focus:#99bde7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#000000;--surface:#121212;--ink:#ffffff;--sub:#a1a1aa;--rule:#222222;--soft:#121212;--chart:#719bc1;--chartwash:#719bc1;--focus:#99bde7}}
 html,body{font-size:14px;line-height:1.55}
 body{padding:2px}
 .shell{max-width:760px;padding:clamp(16px,4vw,28px);border-radius:16px;max-height:none;overflow:visible}
@@ -153,8 +153,8 @@ h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
 .skill .value{font-size:27px}.badge{background:transparent;border:0;padding:0;font-size:11px;font-weight:550}
 .empty{border:0;border-radius:10px;background:var(--surface);padding:14px}
 .details{margin-top:18px}.details summary{min-height:36px}.footer{font-size:11px;line-height:1.55}
-.poster{background:#151a26;border:0;padding:clamp(22px,6vw,36px);border-radius:14px}
-.poster:before{width:240px;height:240px;right:-110px;top:-105px;border:1px solid #8da7d2;border-radius:50%;background:none;box-shadow:0 0 0 24px #8da7d211,0 0 0 48px #8da7d20c;opacity:.8}
+.poster{background:#000000;border:1px solid #222222;padding:clamp(22px,6vw,36px);border-radius:14px}
+.poster:before{width:240px;height:240px;right:-110px;top:-105px;border:1px solid #719bc1;border-radius:50%;background:none;box-shadow:none;opacity:.22}
 .poster h2{max-width:12ch;font-size:clamp(34px,9vw,54px);line-height:1.02;letter-spacing:-.06em}
 .poster .kicker{color:#a9c2e0;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
 .poster .big{font-size:clamp(33px,9vw,52px)}.poster .caption{font-size:13px}.poster .poster-grid{gap:22px}
