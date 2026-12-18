@@ -1,0 +1,677 @@
+{
+  "version": 1,
+  "seed": "openchess-annotated-reference-v1",
+  "source": "Lichess standard rated CC0 retained prefixes; exact post-move eval tags, White POV",
+  "analysisOfficialSources": {
+    "lilaCommit": "9cf06b07014e8f741ede548dca4be8625cac5f98",
+    "accuracyBlob": "a46b4e6d9d80a100c2a617db8bbc558bcec918d5",
+    "scalachessCommit": "4bba46262eeac56734b1037f63e802aeaab13146",
+    "evaluationBlob": "e318e5ed9218140b37c344796592b18955d0e04d",
+    "legacyInitialBlob": "c1b8ddc029bb6361a631200b597a0cdd72c211ab"
+  },
+  "sourceHashes": [
+    {
+      "month": "2026-07",
+      "compressed": "a7c5ec8f9070c8480f21e6e4d484ddc46bf9239316bc0e7f9b84ad60bb187b37",
+      "decoded": "f8627ed1c85cfe20113540080e4e5c1c1054ca840bdcc5328888ae472239a2f3"
+    },
+    {
+      "month": "2026-09",
+      "compressed": "ea2225ee27cabf15fb2a1aad3b71e5dea7f20fad53ab191aa192d4af0d5dec88",
+      "decoded": "cce009df6ddc441e7540fe332a9a8e957e1683cd8c479ca973d27ef8ae668aeb"
+    },
+    {
+      "month": "2026-11",
+      "compressed": "14c61c41022a47fbaef316d3452825ef16d89602c01ace5a22b815be741fc335",
+      "decoded": "98db2c233e0a9ba062279092a19be39038320ef1f818e8b31d5f88ac6e88d379"
+    }
+  ],
+  "priorSelectionSHA256": "d5b1e2f4c8621d7c4816ba88a5a18dc7cd3f7d4ec4039353c798970d5fac2f80",
+  "priorGamesExcluded": 367,
+  "priorDistinctPlayersExcluded": 734,
+  "selectionRule": "One deterministic SHA-ranked legal standard rated completed game per month/pool/rating-band/length-band cell; no backfill. Ratings each 600–2600, absolute gap<=400; annotation on each played ply except optional missing final. No explicit bots, abandoned, infraction or custom starts. Globally disjoint participants and games, including 367 pilot games / 734 persons.",
+  "cellsPlanned": 36,
+  "selectedGames": 35,
+  "selectedDistinctPlayers": 70,
+  "plannedPlies": 2005,
+  "sourceAnnotatedPlies": 1996,
+  "expectedPrimaryAdjacentPairs": 1961,
+  "counts": {
+    "2026-07": {
+      "rawFrames": 3024,
+      "metadataEligible": 213,
+      "sourceAnnotationsEligible": 188,
+      "invalidReplayOrAlignment": 0,
+      "missingInteriorExclusions": 0,
+      "priorIdentityRejected": 0,
+      "priorGameRejected": 34,
+      "cells": {
+        "blitz:600–1599:18–34": {
+          "available": 5,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:600–1599:35–69": {
+          "available": 38,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:600–1599:70–100": {
+          "available": 21,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:18–34": {
+          "available": 1,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:35–69": {
+          "available": 39,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:70–100": {
+          "available": 20,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:18–34": {
+          "available": 1,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:35–69": {
+          "available": 34,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:70–100": {
+          "available": 12,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:18–34": {
+          "available": 0,
+          "selected": 0,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:35–69": {
+          "available": 10,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:70–100": {
+          "available": 7,
+          "selected": 1,
+          "disjointRejected": 0
+        }
+      }
+    },
+    "2026-09": {
+      "rawFrames": 3004,
+      "metadataEligible": 199,
+      "sourceAnnotationsEligible": 172,
+      "invalidReplayOrAlignment": 0,
+      "missingInteriorExclusions": 0,
+      "priorIdentityRejected": 0,
+      "priorGameRejected": 15,
+      "cells": {
+        "blitz:600–1599:18–34": {
+          "available": 4,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:600–1599:35–69": {
+          "available": 31,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:600–1599:70–100": {
+          "available": 15,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:18–34": {
+          "available": 6,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:35–69": {
+          "available": 26,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:70–100": {
+          "available": 19,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:18–34": {
+          "available": 5,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:35–69": {
+          "available": 30,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:70–100": {
+          "available": 9,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:18–34": {
+          "available": 2,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:35–69": {
+          "available": 15,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:70–100": {
+          "available": 10,
+          "selected": 1,
+          "disjointRejected": 0
+        }
+      }
+    },
+    "2026-11": {
+      "rawFrames": 3111,
+      "metadataEligible": 185,
+      "sourceAnnotationsEligible": 165,
+      "invalidReplayOrAlignment": 0,
+      "missingInteriorExclusions": 0,
+      "priorIdentityRejected": 2,
+      "priorGameRejected": 9,
+      "cells": {
+        "blitz:600–1599:18–34": {
+          "available": 5,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:600–1599:35–69": {
+          "available": 34,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:600–1599:70–100": {
+          "available": 12,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:18–34": {
+          "available": 4,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:35–69": {
+          "available": 30,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "blitz:1600–2600:70–100": {
+          "available": 16,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:18–34": {
+          "available": 7,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:35–69": {
+          "available": 32,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:600–1599:70–100": {
+          "available": 9,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:18–34": {
+          "available": 1,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:35–69": {
+          "available": 9,
+          "selected": 1,
+          "disjointRejected": 0
+        },
+        "rapid:1600–2600:70–100": {
+          "available": 6,
+          "selected": 1,
+          "disjointRejected": 0
+        }
+      }
+    }
+  },
+  "selection": [
+    {
+      "key": "ff065b16f91bc6338043ff16258935e7043b995e5d28cfe12501c9590ad6f3e9",
+      "month": "2026-07",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "18–34",
+      "sourceFrame": 2917,
+      "plies": 32,
+      "sourceAnnotatedPlies": 32,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "f49ce4f4e5f3117135bb73b5cb7753cc4999c8ec9904d5d87ab99aaffd992742",
+      "month": "2026-07",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "35–69",
+      "sourceFrame": 1057,
+      "plies": 47,
+      "sourceAnnotatedPlies": 46,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "7a8361255419c9a73d2779e67f2e744cec6cb2038bd09040803c1e36a176b65b",
+      "month": "2026-07",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "70–100",
+      "sourceFrame": 2845,
+      "plies": 89,
+      "sourceAnnotatedPlies": 89,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "4bee3225acab330220d29d4af14c92acbb395f1b9ae52e2b1718d09ab7e29fff",
+      "month": "2026-07",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "18–34",
+      "sourceFrame": 707,
+      "plies": 32,
+      "sourceAnnotatedPlies": 32,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "c70ac7669a51d45ddc5fecc8df5eca8d8c086ab43d867d0fec5d6dd96555ea55",
+      "month": "2026-07",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "35–69",
+      "sourceFrame": 2229,
+      "plies": 52,
+      "sourceAnnotatedPlies": 51,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "9c7fd1d074c4f73f6bce5e20c994e431320fed15ed7c437333a26e9e3a0b93ff",
+      "month": "2026-07",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "70–100",
+      "sourceFrame": 703,
+      "plies": 89,
+      "sourceAnnotatedPlies": 89,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "5b21cda88f15d523471ebb50d202812e81c84e0aae29511140a6e37baafab027",
+      "month": "2026-07",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "18–34",
+      "sourceFrame": 1744,
+      "plies": 33,
+      "sourceAnnotatedPlies": 33,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "0dfb7a7afbd97b23e48f98f369363c88d746d6a9eaf9d91e9856bca096149fad",
+      "month": "2026-07",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "35–69",
+      "sourceFrame": 369,
+      "plies": 62,
+      "sourceAnnotatedPlies": 61,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "c6db1fde8596e24df03aa5702b31301b34e1106f9629da4c870b6daf4c7fd9a7",
+      "month": "2026-07",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "70–100",
+      "sourceFrame": 99,
+      "plies": 95,
+      "sourceAnnotatedPlies": 94,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "71c5975ee02a5da43619c453275c02b3333eb516478b6779ccbbc035e0f0309c",
+      "month": "2026-07",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "35–69",
+      "sourceFrame": 370,
+      "plies": 53,
+      "sourceAnnotatedPlies": 53,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "53d05a5a0e21633da7a846a210a9df2bfcaba116769f7e4e19d05d16b26ccb4f",
+      "month": "2026-07",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "70–100",
+      "sourceFrame": 1745,
+      "plies": 86,
+      "sourceAnnotatedPlies": 86,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "f53ba5e9fee17289705d3a6465e7385a59a061be49905405282c50b75561ba93",
+      "month": "2026-09",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "18–34",
+      "sourceFrame": 2095,
+      "plies": 19,
+      "sourceAnnotatedPlies": 19,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "9ffa6523178dcbbaa9c0d5100248897d0b2c9db6afbe01328a95fe6efb95eb7b",
+      "month": "2026-09",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "35–69",
+      "sourceFrame": 1500,
+      "plies": 63,
+      "sourceAnnotatedPlies": 63,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "9793e353acb900629d547b17632907007fe10711129bd9a29b4762d0f30383fa",
+      "month": "2026-09",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "70–100",
+      "sourceFrame": 840,
+      "plies": 80,
+      "sourceAnnotatedPlies": 79,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "01d64b37b3a61f76e5720d56a3ef35cd7341a416d489fd5742ef7a2440e025b5",
+      "month": "2026-09",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "18–34",
+      "sourceFrame": 2837,
+      "plies": 34,
+      "sourceAnnotatedPlies": 33,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "5695ab35ccacd4433829c48828f33dc8ec3b6eef41f50d1f9964cc5693cb3302",
+      "month": "2026-09",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "35–69",
+      "sourceFrame": 1632,
+      "plies": 43,
+      "sourceAnnotatedPlies": 42,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "f9aa6fbfdf0a835bb732df479bc19493f0493ac043d216f077848798fd586e8e",
+      "month": "2026-09",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "70–100",
+      "sourceFrame": 1304,
+      "plies": 83,
+      "sourceAnnotatedPlies": 83,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "6bef8920e7450455b8949c3f0055b54ddfea6ec503860c46df2bc627bfbb8dfb",
+      "month": "2026-09",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "18–34",
+      "sourceFrame": 1954,
+      "plies": 25,
+      "sourceAnnotatedPlies": 25,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "808f17bd0a815b8bf9ea0e32c6609c612a11b3f7689251170ab0efb432bd23a2",
+      "month": "2026-09",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "35–69",
+      "sourceFrame": 2677,
+      "plies": 41,
+      "sourceAnnotatedPlies": 41,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "e4a914d210107d9198398ccfb0d105ddeb79510c704672369635acdd401bfdca",
+      "month": "2026-09",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "70–100",
+      "sourceFrame": 800,
+      "plies": 92,
+      "sourceAnnotatedPlies": 91,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "e71226274044c209f12123f5e22e60829183b3bcae05e53bb505889292f5abbe",
+      "month": "2026-09",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "18–34",
+      "sourceFrame": 2296,
+      "plies": 31,
+      "sourceAnnotatedPlies": 30,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": true
+    },
+    {
+      "key": "3db4fd96a73e649cf2874dea1dbd66a61e7a2b5a22d2e23ef7732f4e83ce7ca3",
+      "month": "2026-09",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "35–69",
+      "sourceFrame": 2303,
+      "plies": 64,
+      "sourceAnnotatedPlies": 64,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "983e69c7b2c3789956ab91f7757f7e5deb6f0aa9be18a956a68dec42dcc1ad77",
+      "month": "2026-09",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "70–100",
+      "sourceFrame": 101,
+      "plies": 84,
+      "sourceAnnotatedPlies": 84,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "d9642dbd776be0e643a52d2bd78f2fda42e142387e0d0512c03ab2411af816ee",
+      "month": "2026-11",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "18–34",
+      "sourceFrame": 2061,
+      "plies": 24,
+      "sourceAnnotatedPlies": 24,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "aa1758c0cf7b7f61615ce82c02bcaa32e874ba23beecd93f821d50f1e343a92f",
+      "month": "2026-11",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "35–69",
+      "sourceFrame": 1448,
+      "plies": 69,
+      "sourceAnnotatedPlies": 69,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "4d1f521cb4f88cf80f473b278aa521e20de41f7fbe6f34ceafb6aa67995ce79c",
+      "month": "2026-11",
+      "pool": "blitz",
+      "ratingBand": "600–1599",
+      "lengthBand": "70–100",
+      "sourceFrame": 713,
+      "plies": 80,
+      "sourceAnnotatedPlies": 80,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "6e3f458b18e3b753fb12bcb0cb700f348a5387127b6a57dd17b4fe6b205768e1",
+      "month": "2026-11",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "18–34",
+      "sourceFrame": 2076,
+      "plies": 34,
+      "sourceAnnotatedPlies": 34,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "c838c4d542681f3782593c951d02da37851177785e3fed967f916ba9dfc841d3",
+      "month": "2026-11",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "35–69",
+      "sourceFrame": 1488,
+      "plies": 52,
+      "sourceAnnotatedPlies": 52,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "c458bab8b20dfd3cd405a742102a906543b5f8e33d3d289a20ab0ad1ac972a86",
+      "month": "2026-11",
+      "pool": "blitz",
+      "ratingBand": "1600–2600",
+      "lengthBand": "70–100",
+      "sourceFrame": 436,
+      "plies": 72,
+      "sourceAnnotatedPlies": 72,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "a1b9c9aa4fb78c14d6f510601e2c1c7b74f4b6fed87116e8b6e31639d853191b",
+      "month": "2026-11",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "18–34",
+      "sourceFrame": 312,
+      "plies": 33,
+      "sourceAnnotatedPlies": 33,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "c06f17df3a8161f263b482baa67d22bc996cf2039c30734cc8d4acbe081f4854",
+      "month": "2026-11",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "35–69",
+      "sourceFrame": 524,
+      "plies": 48,
+      "sourceAnnotatedPlies": 48,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "3927afbdb37ee93636e933d43dc7216b47b229854dcd866c0f285b1b62c4bb74",
+      "month": "2026-11",
+      "pool": "rapid",
+      "ratingBand": "600–1599",
+      "lengthBand": "70–100",
+      "sourceFrame": 1054,
+      "plies": 90,
+      "sourceAnnotatedPlies": 90,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "0659ee129f73a6499756c13a0deb6ed80898e1f45e125de83fde04cc37fa9883",
+      "month": "2026-11",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "18–34",
+      "sourceFrame": 556,
+      "plies": 34,
+      "sourceAnnotatedPlies": 34,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "f790c78b3a7d5ab17247d5ba872dea56c93281c72c13f31f9820dd430d8c68cb",
+      "month": "2026-11",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "35–69",
+      "sourceFrame": 584,
+      "plies": 68,
+      "sourceAnnotatedPlies": 68,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    },
+    {
+      "key": "5158ff8b691524d8b949b99b76cd4c3f4097d65b2953b382852c59d2620e9f1e",
+      "month": "2026-11",
+      "pool": "rapid",
+      "ratingBand": "1600–2600",
+      "lengthBand": "70–100",
+      "sourceFrame": 778,
+      "plies": 72,
+      "sourceAnnotatedPlies": 72,
+      "sourceFirstPlyHasNoInitialEvaluation": true,
+      "sourceLastPlyMissing": false
+    }
+  ],
+  "selectionHash": "0195a24effcc54878b5125d77a4bd2b3c8e6e95ebe970da2efda4fd4245adcbd"
+}
