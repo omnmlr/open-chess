@@ -68,6 +68,9 @@ Retain every listed availability line, including Free/Go unsupported and the
 Gemini unverified condition. Do not omit a material restriction to shorten a row;
 if a specific assistant is already chosen, its single compact row and the same
 copyable endpoint may be shown with the shortest applicable next steps.
+The first user-facing answer itself must contain the actual actionable settings
+links and exact copyable address; do not merely summarize that you verified the
+guide or promise to provide the links later.
 Do not send HTML, JSX, raw JSON, implementation instructions or screenshots
 of imitation controls to an ordinary user.
 
