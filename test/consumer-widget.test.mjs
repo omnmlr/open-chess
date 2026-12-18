@@ -515,3 +515,26 @@ test('classic teaching replay shows sourced question/explanation at the selected
  assert.equal(n.teachingExplanation.open,false);assert.match(n.teachingEvidence.textContent,/Replay evidence/);
  assert.equal(n.moveEntry.hidden,true);assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
 });
+
+test('multi-move teaching challenge displays actual challenge step and newest position',()=>{
+ const c=mount(),n=c.nodes;connect(c,{serverTools:{}});
+ const snapshot={...lesson,challenge:{type:'play-through-mate',step:2,total:2},positions:[
+  result.positions[0],{...result.positions[1],ply:1,san:'e4',uci:'e2e4'},
+ ]};
+ report(c,snapshot);assert.equal(n.lessonIntro.hidden,false);assert.equal(n.lessonChallenge.textContent,'Play through the mate · Move 2 of 2');
+ assert.match(n.positionText.textContent,/pawn e4/);assert.equal(n.board.children.length,64);
+});
+
+test('local tablebase training uses its exact dedicated tool, untimed, without a Stockfish claim',async()=>{
+ const c=mount(undefined,{virtualClock:true}),n=c.nodes;connect(c,{serverTools:{}});
+ const startFen='7k/8/5KQ1/8/8/8/8/8 w - - 0 1',endFen='7k/6Q1/5K2/8/8/8/8/8 b - - 1 1';
+ const game={kind:'adaptive-training-turn',mode:'stateless-offline-human-v-tablebase',startFen,humanColor:'white',moves:[],phase:'white-to-move',
+  positions:[{ply:0,fen:startFen}],engine:{name:'Local Syzygy endgame sparring'},summary:'Verified offline sparring.'};
+ report(c,game);assert.equal(n.clockPanel.hidden,true);assert.equal(n.clockStrip.hidden,true);
+ assert.match(n.source.textContent,/Local Syzygy/);assert.doesNotMatch(n.source.textContent,/Stockfish/);
+ const pending=checkTurn(c,'g6','g7'),req=c.sent.at(-1).message;
+ assert.deepEqual(JSON.parse(JSON.stringify(req.params)),{name:'play_endgame_training_turn',arguments:{startFen,moves:[],humanColor:'white',move:'g6g7',permitted:true}});
+ c.receive({id:req.id,result:{structuredContent:{...game,moves:['g6g7'],phase:'finished',positions:[...game.positions,{ply:1,fen:endFen,san:'Qg7#',uci:'g6g7'}],
+  trainingFeedback:{message:'Win preserved.'}}}});await pending;
+ assert.match(n.moveStatus.textContent,/Win preserved/);assert.doesNotMatch(n.moveStatus.textContent,/Stockfish/);
+});

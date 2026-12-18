@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {Chess} from 'chess.js';
 import {createConsumerLearning,LEARNING_TOKEN_LIMIT,ConsumerLearningError} from '../src/consumer-learning.mjs';
 import {learningBank} from '../src/learning-bank.mjs';
@@ -123,8 +124,8 @@ test('library is searchable, paginated, bounded, and contains no evaluator keys 
   const list=service.library({query:'knight',limit:2});
   assert.ok(list.items.length<=2);assert.ok(list.total>=2);
   const openings=service.library({focus:'opening'});
-  assert.equal(openings.total,2);
-  for(const item of openings.items){assert.match(item.exerciseId,/^[0-9a-f]{32}$/);assert.equal(item.provenance.license,'MIT');}
+  assert.equal(openings.total,6);
+  for(const item of openings.items){assert.match(item.exerciseId,/^[0-9a-f]{32}$/);assert.ok(['MIT','CC0-1.0'].includes(item.provenance.license));}
   const first=service.library({limit:4}),second=service.library({limit:4,offset:first.nextOffset});
   assert.equal(new Set([...first.items,...second.items].map(x=>x.exerciseId)).size,8);
   for(const item of service.library({limit:30}).items){
@@ -179,7 +180,9 @@ test('bounded high-water continuation and old familiar items do not become fresh
   const bank=learningBank();
   function finish(current){let q=current;while(q.interaction.type!=='complete'){
     if(q.interaction.type==='next'){q=act(service,q,'next');continue;}
-    const row=bank.all.get(q.exerciseId);q=answer(service,q,row.solutions[0]);
+    const row=bank.all.get(q.exerciseId);
+    const answerValue=q.challenge?.step===2?new Chess(q.positions.at(-1).fen).moves({verbose:true}).filter(m=>m.san.endsWith('#')).map(toUci)[0]:row.solutions[0];
+    q=answer(service,q,answerValue);
   }return q;}
   s=finish(s);
   s=service.start({session:s.session,mode:'diagnostic'});
@@ -330,4 +333,135 @@ test('an operator-only account-owned continuation can survive a year without wea
   assert.throws(()=>anonymous.act({session:publicOne.session,action:'resume'}),{code:'INVALID_LEARNING_SESSION'});
   assert.throws(()=>createConsumerLearning({sessionTtlDays:730}),TypeError);
   assert.throws(()=>createConsumerLearning({secret:SECRET,sessionTtlDays:3651}),TypeError);
+});
+
+
+test('mate-in-two practice requires both legal moves, withholds solution and records one completed exercise',()=>{
+  const f=fixture(),service=f.service;
+  const imported=service.library({query:'Lichess',limit:30}).items.filter(x=>x.title.startsWith('Mate in two'));
+  assert.equal(imported.length,8);
+  for(const item of imported){
+    let s=service.start({mode:'practice',focus:'calculation',exerciseId:item.exerciseId});
+    const row=learningBank().all.get(item.exerciseId),before=s.positions[0].fen;
+    assert.deepEqual(s.challenge,{type:'play-through-mate',step:1,total:2});
+    assert.equal(s.evidence.independentFirstAttempts,0);
+    s=act(service,s,'move',{move:row.solutions[0]});
+    assert.equal(s.interaction.type,'move');assert.equal(s.challenge.step,2);assert.equal(s.feedback.continues,true);
+    assert.equal(s.progress.completed,0);assert.equal(s.evidence.independentFirstAttempts,0);
+    assert.equal(service.getEvidence({session:s.session}).independentFirstAttempts,0);
+    const replay=new Chess(before);
+    for(const pos of s.positions.slice(1))assert.equal(pushUci(replay,pos.uci).after,pos.fen);
+    assert.equal(s.positions.length,3);assert.ok(!replay.isGameOver());
+    const answers=replay.moves({verbose:true}).filter(m=>m.san.endsWith('#'));
+    assert.ok(answers.length);assert.ok(!JSON.stringify({...s,session:''}).includes('solutions'));
+    const restarted=createConsumerLearning({secret:SECRET,now:f.now});
+    s=act(restarted,s,'resume');assert.equal(s.challenge.step,2);assert.equal(s.positions.at(-1).fen,replay.fen());
+    s=act(restarted,s,'move',{move:toUci(answers[0])});
+    assert.equal(s.positions.length,4);assert.ok(new Chess(s.positions.at(-1).fen).isCheckmate());
+    assert.equal(s.feedback.correct,true);assert.equal(s.evidence.practiceFirstAttempts,1);assert.equal(s.evidence.practiceFirstCorrect,1);
+    assert.equal(s.evidence.assistedCompletions,0);assert.equal(s.evidence.assessmentRecords.length,0);
+    s=act(restarted,s,'next');assert.equal(s.interaction.type,'complete');
+  }
+});
+
+test('a hint or wrong finishing move for mate-in-two cannot earn uncued full-solve or recall credit',()=>{
+  const f=fixture(),service=f.service;
+  const row=learningBank().library.find(x=>x.proof?.withinMoves===2);
+  let s=service.start({mode:'practice',exerciseId:row.id});
+  s=act(service,s,'move',{move:row.solutions[0]});
+  const board=new Chess(s.positions.at(-1).fen),legal=board.moves({verbose:true});
+  const wrong=legal.find(m=>!m.san.endsWith('#'));
+  assert.ok(wrong);s=act(service,s,'move',{move:toUci(wrong)});assert.equal(s.feedback.correct,false);
+  assert.equal(s.positions.at(-1).fen,board.fen());s=act(service,s,'hint');
+  const restarted=createConsumerLearning({secret:SECRET,now:f.now});
+  s=act(restarted,s,'resume');assert.equal(s.hint.level,1);
+  s=act(restarted,s,'hint');s=act(restarted,s,'hint');
+  assert.ok(s.hint.arrows);const {from,to}=s.hint.arrows[0];
+  assert.ok(legal.some(x=>x.san.endsWith('#')&&x.from===from&&x.to===to));
+  s=act(restarted,s,'move',{move:toUci(legal.find(x=>x.san.endsWith('#')))});
+  assert.equal(s.feedback.correct,true);assert.equal(s.evidence.independentFirstAttempts,1);
+  assert.equal(s.evidence.independentFirstCorrect,0);assert.equal(s.evidence.assistedCompletions,1);
+  assert.equal(s.evidence.delayedRecallSuccesses,0);
+  s=act(restarted,s,'next');f.advance(DAY+1);
+  s=service.start({mode:'practice',exerciseId:row.id,session:s.session});s=act(service,s,'move',{move:row.solutions[0]});
+  s=act(service,s,'move',{move:toUci(new Chess(s.positions.at(-1).fen).moves({verbose:true}).find(x=>x.san.endsWith('#')))});
+  assert.equal(s.evidence.delayedRecallSuccesses,1);assert.equal(s.evidence.familiarCompletions,1);
+});
+
+test('comprehensive assessment includes separate positional, opening, threat, calculation, material and endgame criteria without cue leakage',()=>{
+  const {service}=fixture();let s=service.start({mode:'diagnostic',focus:'comprehensive'});
+  assert.ok(s.progress.total>=35);assert.equal(s.evidence.withheld,true);
+  assert.ok(!Object.hasOwn(s.evidence,'assessmentRecords'));
+  const expected=new Set();
+  while(s.interaction.type!=='complete'){
+    if(s.interaction.type==='next')s=act(service,s,'next');
+    else{
+      const row=learningBank().all.get(s.exerciseId);expected.add(row.proof?.withinMoves===2?'calculation':row.topic);
+      assert.equal(s.interaction.canHint,false);assert.equal(s.evidence.withheld,true);
+      assert.equal(service.getEvidence({session:s.session}).withheld,true);
+      s=answer(service,s,row.solutions[0]);assert.equal(s.feedback.correct,undefined);
+    }
+  }
+  const records=s.evidence.assessmentRecords;assert.ok(records.length>=35);
+  assert.equal(records.length,s.evidence.assessmentFirstAttempts);
+  for(const record of records){assert.deepEqual(Object.keys(record).sort(),['itemId','family','topic','difficulty','occurredAt','correct','afterRelatedPractice'].sort());assert.equal(record.correct,true);}
+  for(const topic of ['positional','opening','threat','calculation','material','endgame'])assert.ok(records.some(r=>r.topic===topic),topic);
+  assert.ok(records.filter(r=>r.topic==='positional').length>=5);
+  assert.ok(records.filter(r=>r.topic==='calculation').length>=3);
+  assert.equal(new Set(records.map(r=>r.family)).size,records.length);
+  assert.equal(s.evidence.postPracticeAssessmentAttempts,0);
+});
+
+test('positional assessment misses produce a distinct matched practice example with actual feedback',()=>{
+  const {service}=fixture();let s=service.start({mode:'diagnostic',focus:'positional'});
+  assert.equal(s.progress.total,5);const tested=new Set();
+  while(s.interaction.type!=='complete'){
+    if(s.interaction.type==='next'){s=act(service,s,'next');continue;}
+    const row=learningBank().all.get(s.exerciseId);tested.add(row.id);
+    s=answer(service,s,row.choices.find(c=>!row.solutions.includes(c.id)).id);
+  }
+  assert.equal(s.evidence.assessmentRecords.length,5);assert.ok(s.evidence.assessmentRecords.every(r=>!r.correct));
+  const plan=service.plan({session:s.session,focus:'positional',minutes:10});
+  assert.ok(plan.activities.length);assert.equal(plan.activities[0].activity,'targeted-practice');assert.match(plan.activities[0].reason,/5 misses in 5/);
+  assert.ok(plan.activities.every(a=>a.topic==='positional'&&!tested.has(a.exerciseId)));
+  s=service.start({mode:'practice',focus:'positional',session:s.session,exerciseId:plan.activities[0].exerciseId});
+  const row=learningBank().all.get(s.exerciseId);s=answer(service,s,row.solutions[0]);
+  assert.equal(s.feedback.correct,true);assert.equal(s.evidence.assessmentFirstCorrect,0);assert.equal(s.evidence.practiceFirstCorrect,1);
+});
+
+test('named opening family questions are verified against the bundled CC0 index and exact legal prefix',async()=>{
+  const {identifyOpening}=await import('../src/openings.mjs');
+  const {all}=learningBank();const names=[...all.values()].filter(x=>x.openingPrefix);
+  assert.equal(names.length,4);
+  for(const item of names){
+    const r=identifyOpening({moves:item.openingPrefix});assert.equal(r.currentFen,item.fen);
+    assert.equal(r.latest.ply,item.openingPrefix.length);
+    assert.ok([r.latest.primary,...r.latest.aliases].some(x=>x.name.replaceAll("'",'’')===item.openingName));
+    assert.equal(item.choices.find(c=>c.id===item.solutions[0]).label,item.openingName);
+  }
+});
+
+// Generated by the untouched b6db554 implementation under a fixed synthetic
+// fixture secret/time, not by the code being tested. Covers indexed state
+// (guided/diagnostic) and old native-engine-derived personal descriptors.
+test('actual prior-release guided, diagnostic and personal continuations resume across library expansion',()=>{
+  const f=JSON.parse(readFileSync(new URL('./fixtures/legacy-learning-continuations.json',import.meta.url),'utf8'));
+  assert.equal(f.sourceCommit,'b6db55452b2b919a7e4bfc2551f63f54d42f284d');
+  const service=createConsumerLearning({secret:f.secret,now:()=>f.now});
+  for(const k of ['guided','assessment','personal']){
+    const before=f[k],s=service.act({session:before.session,action:'resume'});
+    assert.equal(s.exerciseId,before.exerciseId);assert.equal(s.title,before.title);
+    assert.deepEqual(s.positions,before.positions);assert.equal(s.progress.mode,before.mode);
+    assert.equal(s.interaction.type,before.interaction);
+    if(k==='guided')assert.equal(answer(service,s,'1').feedback.correct,true);
+    if(k==='assessment'){
+      assert.equal(s.evidence.assessmentRecords.length,1);
+      assert.equal(s.evidence.assessmentRecords[0].topic,'opening');
+      assert.equal(s.evidence.assessmentRecords[0].correct,true);
+    }
+    if(k==='personal'){
+      const solved=answer(service,s,'d8h4');
+      assert.equal(solved.feedback.correct,true);assert.equal(solved.evidence.independentFirstAttempts,0);
+    }
+  }
 });

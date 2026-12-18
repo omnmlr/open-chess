@@ -202,6 +202,35 @@
   .score-plot path{stroke:var(--focus);stroke-width:2}
   .summary,.credit{font-size:12px;line-height:1.55}
   @media(max-width:350px){.shell{padding:12px}.controls button{font-size:11px;padding:4px}.headline{gap:8px}.board-head button{font-size:12px}}
+  /* Final editorial lesson hierarchy and compact local clocks. */
+  .lesson-intro{display:grid;gap:8px;min-width:0;padding:3px 0 2px}
+  .lesson-intro h2{font-size:clamp(21px,5vw,25px);letter-spacing:-.035em;margin:0;line-height:1.18}
+  .lesson-intro p{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+  .challenge-label{font-size:12px!important;color:var(--muted);font-weight:600}
+  .review[data-learning=true] .lesson{border-top:0;padding-top:0;margin-top:0}
+  .lesson-intro .lesson-progress{font-size:12px}
+  .lesson-intro .lesson-track{height:5px}
+  .clock-strip{margin:0 0 8px}
+  .clock-strip .clock-face strong{font-size:clamp(24px,6vw,32px)}
+  .clock-panel{margin:8px 0 0;padding:7px 0 0;border-top:1px solid var(--line)}
+  .clock-header strong{font-size:13px}
+  .clock-settings>summary,.clock-help>summary,details>summary{min-height:44px;display:flex;align-items:center;gap:5px}
+  details>summary{display:list-item;padding-top:10px}
+  .clock-settings>summary,.clock-help>summary{padding-top:10px}
+  .clock-header span,#clockStatus,#engineTime,#clockPolicy{font-size:12px}
+  #lessonChoices button{min-height:44px;font-size:14px;padding:10px 11px}
+  #lessonActions button{min-height:44px}
+  .teaching-panel h2,.chart-head h2{font-size:18px}
+  .teaching-panel h3{font-size:15px}
+  .teaching-panel p{font-size:14px}
+  .teaching-panel .teaching-evidence{font-size:12px}
+  .teaching-panel .teaching-moments button{min-height:44px}
+  #variation,#playedVariation,#openingMoves{max-height:none;overflow:visible}
+  @media(min-width:630px){
+    .review[data-learning=true]:not(.lesson-only) .lesson-intro{grid-column:2;grid-row:1}
+    .review[data-learning=true]:not(.lesson-only) .board-area{grid-column:1;grid-row:1 / span 2}
+    .review[data-learning=true]:not(.lesson-only) .insights{grid-column:2;grid-row:2}
+  }
 </style>
 </head>
 <body>
@@ -219,8 +248,32 @@
   <p class="source" id="source" hidden></p>
   <p id="status" role="status">Waiting for chess analysis…</p>
   <div class="review" id="review" hidden>
+    <section class="lesson-intro" id="lessonIntro" hidden aria-labelledby="lessonTitle">
+        <div class="lesson-progress"><span id="lessonTopic"></span><span id="lessonProgress"></span></div>
+        <div class="lesson-track" id="lessonTrack" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100"><div id="lessonFill"></div></div>
+        <h2 id="lessonTitle"></h2><p id="lessonGoal"></p>
+        <p class="challenge-label" id="lessonChallenge" hidden></p>
+    </section>
     <section class="board-area" aria-label="Game board and replay controls" id="boardArea">
       <div class="board-head"><strong><i class="turn-dot" id="turnDot" aria-hidden="true"></i><span id="turnLabel"></span></strong><button type="button" id="toggleArrows" aria-pressed="true" hidden>Last move</button></div>
+      <section id="clockStrip" class="clock-strip" hidden aria-label="Local training clocks">
+        <div id="clockFaces" class="clock-faces" hidden>
+          <div class="clock-face" id="clockWhiteFace"><p id="clockWhiteLabel">White</p><strong role="timer" aria-live="off" id="clockWhite">5:00</strong></div>
+          <div class="clock-face" id="clockBlackFace"><p id="clockBlackLabel">Black</p><strong role="timer" aria-live="off" id="clockBlack">5:00</strong></div>
+        </div>
+      </section>
+      <div class="board-wrap"><div class="board" id="board" aria-hidden="true"></div><svg id="boardOverlay" class="board-overlay" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
+      <div id="moveEntry" role="group" aria-label="Submit a chess move" hidden>
+        <button id="submitMove" type="button" disabled>Play move</button>
+        <button id="clearMove" type="button" disabled>Clear</button>
+      </div>
+      <fieldset id="promotion" hidden>
+        <legend>Promote pawn to</legend>
+        <label><input id="queen" type="radio" name="promotion" value="q">Queen</label>
+        <label><input id="rook" type="radio" name="promotion" value="r">Rook</label>
+        <label><input id="bishop" type="radio" name="promotion" value="b">Bishop</label>
+        <label><input id="knight" type="radio" name="promotion" value="n">Knight</label>
+      </fieldset>
       <section class="clock-panel" id="clockPanel" aria-label="Optional local offline training clock" hidden>
         <div class="clock-header"><strong>Training clocks</strong><span>Local · Not rated</span></div>
         <details class="clock-settings" id="clockSettings">
@@ -239,10 +292,6 @@
           </label>
           </div>
         </details>
-        <div id="clockFaces" class="clock-faces" hidden>
-          <div class="clock-face" id="clockWhiteFace"><p id="clockWhiteLabel">White</p><strong role="timer" aria-live="off" id="clockWhite">5:00</strong></div>
-          <div class="clock-face" id="clockBlackFace"><p id="clockBlackLabel">Black</p><strong role="timer" aria-live="off" id="clockBlack">5:00</strong></div>
-        </div>
         <div class="clock-actions" id="clockActions" role="group" aria-label="Training timer controls" hidden>
           <button type="button" id="clockStart">Start</button><button type="button" id="clockPause">Pause</button><button type="button" id="clockReset">Reset clock</button>
         </div>
@@ -251,18 +300,6 @@
           <p id="clockPolicy">Human time is measured in this browser. Engine time uses reported engine run wall time on a verified reply; setup may be included, browser/network waiting is not. Local timer only; no rated or server-authoritative result.</p>
         </details>
       </section>
-      <div class="board-wrap"><div class="board" id="board" aria-hidden="true"></div><svg id="boardOverlay" class="board-overlay" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
-      <div id="moveEntry" role="group" aria-label="Submit a chess move" hidden>
-        <button id="submitMove" type="button" disabled>Play move</button>
-        <button id="clearMove" type="button" disabled>Clear</button>
-      </div>
-      <fieldset id="promotion" hidden>
-        <legend>Promote pawn to</legend>
-        <label><input id="queen" type="radio" name="promotion" value="q">Queen</label>
-        <label><input id="rook" type="radio" name="promotion" value="r">Rook</label>
-        <label><input id="bishop" type="radio" name="promotion" value="b">Bishop</label>
-        <label><input id="knight" type="radio" name="promotion" value="n">Knight</label>
-      </fieldset>
       <div class="training-actions" id="trainingActions" role="group" aria-label="Offline training history" hidden>
         <button id="undoTurn" type="button">Undo last turn</button>
         <button id="restartTraining" type="button">Restart training</button>
@@ -294,9 +331,7 @@
         <div id="openingLine" hidden><div class="subtitle">Named continuations · not ranked</div><div id="openingMoves"></div></div>
       </div>
       <section class="lesson" id="lesson" hidden aria-label="Guided chess lesson">
-        <div class="lesson-progress"><span id="lessonTopic"></span><span id="lessonProgress"></span></div>
-        <div class="lesson-track" id="lessonTrack" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100"><div id="lessonFill"></div></div>
-        <h2 id="lessonTitle"></h2><p id="lessonGoal"></p>
+
         <p id="lessonFeedback" role="status" aria-live="polite" hidden></p>
         <p id="lessonHint" hidden></p>
         <div id="lessonChoices" role="group" aria-label="Choose your answer" hidden></div>
@@ -413,7 +448,8 @@
       title:cleanText(s.title,160)||'Guided chess',goal:cleanText(s.goal,850),topic:cleanText(progress.topic,100)||'Learn chess',
       completed,total,diagnostic,hint,
       feedback:typeof s.feedback?.message==='string'?{message:diagnostic?'Response recorded. Diagnostic results appear when the assessment ends.':cleanText(s.feedback.message,800),correct:diagnostic?null:typeof s.feedback.correct==='boolean'?s.feedback.correct:null}:null,
-      receipt:s.actionReceipt,summary:diagnostic&&['move','choice'].includes(type)?'Answer without hints.':diagnostic&&s.exerciseId!==null?'Response recorded. Continue when ready.':cleanText(s.summary,800),
+      receipt:s.actionReceipt,challenge:s.challenge?.type==='play-through-mate'&&Number.isSafeInteger(s.challenge.step)&&s.challenge.step>=1&&s.challenge.step<=2&&s.challenge.total===2?{step:s.challenge.step,total:s.challenge.total}:null,
+      summary:diagnostic&&['move','choice'].includes(type)?'Answer without hints.':diagnostic&&s.exerciseId!==null?'Response recorded. Continue when ready.':cleanText(s.summary,800),
       next:Array.isArray(s.nextSteps)?s.nextSteps.slice(0,3).map(x=>cleanText(x,150)).filter(Boolean):[],
       timing:s.timing&&Number.isSafeInteger(s.timing.targetSeconds)&&s.timing.targetSeconds>=0&&
         Number.isSafeInteger(s.timing.elapsedSeconds)&&s.timing.elapsedSeconds>=0?{target:s.timing.targetSeconds,elapsed:s.timing.elapsedSeconds,expired:s.timing.expired===true}:null};
@@ -422,7 +458,8 @@
     if(s?.kind==='learning-step')return normalizeLearning(s);
     if(!s||!Array.isArray(s.positions)||!s.positions.length||s.positions.length>257) return null;
     const practice=Object.hasOwn(s,'exerciseId');
-    const adaptive=s.kind==='adaptive-training-turn'&&s.mode==='stateless-offline-human-v-stockfish';
+    const tablebase=s.kind==='adaptive-training-turn'&&s.mode==='stateless-offline-human-v-tablebase';
+    const adaptive=s.kind==='adaptive-training-turn'&&(s.mode==='stateless-offline-human-v-stockfish'||tablebase);
     const training=s.mode==='human-vs-stockfish'||adaptive;
     const humanColor=adaptive&&s.humanColor==='black'?'Black':'White';
     const movePhase=humanColor.toLowerCase()+'-to-move';
@@ -438,7 +475,7 @@
       variation:listMoves(s.candidate?.variation)}:null;
     const phase=training&&typeof s.phase==='string'?s.phase:null;
     if(teaching&&(practice||training||opening)||practice&&(training||opening||typeof s.exerciseId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(s.exerciseId)||s.positions.length!==1))return null;
-    if(training&&(![movePhase,'finished','limit-reached'].includes(phase)||adaptive&&(!difficulty||!parseFen(s.startFen)||!['white','black'].includes(s.humanColor))))return null;
+    if(training&&(![movePhase,'finished','limit-reached'].includes(phase)||adaptive&&(!tablebase&&!difficulty||!parseFen(s.startFen)||!['white','black'].includes(s.humanColor))))return null;
     const rows=[];let last=-1;
     const pageEvidence=reviewPage&&Array.isArray(s.moveEvidence)?s.moveEvidence.slice(0,16):[];
     for(const x of s.positions){
@@ -513,9 +550,11 @@
       Number.isSafeInteger(s.game?.year)&&s.game.year>=1400&&s.game.year<=2200?String(s.game.year):cleanText(s.game?.date,80),
       cleanText(typeof s.source==='string'?s.source:s.source?.title??s.source?.name,160),
       cleanText(s.source?.author,120),cleanText(s.source?.edition,100),cleanText(s.source?.locator,160),cleanText(s.source?.url,220)].filter(Boolean).join(' · '):'';
-    return {rows,mainRows:rows,branches,practice,training,opening,deep,reviewPage,teaching,lessonMoments,gameName,teachingSource,openingName,openingEco,openingMoves,comparison,candidate,phase,movePhase,humanColor,adaptive,difficulty,startFen:adaptive?s.startFen:null,moves,exerciseId:practice?s.exerciseId:null,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
+    return {rows,mainRows:rows,branches,practice,training,opening,deep,reviewPage,teaching,lessonMoments,gameName,teachingSource,openingName,openingEco,openingMoves,comparison,candidate,phase,movePhase,humanColor,adaptive,tablebase,difficulty,startFen:adaptive?s.startFen:null,moves,exerciseId:practice?s.exerciseId:null,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
       page:!practice&&!training&&!opening&&Number.isInteger(s.totalPlies)&&Number.isInteger(s.positionStartPly)&&Number.isInteger(s.positionEndPly)&&s.positionStartPly===rows[0].ply&&s.positionEndPly===rows.at(-1).ply&&s.totalPlies>=s.positionEndPly?{start:s.positionStartPly,end:s.positionEndPly,total:s.totalPlies,next:Number.isInteger(s.nextPly)?s.nextPly:null}:null,
-      engine:practice?'':cleanText(adaptive?s.engine?.name:s.engine,100),summary:practice?'':cleanText(adaptive?cleanText(s.qualification,600).replace('Clocks and authenticated results are not tracked.','Server-side clocks and authenticated results are not tracked. The optional timer is local to this view.'):teaching?[s.summary,s.limitation].filter(Boolean).join(' '):s.summary,600)};
+      engine:practice?'':cleanText(adaptive?s.engine?.name:s.engine,100),
+      trainingFeedback:tablebase?cleanText(s.trainingFeedback?.message,600):'',
+      summary:practice?'':cleanText(tablebase?s.summary:adaptive?cleanText(s.qualification,600).replace('Clocks and authenticated results are not tracked.','Server-side clocks and authenticated results are not tracked. The optional timer is local to this view.'):teaching?[s.summary,s.limitation].filter(Boolean).join(' '):s.summary,600)};
   }
   function piece(code){
     const svg=document.createElementNS(ns,'svg');
@@ -646,7 +685,7 @@
   const canCall=()=>Boolean(capabilities?.serverTools||legacy());
   const monotonic=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():null;
   let clock={mode:'off'},clockTimer=null;
-  const clockAvailable=()=>Boolean(data?.adaptive&&data.moves&&canCall()&&(data.phase===data.movePhase||timed())&&Number.isFinite(monotonic())&&!tornDown);
+  const clockAvailable=()=>Boolean(data?.adaptive&&!data.tablebase&&data.moves&&canCall()&&(data.phase===data.movePhase||timed())&&Number.isFinite(monotonic())&&!tornDown);
   const liveHumanTurn=()=>Boolean(data?.adaptive&&data.phase===data.movePhase&&index===data.rows.length-1);
   const timed=()=>clock.mode!=='off';
   const clearClockTimer=()=>{if(clockTimer!==null)clearTimeout(clockTimer);clockTimer=null;};
@@ -756,7 +795,7 @@
   }
   function renderClock(){
     const panel=byId('clockPanel'),available=clockAvailable();
-    panel.hidden=!available;if(!available)return;
+    panel.hidden=!available;byId('clockStrip').hidden=!available||!timed();if(!available)return;
     const on=timed(),latest=liveHumanTurn(),phase=on?clock.phase:'off';
     byId('clockFaces').hidden=byId('clockActions').hidden=byId('clockHelp').hidden=!on;
     byId('clockSettingsLabel').textContent='Time control · '+(on?clock.minutes+' min + '+clock.inc+' sec':'Untimed');
@@ -855,7 +894,7 @@
     byId('clearMove').disabled=selected===null||Boolean(busy);
     byId('submitMove').disabled=!enabled||!pair||Boolean(busy)||promotion&&!promote;
     const base=data?.practice||data?.learning?'Check move':'Play move';
-    byId('submitMove').textContent=busy?(data.practice||data.learning?'Checking…':'Stockfish is thinking…'):
+    byId('submitMove').textContent=busy?(data.practice||data.learning?'Checking…':data.tablebase?'Tablebase is responding…':'Stockfish is thinking…'):
       pair?base+' '+coord(selected)+'–'+coord(destination):base;
     for(const [id,letter] of Object.entries(promotionOptions)){
       byId(id).checked=promote===letter;byId(id).disabled=Boolean(busy);
@@ -871,7 +910,8 @@
     return Math.max(1,row.fullmove-(previousWhite?0:1))+(previousWhite?'. ':'… ')+row.san;
   }
   function renderLesson(){
-    const lesson=byId('lesson');lesson.hidden=!data.learning;byId('positionInfo').hidden=Boolean(data.learning);
+    const lesson=byId('lesson');lesson.hidden=!data.learning;byId('lessonIntro').hidden=!data.learning;
+    byId('review').dataset.learning=String(Boolean(data.learning));byId('positionInfo').hidden=Boolean(data.learning);
     if(!data.learning){byId('boardArea').hidden=false;byId('review').className='review';return;}
     byId('boardArea').hidden=!data.rows.length;byId('review').className='review'+(data.rows.length?'':' lesson-only');
     byId('lessonTopic').textContent=data.topic==='board'?'Board basics':data.topic.charAt(0).toUpperCase()+data.topic.slice(1);
@@ -880,6 +920,8 @@
     if(progress!==null){byId('lessonTrack').setAttribute('aria-valuenow',String(progress));byId('lessonFill').style.width=progress+'%';}
     byId('lessonProgress').textContent=progress===null?'':data.completed+' / '+data.total+' complete';
     byId('lessonTitle').textContent=data.title;byId('lessonGoal').textContent=data.goal;
+    byId('lessonChallenge').hidden=!data.challenge;byId('lessonChallenge').textContent=data.challenge?
+      'Play through the mate · Move '+data.challenge.step+' of '+data.challenge.total:'';
     const feedbackEl=byId('lessonFeedback'),hintEl=byId('lessonHint'),choicesEl=byId('lessonChoices');
     feedbackEl.hidden=!data.feedback?.message;feedbackEl.textContent=data.feedback?.message||'';
     feedbackEl.dataset.correct=data.feedback?.correct===null?'unknown':String(data.feedback?.correct);
@@ -903,13 +945,13 @@
   byId('lessonHintButton').addEventListener('click',()=>learningAction('hint'));
   byId('lessonSkip').addEventListener('click',()=>learningAction('skip'));
   byId('lessonNext').addEventListener('click',()=>learningAction('next'));
-  function status(text) { clockOff();byId('clockPanel').hidden=true;byId('status').textContent=text;byId('status').hidden=false;byId('review').hidden=true;byId('source').hidden=true;data=null;busy=null;clearChoice();moveStatus('');}
+  function status(text) { clockOff();byId('clockPanel').hidden=true;byId('clockStrip').hidden=true;byId('status').textContent=text;byId('status').hidden=false;byId('review').hidden=true;byId('source').hidden=true;data=null;busy=null;clearChoice();moveStatus('');}
   function render(){
     if(!data)return;
     renderLesson();
     const active=data.rows[index], before=data.rows[index-1];
     if(!active){
-      byId('trainingActions').hidden=true;byId('clockPanel').hidden=true;byId('board').replaceChildren();byId('boardOverlay').replaceChildren();
+      byId('trainingActions').hidden=true;byId('clockPanel').hidden=true;byId('clockStrip').hidden=true;byId('board').replaceChildren();byId('boardOverlay').replaceChildren();
       byId('positionText').textContent='';byId('chartSection').hidden=true;byId('scorebar').hidden=true;
       byId('alternatives').hidden=true;byId('teachingPanel').hidden=true;return;
     }
@@ -1088,7 +1130,7 @@
     byId('controls').setAttribute('aria-label',s.learning?'Board orientation':s.practice?'Board orientation':'Replay controls');
     byId('controls').dataset.practice=String(s.practice||s.learning);
     for(const id of ['first','previous','next','last','timeline','timelineLabel'])byId(id).hidden=Boolean(s.practice||s.learning);
-    const src=byId('source');src.textContent=s.learning?'Guided lesson · Learn by doing':s.practice?'':s.training?'You play '+(s.humanColor||'White')+' · Opponent: '+(s.engine||'Stockfish')+(s.adaptive?' · '+s.difficulty:''):s.teaching?'Classic game · '+(s.gameName||'Teaching replay'):s.opening?'Lichess opening reference'+(s.openingEco?' · '+s.openingEco:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
+    const src=byId('source');src.textContent=s.learning?'Guided lesson · Learn by doing':s.practice?'':s.training?'You play '+(s.humanColor||'White')+' · Opponent: '+(s.engine||(s.tablebase?'Local tablebase':'Stockfish'))+(s.adaptive&&!s.tablebase?' · '+s.difficulty:''):s.teaching?'Classic game · '+(s.gameName||'Teaching replay'):s.opening?'Lichess opening reference'+(s.openingEco?' · '+s.openingEco:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
     const summary=byId('summary');summary.textContent=s.page?[s.summary,`Showing plies ${s.page.start}–${s.page.end} of ${s.page.total}.`,s.page.next!==null?`Ask your assistant to continue review at ply ${s.page.next}.`:''].filter(Boolean).join(' '):s.learning&&s.next?.length?[s.summary,...s.next].filter(Boolean).join(' '):s.summary;summary.hidden=!(s.summary||s.page||s.learning&&s.next?.length);
     if(s.learning&&s.interaction.type!=='complete'&&s.exerciseId!==null){const redundant=s.summary===s.goal||s.summary===s.hint?.text||s.summary===s.feedback?.message||s.diagnostic;if(redundant)summary.hidden=true;}
     byId('timelineLabel').textContent=s.training?'Move history':s.opening?'Opening line':s.comparison?'Replay Stockfish alternative':s.teaching?'Game moves':'Reviewed positions';
@@ -1148,8 +1190,9 @@
     let applied=false;
     busy=token;moveStatus('');updateEntry();if(before.adaptive&&timed())render();
     try{
-      const result=await callTool(before.practice?'check_practice_move':before.adaptive?'play_adaptive_training_turn':'play_training_turn',
-        before.practice?{exerciseId:before.exerciseId,move}:before.adaptive?
+      const result=await callTool(before.practice?'check_practice_move':before.tablebase?'play_endgame_training_turn':before.adaptive?'play_adaptive_training_turn':'play_training_turn',
+        before.practice?{exerciseId:before.exerciseId,move}:before.tablebase?
+          {startFen:before.startFen,moves:before.moves.slice(),humanColor:before.humanColor.toLowerCase(),move,permitted:true}:before.adaptive?
           {startFen:before.startFen,moves:before.moves.slice(),humanColor:before.humanColor.toLowerCase(),difficulty:before.difficulty,move,permitted:true}:
           {moves:before.moves.slice(),move,permitted:true});
       if(busy!==token||tornDown)return;
@@ -1163,13 +1206,14 @@
       }else{
         const game=normalize(result.structuredContent);
         const length=before.moves.length;
-        if(!game?.training||game.adaptive!==before.adaptive||game.adaptive&&(game.startFen!==before.startFen||game.humanColor!==before.humanColor||game.difficulty!==before.difficulty)||!game.moves||game.moves.length<length+1||game.moves.length>length+2||
+        if(!game?.training||game.adaptive!==before.adaptive||game.tablebase!==before.tablebase||game.adaptive&&(game.startFen!==before.startFen||game.humanColor!==before.humanColor||game.difficulty!==before.difficulty)||!game.moves||game.moves.length<length+1||game.moves.length>length+2||
           !before.moves.every((m,i)=>game.moves[i]===m)||game.moves[length]!==move||
           !before.rows.every((row,i)=>row.fen===game.rows[i]?.fen))throw Error();
         const played=game.rows[length+1].san,reply=game.rows[length+2]?.san;
         if(!played||game.phase===game.movePhase&&!reply)throw Error();
         if(before.adaptive)applyTimedTurn(game,result.structuredContent,Boolean(reply));
-        moveStatus('You played '+played+(reply?'. Stockfish played '+reply:'')+'.');
+        moveStatus('You played '+played+(reply?'. '+(before.tablebase?'Tablebase opponent':'Stockfish')+' played '+reply:'')+'.'+
+          (game.trainingFeedback?' '+game.trainingFeedback:''));
         show(result,{continuation:true});applied=true;
       }
     }catch{

@@ -125,10 +125,10 @@ test('bounded validated input, deterministic deduplication, cursor pagination an
 test('migration from v1 preserves a valid private account and rejects non-account databases',t=>{
   const dir=fixture(t),path=join(dir,'legacy.sqlite');
   let store=openAccountStore(path);const a=owner(store,{studyMinutes:37});store.close();
-  let db=new DatabaseSync(path);db.exec('DROP TABLE account_learning; DROP TABLE account_record; PRAGMA user_version=1');db.close();
+  let db=new DatabaseSync(path);db.exec('DROP TRIGGER account_usage_new; DROP TABLE account_usage; DROP TABLE account_learning; DROP TABLE account_record; PRAGMA user_version=1');db.close();
   store=openAccountStore(path);t.after(()=>store.close());
   assert.equal(store.authenticateLocal(a.token).getProfile().preferences.studyMinutes,37);
-  let raw=new DatabaseSync(path,{readOnly:true});assert.equal(raw.prepare('PRAGMA user_version').get().user_version,3);raw.close();
+  let raw=new DatabaseSync(path,{readOnly:true});assert.equal(raw.prepare('PRAGMA user_version').get().user_version,4);raw.close();
   const unrelated=join(dir,'unrelated.sqlite');writeFileSync(unrelated,'',{mode:0o600});
   db=new DatabaseSync(unrelated);db.exec('CREATE TABLE unrelated(secret TEXT);');db.close();
   assert.throws(()=>openAccountStore(unrelated),/Not a supported OpenChess account database/);

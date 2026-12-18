@@ -1,0 +1,447 @@
+/** Persistent, capability-scoped completed game archive for public imports and
+ * trusted local batches. No engine, credentials, account inference or raw FEN
+ * collection in memory. Each page commits records and cursor atomically.
+ * Open exactly one writer per durable database (one helper process). */
+import {DatabaseSync} from 'node:sqlite';
+import {createHash,randomBytes} from 'node:crypto';
+import {lstatSync,chmodSync,realpathSync} from 'node:fs';
+import {isAbsolute,dirname,basename,join} from 'node:path';
+import {setImmediate as immediate} from 'node:timers/promises';
+import {DEFAULT_POSITION} from 'chess.js';
+import {normalizeCareerEntries,CAREER_HISTORY_LIMITS,careerGameKey,selectCareerGames} from './career-history.mjs';
+import {framePgn,parseFrame} from './history.mjs';
+import {archivePlayedTime} from './archive-index.mjs';
+import {careerTimeClass,careerClockRows,careerPhase} from './career-clocks.mjs';
+import {identifyOpening} from './openings.mjs';
+import {checkCareerProvider,lichessSyncPage,chesscomArchiveList,chesscomSyncMonth} from './career-sync-provider.mjs';
+import {archiveGameFilter,buildArchiveCareerReport} from './career-archive-report.mjs';
+import {initArchiveEngineProgress,archiveEngineProgress,persistArchiveEnginePage} from './archive-engine-progress.mjs';
+import {historyRetryDelay} from './platforms.mjs';
+
+const TOKEN=/^[A-Za-z0-9_-]{43}$/;
+const DAY=86400000,SCAN_OVERLAP_MS=7*DAY;
+const HASH=t=>createHash('sha256').update(t).digest('hex');
+const validEpoch=x=>Number.isSafeInteger(x)&&x>=0&&x<=Date.UTC(9999,11,31);
+const who=s=>typeof s==='string'?s.trim().normalize('NFC').toLowerCase():'';
+const clean=(s,n=160)=>typeof s==='string'?s.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,' ').trim().slice(0,n):'';
+const rating=s=>typeof s==='string'&&/^\d{1,5}$/.test(s)&&+s>=1&&+s<=10000?+s:null;
+const SCHEMA=`
+CREATE TABLE IF NOT EXISTS career_archive_jobs(
+ id TEXT PRIMARY KEY, platform TEXT NOT NULL, player TEXT NOT NULL, created INTEGER NOT NULL, touched INTEGER NOT NULL,
+ status TEXT NOT NULL, cursor TEXT NOT NULL, snapshot_at INTEGER, last_completed_at INTEGER,
+ selection TEXT NOT NULL, provider_seen INTEGER NOT NULL DEFAULT 0, rejected INTEGER NOT NULL DEFAULT 0,
+ duplicate_records INTEGER NOT NULL DEFAULT 0, local_cursor INTEGER NOT NULL DEFAULT 0, scan_generation INTEGER NOT NULL DEFAULT 1, error TEXT
+);
+CREATE TABLE IF NOT EXISTS career_archive_games(
+ job TEXT NOT NULL REFERENCES career_archive_jobs(id) ON DELETE CASCADE,
+ gkey TEXT NOT NULL, canonical TEXT NOT NULL, source TEXT NOT NULL, source_id TEXT, played_at INTEGER,
+ time_class TEXT NOT NULL,rated INTEGER, color TEXT NOT NULL,outcome TEXT NOT NULL, opening_name TEXT,opening_key TEXT,eco TEXT,
+ rating INTEGER,opponent_rating INTEGER,relative_rating INTEGER, half_moves INTEGER NOT NULL,own_moves INTEGER NOT NULL,
+ flagged INTEGER NOT NULL,pgn TEXT NOT NULL, digest TEXT NOT NULL, seen_generation INTEGER NOT NULL DEFAULT 1, forcing_moves INTEGER, opening_eligible INTEGER, opening_castled INTEGER, endgame_reached INTEGER, metadata_conflict INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(job,gkey)
+);
+CREATE INDEX IF NOT EXISTS career_archive_date ON career_archive_games(job,played_at DESC,gkey);
+CREATE INDEX IF NOT EXISTS career_archive_filter ON career_archive_games(job,time_class,color,played_at);
+CREATE INDEX IF NOT EXISTS career_archive_canonical ON career_archive_games(job,canonical);
+CREATE TABLE IF NOT EXISTS career_archive_clocks(
+ job TEXT NOT NULL,gkey TEXT NOT NULL,ply INTEGER NOT NULL,san TEXT NOT NULL,phase TEXT NOT NULL,
+ elapsed REAL,remaining REAL,trouble INTEGER,relative_budget REAL,reason TEXT,
+ PRIMARY KEY(job,gkey,ply),FOREIGN KEY(job,gkey) REFERENCES career_archive_games(job,gkey) ON DELETE CASCADE
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS career_archive_provider_backoff(platform TEXT PRIMARY KEY, until_ms INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS career_archive_months(
+ job TEXT NOT NULL REFERENCES career_archive_jobs(id) ON DELETE CASCADE,month TEXT NOT NULL,etag TEXT,modified TEXT,
+ completed_at INTEGER NOT NULL,PRIMARY KEY(job,month)
+) WITHOUT ROWID;
+`;
+function tx(db,fn){
+  db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){try{db.exec('ROLLBACK');}catch{/* SQLite can already roll back on disk-full. Preserve the original failure. */}throw e;}
+}
+function pgnescape(x){return String(x).replace(/[\u0000-\u001f\u007f]/g,' ').replaceAll('\\','\\\\').replaceAll('"','\\"');}
+/** Convert a trusted archive's normalized move record into replayable PGN;
+ * parse it again before durable admission. Never retain untrusted comments. */
+export function careerRecordPgn(g){
+  if(!g||!Array.isArray(g.plies)||g.plies.length<1||g.plies.length>1000||typeof g.startFen!=='string'||g.complete!==true||!['1-0','0-1','1/2-1/2'].includes(g.result))
+    throw new TypeError('Provide a normalized completed game.');
+  const headers={...g.headers,Result:g.result};
+  if(g.startFen!==DEFAULT_POSITION){headers.SetUp='1';headers.FEN=g.startFen;}
+  const tags=['Event','Site','Date','UTCDate','UTCTime','Round','White','Black','Result','WhiteElo','BlackElo','TimeControl','ECO','Opening','Termination','Variant','SetUp','FEN'];
+  const tagText=tags.filter(k=>typeof headers[k]==='string').map(k=>'['+k+' "'+pgnescape(headers[k])+'"]').join('\n');
+  let number=Number(g.startFen.split(' ')[5]);
+  const moves=[];
+  for(const [i,m] of g.plies.entries()){
+    if(!m||typeof m.san!=='string'||!/^[a-hKQRBN0O1-8x=+#-]{1,12}$/.test(m.san)||!['w','b'].includes(m.turn))throw new TypeError('Invalid normalized SAN.');
+    if(m.turn==='w')moves.push(number+'.');else if(i===0)moves.push(number+'...');
+    moves.push(m.san);
+    if(typeof m.clockSeconds==='number'&&Number.isFinite(m.clockSeconds)&&m.clockSeconds>=0&&m.clockSeconds<=86400){
+      const ms=Math.round(m.clockSeconds*1000),h=Math.floor(ms/3600000),mi=Math.floor(ms/60000)%60,seconds=(ms%60000/1000).toFixed(3).padStart(6,'0');
+      moves.push('{ [%clk '+h+':'+String(mi).padStart(2,'0')+':'+seconds+'] }');
+    }
+    if(m.turn==='b')number++;
+  }
+  return tagText+'\n\n'+moves.join(' ')+' '+g.result+'\n';
+}
+function opening(g){
+  let name=clean(g.headers?.Opening),eco=/^[A-E]\d{2}$/i.test(g.headers?.ECO??'')?g.headers.ECO.toUpperCase():null;
+  if(!name){try{const found=identifyOpening({fen:g.startFen,moves:g.plies.slice(0,30).map(m=>m.uci)}).latest;
+    const matched=found&&(eco?[found.primary,...found.aliases].find(x=>x.eco===eco):found.primary);
+    if(matched){name=clean(matched.name);eco=matched.eco;}}catch{/* optional */}}
+  return {name:name||eco,key:who(name||eco)||null,eco};
+}
+function flagged(g){
+  const label=clean(g.headers?.Termination).toLowerCase(),winner=g.result==='1-0'?g.headers?.White:g.result==='0-1'?g.headers?.Black:null;
+  return /^(?:time forfeit|time forfeiture)$/.test(label)||winner&&label===who(clean(winner)+' won on time')?1:0;
+}
+const entryDigest=e=>HASH(JSON.stringify([e.pgn,e.source,e.sourceId??null,e.playedAt??null,e.timeClass??null,e.rated??null]));
+function errorReason(e){
+  if(String(e?.code).startsWith('ERR_SQLITE')&&/full/i.test(e.message))return 'Storage quota reached. Increase the operator disk limit or remove an unused archive, then resume.';
+  if(e?.name==='HistoryError')return clean(e.message,250);
+  return 'Synchronization paused by an unverified provider record or storage failure; committed history is retained.';
+}
+function validatePlayer(player){
+  if(typeof player!=='string'||!who(player)||player.length>160||/[\p{Cc}\p{Cf}]/u.test(player))throw new TypeError('Choose an exact player name in completed-game headers.');
+  return player.trim();
+}
+export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,now=()=>Date.now(),
+  maxBytes=512*1024*1024,maxJobs=8,ttlMs=7*DAY}={}){
+  if(path!==':memory:'&&(typeof path!=='string'||!isAbsolute(path)||path.includes('\0')))throw new TypeError('Use an operator-owned absolute archive path.');
+  if(!Number.isSafeInteger(maxBytes)||maxBytes<8*1024*1024||maxBytes>64*1024**3||!Number.isSafeInteger(maxJobs)||maxJobs<1||maxJobs>256||
+    !Number.isSafeInteger(ttlMs)||ttlMs<DAY||typeof fetchImpl!=='function'||typeof now!=='function')throw new TypeError('Invalid archive resource policy.');
+  let writerLock=null,db;
+  const privateFile=p=>{
+    let info;try{info=lstatSync(p);}catch(e){if(e.code==='ENOENT')return;throw e;}
+    if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||(info.mode&0o077)!==0)
+      throw new TypeError('Use an ordinary owner-only database file without links.');
+  };
+  try{
+    if(path!==':memory:'){
+      path=join(realpathSync(dirname(path)),basename(path));
+      privateFile(path);
+      const lockPath=path+'.writer-lock.sqlite';
+      privateFile(lockPath);
+      // Separate SQLite lock database, exclusive transaction for lifetime.
+      // The OS releases this lock on process termination; no PID guessing,
+      // force-removing stale sentinel or extra runtime dependency is required.
+      writerLock=new DatabaseSync(lockPath);
+      chmodSync(lockPath,0o600);
+      writerLock.exec('PRAGMA busy_timeout=0; BEGIN EXCLUSIVE;');
+    }
+    db=new DatabaseSync(path,{enableForeignKeyConstraints:true});
+    if(path!==':memory:')chmodSync(path,0o600); // empty new file before schema
+    db.exec('PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA cache_size=-8192; PRAGMA temp_store=FILE; PRAGMA busy_timeout=3000;');
+    const pageSize=db.prepare('PRAGMA page_size').get().page_size,pageLimit=Math.floor(maxBytes/pageSize);
+    if(db.prepare('PRAGMA page_count').get().page_count>pageLimit)throw new RangeError('Existing archive exceeds the configured storage quota.');
+    db.exec('PRAGMA max_page_count='+pageLimit);
+    db.exec(SCHEMA);initArchiveEngineProgress(db);
+  if(!db.prepare('PRAGMA table_info(career_archive_jobs)').all().some(x=>x.name==='scan_generation'))
+    db.exec('ALTER TABLE career_archive_jobs ADD COLUMN scan_generation INTEGER NOT NULL DEFAULT 1');
+  if(!db.prepare('PRAGMA table_info(career_archive_games)').all().some(x=>x.name==='seen_generation'))
+    db.exec('ALTER TABLE career_archive_games ADD COLUMN seen_generation INTEGER NOT NULL DEFAULT 1');
+  for(const column of ['forcing_moves','opening_eligible','opening_castled','endgame_reached'])if(!db.prepare('PRAGMA table_info(career_archive_games)').all().some(x=>x.name===column))db.exec('ALTER TABLE career_archive_games ADD COLUMN '+column+' INTEGER');
+  if(!db.prepare('PRAGMA table_info(career_archive_games)').all().some(x=>x.name==='metadata_conflict'))db.exec('ALTER TABLE career_archive_games ADD COLUMN metadata_conflict INTEGER NOT NULL DEFAULT 0');
+  // Single-writer service: a process death leaves only committed pages.
+    db.prepare("UPDATE career_archive_jobs SET status='paused',error='Interrupted service; resume the saved cursor.' WHERE status='running'").run();
+  }catch(error){
+    try{db?.close();}catch{}
+    try{writerLock?.close();}catch{}
+    if(String(error?.code).startsWith('ERR_SQLITE')&&/locked|busy/i.test(error.message))throw new RangeError('Full history database already has an active writer; close that process first.');
+    throw error;
+  }
+  let active=null,closed=false;
+  const validNow=()=>{const n=now();if(!validEpoch(n))throw new Error('Invalid clock.');return n;};
+  function row(token){
+    if(closed||typeof token!=='string'||!TOKEN.test(token))throw new TypeError('Provide the exact archive token.');
+    const r=db.prepare('SELECT * FROM career_archive_jobs WHERE id=?').get(HASH(token));
+    if(!r||r.platform!=='pgn'&&r.touched<validNow()-ttlMs&&active?.id!==r.id)throw new RangeError('Archive expired or unavailable.');
+    return r.status==='running'&&active?.id!==r.id?{...r,status:'paused',error:'Storage or service interrupted; committed cursor retained. Resume after resolving the operator storage issue.'}:r;
+  }
+  function count(id){return db.prepare('SELECT count(*) n FROM career_archive_games WHERE job=?').get(id).n;}
+  function retryUntil(platform){const ts=validNow(),saved=db.prepare('SELECT until_ms FROM career_archive_provider_backoff WHERE platform=?').get(platform)?.until_ms??0;
+    const value=Math.max(saved,ts+historyRetryDelay(platform));return value>ts?value:null;}
+  function noteProviderDelay(platform,delay){
+    if(!['lichess','chess.com'].includes(platform)||!Number.isSafeInteger(delay)||delay<=0)return;
+    const until=Math.min(Date.UTC(9999,11,31),validNow()+delay);
+    db.prepare('INSERT INTO career_archive_provider_backoff(platform,until_ms) VALUES(?,?) ON CONFLICT(platform) DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)').run(platform,until);
+  }
+  function providerReady(platform){const until=retryUntil(platform);if(until!==null)throw new RangeError('Provider rate limited this archive; wait before resuming.');}
+  function cover(r){
+    const complete=r.status==='complete';
+    const statusSummary=complete?'Archive scan finished. All eligible committed records are included.':
+      r.status==='running'?'Import is running; committed statistics are available now.':
+      r.status==='importing'?'Local import has not been marked finished.':
+      r.error||'Import stopped; committed data and resume position are retained.';
+    return {source:r.platform,player:r.player,status:r.status,complete,imported:count(r.id),providerRecordsSeen:r.provider_seen,
+      rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,pgnMetadataConflicts:db.prepare('SELECT count(*) n FROM career_archive_games WHERE job=? AND metadata_conflict=1').get(r.id).n,snapshotAt:r.snapshot_at,lastCompletedAt:r.last_completed_at,selection:r.selection,
+      dateBasis:r.platform==='lichess'?'game-created':r.platform==='chess.com'?'game-ended':'PGN headers / source metadata',retryAfterAt:retryUntil(r.platform),
+      cachePolicy:r.platform==='pgn'?'Local imports remain until explicitly deleted.':'A successful full rescan removes records no longer returned; incremental scans retain older cached games. A failed or paused rescan does not prune.',
+      localCursor:r.local_cursor,sourceKind:r.platform==='pgn'?(r.selection==='local-store'?'local-store':'pgn'):null,summary:statusSummary,
+      ...(r.selection==='incremental-refresh'&&r.platform==='lichess'?{refreshNote:'Seven-day creation-time overlap; run a full refresh to discover older correspondence games that finished later.'}:{})};
+  }
+  function status(token){
+    const r=row(token);return {kind:'career-history-job',jobToken:token,...cover(r),pollAfterSeconds:r.status==='running'?5:null};
+  }
+  function cleanup(){
+    db.prepare("DELETE FROM career_archive_jobs WHERE platform!='pgn' AND touched<? AND status!='running'").run(validNow()-ttlMs);
+  }
+  // Retention must remove stored rows, not merely reject their expired
+  // token. Sweep on open (after exclusive writer admission), every five
+  // minutes while the helper lives, and when allocating another slot.
+  let sweep;
+  try{
+    cleanup();
+    sweep=setInterval(()=>{try{if(!closed)cleanup();}catch{/* Retry on the next sweep or allocation. */}},5*60_000);
+    sweep.unref();
+  }catch(error){try{db.close();}finally{writerLock?.close();}throw error;}
+  function create(platform,player,cursor,selection,status){
+    cleanup();
+    if(db.prepare('SELECT count(*) n FROM career_archive_jobs').get().n>=maxJobs)throw new RangeError('Archive storage has no free job slot; delete an unused archive.');
+    const token=randomBytes(32).toString('base64url'),id=HASH(token),ts=validNow();
+    db.prepare('INSERT INTO career_archive_jobs(id,platform,player,created,touched,status,cursor,snapshot_at,selection) VALUES(?,?,?,?,?,?,?,?,?)').run(id,platform,player,ts,ts,status,JSON.stringify(cursor),platform==='pgn'?null:ts,selection);
+    return token;
+  }
+  const getGame=db.prepare('SELECT digest,forcing_moves,metadata_conflict FROM career_archive_games WHERE job=? AND gkey=?');
+  const markSeen=db.prepare('UPDATE career_archive_games SET seen_generation=? WHERE job=? AND gkey=?');
+  const removeGame=db.prepare('DELETE FROM career_archive_games WHERE job=? AND gkey=?');
+  const upsert=db.prepare(`INSERT INTO career_archive_games(job,gkey,canonical,source,source_id,played_at,time_class,rated,color,outcome,opening_name,opening_key,eco,rating,opponent_rating,relative_rating,half_moves,own_moves,flagged,pgn,digest,seen_generation,forcing_moves,opening_eligible,opening_castled,endgame_reached,metadata_conflict)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const clockInsert=db.prepare('INSERT INTO career_archive_clocks(job,gkey,ply,san,phase,elapsed,remaining,trouble,relative_budget,reason) VALUES(?,?,?,?,?,?,?,?,?,?)');
+  function admission(r,entry,g){
+    const key=careerGameKey(g),digest=entryDigest(entry),existing=getGame.get(r.id,key);
+    if(existing?.digest===digest&&existing.forcing_moves!==null){markSeen.run(r.scan_generation,r.id,key);return 'duplicate';}
+    if(g.source==='pgn'&&existing?.metadata_conflict===1)return 'duplicate';
+    // Two anonymous PGNs with matching canonical moves/result but different
+    // metadata are not two games, and neither annotation bundle is more
+    // authoritative. Abstain on optional reported ratings/clocks/time-control/
+    // termination/header-opening fields permanently for this cached record.
+    let conflict=false;
+    if(g.source==='pgn'&&existing&&existing.digest!==digest){
+      const priorPgn=db.prepare('SELECT pgn FROM career_archive_games WHERE job=? AND gkey=?').get(r.id,key).pgn;
+      const prior=parseFrame(framePgn(priorPgn)[0]);
+      // Ignore harmless differences in event/source annotations and absent
+      // optional metadata. Actual incompatible evidence triggers abstention.
+      const incompatible=(a,b)=>a!==undefined&&b!==undefined&&a!==null&&b!==null&&a!==b;
+      conflict=['WhiteElo','BlackElo','TimeControl','Termination','Opening','ECO'].some(k=>incompatible(prior.headers[k],g.headers[k]))||
+        prior.plies.some((m,i)=>incompatible(m.clockSeconds,g.plies[i]?.clockSeconds));
+      if(!conflict&&existing.forcing_moves!==null)return 'duplicate';
+    }
+    if(conflict){
+      g={...g,headers:{...g.headers},plies:g.plies.map(({clockSeconds,...move})=>move)};
+      for(const field of ['WhiteElo','BlackElo','TimeControl','Termination','Opening','ECO'])delete g.headers[field];
+    }
+    if(g.source==='pgn'&&db.prepare("SELECT 1 FROM career_archive_games WHERE job=? AND canonical=? AND source!='pgn' LIMIT 1").get(r.id,g.id))return 'duplicate';
+    if(g.source!=='pgn')db.prepare("DELETE FROM career_archive_games WHERE job=? AND canonical=? AND source='pgn'").run(r.id,g.id);
+    if(existing)removeGame.run(r.id,key);
+    const white=who(g.headers?.White)===who(r.player),color=white?'white':'black',turn=white?'w':'b';
+    const outcome=g.result==='1/2-1/2'?'draw':white&&g.result==='1-0'||!white&&g.result==='0-1'?'win':'loss',op=opening(g);
+    const own=rating(g.headers?.[white?'WhiteElo':'BlackElo']),opp=rating(g.headers?.[white?'BlackElo':'WhiteElo']);
+    const at=archivePlayedTime(g),time=careerTimeClass(g).name,ownPlies=g.plies.filter(m=>m.turn===turn);
+    const forcing=ownPlies.filter(m=>/[x+#]/.test(m.san)).length,openingEligible=g.startFen===DEFAULT_POSITION&&g.plies.length>=20,openingCastled=openingEligible&&ownPlies.some(m=>m.ply<=20&&/^O-O(?:-O)?[+#]?$/.test(m.san)),
+      endgame=ownPlies.some(m=>careerPhase(m.ply,m.before)==='endgame')||careerPhase(g.plies.length,g.endFen)==='endgame';
+    upsert.run(r.id,key,g.id,g.source,g.sourceId??null,at,time,g.source!=='pgn'&&typeof g.rated==='boolean'?Number(g.rated):null,color,outcome,
+      op.name??null,op.key,op.eco,own,opp,own!==null&&opp!==null?opp-own:null,g.plies.length,ownPlies.length,flagged(g),careerRecordPgn(g),digest,r.scan_generation,forcing,Number(openingEligible),Number(openingCastled),Number(endgame),Number(!!conflict));
+    for(const c of careerClockRows(g,turn)){
+      clockInsert.run(r.id,key,c.ply,c.san,c.phase,c.elapsed,c.remainingBefore,c.inTrouble===null?null:Number(c.inTrouble),
+        c.relativeBudget===null?null:c.relativeBudget*100,c.reason);
+    }
+    return conflict?'conflict':'ok';
+  }
+  /** Atomic provider page or caller-owned local batch. Provider entries never
+   * accept client metadata; all source IDs originate from official fetches. */
+  function consume(r,{entries,rejected=0,raw=entries.length},cursor=null,checkpoint=null){
+    let rejects=rejected,duplicates=0;
+    return tx(db,()=>{
+      for(const e of entries){
+        if(active?.id===r.id)active.controller.signal.throwIfAborted();
+        if(e.sourceId&&e.source!=='pgn'){
+          const key=e.source+':'+e.sourceId;
+          const existing=getGame.get(r.id,key);
+          if(existing?.digest===entryDigest(e)&&existing.forcing_moves!==null){markSeen.run(r.scan_generation,r.id,key);duplicates++;continue;}
+        }
+        let game;
+        try{
+          const result=normalizeCareerEntries([e]);
+          if(result.games.length!==1||result.rejected.length||selectCareerGames({games:result.games,player:r.player}).games.length!==1){rejects++;continue;}
+          game=result.games[0];
+        }catch{rejects++;continue;}
+        const result=admission(r,e,game);if(result==='duplicate')duplicates++;else if(result==='conflict'){duplicates++;rejects++;}
+      }
+      if(checkpoint&&db.prepare('SELECT local_cursor FROM career_archive_jobs WHERE id=?').get(r.id).local_cursor!==checkpoint.expected)throw new RangeError('Local archive cursor changed; reload status before retry.');
+      db.prepare('UPDATE career_archive_jobs SET provider_seen=provider_seen+?,rejected=rejected+?,duplicate_records=duplicate_records+?,touched=?,cursor=coalesce(?,cursor),local_cursor=coalesce(?,local_cursor) WHERE id=?')
+        .run(raw,rejects,duplicates,validNow(),cursor?JSON.stringify(cursor):null,checkpoint?.next??null,r.id);
+    });
+  }
+  function markComplete(id){
+    tx(db,()=>{
+      const r=db.prepare('SELECT platform,selection,scan_generation FROM career_archive_jobs WHERE id=?').get(id);
+      if(r.platform!=='pgn'&&r.selection==='full-public-scan')
+        db.prepare('DELETE FROM career_archive_games WHERE job=? AND seen_generation<>?').run(id,r.scan_generation);
+      db.prepare("UPDATE career_archive_jobs SET status='complete',last_completed_at=?,touched=?,error=NULL WHERE id=?").run(validNow(),validNow(),id);
+    });
+  }
+  async function run(id,controller){
+    const signal=controller.signal;
+    try{
+      for(;;){
+        signal.throwIfAborted();
+        const r=db.prepare('SELECT * FROM career_archive_jobs WHERE id=?').get(id),cursor=JSON.parse(r.cursor);providerReady(r.platform);
+        if(r.platform==='lichess'){
+          const page=await lichessSyncPage({username:r.player,upper:cursor.upper,lower:cursor.lower,limit:cursor.limit,fetchImpl,signal});
+          signal.throwIfAborted();
+          if(page.complete){consume(r,page);markComplete(id);break;}
+          if(page.oldest===null||page.oldest>cursor.upper)throw new Error('No progress');
+          if(page.oldest===cursor.upper&&cursor.limit===200){
+            consume(r,page);
+            throw new Error('Timestamp page saturated');
+          }
+          consume(r,page,{...cursor,upper:page.oldest,limit:page.oldest===cursor.upper?200:100});
+        }else{
+          if(cursor.months===null){
+            const months=await chesscomArchiveList({username:r.player,fetchImpl,signal});
+            signal.throwIfAborted();
+            db.prepare('UPDATE career_archive_jobs SET cursor=?,touched=? WHERE id=?').run(JSON.stringify({months,index:0}),validNow(),id);
+            continue;
+          }
+          if(cursor.index>=cursor.months.length){markComplete(id);break;}
+          const month=cursor.months[cursor.index],prior=db.prepare('SELECT etag,modified FROM career_archive_months WHERE job=? AND month=?').get(id,month);
+          const result=await chesscomSyncMonth({username:r.player,month,etag:prior?.etag,modified:prior?.modified,fetchImpl,signal,onBatch:b=>consume(r,b)});
+          signal.throwIfAborted();
+          tx(db,()=>{
+            if(!result.notModified)db.prepare('INSERT INTO career_archive_months(job,month,etag,modified,completed_at) VALUES(?,?,?,?,?) ON CONFLICT(job,month) DO UPDATE SET etag=excluded.etag,modified=excluded.modified,completed_at=excluded.completed_at').run(id,month,result.etag,result.modified,validNow());
+            db.prepare('UPDATE career_archive_jobs SET cursor=?,touched=? WHERE id=?').run(JSON.stringify({...cursor,index:cursor.index+1}),validNow(),id);
+          });
+        }
+        await immediate();
+      }
+    }catch(e){
+      if(!closed)try{
+        if(Number.isSafeInteger(e?.retryDelayMs)&&e.retryDelayMs>0){
+          const platform=db.prepare('SELECT platform FROM career_archive_jobs WHERE id=?').get(id).platform;
+          noteProviderDelay(platform,e.retryDelayMs);
+        }
+        db.prepare("UPDATE career_archive_jobs SET status=?,error=?,touched=? WHERE id=? AND status='running'").run(signal.aborted?'paused':'failed',
+          signal.aborted?'Synchronization paused; resume from the committed cursor.':String(e?.message)==='Timestamp page saturated'?'A provider timestamp exceeded the bounded overlapping page. Full coverage cannot be verified; committed data remains available.':errorReason(e),validNow(),id);
+      }catch{/* A full filesystem may prevent writing the error row itself. row() reports interrupted instead of stranded running; cursor was transactional. */}
+    }finally{if(active?.id===id)active=null;}
+  }
+  function launch(id){
+    if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
+    const controller=new AbortController();
+    db.prepare("UPDATE career_archive_jobs SET status='running',error=NULL,touched=? WHERE id=?").run(validNow(),id);
+    active={id,controller,promise:null};const work=run(id,controller);if(active?.id===id)active.promise=work;
+  }
+  function start({platform,username,permitted}={}){
+    if(permitted!==true)throw new TypeError('Explicit public completed-history permission is required.');
+    const player=checkCareerProvider(platform,username);providerReady(platform);
+    if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
+    const snapshot=validNow(),cursor=platform==='lichess'?{upper:snapshot,lower:0,limit:100}:{months:null,index:0};
+    const token=create(platform,player,cursor,'full-public-scan','paused');launch(row(token).id);return status(token);
+  }
+  function resume(token){
+    const r=row(token);if(r.platform==='pgn')throw new TypeError('Use local append.');
+    if(r.status==='complete'||r.status==='running')return status(token);
+    providerReady(r.platform);
+    if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
+    launch(r.id);return status(token);
+  }
+  function refresh(token,{full=false}={}){
+    const r=row(token);if(r.platform==='pgn'||r.status!=='complete'||typeof full!=='boolean'||active)throw new RangeError('Complete the current scan before refreshing.');
+    providerReady(r.platform);
+    const snapshot=validNow(),cursor=r.platform==='lichess'?{upper:snapshot,lower:full?0:Math.max(0,(r.snapshot_at??0)-SCAN_OVERLAP_MS),limit:100}:{months:null,index:0};
+    db.prepare('UPDATE career_archive_jobs SET cursor=?,snapshot_at=?,selection=?,touched=?,scan_generation=scan_generation+1 WHERE id=?').run(JSON.stringify(cursor),snapshot,full?'full-public-scan':'incremental-refresh',snapshot,r.id);
+    if(full&&r.platform==='chess.com')db.prepare('DELETE FROM career_archive_months WHERE job=?').run(r.id);
+    launch(r.id);return status(token);
+  }
+  function cancel(token){
+    const r=row(token);
+    if(r.platform==='pgn')throw new TypeError('Local imports stop naturally between batches.');
+    if(r.status==='running'){active?.id===r.id&&active.controller.abort();
+      db.prepare("UPDATE career_archive_jobs SET status='paused',error='Paused by user; resume the saved cursor.',touched=? WHERE id=?").run(validNow(),r.id);}
+    return status(token);
+  }
+  function startLocal({player,permitted,sourceKind='pgn'}={}){
+    if(permitted!==true||!['pgn','local-store'].includes(sourceKind))throw new TypeError('Explicit completed-game import permission and local source kind are required.');
+    const token=create('pgn',validatePlayer(player),{},sourceKind==='local-store'?'local-store':'local-import','importing');return status(token);
+  }
+  function localRow(token){const r=row(token);if(r.platform!=='pgn'||r.status!=='importing')throw new RangeError('Choose an active local archive.');return r;}
+  function appendPgn(token,pgn){
+    const r=localRow(token);if(r.selection!=='local-import')throw new TypeError('Use a PGN-import archive, not the cursor-managed local store.');
+    if(typeof pgn!=='string'||Buffer.byteLength(pgn)>CAREER_HISTORY_LIMITS.pgnBytes)throw new RangeError('Split local PGN into bounded batches or use a local stream.');
+    const frames=framePgn(pgn);if(frames.length>CAREER_HISTORY_LIMITS.games)throw new RangeError('Split local PGN into bounded batches or use a local stream.');
+    const entries=[];let rejected=0,plies=0,tokens=0;
+    for(const frame of frames){
+      tokens+=frame.moves.length;if(tokens>CAREER_HISTORY_LIMITS.plies*3)throw new RangeError('Local PGN move token budget exceeded.');
+      try{const g=parseFrame(frame);if(!g.complete){rejected++;continue;}plies+=g.plies.length;entries.push({pgn:careerRecordPgn(g),source:'pgn'});}
+      catch{rejected++;}
+      if(plies>CAREER_HISTORY_LIMITS.plies)throw new RangeError('Local PGN half-move budget exceeded.');
+    }
+    consume(r,{entries,rejected,raw:frames.length});return status(token);
+  }
+  /** Trusted local archive path only; accepts already-normalized records and
+   * replays their PGNs before admission. Optional monotonic source cursor is
+   * committed in the same transaction as the batch. */
+  function appendGames(token,games,opts={}){
+    const r=localRow(token);if(r.selection!=='local-store')throw new TypeError('Use a cursor-managed local store archive.');
+    if(!Array.isArray(games)||games.length>100)throw new RangeError('Choose a bounded local batch of up to 100 games.');
+    let checkpoint=null;
+    if(Object.keys(opts).length){
+      if(Object.keys(opts).some(k=>!['expectedCursor','nextCursor'].includes(k))||!Number.isSafeInteger(opts.expectedCursor)||opts.expectedCursor<0||
+         !Number.isSafeInteger(opts.nextCursor)||opts.nextCursor<=opts.expectedCursor||r.local_cursor!==opts.expectedCursor)throw new RangeError('Invalid or changed local cursor.');
+      checkpoint={expected:opts.expectedCursor,next:opts.nextCursor};
+    }else throw new TypeError('Provide the trusted local source cursor checkpoint.');
+    const entries=[];let rejected=0,bytes=0;
+    for(const g of games){
+      try{const pgn=careerRecordPgn(g);bytes+=Buffer.byteLength(pgn);
+        const e={pgn,source:g.source??'pgn',...(g.source!=='pgn'?{sourceId:g.sourceId,playedAt:g.playedAt,timeClass:g.timeClass,rated:g.rated}:{})};entries.push(e);
+      }catch{rejected++;}
+    }
+    if(bytes>2*1024*1024)throw new RangeError('Split the local batch below 2 MiB.');
+    consume(r,{entries,rejected,raw:games.length},null,checkpoint);return status(token);
+  }
+  function finishLocal(token){const r=localRow(token);markComplete(r.id);return status(token);}
+  function resumeLocal(token){const r=row(token);if(r.platform!=='pgn')throw new TypeError('Choose a local archive.');
+    db.prepare("UPDATE career_archive_jobs SET status='importing',touched=? WHERE id=?").run(validNow(),r.id);return status(token);}
+  function report(token,filters={}){
+    const r=row(token);
+    db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
+    return buildArchiveCareerReport(db,r.id,r.player,filters,cover(r));
+  }
+  function engineProgress(token,filters={}){
+    const r=row(token);return archiveEngineProgress(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete');
+  }
+  function recordEnginePage(token,{filters={},page}={}){
+    const r=row(token);return tx(db,()=>persistArchiveEnginePage(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete',page));
+  }
+  /** Private engine/sample route only. No raw data is returned by status/report.
+   * Ordered by latest dates, then key. A bounded page is not a history cap. */
+  function page(token,{filters={},limit=40,cursor=null}={}){
+    const r=row(token),f=archiveGameFilter(r.id,filters);
+    if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw new RangeError('Choose 1–100 records per evidence page.');
+    let where=f.where,args=f.params;
+    if(cursor!==null){
+      if(!cursor||Object.keys(cursor).some(k=>!['at','id'].includes(k))||cursor.at!==null&&!validEpoch(cursor.at)||typeof cursor.id!=='string'||cursor.id.length>160)throw new TypeError('Invalid evidence cursor.');
+      if(cursor.at===null){where+=' AND played_at IS NULL AND gkey>?';args.push(cursor.id);}
+      else{where+=' AND (played_at<? OR played_at IS NULL OR (played_at=? AND gkey>?))';args.push(cursor.at,cursor.at,cursor.id);}
+    }
+    const entries=[];let final=null,more=false,bytes=0;
+    for(const g of db.prepare('SELECT pgn,source,source_id,played_at,time_class,rated,gkey FROM career_archive_games WHERE '+where+' ORDER BY played_at DESC,gkey LIMIT ?').iterate(...args,limit+1)){
+      const size=Buffer.byteLength(g.pgn)+256;
+      if(entries.length>=limit||bytes+size>2*1024*1024){more=true;break;}
+      entries.push({pgn:g.pgn,source:g.source,sourceId:g.source_id,playedAt:g.played_at,timeClass:g.time_class,rated:g.rated===null?undefined:!!g.rated});
+      bytes+=size;final={at:g.played_at,id:g.gkey};
+    }
+    return {kind:'career-archive-evidence',entries,nextCursor:more?final:null,player:r.player,filters,archiveCoverage:cover(r)};
+  }
+  function remove(token){const r=row(token);if(active?.id===r.id)throw new RangeError('Pause the running job before deleting it.');
+    db.prepare('DELETE FROM career_archive_jobs WHERE id=?').run(r.id);return {kind:'career-history-deleted'};}
+  function deleteLocalArchives(){
+    const result=db.prepare("DELETE FROM career_archive_jobs WHERE platform='pgn'").run();return {kind:'career-local-archives-deleted',deleted:result.changes};
+  }
+  async function waitForIdle(){while(active?.promise)await active.promise;}
+  async function close(){
+    if(closed)return;clearInterval(sweep);
+    if(active){active.controller.abort();await waitForIdle();}
+    closed=true;try{db.close();}finally{if(writerLock){try{writerLock.exec('ROLLBACK');}finally{writerLock.close();}}}
+  }
+  return {start,resume,refresh,cancel,status,report,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
+    retryUntil,noteProviderDelay,get busy(){return !!active;}};
+}

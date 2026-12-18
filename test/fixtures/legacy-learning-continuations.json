@@ -1,0 +1,41 @@
+{
+  "sourceCommit": "b6db55452b2b919a7e4bfc2551f63f54d42f284d",
+  "secret": "openchess-legacy-migration-test-only-openchess-legacy-migration-test-only-",
+  "now": 1797465600000,
+  "guided": {
+    "session": "oclearn1.DOQTBq0TNlYHyyTB.qvsbsbknMFGygdyN2U_1IJpN3HOaJlsoxpeuQhDBoC0f0-dLhcuJFpiH1uPhRzGmpgmm2T4eetRXfp_5Tis-stEV5BYQRJrzwWmhj92PY7qAMuIMrAslHXn_AqW6kQ91-WxIZYcA93zMZl_FPdcOdfr-LpqnpBEODn1_K6icfR7J7bpRQ-mSIpJOk-RRidu-NAqZmvijCgUIR1Ty72aQ7x325Z2aQb9EKSufYnA69iVn9qO0VgCzIQy20gzEX-4Uz8ub6TCqK5VuYSVottGIsDJqMnP8L5nEPczcc_xy6FjSOMRj9bsMRW90bTfpJxNQVv7l9I0c58KXId-I3Q0VKJipfm_QMiEfX2zGSzy9gSZnbPUZPG8S_rQl1OTLCRmISnao86epMsXA13E2LgEXzkzxngqrLUdBR-mWCkkoMjD2nexhSccmy6S-Gm_-rG04ra5ReJn6nUDLDB0EA62amJVmoMMZMKzsAku-MLxIvQco2jE84WGbtScaVLPsG7PtC5xUy-bp15iKeUmXal3wYuWNWzj7iSX3BdOdXQLBFvgqdsVquh5pSYigSPWyosfend3banK3vYmc_KR5c5qQ6Bj4eZCSy9H3zswqCVvuDDYQNLn7JsRXSVSjFIGRyW4UMhSdVFSiCd6sVgO3L5qlf90QgW5gRp7yTa7wJo0icTXGrzdwoCEQ28q3CxQ9H2OE6eBZeMv2dyL3fdxTGebaeLNEX0iVblBGC6GNMID3ncODrc4.XEdpgcUrEcp8UFtfUaAIJA",
+    "title": "Meet the pieces",
+    "exerciseId": "15f648b52c932edb01f90c92fdb7418d",
+    "positions": [
+      {
+        "ply": 0,
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "turn": "white"
+      }
+    ],
+    "mode": "beginner",
+    "interaction": "choice"
+  },
+  "assessment": {
+    "session": "oclearn1.qHotV_NR03aUv8J3.LylHazDlVpG231aPbrOXNykOB0d_DBnnLvjruxRj5ixrVWicyu10n92CwfuRN1Hqfmm1S3zwBPLeug6JPF7HEG5Rzwfl_E6GL09OC_dEq_aqwZJcm0e0xc4Ag47rHZUXY9ktbm0W6OUaCc67wdB6j_GTWNoJHocfRhL4z362pF3joVocEDG88cYz_PUy_jY5tS8qHZKjZJY6Z50ZZTTs3UcqC0tlZp9gzGxJOzD5HqO_oT9dB5WhdfGWD1FvOqK6-g21Nf6h2NIDuKvwy7MLTK3diSRPs4sTHikWQCNUW_yg50UWipmHjBoeUVT8zZqrCmW0-ENvVLjWzCn9D4xe5724xZWaYvTWRrk26yn23bXpyCTS1mfJPHYmFMud11RX3s4eN70AZxwhjK2T2P4KtUZU6ohHGpzezCEIowHcsG68zfezgv46QK_lNWQzJlTgNUW94dyHBf8h2CBGSynTSNZmjIkTQCxn2FKF-rMAa_0h56OvSWAabbociWsPb9oNrHKnU-RxKqCnYfpXh-grvafDH2qw4oS1Q9QsFA1V-l5ltck2heIT4Ea781PRwW57ushSJg17ddjeW9RZvoHa2noe3tj3TdDY5opU_hQyqhfIVYwHp6EHbaUfDZA0UEtayVdZjOXMz2FnkKCL9mRgN-TW0LJ4LSt8qPJxY8LCEjYcynmT29rzrHw.QdDNV96rNst-v0vz_EjtrQ",
+    "title": "Assessment complete",
+    "exerciseId": null,
+    "positions": [],
+    "mode": "diagnostic",
+    "interaction": "complete"
+  },
+  "personal": {
+    "session": "oclearn1.p4ZzjPqSlNPz3noa.T8QJetyy7vGEh6m1nr-sSgKI7tnlAGE6zUsJZnK6kkbGGhbQGLmmICMOv6VkFqkcRnQ6gcTP6ZLOrULgtH1OznORDu8p7emJRMNWSl3PhJqjS8ylG7COUlHqJVF3ViEzdthVWGnpFKVJ_XcHx4kMH7nLcAD5L-si1CWbWsjy3b0cKGAocPupxTuRtp4A2-mX85AdWEkfdaD_tX8QETq-WWHnyxPI5XUk10bSJBhAyM8BqouQbCxt3uViVo-g2JXfjICvEiONdc6BKaO57xia0oxiezCgBFpleXbBnaktrOnLdGqvgd4SmMGebXkjDuV5cxQ7oFGPpHbNpBqtMdnejz7WnQXrIQ8l7MZgwpbpOXz5tOQeSk-1sMIxPEncnBmsM7A1KgVbyoqE1BUTOtTqT9jnrVRRwARqiiSJ0tT-VQRtdXWIA6ow4pwbOs7Ce1pNNg3SNnVnGfVnIPpx9j4n2onRb096SJgPbymS9j9IXsvzks21lemn7mh4mNzLKLC4y6FccbaX1VVQkKlk4Wc4-snNirdCF4NjLmGYa-s02RiA_VWEN9S5752iGVo_ZrRBzr7r63W3Iz26bseDhcI8MgPYAftvq192fatOuDpFJq727Yg6iTXtKYic3n8GTXylw0p0u7V9Gn5nNU2iGWgCsCVFWC9f0PFf9Xv1QE8xU5A-C-gU3Eo6XYtWg84b6DNlt0CnzGIZpFBwEg7DGnJYgOY03SsNctoT7l_OwNipr6ok2qVNPXe2qcCH-TxCuI4AGH7S8uZEE_Oqepd_zcjXpS1LN36sMQZcMK3IDi1gOxxz-twHkvjpWfQMguKwYk4.kZUNgQtxMrneRh7fVH0JqQ",
+    "title": "A missed mating opportunity from the selected completed game",
+    "exerciseId": "f1a709a7b77ed6795669db756332fcef",
+    "positions": [
+      {
+        "ply": 0,
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+        "turn": "black"
+      }
+    ],
+    "mode": "practice",
+    "interaction": "move"
+  }
+}

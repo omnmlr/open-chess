@@ -11,6 +11,7 @@ import {openAccountStore} from '../src/account-store.mjs';
 import {createProtectedAccountServer} from '../src/account-http.mjs';
 import {createConsumerHttp} from '../src/consumer-http.mjs';
 import {createConsumerLearning} from '../src/consumer-learning.mjs';
+import {buildPlayerSkillProfile} from '../src/player-intelligence.mjs';
 const issuer='https://identity.example',resource='https://chess.example/account/mcp',endpoint=issuer+'/introspect';
 const now=1_800_000_000_000;
 const claims={active:true,iss:issuer,aud:resource,sub:'opaque-alice',client_id:'fixture-client',token_type:'Bearer',exp:now/1000+60,
@@ -69,7 +70,7 @@ async function runServer(t,server){
   t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
   return new URL('http://127.0.0.1:'+server.address().port);
 }
-async function fixture(t,{learningService=null,...opts}={}){
+async function fixture(t,{learningService=null,skillProfileBuilder=null,...opts}={}){
   const dir=mkdtempSync(join(tmpdir(),'openchess-protected-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
   let checks=0;
   const tokens=new Map([
@@ -81,7 +82,7 @@ async function fixture(t,{learningService=null,...opts}={}){
     checks++;assert.equal(url,endpoint);
     return Response.json(tokens.get(o.body.get('token'))??{active:false});
   }});
-  const store=openAccountStore(join(dir,'profiles.sqlite'),{oauthVerifier:verifier,now:()=>now,learningService});
+  const store=openAccountStore(join(dir,'profiles.sqlite'),{oauthVerifier:verifier,now:()=>now,learningService,skillProfileBuilder});
   t.after(()=>store.close());
   const base=await runServer(t,createProtectedAccountServer({store,...opts}));
   return {base,store,tokens,checks:()=>checks};
@@ -255,4 +256,32 @@ test('authenticated lesson actions and career reports remain account-bound in re
   const unrelated=await call(b,'analyze_saved_career',{player:'FixturePlayer'});
   assert.equal(unrelated.structuredContent.coverage.eligibleGames,0);
   assert.equal(unrelated.structuredContent.savedCollection.totalSaved,0);
+});
+
+test('actual authenticated skill tool consumes only saved service-graded diagnostic actions and never another profile',async t=>{
+  const service=createConsumerLearning({secret:'skill-evidence-fixture-secret'.repeat(2),now:()=>now,sessionTtlDays:730});
+  const {base}=await fixture(t,{learningService:service,skillProfileBuilder:buildPlayerSkillProfile,perSubjectRequestsPerMinute:100});
+  const a=await sdkClient(t,base,'client-a-token'),same=await sdkClient(t,base,'same-player-other-client'),b=await sdkClient(t,base,'client-b-token');
+  await call(a,'create_player_profile',{saveConfirmed:true});
+  await call(b,'create_player_profile',{saveConfirmed:true});
+  const step=(await call(a,'start_saved_learning',{options:{mode:'diagnostic',focus:'beginner'},saveConfirmed:true})).structuredContent;
+  assert.equal(step.interaction.type,'choice');
+  const answered=await call(a,'advance_saved_learning',{action:'answer',answer:step.interaction.choices[0].id,expectedVersion:step.version,saveConfirmed:true});
+  assert.ok(!answered.isError,JSON.stringify(answered));
+  // A live diagnostic correctly withholds results until completion. Continue
+  // through its actual approved state machine; skip remaining fixture items.
+  let current=answered.structuredContent;
+  for(let i=0;i<60&&current.title!=='Diagnostic complete';i++){
+    const next=await call(a,'advance_saved_learning',{action:current.interaction.type==='next'?'next':'skip',expectedVersion:current.version,saveConfirmed:true});
+    assert.ok(!next.isError,JSON.stringify(next));current=next.structuredContent;
+  }
+  assert.equal(current.title,'Diagnostic complete');
+  const profile=(await call(same,'get_player_skill_profile')).structuredContent;
+  assert.equal(profile.kind,'player-skill-profile');
+  assert.equal(profile.coverage.assessmentAttempts,1);
+  assert.ok(profile.dimensions.every(d=>d.assessment.estimatePct===null));
+  const other=(await call(b,'get_player_skill_profile')).structuredContent;
+  assert.equal(other.coverage.assessmentAttempts,0);
+  assert.ok((await call(a,'get_player_skill_profile',{learningEvidence:{assessmentFirstAttempts:100,assessmentFirstCorrect:100}})).isError);
+  assert.ok(!JSON.stringify(profile).includes('oclearn1.'));
 });

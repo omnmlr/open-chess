@@ -49,7 +49,27 @@ aggregated evidence and selected findings, not the raw collection. Cancel the
 job to remove its saved in-memory result/snapshot, or wait for expiry. An
 in-progress engine call has its own cancellation and timeout. The helper
 does not access a private chess account, request account passwords, or save
-an anonymous history to a database. Temporary job tokens are not identity.
+an anonymous history to a database in its quick-sample mode. Temporary job
+tokens are not identity.
+
+The final candidate also offers an explicitly requested, separate durable
+public career synchronization. It stores the selected public username,
+completed legal game replays, available source identifiers, date, opening,
+rating and clock observations, retrieval checkpoints and optionally measured
+Stockfish observations in a private bounded SQLite archive. The opaque job
+continuation grants access to this archive's results; it is not a login.
+Do not share or log it. It can be paused, refreshed or deleted without
+affecting the source chess account. A completed scan is limited to publicly
+available eligible records; a full successful rescan removes records no
+longer available, whereas an interrupted or incremental scan may retain
+previously cached public records. Default public inactivity expiry is seven
+days; the expired token stops working, with cleanup on service start and
+periodic sweeps while running. Secure SQLite deletion is enabled, but
+physical storage and backups may retain copies. The archive is bounded by
+storage and job quotas, not a fixed number of games. Local-only private
+PGN archives never use provider retrieval and are explicitly erasable; they
+do not expire automatically. None of this durable career storage is enabled
+on the existing remote pilot yet.
 
 An additional, separate authenticated account service is in development
 staging. **It is not enabled on the current public pilot.** If a future
@@ -60,8 +80,9 @@ and selected clock/termination fields, repertoire and learning activity in
 an account-owned SQLite database. OAuth access/refresh tokens are not stored
 in the account database; an identity provider independently processes login
 and authorization. The database and backups are operator-controlled and
-are not encrypted by SQLite itself. Separate scoped management operations
-support export, erasure and session revocation; backup restoration requires
+are not encrypted by SQLite itself. A separately scoped owner-controlled
+browser management route supports streamed export and explicit profile erasure;
+OAuth session revocation is handled at the issuing provider. Backup restoration requires
 an explicit survivor list rather than reviving erased accounts or sessions.
 No production retention schedule, provider deployment, cross-client account
 linkage or public login is represented as available today. Before enabling

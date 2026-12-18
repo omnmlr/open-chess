@@ -27,7 +27,9 @@ assert.equal(answered.feedback.correct,true);
 const advanced=learning.act({session:answered.session,action:'next'});
 const weekly=learning.plan({session:answered.session,minutes:15,days:7});
 assert.equal(weekly.week.length,7);
-const openingLesson=learning.start({mode:'practice',focus:'opening'});
+const openingDrill=learning.library({focus:'opening',query:'control the center'}).items.find(x=>x.title==='Opening: control the center');
+assert.ok(openingDrill,'Opening practice library must contain the legal center-control drill');
+const openingLesson=learning.start({mode:'practice',focus:'opening',exerciseId:openingDrill.exerciseId});
 assert.equal(openingLesson.interaction.type,'move');
 const incorrectOpening=learning.act({session:openingLesson.session,action:'move',move:'e2e4'});
 assert.equal(incorrectOpening.feedback.correct,false);
@@ -53,6 +55,11 @@ if(process.env.OPENCHESS_UI_CAREER_REPORT){
  const {games}=normalizeCareerPgns(matches);career=buildCareerReport({games,player:'Fixture'});reportLabel='synthetic legal PGN fixture through actual career engine';
 }
 assert.equal(career.kind,'career-insights');assert.ok(career.overall.games>0);
+const optionalReport=name=>process.env[name]?JSON.parse(readFileSync(resolve(process.env[name]),'utf8')):null;
+const comparisonReport=optionalReport('OPENCHESS_UI_COMPARISON_REPORT');
+const publicProfileReport=optionalReport('OPENCHESS_UI_PUBLIC_PROFILE_REPORT');
+const assessmentReport=optionalReport('OPENCHESS_UI_ASSESSMENT_REPORT');
+const archiveReport=optionalReport('OPENCHESS_UI_ARCHIVE_REPORT');
 const rootDir=mkdtempSync(join(tmpdir(),'openchess-widget-cdp-')),artifacts=process.env.OPENCHESS_UI_SCREENSHOTS;
 if(artifacts)mkdirSync(artifacts,{recursive:true});
 const flags=['--headless','--disable-background-networking','--disable-dev-shm-usage','--no-first-run','--remote-debugging-pipe','--user-data-dir='+rootDir];
@@ -85,9 +92,13 @@ const probe=`<script>
    chartDots:by('scorePlot')?.querySelectorAll('circle').length??0,alternatives:by('alternativeCards')?.childElementCount??0,
    lessonTitle:txt('lessonTitle'),lessonFeedback:txt('lessonFeedback'),lessonHint:txt('lessonHint'),lessonProgress:txt('lessonProgress'),
    toolBusy:txt('lessonStatus'),moveEntry:visible('moveEntry'),clockPanel:visible('clockPanel'),clockSettingsOpen:by('clockSettings')?.open,clockFaces:visible('clockFaces'),clockStatus:txt('clockStatus'),clockWhite:txt('clockWhite'),clockBlack:txt('clockBlack'),engineTime:txt('engineTime'),clockPauseDisabled:by('clockPause')?.disabled,clockResetDisabled:by('clockReset')?.disabled,undoDisabled:by('undoTurn')?.disabled,submitDisabled:by('submitMove')?.disabled,visibleLesson:visible('lesson'),moveStatus:txt('moveStatus'),summary:txt('summary'),
-   scope:txt('scope'),overview:visible('overview')?txt('overview'):'',compare:visible('compare')?txt('compare'):'',
+   scope:txt('scope'),scopeSummary:txt('scopeSummary'),compareAvailable:visible('compareTab'),overview:visible('overview')?txt('overview'):'',compare:visible('compare')?txt('compare'):'',
    skills:visible('skills')?txt('skills'):'',wrapped:visible('wrapped')?txt('wrapped'):'',plan:visible('learningContent')?txt('learningReport'):'',planDays:document.querySelectorAll('.plan-day').length,shareText:document.querySelector('.share-summary')?.value??'',theme:document.documentElement.dataset.theme,
-   shellHeight:by('shell')?.getBoundingClientRect().height??0,choiceCount:by('lessonChoices')?.childElementCount??0,
+   shellHeight:by('shell')?.getBoundingClientRect().height??0,shellBackground:getComputedStyle(by('shell')).backgroundColor,
+   boardTop:by('board')?.getBoundingClientRect().top??0,boardBottom:by('board')?.getBoundingClientRect().bottom??0,
+   lessonTop:by('lessonIntro')?.getBoundingClientRect().top??0,clockPanelTop:by('clockPanel')?.getBoundingClientRect().top??0,
+   clockStripTop:by('clockStrip')?.getBoundingClientRect().top??0,clockStrip:visible('clockStrip'),
+   internalScrollers:Array.from(document.querySelectorAll('body *')).filter(e=>e.tagName!=='TEXTAREA'&&e.clientHeight>0&&e.scrollHeight>e.clientHeight+2&&['auto','scroll'].includes(getComputedStyle(e).overflowY)).map(e=>e.id||e.className).slice(0,12),choiceCount:by('lessonChoices')?.childElementCount??0,
    lessonAction:visible('lessonNext'),positionInfo:visible('positionInfo')},'*');
  addEventListener('message',e=>{
   if(e.source!==parent)return;const m=e.data;
@@ -144,6 +155,8 @@ async function browserCase(name,resource,data,width,theme,actions,exercise){
   const initial=await waitFor(q=>q.title&&q.scope!==undefined&&q.theme===theme);
   assert.equal(initial.vw,width);assert.ok(initial.overflow<=width,name+' horizontal overflow '+initial.overflow);
   assert.ok(initial.shellHeight>60);
+  assert.equal(initial.shellBackground,theme==='dark'?'rgb(0, 0, 0)':'rgb(255, 255, 255)');
+  assert.deepEqual(initial.internalScrollers,[],name+' should have only the embed scroll boundary');
   async function click(id,pred){await evalValue('window.qaclick('+js(id)+')');return waitFor(pred);}
   async function screenshot(label){
    if(!artifacts)return;
@@ -176,6 +189,7 @@ try{
   {name:'advance_learning',arguments:{session:answered.session,action:'next'},response:advanced},
  ],async({initial,click,screenshot})=>{
   assert.equal(initial.visibleLesson,true);assert.equal(initial.choiceCount,4);assert.equal(initial.board,64);
+  assert.ok(initial.lessonTop<initial.boardTop,'lesson task must precede mobile board');
   await screenshot('learning-mobile-dark');
   await click('lessonHintButton',(q,c)=>c.length===1&&!!q.lessonHint);
   await click('firstChoice',(q,c)=>c.length===2&&q.lessonAction&&!!q.lessonFeedback);
@@ -222,6 +236,7 @@ try{
   await click('undoTurn',q=>q.clockStatus.includes('stopped while Stockfish'));
   const played=await waitFor((q,c)=>c.length===1&&q.moveStatus.includes('You played e5.')&&q.clockStatus==='Your clock is running.');
   assert.ok(played.engineTime.includes(Math.round(replied.engine.wallMs)+' ms'));
+  assert.ok(played.clockStrip&&played.clockStripTop<played.boardTop&&played.clockPanelTop>=played.boardBottom,'only compact clock faces may precede the playing board');
   await screenshot('timed-training-mobile-dark');
   const reset=await click('undoTurn',q=>q.clockStatus.includes('Both local clocks were reset'));
   assert.equal(reset.clockBlack,'1:00');assert.equal(reset.clockWhite,'1:00');assert.equal(reset.moveEntry,false);
@@ -231,10 +246,14 @@ try{
   await click('firstChoice',q=>q.toolBusy.includes('read-only lesson view'));await screenshot('account-learning-readonly-mobile-light');
  });
  for(const [width,theme] of [[320,'light'],[390,'dark'],[800,'light']])await browserCase('insights',insightHtml,career,width,theme,[],async({initial,click,screenshot})=>{
-  assert.match(initial.overview,/Completed games/);assert.match(initial.scope,/eligible games/);
+  assert.match(initial.overview,/Completed games/);assert.match(initial.scopeSummary,/completed .*analysed/);
+  const disclosed=await click('coverageToggle',q=>q.scope.includes('eligible games'));assert.match(disclosed.scope,/eligible games/);
+  await click('coverageToggle',q=>!q.scope);
   if(width===800)await screenshot('career-overview-desktop-light');
-  const compared=await click('compareTab',q=>q.compare.length>0);assert.match(compared.compare,/Rapid|Not enough/);
-  if(width===390)await screenshot('career-rapid-blitz-mobile-dark');
+  if(initial.compareAvailable){
+   const compared=await click('compareTab',q=>q.compare.length>0);assert.match(compared.compare,/What differs|No matched metric/);
+   if(width===390)await screenshot('career-comparison-mobile-dark');
+  }else assert.equal(initial.compareAvailable,false);
   const skilled=await click('skillsTab',q=>q.skills.length>0);assert.match(skilled.skills,/Insufficient evidence|No skill evidence/);
   if(width===800)await screenshot('career-skills-desktop-light');
   const wrapped=await click('wrappedTab',q=>q.wrapped.length>0);assert.match(wrapped.wrapped,/Your chess, in review/);
@@ -269,6 +288,26 @@ try{
  await browserCase('historic-teaching-game',reviewHtml,getTeachingGame({id:'opera-1858'}),390,'dark',[],async({initial,screenshot})=>{
   assert.equal(initial.title,'Teaching game');assert.equal(initial.board,64);
   await screenshot('classic-opera-game-mobile-dark');
+ });
+ if(comparisonReport)for(const [width,theme] of [[390,'dark'],[800,'light']])await browserCase('generic-career-comparison',insightHtml,comparisonReport,width,theme,[],async({initial,screenshot})=>{
+  assert.equal(initial.title,'Performance comparison');assert.ok(initial.plan.includes(comparisonReport.left.label));assert.ok(initial.plan.includes(comparisonReport.right.label));
+  assert.match(initial.plan,/What differs/);await screenshot('generic-career-comparison-'+width+'-'+theme);
+ });
+ if(publicProfileReport)await browserCase('public-game-skill-profile',insightHtml,publicProfileReport,390,'dark',[],async({initial,screenshot})=>{
+  assert.equal(initial.title,'Your player skill profile');assert.match(initial.plan,/Assessment and game evidence/);assert.match(initial.plan,/Insufficient evidence/);
+  assert.doesNotMatch(initial.plan,/Predicted success on comparable exercises/);await screenshot('public-game-skill-profile-mobile-dark');
+ });
+ if(assessmentReport)for(const [width,theme] of [[390,'dark'],[800,'light']])await browserCase('controlled-assessment-profile',insightHtml,assessmentReport,width,theme,[],async({initial,screenshot})=>{
+  assert.equal(initial.title,'Your player skill profile');assert.match(initial.plan,/Correct observed first attempts/);
+  const predicts=assessmentReport.dimensions.some(d=>d.assessment?.attempts>=3&&Number.isFinite(d.assessment?.estimatePct)&&d.status!=='insufficient-evidence');
+  if(predicts)assert.match(initial.plan,/Predicted success on comparable exercises/);else assert.doesNotMatch(initial.plan,/Predicted success on comparable exercises/);
+  if(assessmentReport.dimensions.some(d=>d.assessment?.attempts>0&&Array.isArray(d.assessment?.interval95)))assert.match(initial.plan,/Observed success 95% interval/);
+  await screenshot('controlled-assessment-profile-'+width+'-'+theme);
+ });
+ if(archiveReport)await browserCase('full-archive-career',insightHtml,archiveReport,390,'dark',[],async({initial,click,screenshot})=>{
+  assert.match(initial.scopeSummary,/saved completed .* detailed sample/);await screenshot('full-archive-overview-mobile-dark');
+  const wrapped=await click('wrappedTab',q=>q.wrapped.length>0);assert.match(wrapped.wrapped,/completed games saved in this archive/);
+  await screenshot('full-archive-wrapped-mobile-dark');
  });
  console.log('Actual Chromium sandboxed UI scenarios passed. Tool action replies are exact precomputed outputs from real services in this local harness; no consumer chat-platform compatibility claim.');
 }finally{

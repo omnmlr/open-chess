@@ -1,9 +1,10 @@
 // Internal bridge from the current-process verified career-analysis receipt
 // to familiar practice. No public caller can supply a reference move or
-// arbitrary grading key. Only exact immediate-mate drills are gradable.
+// arbitrary grading key. Exact immediate-mate attacks and defenses are gradable.
 import {createHash} from 'node:crypto';
-import {extractCareerDrills} from './career-engine.mjs';
-import {checkedBoard,toUci,pushUci} from './rules.mjs';
+import {extractCareerDrills,readCareerEngineEvidence} from './career-engine.mjs';
+import {careerGameKey} from './career-history.mjs';
+import {checkedBoard,toUci,pushUci,automaticTermination} from './rules.mjs';
 
 export const PERSONAL_LEARNING_LIMIT=6;
 const ID=/^[0-9a-f]{32}$/;
@@ -18,6 +19,21 @@ function exactImmediateMates(fen){
     pushUci(b,toUci(m));if(b.isCheckmate())accepted.push(toUci(m));b.undo();
   }
   return accepted.sort();
+}
+
+// A legal move avoids an immediate mate iff no legal opponent reply
+// checkmates. This does not imply the position is winning/drawing, nor is it
+// restricted to Stockfish's returned best move. Root came from completed play.
+function exactDefenses(fen,played){
+  const board=checkedBoard(fen);
+  const legal=board.moves({verbose:true});if(legal.length<2||legal.length>80)return [];
+  const givesMate=()=>!automaticTermination(board)&&board.moves().some(san=>san.endsWith('#'));
+  pushUci(board,played);const allowedMate=givesMate();board.undo();
+  if(!allowedMate)return [];
+  const safe=[];
+  for(const m of legal){pushUci(board,toUci(m));if(!givesMate())safe.push(toUci(m));board.undo();}
+  // Skip unwieldy result keys rather than accepting only some valid choices.
+  return safe.length<=32?safe.sort():[];
 }
 
 /** Operator-internal. The extractor rejects fabricated/serialized receipts. */
@@ -35,18 +51,44 @@ export function verifiedPersonalMates({games,player,engineEvidence,limit=PERSONA
     seen.add(id);rows.push({id,fen,ply:item.ply,solutions});
     if(rows.length>=limit)break;
   }
-  return {rows,comparisonOnly:extracted.filter(x=>x.kind==='candidate-comparison').length};
+  // Reconstruct these decisions from the actual current-process receipt AND
+  // the original completed game. Do not trust a client-proposed solution key.
+  const measured=readCareerEngineEvidence(engineEvidence,{games,player});
+  for(const game of games){
+    if(rows.length>=limit)break;
+    for(const decision of measured.get(careerGameKey(game))??[]){
+      if(decision.finalPosition)continue;
+      const played=game.plies.find(x=>x.ply===decision.ply);
+      if(!played||played.before!==decision.fen)continue;
+      const fen=checkedBoard(decision.fen).fen(),id=personalPositionKey(fen);
+      if(seen.has(id))continue;
+      const solutions=exactDefenses(fen,played.uci);
+      if(!solutions.length)continue;
+      seen.add(id);rows.push({id,fen,ply:decision.ply,solutions,kind:'defend-mate-one'});
+      if(rows.length>=limit)break;
+    }
+  }
+  return {rows,comparisonOnly:extracted.filter(x=>x.kind==='candidate-comparison'&&!seen.has(personalPositionKey(x.fen))).length};
 }
 
 /** Expand a previously encrypted/authenticated descriptor to the shared
  * lesson contract. Revalidate its bounded shape and identity. The exact
  * answers were independently enumerated before the service sealed it. */
 export function personalLesson(x){
-  if(!x||typeof x!=='object'||Object.keys(x).length!==4||!ID.test(x.id)||typeof x.fen!=='string'||x.fen.length>160||
+  if(!x||typeof x!=='object'||(Object.keys(x).some(k=>!['id','fen','ply','solutions','kind'].includes(k))||x.kind!==undefined&&x.kind!=='defend-mate-one')||!ID.test(x.id)||typeof x.fen!=='string'||x.fen.length>160||
     personalPositionKey(x.fen)!==x.id||!Number.isSafeInteger(x.ply)||x.ply<1||x.ply>1000||
     !Array.isArray(x.solutions)||!x.solutions.length||x.solutions.length>32||
     !x.solutions.every(u=>typeof u==='string'&&UCI.test(u))||new Set(x.solutions).size!==x.solutions.length)
     throw TypeError('Invalid sealed personal learning descriptor.');
+  if(x.kind==='defend-mate-one')return {id:x.id,key:x.id,fen:x.fen,solutions:x.solutions,family:'personal-'+x.id,
+    type:'move',topic:'defense',skill:'defense',personal:true,sourcePly:x.ply,
+    title:'A defensive opportunity from your completed game',
+    goal:'Find any legal move after which the opponent has no immediate checkmate.',
+    hints:['Before choosing a move, imagine what forcing checks your opponent could play next.',
+      'Check possible attacks on your king, open lines and vulnerable escape squares. A good defense may move the king, block a line, remove an attacker or create a counterthreat.'],
+    explanation:'Verified: the opponent has no checkmate in one after your move. The recorded game move allowed one. This demonstrates an immediately safe alternative, not proof of a winning or drawing position. You are rehearsing a familiar completed-game position.',
+    difficulty:2,minutes:2,kind:'independent-practice',proof:{status:'exhaustive-avoid-mate-in-one'},
+    source:{type:'verified-completed-game-derived'}};
   return {id:x.id,key:x.id,fen:x.fen,solutions:x.solutions,family:'personal-'+x.id,
     type:'move',topic:'mate',skill:'mate',personal:true,sourcePly:x.ply,
     title:'A missed mating opportunity from the selected completed game',

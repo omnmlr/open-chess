@@ -76,3 +76,27 @@ test('batch capacity failure rolls back every accepted row and leaves other acco
   assert.equal(used(),before);assert.equal(a.scope.getProfile().counts.games,0);
   assert.equal(b.scope.getProfile().counts.games,1);assert.equal(b.scope.getGame(sample.game.id).result,'1-0');
 });
+
+test('more than 1,000 saved games: exact full aggregates and cohorts are separate from bounded detail',t=>{
+  const path=fixture(t),store=openAccountStore(path);t.after(()=>store.close());
+  const a=user(store,{chessComUsername:'FixturePlayer'}),b=user(store,{chessComUsername:'FixturePlayer'});
+  for(let i=0;i<1020;i+=20){
+    const batch=Array.from({length:20},(_,j)=>pgn({round:i+j+1,time:(i+j)%2?'180+0':'600+0'})).join('\n\n');
+    assert.equal(a.scope.saveCompletedGames(batch).inserted,20);
+  }
+  assert.equal(a.scope.saveCompletedGame(pgn({round:1,time:'600+0'})).duplicate,true);
+  const totals=a.scope.careerTotals({});
+  assert.equal(totals.overall.games,1020);assert.equal(totals.overall.wins,1020);
+  assert.equal(totals.pools.find(x=>x.timeClass==='rapid').games,510);
+  assert.equal(totals.colors.white.games,1020);
+  assert.equal(a.scope.careerTotals({color:'black'}).overall.games,0);
+  const rich=a.scope.careerReport({limit:2});
+  assert.equal(rich.fullArchive.overall.games,1020);assert.equal(rich.coverage.eligibleGames,2);
+  const compare=a.scope.compareCareer({left:{timeClasses:['rapid']},right:{timeClasses:['blitz']}});
+  assert.equal(compare.left.overall.games,510);assert.equal(compare.right.overall.games,510);
+  assert.equal(compare.differences.scorePercentagePoints,0);
+  assert.equal(b.scope.careerTotals({}).overall.games,0);
+  const chunks=[];a.scope.writeProfileExport(chunk=>chunks.push(chunk));
+  const parsed=JSON.parse(chunks.join(''));assert.equal(parsed.records.length,1020);
+  assert.equal(parsed.profile.counts.games,1020);
+});

@@ -6,6 +6,7 @@ import {DEFAULT_POSITION} from 'chess.js';
 import {checkedBoard,pushUci,toUci} from './rules.mjs';
 import {curriculumCatalog} from './curriculum-bank.mjs';
 import {exactMate} from './puzzles.mjs';
+import {skillSupplement} from './learning-skill-supplement.mjs';
 
 const FIDE='https://handbook.fide.com/chapter/e012023';
 const own={type:'original-position',license:'MIT',ruleReference:FIDE};
@@ -289,10 +290,15 @@ export function learningBank(){
       'Find a knight move that attacks both Black’s king and queen.',null,[],'',{derive:'fork',difficulty:2}),kind:'diagnostic',assesses:[]}
   ];
   const build=x=>{try{return prepare(x)}catch(error){throw new Error('Learning item '+x.id+': '+error.message,{cause:error})}};
-  const lessons=beginner.map(build),assessment=diag.map(build),games=guided.map(build),library=[...practice,...ownPractice,...importedMates()].map(build),focusedAssessment=extraAssessment.map(build);
-  if([...lessons,...assessment,...games,...library,...focusedAssessment].some(x=>!x.goal))throw Error('Undefined exercise goal.');
-  const all=new Map([...lessons,...assessment,...games,...library,...focusedAssessment].map(x=>[x.id,x]));
+  const lessons=beginner.map(build),assessment=diag.map(build),games=guided.map(build),oldLibrary=[...practice,...ownPractice,...importedMates()].map(build),oldFocused=extraAssessment.map(build);
+  const legacyAll=new Map([...lessons,...assessment,...games,...oldLibrary,...oldFocused].map(x=>[x.id,x]));
+  const supplement=skillSupplement(),newPractice=supplement.practice.map(build),newFocused=supplement.assessment.map(build);
+  // Retain the exact previous bank ordering to migrate already sealed
+  // continuations, including dynamic personal indices. New rows are appended.
+  const library=[...oldLibrary,...newPractice],focusedAssessment=[...oldFocused,...newFocused];
+  const all=new Map([...legacyAll,...[...newPractice,...newFocused].map(x=>[x.id,x])]);
+  if(all.size!==legacyAll.size+newPractice.length+newFocused.length||[...all.values()].some(x=>!x.goal))throw Error('Duplicate or undefined exercise goal.');
   const beginnerByKey=new Map(lessons.map(x=>[x.key,x]));
-  saved={lessons,assessment,games,library,focusedAssessment,all,beginnerByKey};
+  saved={lessons,assessment,games,library,focusedAssessment,all,legacyAll,beginnerByKey};
   return saved;
 }

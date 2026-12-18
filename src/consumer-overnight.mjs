@@ -7,9 +7,13 @@ import {normalizeCareerPgns,normalizeCareerEntries} from './career-history.mjs';
 import {analyzeCareerGames} from './career-engine.mjs';
 import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-analysis.mjs';
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
+import {playEndgameTrainingTurn,ENDGAME_TRAINING_PRESETS} from './consumer-endgame-training.mjs';
 import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
 import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
 import {listTeachingGames,getTeachingGame,TEACHING_GAME_THEMES,TEACHING_GAME_DIFFICULTIES} from './teaching-games.mjs';
+import {archiveQuery,archiveStatus,archiveComparison,publicArchiveStart,comparisonFilter,phase} from './career-tool-contract.mjs';
+import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile} from './player-intelligence.mjs';
+import {makeArchiveEnginePage,attachArchiveEngineObservations} from './archive-engine-progress.mjs';
 
 const BOARD='ui://openchess/game-review-v1.html',INSIGHTS='ui://openchess/insights-v1.html';
 const move=z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
@@ -27,7 +31,9 @@ function pgnReport({pgn,player,from,through,timeClasses}){
 }
 function careerText(r){
   const o=r.overall??{};
-  const lines=[`${r.coverage?.eligibleGames??0} eligible completed games; ${o.wins??0} wins, ${o.draws??0} draws, ${o.losses??0} losses.`];
+  const lines=[`${r.coverage?.eligibleGames??o.games??0} eligible completed games; ${o.wins??0} wins, ${o.draws??0} draws, ${o.losses??0} losses.`];
+  if(r.archiveCoverage)lines.push(r.archiveCoverage.complete?'The recorded archive scan is complete for its stated source scope.':'Synchronization is not complete; statistics cover committed games only.');
+  if(r.engineProgress)lines.push(r.engineProgress.summary,r.engineProgress.limitation);
   for(const p of r.pools??[])lines.push(`${p.source} ${p.timeClass}: ${p.games} games, ${p.scorePercentage??'unavailable'}% score; ${p.clock?.moves??0} observed clock intervals, ${p.clock?.flaggedLosses??0} explicit time-forfeit losses.`);
   for(const pair of r.rapidVsBlitz??[]){
     lines.push('Rapid versus blitz ('+pair.source+'):');
@@ -38,14 +44,21 @@ function careerText(r){
   lines.push(...(r.limitations??[]).slice(0,5));
   return lines.join('\n');
 }
+const comparisonText=r=>r.kind!=='career-comparison'?r.summary:[`${r.left.label}: ${r.left.games} games (${r.left.scorePercentage??'unknown'}% score). ${r.right.label}: ${r.right.games} games (${r.right.scorePercentage??'unknown'}% score).`,...r.metrics.slice(0,12).map(x=>`${x.label}: ${x.left??'unavailable'} vs ${x.right??'unavailable'} ${x.unit??''}. ${x.meaning??''}`),...r.limitations].join('\n');
+const skillText=r=>[...r.dimensions.map(d=>{
+  const a=d.assessment??{},observed=a.attempts?`${a.correct}/${a.attempts} independent items correct`:'No independent assessment yet';
+  const prediction=a.estimatePct==null?'':`; estimated comparable-item success ${a.estimatePct}%${a.interval95?` (95% interval ${a.interval95.join('–')}%)`:''}`;
+  const game=(d.gameObservations??[]).slice(0,2).map(x=>`${x.label}: ${x.value}${x.unit==='%'?'%':' '+(x.unit??'')} (n=${x.sampleSize??x.observations??'unknown'})`).join('; ');
+  return `${d.label}: ${observed}${prediction}.${game?' Game observations: '+game+'.':''} ${d.nextAction??''}`;
+}),...r.recommendations.map(x=>`${x.title}: ${x.reason}`),...r.limitations].join('\n');
 const engineRuntime=(ctx,nodes=8_000)=>({enginePath:ctx.enginePath,nodes:Math.max(1000,Math.min(nodes,ctx.reviewNodes??nodes)),timeoutMs:9_000,signal:ctx.signal});
 const learningText=r=>[r.summary,r.goal,r.feedback?.text,r.session?'For the assistant only: preserve this opaque learning continuation exactly for the next tool call; do not display it to the learner.\n'+r.session:null].filter(x=>typeof x==='string').join('\n')||r.title;
 export function createOvernightConsumerExtension({learningSecret,publicHistoryJobs,publicHistoryEngine=false}={}){
   const learning=createConsumerLearning({secret:learningSecret});
   if(publicHistoryJobs!==undefined&&!['start','status','cancel'].every(k=>typeof publicHistoryJobs?.[k]==='function'))throw new TypeError('Invalid configured public history job transport.');
-  return {register({registerResource,registerTool}){
+  return {hasDurablePublicArchive:typeof publicHistoryJobs?.archiveStart==='function',register({registerResource,registerTool}){
     registerResource({name:'OpenChess player insights',uri:INSIGHTS,title:'Career insights, skill evidence and retrospective',asset:'insights.html'});
-    registerTool({name:'start_learning',title:'Start guided chess learning',description:'Teach a new player from scratch, begin a diagnostic to skip demonstrated topics, or practice a specific skill. Invite the user to try each move before giving any answer.',
+    registerTool({name:'start_learning',title:'Start guided chess learning',description:'Teach a new player from scratch, begin a comprehensive or focused independent diagnostic to skip demonstrated topics, or practise tactics, calculation, positional ideas, threats, openings, endgames and time pressure. Invite the user to try each move before giving any answer.',
       inputSchema:schema({mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
         session:session.optional(),exerciseId:z.string().min(1).max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional()}),
       resourceUri:BOARD,idempotent:false,textLimit:24_000,run:args=>learning.start(args),textResult:learningText});
@@ -61,13 +74,18 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
     if(typeof learning.getEvidence==='function')registerTool({name:'get_learning_evidence',title:'Review observed learning progress',description:'Show actual independent, guided, hinted and delayed-recall evidence from a valid anonymous learning continuation. Do not treat this record as a calibrated rating or authenticated identity.',
       inputSchema:schema({session}),resourceUri:INSIGHTS,run:args=>({kind:'learning-evidence',...learning.getEvidence(args)}),
       textResult:r=>r.withheld?r.limitation:[`Independent first attempts: ${r.independentFirstCorrect}/${r.independentFirstAttempts}. Diagnostic/assessment: ${r.assessmentFirstCorrect}/${r.assessmentFirstAttempts}. Guided completions: ${r.guidedCompletions}.`,r.limitation].filter(Boolean).join('\n')});
-    registerTool({name:'analyze_chess_history',title:'Analyze your completed games and compare rapid with blitz',description:'Build a player insights and Chess Wrapped report from explicitly supplied completed game PGNs. Compare clock patterns, results, openings, ratings within pools and training priorities. Player name only selects game rows, not an identity or account.',
+    registerTool({name:'analyze_chess_history',title:'Analyze your completed chess games',description:'Build a player insights and Chess Wrapped report from explicitly supplied completed game PGNs. Compare clock patterns, results, openings, ratings within pools and training priorities. Player name only selects game rows, not an identity or account. For a full public career use start_full_chess_history when available.',
       inputSchema:schema({pgn:z.string().min(1).max(24_000),player:z.string().min(1).max(160),from:epoch.optional(),through:epoch.optional(),timeClasses:z.array(timeClass).min(1).max(8).optional(),learningSession:session.optional(),permitted}),
       resourceUri:INSIGHTS,run:args=>{
         const report=pgnReport(args);
         if(args.learningSession&&typeof learning.getEvidence==='function')report.learningEvidence={provenance:'User-provided anonymous learning continuation; not proof of player identity; not combined into game-derived metrics.',...learning.getEvidence({session:args.learningSession})};
         return report;
       },textResult:careerText});
+    registerTool({name:'compare_chess_performance',title:'Compare chess performance across two chosen groups',description:'Compare any two cohorts of explicitly supplied completed games, such as different time controls, openings, colors, dates, opposition ratings or game phases. Compare score and recorded clock observations with sample sizes and limitations. Do not infer the player’s internal thoughts.',inputSchema:schema({pgn:z.string().min(1).max(24_000),player:z.string().min(1).max(160),left:comparisonFilter,right:comparisonFilter,phase:phase.optional(),permitted}),resourceUri:INSIGHTS,run:({pgn,player,left,right,phase})=>compareCareerGames({games:normalizeCareerPgns(pgn).games,player,left,right,phase}),textResult:comparisonText});
+    registerTool({name:'get_player_skill_profile',title:'Review your evidenced chess skills and training priorities',description:'Use a genuine service-graded learning continuation, explicitly supplied completed PGNs, or both, to distinguish demonstrated skill evidence from game observations and unknown dimensions. Do not supply grades or infer an Elo from these results.',inputSchema:schema({learningSession:session.optional(),pgn:z.string().min(1).max(24_000).optional(),player:z.string().min(1).max(160).optional(),permitted}),resourceUri:INSIGHTS,run:({learningSession,pgn,player})=>{
+      if(pgn&&!player||!pgn&&!learningSession)throw TypeError('Choose a learning session or completed games and player.');
+      return buildPlayerSkillProfile({learningEvidence:learningSession?learning.getEvidence({session:learningSession}):undefined,careerReport:pgn?pgnReport({pgn,player}):undefined});
+    },textResult:skillText});
     registerTool({name:'analyze_history_with_stockfish',title:'Investigate game mistakes, time pressure and lost advantages with Stockfish',description:'Run bounded actual Stockfish comparisons on a small, evenly sampled set of the supplied completed games. Report which player moves were measured, their evaluation limitations, and suggested training; never claim every game or move was analyzed.',
       inputSchema:schema({pgn:z.string().min(1).max(24_000),player:z.string().min(1).max(160),permitted}),
       resourceUri:INSIGHTS,cost:'engine',run:async({pgn,player},ctx)=>{
@@ -76,7 +94,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         const report=buildCareerReport({games:parsed.games,player,engineEvidence:receipt});
         return {...report,importCoverage:{scope:'caller-supplied completed PGN sample; not verified provider account',received:parsed.games.length,rejected:parsed.rejected.length}};
       },textResult:careerText});
-    if(publicHistoryJobs){registerTool({name:'analyze_public_chess_history',title:'Retrieve and analyze selected public chess games',description:'Only after the user chooses an explicit public Lichess or Chess.com username, fetch a bounded sample of completed standard games. Use latestLimit for the latest overall history (up to 100), or the perPoolLimit and timeClasses filters for balanced rapid/blitz comparison (up to 100 total). No private accounts, passwords, arbitrary URLs or live games.'+(publicHistoryEngine?' Use engineSample:true when the user wants engine evidence. For engine snapshots request at most 40 games total; use a larger statistics-only job separately if needed. After the job completes call analyze_public_history_positions with the exact token; never claim every move was reviewed.':''),
+    if(publicHistoryJobs){registerTool({name:'analyze_public_chess_history',title:'Retrieve and analyze selected recent public chess games',description:'Only after the user chooses an explicit public Lichess or Chess.com username, fetch a quick bounded sample of completed standard games. Use latestLimit for the latest overall history (up to 100), or the perPoolLimit and timeClasses filters for balanced recent-pool samples. For the entire career use start_full_chess_history if available, rather than pretending this sample is complete. No private accounts, passwords, arbitrary URLs or live games.'+(publicHistoryEngine?' Use engineSample:true when the user wants engine evidence. For engine snapshots request at most 40 games total; use a larger statistics-only job separately if needed. After the job completes call analyze_public_history_positions with the exact token; never claim every move was reviewed.':''),
       inputSchema:schema({platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),latestLimit:z.number().int().min(1).max(100).optional(),perPoolLimit:z.number().int().min(1).max(100).optional(),
         timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(2).optional(),since:epoch.optional(),through:epoch.optional(),...(publicHistoryEngine?{engineSample:z.literal(true).optional()}:{}),permitted}),
       cost:'network',idempotent:false,readOnly:false,run:publicHistoryJobs.start,textResult:r=>r.summary+'\nFor the assistant: keep this private continuation token exactly, do not display it to the player: '+r.jobToken});
@@ -97,7 +115,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
             const {selection,receipt,saved}=await publicEngineInputs(jobToken,ctx);
             return {...buildCareerReport({...selection,engineEvidence:receipt}),importCoverage:saved.importCoverage,importRejections:saved.importRejections};
           },textResult:careerText});
-        registerTool({name:'start_public_personal_practice',title:'Practice a verified mistake from the completed public career job',description:'Start a familiar answer-hidden exercise from an exactly proven missed immediate mate, using the exact job token started with engineSample:true. No new data request or user account is needed.',
+        registerTool({name:'start_public_personal_practice',title:'Practice a verified mistake from the completed public career job',description:'Start a familiar answer-hidden exercise from a missed immediate mate or an exactly verified failure to prevent mate in one, using the exact job token started with engineSample:true. No new data request or user account is needed.',
           inputSchema:schema({jobToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/),session:session.optional(),minutes:z.number().int().min(2).max(120).optional(),limit:z.number().int().min(1).max(6).optional(),timedSeconds:z.number().int().min(10).max(300).optional()}),
           resourceUri:BOARD,cost:'engine',idempotent:false,textLimit:24_000,run:async({jobToken,...opts},ctx)=>{
             const {selection,receipt}=await publicEngineInputs(jobToken,ctx);
@@ -108,7 +126,63 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       registerTool({name:'cancel_public_chess_history',title:'Cancel a pending public game import',description:'Cancel this specific temporary public-data job when the user asks to stop. It does not delete any chess account or external record.',
         inputSchema:jobSchema,readOnly:false,idempotent:true,run:publicHistoryJobs.cancel,textResult:r=>r.summary});
     }
-    registerTool({name:'start_personal_practice',title:'Practice a verified mistake from your completed games',description:'Find exactly gradable missed immediate checkmates in a bounded Stockfish sample of the explicitly supplied completed games and start an answer-hidden familiar-position exercise. Preserve the returned learning continuation. No arbitrary solution keys or proof of broad tactical ability.',
+    if(publicHistoryJobs&&['archiveStart','archiveStatus','archiveResume','archiveRefresh','archiveCancel','archiveReport','archiveDelete'].every(k=>typeof publicHistoryJobs[k]==='function')){
+      const jobText=r=>[r.summary,r.jobToken?'For the assistant: preserve the opaque archive continuation exactly; do not display it to the user. '+r.jobToken:null].filter(Boolean).join('\n');
+      registerTool({name:'start_full_chess_history',title:'Synchronize a complete public chess career',description:'Start a resumable background synchronization of all available completed standard public games for the explicitly chosen Lichess or Chess.com username. This stores bounded local archive data for subsequent reports, not a private account. Provide the exact opaque continuation to status and report tools. Keep reporting partial coverage until complete. No fixed game-count cap.',inputSchema:schema(publicArchiveStart),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.archiveStart,textResult:jobText});
+      registerTool({name:'get_full_chess_history_status',title:'Check full career synchronization progress',description:'Check how many games are committed, whether work is running or paused, and whether coverage is complete. Use the exact archive continuation.',inputSchema:schema(archiveStatus),cost:'poll',run:publicHistoryJobs.archiveStatus,textResult:jobText});
+      registerTool({name:'resume_full_chess_history',title:'Resume full career synchronization',description:'Continue from durable provider checkpoint after a pause or interruption. Do not create overlapping imports.',inputSchema:schema(archiveStatus),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.archiveResume,textResult:jobText});
+      registerTool({name:'refresh_full_chess_history',title:'Refresh an existing chess career',description:'Fetch newly available completed public games into the same archive without double-counting. Use full:true only for an explicitly requested fresh rescan.',inputSchema:schema({...archiveStatus,full:z.boolean().optional()}),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.archiveRefresh,textResult:jobText});
+      const completeArchiveReport=async(args,ctx)=>{
+        const report=await publicHistoryJobs.archiveReport(args,ctx);
+        if(publicHistoryEngine&&typeof publicHistoryJobs.archiveEngineProgress==='function')return attachArchiveEngineObservations(report,await publicHistoryJobs.archiveEngineProgress(args,ctx));
+        return report;
+      };
+      registerTool({name:'analyze_full_chess_history',title:'Explore complete career results, rating trends and Chess Wrapped',description:'Calculate aggregate evidence across all currently committed games; filter by period, time class, opening, color, rated status or opponent strength. Results indicate whether the upstream career scan is complete. Statistics do not imply Stockfish analyzed every game.',inputSchema:schema(archiveQuery),resourceUri:INSIGHTS,cost:'poll',run:completeArchiveReport,textResult:careerText});
+      registerTool({name:'compare_full_chess_history',title:'Compare any two cohorts from a synchronized career',description:'Calculate two sets of aggregate results across all currently committed games, with arbitrary supported periods, pools, openings, colors, opponent strength or phase. The reports show incomplete source coverage; overlapping cohorts do not establish causality.',inputSchema:schema(archiveComparison),resourceUri:INSIGHTS,cost:'poll',run:async({jobToken,left,right,leftLabel,rightLabel,phase},ctx)=>{
+        const leftReport=await publicHistoryJobs.archiveReport({jobToken,filters:left},ctx),rightReport=await publicHistoryJobs.archiveReport({jobToken,filters:right},ctx);
+        const a=leftReport.archiveCoverage,b=rightReport.archiveCoverage;
+        if(!a||!b||['snapshotAt','imported','providerRecordsSeen','lastCompletedAt','status'].some(k=>a[k]!==b[k]))return {kind:'career-comparison-unavailable',summary:'The archive changed during the comparison. Retry or pause synchronization to compare one consistent committed snapshot.'};
+        const out=compareCareerReports({leftReport,rightReport,leftLabel,rightLabel,phase});
+        return {...out,archiveCoverage:{left:leftReport.archiveCoverage,right:rightReport.archiveCoverage}};
+      },textResult:comparisonText});
+      registerTool({name:'get_full_history_skill_profile',title:'Review skill evidence and personalized priorities from your career',description:'Combine the selected archive’s measured game observations and optional genuine unhinted assessment continuation. No arbitrary ratings, client-supplied grades or identity claims.',inputSchema:schema({...archiveQuery,learningSession:session.optional()}),resourceUri:INSIGHTS,cost:'poll',run:async({jobToken,filters,learningSession},ctx)=>{
+        const careerReport=await completeArchiveReport({jobToken,filters},ctx);
+        return {...buildPlayerSkillProfile({careerReport,learningEvidence:learningSession?learning.getEvidence({session:learningSession}):undefined}),archiveCoverage:careerReport.archiveCoverage,...(careerReport.engineProgress?{engineProgress:careerReport.engineProgress}:{})};
+      },textResult:skillText});
+      registerTool({name:'cancel_full_chess_history',title:'Pause public career synchronization',description:'Stop the active archive import without deleting committed games. Resume the same continuation when requested.',inputSchema:schema(archiveStatus),readOnly:false,run:publicHistoryJobs.archiveCancel,textResult:jobText});
+      registerTool({name:'delete_full_chess_history',title:'Delete this OpenChess career archive',description:'Only on explicit user request, delete the locally cached archive associated with this continuation. Does not modify the source chess account or external games.',inputSchema:schema({...archiveStatus,confirmDeletion:z.literal(true)}),readOnly:false,destructive:true,idempotent:false,run:({jobToken},ctx)=>publicHistoryJobs.archiveDelete({jobToken},ctx),textResult:r=>r.summary??'OpenChess archive deleted.'});
+      if(publicHistoryEngine&&typeof publicHistoryJobs.archiveEvidence==='function'){
+        const cursor=z.strictObject({at:epoch.nullable(),id:z.string().min(1).max(256)});
+        const selection={...archiveQuery,cursor:cursor.optional()};
+        const durable=typeof publicHistoryJobs.archiveEngineProgress==='function'&&typeof publicHistoryJobs.archiveRecordEnginePage==='function';
+        if(durable)registerTool({name:'get_full_history_engine_progress',title:'Check the accumulated Stockfish career evidence',description:'Read measured game and move counts per engine/search budget, and whether sampled page traversal has finished. This does not claim every move was analyzed.',inputSchema:schema(archiveQuery),cost:'poll',run:publicHistoryJobs.archiveEngineProgress,textResult:r=>r.summary+' '+r.limitation});
+        async function fullArchiveSample({jobToken,filters,cursor},ctx,persist=true){
+          let progress;
+          if(durable&&persist){progress=await publicHistoryJobs.archiveEngineProgress({jobToken,filters},ctx);if(!progress.ready||progress.finishedPageScan)return {progress};
+            if(cursor!==undefined&&JSON.stringify(cursor)!==JSON.stringify(progress.nextCursor))throw TypeError('Use the current saved engine checkpoint.');
+            cursor=progress.nextCursor??undefined;
+          }
+          const page=await publicHistoryJobs.archiveEvidence({jobToken,filters,cursor,limit:4},ctx);
+          if(page?.kind!=='career-archive-evidence'||!Array.isArray(page.entries)||typeof page.player!=='string')throw TypeError('Invalid public archive sample');
+          if(page.entries.length===0)return {page,progress};
+          const {games}=normalizeCareerEntries(page.entries);
+          const receipt=await analyzeCareerGames({games,player:page.player,nodes:4000,maxGames:4,maxMoves:12,perGameMoves:3,enginePath:ctx.enginePath,timeoutMs:9500,signal:ctx.signal});
+          if(durable&&persist)progress=await publicHistoryJobs.archiveRecordEnginePage({jobToken,filters,page:makeArchiveEnginePage({games,player:page.player,receipt,cursor,nextCursor:page.nextCursor})},ctx);
+          return {page,games,receipt,progress};
+        }
+        registerTool({name:'analyze_full_history_positions',title:'Investigate a bounded page of career mistakes with Stockfish',description:'Progress through selected completed-game archive pages using real engine analysis. Return the exact measured scope and next cursor; do not confuse a sampled page with all career statistics.',inputSchema:schema(selection),resourceUri:INSIGHTS,cost:'engine',run:async(args,ctx)=>{
+          const {page,games,receipt,progress}=await fullArchiveSample(args,ctx);
+          if(!receipt)return progress??{kind:'career-engine-progress',summary:'No eligible completed games in this selection.'};
+          return {...buildCareerReport({games,player:page.player,engineEvidence:receipt}),analysisScope:{kind:'bounded-engine-page',nextCursor:progress?progress.nextCursor:page.nextCursor,archiveCoverage:page.archiveCoverage},...(progress?{engineProgress:progress}:{})};
+        },textResult:r=>r.kind==='career-engine-progress'?r.summary:careerText(r)+'\nEngine evidence covers only this bounded page; '+(r.engineProgress?.summary??'more pages may be available.')});
+        registerTool({name:'start_full_history_personal_practice',title:'Practice a verified mistake from the full career archive',description:'Use a bounded page of the completed public archive to select an answer-hidden exercise from an exactly verified missed mate or failure to defend mate in one. Not a new independent assessment.',inputSchema:schema({...selection,session:session.optional(),minutes:z.number().int().min(2).max(120).optional(),timedSeconds:z.number().int().min(10).max(300).optional()}),resourceUri:BOARD,cost:'engine',idempotent:false,textLimit:24_000,run:async({session,minutes,timedSeconds,...args},ctx)=>{
+          const {page,games,receipt,progress}=await fullArchiveSample(args,ctx,false);
+          if(!receipt)return {kind:'personal-practice-unavailable',summary:progress?.summary??'No eligible game was available for practice.'};
+          try{return learning.startPersonal({games,player:page.player,engineEvidence:receipt,session,minutes,timedSeconds});}catch(err){if(err?.code!=='NO_PERSONAL_DRILL')throw err;return {kind:'personal-practice-unavailable',summary:err.message,coverage:{measuredMoves:receipt.measuredMoves},nextCursor:page.nextCursor};}
+        },textResult:learningText});
+      }
+    }
+    registerTool({name:'start_personal_practice',title:'Practice a verified mistake from your completed games',description:'Find exactly gradable missed immediate checkmates or failures to prevent mate in one in a bounded Stockfish sample of the explicitly supplied completed games and start an answer-hidden familiar-position exercise. Preserve the returned learning continuation. No arbitrary solution keys or proof of broad tactical ability.',
       inputSchema:schema({pgn:z.string().min(1).max(24_000),player:z.string().min(1).max(160),session:session.optional(),minutes:z.number().int().min(2).max(120).optional(),limit:z.number().int().min(1).max(6).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),permitted}),
       resourceUri:BOARD,cost:'engine',idempotent:false,textLimit:24_000,run:async({pgn,player,permitted,...opts},ctx)=>{
         const parsed=normalizeCareerPgns(pgn);
@@ -132,5 +206,8 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
     registerTool({name:'play_adaptive_training_turn',title:'Play a custom chess training game against Stockfish',description:'Continue an offline game from a normal or chosen legal position, as either color, at gentle, balanced or strong difficulty. Difficulty is an engine policy, not a human Elo rating. Preserve exact returned move history.',
       inputSchema:schema({startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),difficulty:z.enum(['gentle','balanced','strong']).optional(),permitted}),
       resourceUri:BOARD,widget:true,cost:'engine',idempotent:false,run:(args,ctx)=>playAdaptiveTrainingTurn(args,{...engineRuntime(ctx),timeoutMs:6000}),textResult:r=>r.summary});
+    registerTool({name:'play_endgame_training_turn',title:'Practice an endgame against the local tablebase',description:'Practice legal king-and-pawn, king-and-rook or king-and-queen endgames with a verified offline tablebase opponent, feedback on preserving the theoretical result and a playable board. Preserve the exact start position and moves for continuation.',
+      inputSchema:schema({preset:z.enum(Object.keys(ENDGAME_TRAINING_PRESETS)).optional(),startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),permitted}),
+      resourceUri:BOARD,widget:true,idempotent:false,run:(args,ctx)=>playEndgameTrainingTurn(args,{signal:ctx.signal}),textResult:r=>r.summary});
   }};
 }

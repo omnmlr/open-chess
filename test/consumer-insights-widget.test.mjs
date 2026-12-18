@@ -77,7 +77,7 @@ test('insight report supports zero and sparse evidence without inventing scores;
  const c=mount(),n=c.nodes;connect(c);report(c,fixture,'https://unexpected.example');
  assert.equal(n.overview.children.length,0);
  report(c,{...fixture,overall:count(0,0,0,0),pools:[null],rapidVsBlitz:[],skillDimensions:[],wrapped:{games:null},coverage:{}});
- assert.equal(n.content.hidden,false);assert.match(text(n.overview),/No complete outcome counts available/);assert.match(text(n.compare),/Not enough matched/);
+ assert.equal(n.content.hidden,false);assert.match(text(n.overview),/No complete outcome counts available/);assert.match(text(n.compare),/No matched comparison/);assert.equal(n.compareTab.hidden,true);n.compareTab.listeners.click();assert.equal(n.overview.hidden,false);
  assert.match(text(n.skills),/No skill evidence/);assert.match(text(n.wrapped),/No retrospective/);
  report(c,{...fixture,overall:{games:2,wins:3,draws:0,losses:0}});
  assert.equal(n.status.hidden,false);assert.equal(n.content.hidden,true);assert.equal(n.overview.children.length,0);
@@ -179,4 +179,71 @@ test('rating-pool selector keeps the displayed rating separate from career total
  const stats=root.children.find(x=>x.className==='grid overview-metrics');
  assert.match(text(stats),/Completed games.*41\.7%.*Win rate.*342.*Moves played/);
  assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
+});
+
+test('arbitrary supplied comparison renders cohorts, coverage, phase and measured differences without a rapid/blitz assumption',()=>{
+ const c=mount(),n=c.nodes;connect(c);
+ report(c,{kind:'career-comparison',schemaVersion:1,left:{label:'White in January',...count(8,6,0,2)},right:{label:'Black in February',...count(10,4,2,4)},phase:'opening',
+  overlappingGames:0,metrics:[{label:'Game score',left:75,right:50,unit:'%',leftN:8,rightN:10,delta:25,leftInterval:[35,90],rightInterval:[20,80],meaning:'Whole-game outcomes.'},
+  {label:'Median opening move time',left:14,right:null,unit:'s',leftN:15,rightN:0,delta:null,meaning:'Valid adjacent clocks.'}],
+  filters:{left:{color:'white',from:Date.UTC(2026,0,1)},right:{color:'black'}},limitations:['This is not a causal comparison.']});
+ assert.equal(n.title.textContent,'Performance comparison');assert.equal(n.learningContent.hidden,false);
+ assert.match(text(n.learningReport),/White in January vs Black in February/);
+ assert.match(text(n.learningReport),/Game phase: Opening/);assert.match(text(n.learningReport),/0 games occur in both selections/);
+ assert.match(text(n.learningReport),/Difference \(White in January − Black in February\): 25 pp/);
+ assert.match(text(n.learningReport),/95% interval 35%–90%/);assert.match(text(n.learningReport),/Not available/);
+ assert.doesNotMatch(text(n.learningReport),/Rapid|Blitz/);assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
+});
+
+test('skill profile labels actual assessment predictions and observed uncertainty separately, leaving unsupported dimensions unscored',()=>{
+ const c=mount(),n=c.nodes;connect(c);
+ report(c,{kind:'player-skill-profile',schemaVersion:1,coverage:{careerGames:12,assessmentAttempts:4,clockMoves:26,engineMoves:0},
+  dimensions:[{id:'tactics',label:'Tactical awareness',status:'limited-sample',assessment:{attempts:4,correct:3,observedSuccessPct:75,estimatePct:70,interval95:[30,95],byDifficulty:[{difficulty:2,attempts:4,correct:3}]},nextAction:'Practise new motifs.'},
+   {id:'time',label:'Time management',status:'limited-sample',assessment:{attempts:0,correct:0,estimatePct:null},gameObservations:[{label:'Clock trouble rate',value:30,unit:'%',sampleSize:10,meaning:'Adverse clock rate, not mastery.'}]},
+   {id:'unknown',label:'Calculation',status:'insufficient-evidence',assessment:{attempts:0,correct:0,estimatePct:100},gameObservations:[]}],
+  patterns:[{label:'Observed clock pressure',value:3,unit:'games',sampleSize:12,description:'Sample only.'}],
+  recurringMistakes:[{title:'Repeated late decisions',count:3,denominator:12,recurrence:'repeated',focus:'time-pressure',meaning:'Observed in these games.'}],
+  progress:{diagnostic:[{topic:'tactics',difficulty:2,earlier:{attempts:2,correct:1},recent:{attempts:2,correct:2},differencePoints:50,meaning:'Descriptive only.'}]},
+  recommendations:[{title:'Review clock discipline',reason:'Observed late decisions.',focus:'time-pressure'}],limitations:['Prediction is not a general chess rating.']});
+ assert.equal(n.title.textContent,'Your player skill profile');assert.match(n.learningScope.textContent,/4 diagnostic attempts.*12 completed games/);
+ assert.match(text(n.learningReport),/3 \/ 4.*Correct observed first attempts/);
+ assert.match(text(n.learningReport),/Predicted success on comparable exercises: 70%/);
+ assert.match(text(n.learningReport),/Observed success 95% interval: 30%–95%/);
+ assert.match(text(n.learningReport),/Clock trouble rate.*30%.*10 observations/);
+ assert.match(text(n.learningReport),/Insufficient evidence · 1 skill/);
+ assert.doesNotMatch(text(n.learningReport),/Predicted success on comparable exercises: 100%/);
+ assert.match(text(n.learningReport),/Repeated late decisions/);assert.match(text(n.learningReport),/Observed difference: 50 pp/);
+ assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
+});
+
+test('saved full archive topline and Wrapped never substitute detail-sample totals or streaks',()=>{
+ const c=mount(),n=c.nodes;connect(c);
+ const full={kind:'saved-career-full',sampleOnly:false,scope:'all locally saved completed games',
+  overall:{...count(100,60,10,30),moves:3200,averageMoves:32},period:{from:1796520000000,through:1797124800000},
+  pools:[{timeClass:'rapid',...count(100,60,10,30),clockGames:40,ratingSummary:{latest:{at:1797124800000,rating:1634},observations:71,meaning:'Reported pre-game ratings.'}}],
+  openings:[{name:'Ruy Lopez',...count(32,20,2,10)}],colors:{white:count(50,30,5,15),black:count(50,30,5,15)},trends:[],limitations:['Full saved archive, not all games ever played.']};
+ report(c,{...fixture,fullArchive:full,savedCollection:{limits:'Detailed sample of 12 games.'}});
+ assert.match(n.scopeSummary.textContent,/100 saved completed games · 12 in detailed sample/);
+ const stats=n.overview.children.find(x=>x.className==='grid overview-metrics');
+ assert.match(text(stats),/100.*Completed games.*60%.*Win rate.*3,200/);
+ assert.match(text(n.overview),/1,634/);assert.match(text(n.overview),/No chart points supplied/);
+ assert.match(text(n.overview),/Training focus from detailed sample/);
+ n.wrappedTab.listeners.click();
+ assert.match(text(n.wrapped.children[0]),/100.*Games.*3,200.*Moves.*60%.*Win rate/);
+ assert.doesNotMatch(text(n.wrapped.children[0]),/Longest win streak/);
+ assert.match(text(n.wrapped),/Ruy Lopez/);assert.doesNotMatch(text(n.wrapped),/Italian Game/);
+ assert.match(text(n.limits),/Full saved archive/);
+});
+
+test('archive coverage remains explicit and larger pool selectors do not combine unrelated ratings',()=>{
+ const c=mount(),n=c.nodes;connect(c);
+ const many=Array.from({length:5},(_,i)=>({...rapid,timeClass:['rapid','blitz','bullet','classical','daily'][i],ratings:[{at:1796520000000,rating:1400+i}]}));
+ report(c,{...fixture,pools:many,rapidVsBlitz:[],archiveCoverage:{complete:false,imported:12,rejectedObservations:2,summary:'Provider scan still partial.'}});
+ assert.match(n.scopeSummary.textContent,/Saved archive \(partial scan\)/);
+ assert.match(n.scope.textContent,/Provider scan still partial.*2 rejected observations/);
+ assert.equal(n.compareTab.hidden,true);
+ const picker=n.overview.children.find(x=>x.className==='pool-picker'),select=picker.children[0],panels=n.overview.children.find(x=>x.className==='pool-grid');
+ assert.equal(select.tag,'select');assert.equal(select.children.length,5);
+ select.value='4';select.listeners.change();assert.equal(panels.children[0].hidden,true);assert.equal(panels.children[4].hidden,false);
+ assert.match(text(panels.children[4]),/1,404/);
 });

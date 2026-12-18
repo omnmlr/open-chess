@@ -2,7 +2,7 @@ import {archivePlayedTime} from './archive-index.mjs';
 import {filteredGames} from './store.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {CAREER_HISTORY_LIMITS,careerGameKey,selectCareerGames} from './career-history.mjs';
-import {careerClockRows,careerTimeClass,CAREER_TIME_CLASSES} from './career-clocks.mjs';
+import {careerClockRows,careerTimeClass,careerPhase,CAREER_TIME_CLASSES} from './career-clocks.mjs';
 import {extractCareerDrills,readCareerEngineEvidence} from './career-engine.mjs';
 import {identifyOpening} from './openings.mjs';
 
@@ -108,6 +108,18 @@ function trends(rows){
   return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(-24).map(([month,x])=>({month,...records(x)}));
 }
 function ratingSeries(rows){return samplePoints(rows.filter(x=>x.at!==null&&x.rating!==null).sort(ordered).map(x=>({at:x.at,rating:x.rating})));}
+// Relative pregame rating model for one source/time/rated pool. This is
+// logistic expected score, not an official platform probability, and draws
+// count as half points. No cross-pool rating conversion.
+function ratingBaseline(rows){
+  const selected=rows.filter(x=>x.rated===true&&x.source!=='pgn'&&x.relativeRating!==null);
+  if(!selected.length)return null;
+  const observations=selected.map(x=>({actual:score(x),expected:1/(1+10**(x.relativeRating/400))}));
+  const actual=mean(observations.map(x=>x.actual)),expected=mean(observations.map(x=>x.expected));
+  return {games:observations.length,observedScorePercentage:round(actual*100),expectedScorePercentage:round(expected*100),
+    differencePoints:round((actual-expected)*100),meanSquaredScoreError:round(mean(observations.map(x=>(x.actual-x.expected)**2)),6),
+    method:'Logistic 400-point opponent-relative expected-score baseline within this rated provider pool; not an official probability or calibrated ability estimate.'};
+}
 function summary(rows){
   const c=clockSummary(rows);
   return {...records(rows),averageMoves:round(mean(rows.map(x=>x.halfMoves/2))),moves:rows.reduce((s,x)=>s+x.moves,0),
@@ -231,19 +243,43 @@ function dimensions(rows,overall,engine){
   ];
 }
 
+/** Shared identity and cohort facts for already legally normalized records.
+ * Callers first use selectCareerGames; no raw unvalidated PGN here. */
+export function careerCohortFacts(g,player){
+  const who=identity(player),w=identity(g.headers?.White)===who,b=!w,at=archivePlayedTime(g),time=careerTimeClass(g),id=careerGameKey(g);
+  const turn=w?'w':'b',color=w?'white':'black',own=rating(g.headers?.[w?'WhiteElo':'BlackElo']),opponent=rating(g.headers?.[w?'BlackElo':'WhiteElo']);
+  const outcome=g.result==='1/2-1/2'?'draw':(w&&g.result==='1-0')||(b&&g.result==='0-1')?'win':'loss';
+  return {id,source:g.source,rated:g.source!=='pgn'&&typeof g.rated==='boolean'?g.rated:null,timeClass:time.name,timeClassOrigin:time.origin,
+    at,turn,color,outcome,opening:opening(g),rating:own,opponentRating:opponent,relativeRating:own!==null&&opponent!==null?opponent-own:null};
+}
+function styleFacts(g,turn){
+  const own=g.plies.filter(x=>x.turn===turn);
+  const standard=g.startFen?.split(' ').slice(0,4).join(' ')==='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+  const openingEligible=standard&&g.plies.length>=20;
+  return {forcing:own.filter(x=>/[x+#]/u.test(x.san??'')).length,moves:own.length,
+    openingEligible,castled:openingEligible&&own.some(x=>x.ply<=20&&/^O-O(?:-O)?[+#]?$/u.test(x.san??'')),
+    endgame:own.some(x=>careerPhase(x.ply,x.before)==='endgame')||(g.endFen&&careerPhase(g.plies.length+1,g.endFen)==='endgame')};
+}
+function styleMeasurements(rows){
+  const playerMoves=rows.reduce((sum,x)=>sum+x.style.moves,0),forcingMoves=rows.reduce((sum,x)=>sum+x.style.forcing,0),
+    openingEligibleGames=rows.filter(x=>x.style.openingEligible).length,openingCastledGames=rows.filter(x=>x.style.castled).length,
+    endgameGames=rows.filter(x=>x.style.endgame).length,openingLabeledGames=rows.filter(x=>x.opening).length;
+  return {games:rows.length,playerMoves,forcingMoves,forcingMovePercentage:pct(forcingMoves,playerMoves),
+    openingEligibleGames,openingCastledGames,openingCastlingPercentage:pct(openingCastledGames,openingEligibleGames),
+    endgameGames,endgameGamePercentage:pct(endgameGames,rows.length),openingLabeledGames,
+    distinctOpenings:new Set(rows.filter(x=>x.opening).map(x=>x.opening.key)).size,
+    meaning:'Observed legal move choices, not personality or calibrated playing style.'};
+}
 /** Deterministic evidence-backed career/period report. `games` must come from
  * OpenChess's legally replayed completed history or an authenticated archive.
  * A normalized record's headers are still self-reported unless fetched. */
 export function buildCareerReport({games,player,from,through,timeClasses,engineEvidence,includeReviewLines=false,maxReportBytes=72*1024}={}) {
   const {games:selected,skipped}=selectCareerGames({games,player,from,through,timeClasses});
-  const rows=[],who=identity(player),evidence=readCareerEngineEvidence(engineEvidence,{games:selected,player});
+  const rows=[],evidence=readCareerEngineEvidence(engineEvidence,{games:selected,player});
   for(const g of selected){
-    const w=identity(g.headers?.White)===who,b=!w,at=archivePlayedTime(g),time=careerTimeClass(g),id=careerGameKey(g);
-    const turn=w?'w':'b',color=w?'white':'black',own=rating(g.headers?.[w?'WhiteElo':'BlackElo']),opponent=rating(g.headers?.[w?'BlackElo':'WhiteElo']);
-    const outcome=g.result==='1/2-1/2'?'draw':(w&&g.result==='1-0')||(b&&g.result==='0-1')?'win':'loss';
-    rows.push({id,source:g.source,rated:g.source!=='pgn'&&typeof g.rated==='boolean'?g.rated:null,timeClass:time.name,timeClassOrigin:time.origin,
-      at,turn,color,outcome,opening:opening(g),rating:own,opponentRating:opponent,relativeRating:own!==null&&opponent!==null?opponent-own:null,
-      halfMoves:g.plies.length,moves:g.plies.filter(x=>x.turn===turn).length,termination:termination(g),clocks:careerClockRows(g,turn)});
+    const facts=careerCohortFacts(g,player),turn=facts.turn;
+    rows.push({...facts,halfMoves:g.plies.length,moves:g.plies.filter(x=>x.turn===turn).length,
+      termination:termination(g),clocks:careerClockRows(g,turn),style:styleFacts(g,turn)});
   }
   rows.sort(ordered);
   const groups=new Map();for(const x of rows){const key=poolKey(x);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
@@ -251,7 +287,7 @@ export function buildCareerReport({games,player,from,through,timeClasses,engineE
     const [first]=group;
     return {source:first.source,timeClass:first.timeClass,rated:first.rated,timeClassOrigin:first.timeClassOrigin,...summary(group),
       ratings:first.rated===false?[]:ratingSeries(group),ratingSummary:first.rated===false?null:(()=>{const x=ratingSeries(group);return x.length?{first:x[0],latest:x.at(-1),median:median(group.map(g=>g.rating)),observations:group.filter(g=>g.rating!==null&&g.at!==null).length}:null;})(),notableWins:group.filter(g=>g.outcome==='win'&&g.relativeRating!==null).sort((x,y)=>y.relativeRating-x.relativeRating).slice(0,3).map(g=>({at:g.at,gameId:g.id,opponentRating:g.opponentRating,playerRating:g.rating,opponentMinusPlayer:g.relativeRating})),ratingMeaning:'PGN/pre-game source ratings; not rating changes or cross-pool strength estimates.',
-      medianRelativeOpponentRating:median(group.map(x=>x.relativeRating)),familiarity:familiarity(group),engine:engineStats(group,evidence,includeReviewLines)};
+      medianRelativeOpponentRating:median(group.map(x=>x.relativeRating)),ratingBaseline:ratingBaseline(group),familiarity:familiarity(group),engine:engineStats(group,evidence,includeReviewLines)};
   }).sort((a,b)=>b.games-a.games||poolKey(a).localeCompare(poolKey(b)));
   const rapidVsBlitz=[];
   for(const a of pools.filter(x=>x.timeClass==='rapid')){
@@ -262,7 +298,7 @@ export function buildCareerReport({games,player,from,through,timeClasses,engineE
         'PGN clock estimates omit first moves and incomplete/adjusted clocks. Time trouble and phase are heuristics.','A clock observation cannot establish whether the player was calculating, uncertain, distracted, or unfamiliar.',
         ...(a.source==='pgn'?['PGN time-class buckets are local estimates; provider/rating identities are unverified.']:[]),...(a.games<10||b.games<10?['Fewer than ten games in one or both pools: exploratory only.']:[])],recommendations:recommend(a,b)});
   }
-  const overall=summary(rows),engine=engineStats(rows,evidence,includeReviewLines);
+  const overall={...summary(rows),styleMeasurements:styleMeasurements(rows)},engine=engineStats(rows,evidence,includeReviewLines);
   const skillDimensions=dimensions(rows,overall,engine);
   const openingRepeated=pools.reduce((n,x)=>n+x.familiarity.repeated.games,0),openingLabeled=pools.reduce((n,x)=>n+x.familiarity.repeated.games+x.familiarity.notYetRepeated.games,0);
   Object.assign(skillDimensions.find(x=>x.id==='opening-familiarity'),{status:openingLabeled?'observed':'insufficient-evidence',observations:openingLabeled,value:pct(openingRepeated,openingLabeled),unit:'% games in repeatedly recorded openings',meaning:'Prior same-color opening encounters in each dated pool sample.',limitations:'Three prior encounters counts as repeated; does not measure opening knowledge.'});
@@ -271,7 +307,7 @@ export function buildCareerReport({games,player,from,through,timeClasses,engineE
   const trainingPlan=(concrete.length?concrete:suggestions).filter((x,i,a)=>a.findIndex(y=>y.title===x.title)===i).slice(0,5);
   const wrapped={period:{from:from??rows.find(x=>x.at!==null)?.at??null,through:through??rows.filter(x=>x.at!==null).at(-1)?.at??null},
     ...records(rows),moves:overall.moves,averageMoves:overall.averageMoves,estimatedThinkingSeconds:overall.estimatedThinkingSeconds,
-    openings:overall.openings,streaks:overall.streaks,color:overall.colors,trends:overall.trends,
+    openings:overall.openings,streaks:overall.streaks,color:overall.colors,trends:overall.trends,styleMeasurements:overall.styleMeasurements,
     ratingSeries:pools.filter(x=>x.ratings.length).map(x=>({source:x.source,timeClass:x.timeClass,rated:x.rated,points:x.ratings})),
     engineHighlights:{winningPositionGames:engine.winningPositionGames,winningPositionOutcomes:engine.winningPositionOutcomes,earlierDisadvantageGames:engine.earlierDisadvantageGames,earlierDisadvantageOutcomes:engine.earlierDisadvantageOutcomes,flaggedAfterEarlierAdvantage:engine.flaggedAfterEarlierAdvantage,flaggedFinalPositionsMeasured:engine.flaggedFinalPositionsMeasured,flaggedWithFinalPositionAdvantage:engine.flaggedWithFinalPositionAdvantage},sampleOnly:true};
   const report={schemaVersion:1,kind:'career-insights',player:{name:clean(player,160)},coverage:{inputGames:games.length,eligibleGames:rows.length,skippedGames:games.length-rows.length,skipped,
@@ -281,7 +317,7 @@ export function buildCareerReport({games,player,from,through,timeClasses,engineE
       'Only supplied, completed, legally replayed games; not necessarily a complete history. Public imported and local PGN metadata differ in provenance.',
       'Counts describe the selected sample. 95% Wilson win/game-time-trouble and conservative Hoeffding score intervals assume independent games; repeated or selected games can violate this assumption.',
       'Explicit PGN time-forfeit labels only. Clock spend is partial estimated player thinking time; it excludes first moves, missing clocks, non-Fischer controls and time before a flag.',
-      'No claim about hidden cognition, style, a calibrated skill rating, or deliberate causal effects. Generic PGN time classes use base+40 increments; provider rating pools are not combined as equivalent.',
+      'No claim about hidden cognition, psychological style labels, a calibrated skill rating, or deliberate causal effects. Generic PGN time classes use base+40 increments; provider rating pools are not combined. Per-pool rating baseline is logistic expected score with a 400-point scale, not an official player win probability.',
       engine.games?'Engine findings are bounded search estimates with sampled-move coverage, not exhaustive game analysis.':'No engine-measured positions in this report. Tactical errors, accuracy, advantage conversion and favorable-position time losses are not inferred.',
       'Player names are selection keys, not account authentication. Reports are local/in-memory; share only after reviewing sensitive content.']};
   return compactCareerReport(report,maxReportBytes);
@@ -343,7 +379,7 @@ export function compactCareerReport(report,maxBytes=72*1024){
   };
   for(const p of out.pools){
     p.clock=compactClock(p.clock);p.engine=compactEngine(p.engine);
-    p.ratingMeaning='See report rating limitations.';p.streaks.limitation='See overall.streaks.limitation.';
+    p.ratingMeaning='See report rating limitations.';if(p.ratingBaseline)p.ratingBaseline.method='See report rating limitations.';p.streaks.limitation='See overall.streaks.limitation.';
     p.familiarity={repeated:compactRecords(p.familiarity.repeated),notYetRepeated:compactRecords(p.familiarity.notYetRepeated),method:'Prior dated same-pool, same-color opening encounters; three prior games.'};
     p.colors={white:compactRecords(p.colors.white),black:compactRecords(p.colors.black)};
     p.openings=p.openings.slice(0,1);p.trends=p.trends.slice(-1);p.ratings=samplePoints(p.ratings,2);

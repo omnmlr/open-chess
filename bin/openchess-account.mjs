@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Trusted operator's offline account-management commands. Not an MCP tool.
-import {lstatSync,openSync,closeSync,readFileSync,writeFileSync,unlinkSync} from 'node:fs';
-import {dirname,isAbsolute,resolve} from 'node:path';
+import {lstatSync,openSync,closeSync,readFileSync,writeFileSync,unlinkSync,linkSync,mkdtempSync,rmSync} from 'node:fs';
+import {dirname,isAbsolute,resolve,join} from 'node:path';
 import {createInterface} from 'node:readline/promises';
 import {accountStoreFromEnv,startAccountService} from '../src/account-service.mjs';
 import {restoreAccountBackup} from '../src/account-store.mjs';
@@ -47,6 +47,15 @@ function newPrivate(path,make){
   finally{closeSync(fd);if(!done)unlinkSync(path);}
 }
 function outputJson(path,value){newPrivate(path,()=>JSON.stringify(value,null,2)+'\n');}
+function outputPrivateExport(path,player){
+  privatePath(path);
+  const stage=mkdtempSync(join(dirname(path),'.openchess-export-'));
+  try{
+    const file=join(stage,'profile.json'),fd=openSync(file,'wx',0o600);
+    try{player.writeProfileExport(chunk=>writeFileSync(fd,chunk));}finally{closeSync(fd);}
+    linkSync(file,path); // atomic no-overwrite publication
+  }finally{rmSync(stage,{recursive:true,force:true});}
+}
 const counts={serve:0,'create-local':0,'issue-local':2,export:2,'export-oauth':2,erase:1,'erase-oauth':1,'revoke-local':1,backup:1,'list-ids':1,restore:3};
 async function main(args){
   const [cmd,...rest]=args;
@@ -94,7 +103,7 @@ async function main(args){
     const player=oauth?await store.authenticateOAuth(token):store.authenticateLocal(token);
     if(cmd==='revoke-local'){player.revokeLocalSession();console.log('Local session revoked.');return;}
     if(cmd==='export'||cmd==='export-oauth'){
-      outputJson(rest[1],player.exportProfile());console.log('Owner export saved privately.');return;
+      outputPrivateExport(rest[1],player);console.log('Owner export saved privately.');return;
     }
   }finally{store.close();}
 }

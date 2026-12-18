@@ -11,6 +11,9 @@ const usage=`OpenChess — Give your AI a chess brain.
   openchess import games.pgn
   openchess career_report '{"player":"name","permitted":true}'
   openchess analyze_public_chess_history '{"platform":"lichess","username":"name","permitted":true}'
+  openchess start_full_chess_history '{"platform":"lichess","username":"name","permitted":true}'
+  openchess start_pgn_career_archive '{"player":"name","permitted":true}'
+  openchess career-import-file games.pgn -  # archive token JSON via stdin
   openchess start_learning '{"mode":"beginner"}'
   openchess plan_chess_training '{"minutes":15}'
   openchess history '{"player":"name","result":"loss"}'
@@ -71,6 +74,13 @@ function print(x){process.stdout.write(JSON.stringify(x,null,2)+'\n');}
 const args=process.argv.slice(2);const command=args.shift()??'help';
 async function main(){
   if(['help','--help','-h'].includes(command)){console.log(usage);return;}
+  if(command==='career-import-file'){
+    if(args.length!==2||args[1]!=='-')throw Error('Usage: openchess career-import-file games.pgn - (stdin: {"jobToken":"…","permitted":true})');
+    const input=JSON.parse(read('-',4096));
+    if(!input||Object.keys(input).some(x=>!['jobToken','permitted'].includes(x))||input.permitted!==true)throw Error('Confirm this file contains completed games permitted for analysis.');
+    const {appendLocalCareerFile}=await import('../src/local-career-tools.mjs');
+    print(await appendLocalCareerFile(input.jobToken,args[0]));return;
+  }
   if(command==='tournament'){
     const {runTournamentCommand}=await import('../src/tournament-cli.mjs');
     print(await runTournamentCommand(args));return;
@@ -103,7 +113,8 @@ async function main(){
   }
   if(command==='erase'){
     if(args.length!==1||args[0]!=='--confirm')throw Error('Review openchess export first; erase requires --confirm');
-    state(erasePlayer);print({playerDataCleared:true,notRemoved:['matches','BOT safety journal','backups','export files','external copies']});return;
+    const {eraseLocalDerivedCareerData}=await import('../src/local-career-tools.mjs');
+    await eraseLocalDerivedCareerData();state(erasePlayer);print({playerDataCleared:true,derivedLocalCareerArchivesCleared:true,notRemoved:['public career caches (delete via their archive continuation)','matches','BOT safety journal','backups','export files','external copies']});return;
   }
   if(command==='fetch-history'){
     const {fetchHistory}=await import('../src/platforms.mjs');

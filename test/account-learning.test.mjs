@@ -61,7 +61,7 @@ test('only the authenticated account can start, advance, resume or erase its pri
   noToken(evidence);
   assert.ok(resumed.planLearning({focus:'tactics',minutes:15}).plannedMinutes<=15);
   const ownExport=resumed.exportProfile();assert.equal(ownExport.learning.version,4);
-  assert.ok(ownExport.learning.sealedServiceContinuation.startsWith('oclearn1.'));
+  assert.equal(ownExport.learning.sealedServiceContinuation,undefined);assert.ok(!JSON.stringify(ownExport).includes('oclearn1.'));
   assert.equal(separate.exportProfile().learning,undefined);
   assert.throws(()=>resumed.eraseLearning(3),byCode('conflict'));
   assert.equal(resumed.eraseLearning(4).deleted,true);
@@ -85,7 +85,10 @@ test('account stores prior validated evidence after abandoned/expired learning a
   const newLesson=current.startLearning({mode:'beginner'},{expectedVersion:state.version,resetExpired:true});
   assert.equal(newLesson.version,state.version+1);
   const next=current.getLearningEvidence();assert.equal(next.archivedEvidence.length,1);
-  assert.deepEqual(next.archivedEvidence[0].evidence,earlier.latestEvidence);
+  const {assessmentHistoryRecords,assessmentHistoryTruncated,...snapshotEvidence}=earlier.latestEvidence;
+  assert.deepEqual(next.archivedEvidence[0].evidence,snapshotEvidence);
+  // The cumulative deduplicated receipt ledger lives only in latest evidence.
+  assert.deepEqual(next.latestEvidence.assessmentHistoryRecords??[],assessmentHistoryRecords??[]);
   assert.match(next.archivedEvidence[0].reason,/expired/);
   noToken(next);
 });
@@ -120,4 +123,18 @@ test('v2-to-v3 upgrade retains legal game data and saved PGN clocks without leak
   store=openAccountStore(path);t.after(()=>store.close());
   assert.equal(store.authenticateLocal(a.token).getProfile().learningSaved,false);
   assert.deepEqual(store.authenticateLocal(a.token).getGame(game.id).clockSeconds,[178,179,175,null]);
+});
+
+test('deduplicate only stable first diagnostic family receipts across account learning resets',async()=>{
+ const {mergeAssessmentHistory}=await import('../src/account-store.mjs');
+ const receipt=(itemId,family,occurredAt,correct)=>({itemId,family,topic:'tactics',difficulty:2,occurredAt,correct});
+ const a=receipt('item-a','family-a',100,true),repeat=receipt('item-b','family-a',300,false),b=receipt('item-c','family-b',200,false);
+ const old={assessmentRecords:[a],topics:[{assessmentFirstAttempts:999,assessmentFirstCorrect:999}]};
+ const current={assessmentRecords:[b,repeat],topics:[{assessmentFirstAttempts:999,assessmentFirstCorrect:999}]};
+ const result=mergeAssessmentHistory(current,old,[{evidence:old}]);
+ assert.deepEqual(result.assessmentHistoryRecords.map(x=>x.itemId),['item-a','item-c']);
+ assert.equal(result.assessmentHistoryRecords.filter(x=>x.correct).length,1);
+ assert.equal(result.assessmentHistoryTruncated,false);
+ assert.deepEqual(mergeAssessmentHistory({topics:[{assessmentFirstAttempts:100}]},null),{});
+ assert.throws(()=>mergeAssessmentHistory({assessmentRecords:[{...a,correct:false}]},old),e=>e.code==='learning_unavailable');
 });

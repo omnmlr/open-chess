@@ -23,6 +23,12 @@ const prefs=z.strictObject({
 });
 const page=z.strictObject({after:id.optional(),limit:z.number().int().min(1).max(50).optional()});
 const confirm=z.literal(true);
+const careerFilter=z.strictObject({player:z.string().min(1).max(160).optional(),
+  limit:z.number().int().min(1).max(200).optional(),from:z.number().int().nonnegative().optional(),through:z.number().int().nonnegative().optional(),
+  timeClasses:z.array(z.enum(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily','unclassified'])).min(1).max(8).optional(),
+  balanced:z.boolean().optional(),color:z.enum(['white','black']).optional(),opening:z.string().min(1).max(160).optional(),
+  opponentRatingMin:z.number().int().min(1).max(10000).optional(),opponentRatingMax:z.number().int().min(1).max(10000).optional(),
+  relativeRatingMin:z.number().int().min(-10000).max(10000).optional(),relativeRatingMax:z.number().int().min(-10000).max(10000).optional()});
 const line=z.strictObject({label:z.string().min(1).max(256),startFen:z.string().min(1).max(256),
   moves:z.array(z.string().max(5)).min(1).max(80),note:z.string().max(1024).optional()});
 const WRITE_TOOLS=new Set(['create_player_profile','update_player_preferences','save_completed_game','save_completed_games','save_repertoire_line','record_practice_attempt',
@@ -41,7 +47,9 @@ function profileText(value){
 }
 function careerText(r){
   const o=r.overall??{},coverage=r.coverage??{},saved=r.savedCollection??{};
-  const lines=[(coverage.eligibleGames??0)+' eligible saved games: '+(o.wins??0)+' wins, '+(o.draws??0)+' draws, '+(o.losses??0)+' losses.',
+  const full=r.fullArchive?.overall??o;
+  const lines=[(full.games??coverage.eligibleGames??0)+' eligible saved games across all matching records: '+(full.wins??0)+' wins, '+(full.draws??0)+' draws, '+(full.losses??0)+' losses.',
+    'Full saved-history totals are in fullArchive. Position-level details below are from a bounded sample.',
     'Selected '+(saved.selectedGames??0)+' of '+(saved.totalSaved??0)+' saved games; '+(coverage.clockMoves??0)+' estimable clock intervals. Composition and provenance are available in the report.'];
   for(const p of (r.pools??[]).slice(0,8))lines.push(p.timeClass+': '+p.games+' games, '+(p.scorePercentage??'unavailable')+'% score; '+(p.clock?.moves??0)+' observed clock intervals.');
   for(const pair of (r.rapidVsBlitz??[]).slice(0,3)){
@@ -134,11 +142,19 @@ function makeAccountMcp(account,signal,oauth,assets){
     a=>account.listGames(a),v=>v.entries.length+' saved game summaries returned. Use next to continue.');
   register('get_saved_game','Read one of my completed games','Get the normalized start position, legal UCI moves and user-reported result for this authenticated player’s own previously saved game.',z.strictObject({id}),
     a=>account.getGame(a.id),'Saved completed game returned as chess data.');
-  register('analyze_saved_career','Analyze my saved chess career','Build evidence-based game, opening, rating, clock and rapid-versus-blitz insights from this authenticated profile’s own legally replayed completed PGNs. Ask for the exact player header only if no unambiguous saved alias exists. This selection alias is not identity proof. No engine accuracy claim without engine evidence.',
-    z.strictObject({player:z.string().min(1).max(160).optional(),limit:z.number().int().min(1).max(200).optional(),
-      from:z.number().int().nonnegative().optional(),through:z.number().int().nonnegative().optional(),
-      timeClasses:z.array(z.enum(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily','unclassified'])).min(1).max(8).optional(),balanced:z.boolean().optional()}),
-    a=>({...account.careerReport(a),readOnly:true}),careerText,{resourceUri:ACCOUNT_INSIGHTS});
+  register('analyze_saved_career','Analyze my saved chess career','Analyze all matching saved games for exact aggregate outcomes, duration pools, clocks, colors, periods and reported openings. Rich position-based detail remains a clearly labelled bounded sample. Ask for the exact player header only if no unambiguous saved alias exists; it is not identity proof.',
+    careerFilter,a=>({...account.careerReport(a),readOnly:true}),careerText,{resourceUri:ACCOUNT_INSIGHTS});
+  register('get_saved_career_totals','Summarize my entire saved chess history','Fast full-history statistics for all matching saved completed games. This does not sample or run an engine; use analyze_saved_career for a detailed replay sample.',
+    careerFilter,a=>({...account.careerTotals(a),readOnly:true}),
+    v=>v.overall.games+' eligible saved games across all matching records: '+v.overall.wins+' wins, '+v.overall.draws+' draws, '+v.overall.losses+' losses.');
+  register('compare_saved_performance','Compare my saved chess performance','Compare any two selections of all matching saved games: time control, opening, color, period, opponent rating and relative rating. Report coverage, uncertainty and descriptive differences without causal claims.',
+    z.strictObject({left:careerFilter,right:careerFilter}),a=>({...account.compareCareer(a),readOnly:true}),
+    v=>['Left selection: '+v.left.overall.games+' games, '+(v.left.overall.scorePercentage??'unavailable')+'% score.',
+      'Right selection: '+v.right.overall.games+' games, '+(v.right.overall.scorePercentage??'unavailable')+'% score.',
+      ...v.limitations].join(' '));
+  if(account.skillProfileEnabled)register('get_player_skill_profile','Assess my player skills','Use only the authenticated profile’s service-graded learning evidence and saved chess history. Unmeasured skills remain unscored; host assistance cannot be independently observed.',
+    z.strictObject({player:z.string().min(1).max(160).optional()}),a=>({...account.skillProfile(a),readOnly:true}),
+    v=>'Observed skill evidence is available for '+(v.dimensions??[]).filter(d=>d.assessment?.attempts>0||d.gameObservations?.length>0).length+' dimensions. Explain estimates and uncertainty; do not claim an independent rating.',{resourceUri:ACCOUNT_INSIGHTS});
   register('save_completed_game','Save my completed chess game','Save exactly one completed, standard-chess PGN the user expressly wants stored, only when assistance is allowed. Comments and variations are discarded.',
     z.strictObject({pgn:z.string().min(1).max(49152),completedAndPermitted:confirm,saveConfirmed:confirm}),
     a=>account.saveCompletedGame(a.pgn),v=>v.duplicate?(v.enriched?'Existing game updated with missing evidence or flagged disagreements.':'Game was already saved.'):'Completed game was legally replayed and saved; completion is user-reported.',{write:true});
@@ -213,7 +229,7 @@ function limiter(perMinute,now){
  * behind an approved TLS proxy that FORWARDS Authorization for this route.
  * The existing anonymous pilot's header-stripping route is not compatible.
  */
-export function createProtectedAccountServer({store,allowedOrigins=[],requestsPerMinute=90,perSubjectRequestsPerMinute=45,now=()=>performance.now()}={}){
+export function createProtectedAccountServer({store,allowedOrigins=[],requestsPerMinute=90,perSubjectRequestsPerMinute=45,management=null,now=()=>performance.now()}={}){
   const oauth=store?.oauthMetadata;
   if(!oauth?.metadata||typeof oauth.challenge!=='function'||typeof store.authenticateOAuth!=='function')
     throw new TypeError('A configured OAuth account store is required.');
@@ -228,6 +244,8 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
     try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin;}catch{return true;}
   })||!Number.isSafeInteger(requestsPerMinute)||requestsPerMinute<1||requestsPerMinute>600||!Number.isSafeInteger(perSubjectRequestsPerMinute)||perSubjectRequestsPerMinute<1||perSubjectRequestsPerMinute>600)
     throw new TypeError('Invalid account request budget or origin configuration.');
+  if(management!==null&&(!['matches','handle','close'].every(k=>typeof management[k]==='function')))
+    throw new TypeError('Invalid human management route.');
   const origins=new Set(allowedOrigins),slot=limiter(requestsPerMinute,now),careerSlot=limiter(6,now);let active=0;
   const subjectSlots=new Map();
   function subjectSlot(key){
@@ -247,8 +265,9 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
       res.setHeader('pragma','no-cache');
       res.setHeader('x-content-type-options','nosniff');
       // Exact Host and explicit Origin boundary; never trust forwarded identity.
-      if(req.headers.host!==resource.host||
-        req.headers.origin!==undefined&&!origins.has(req.headers.origin))return error(res,403,'Invalid origin or host.');
+      if(req.headers.host!==resource.host)return error(res,403,'Invalid origin or host.');
+      if(management?.matches(req))return management.handle(req,res);
+      if(req.headers.origin!==undefined&&!origins.has(req.headers.origin))return error(res,403,'Invalid origin or host.');
       if(req.url===meta.pathname&&req.method==='GET')return reply(res,200,oauth.metadata);
       if(req.url!==resource.pathname)return error(res,404,'Not found.');
       if(!slot()||active>=MAX_ACTIVE)return error(res,429,'Account service request limit reached.',{'retry-after':'60',connection:'close'});
@@ -287,7 +306,7 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
         clearTimeout(timer);
         if(body.method==='tools/call'&&WRITE_TOOLS.has(body.params?.name)&&!account.scopes.includes(ACCOUNT_SCOPES.write))
           return error(res,403,'Profile write authorization is required.',{'www-authenticate':oauth.challenge('insufficient_scope',ACCOUNT_SCOPES.read+' '+ACCOUNT_SCOPES.write)});
-        if(body.method==='tools/call'&&body.params?.name==='analyze_saved_career'&&!careerSlot())
+        if(body.method==='tools/call'&&['analyze_saved_career','get_saved_career_totals','compare_saved_performance','get_player_skill_profile'].includes(body.params?.name)&&!careerSlot())
           return error(res,429,'Saved career analysis is rate limited.',{'retry-after':'60'});
         serverMcp=makeAccountMcp(account,ctrl.signal,oauth,assets);
         const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
@@ -301,5 +320,6 @@ export function createProtectedAccountServer({store,allowedOrigins=[],requestsPe
       }
     });
   server.maxConnections=16;
+  if(management)server.once('close',()=>management.close());
   return server;
 }

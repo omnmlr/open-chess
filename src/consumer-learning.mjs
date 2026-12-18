@@ -2,12 +2,12 @@ import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypt
 import {learningBank} from './learning-bank.mjs';
 import {planCurriculum} from './curriculum-plan.mjs';
 import {wilson95} from './evidence-model.mjs';
-import {checkedBoard,pushUci} from './rules.mjs';
+import {checkedBoard,pushUci,toUci} from './rules.mjs';
 import {verifiedPersonalMates,personalLesson,personalPositionKey,PERSONAL_LEARNING_LIMIT} from './personal-learning.mjs';
 
 export const LEARNING_MODES=Object.freeze(['beginner','diagnostic','practice']);
 export const LEARNING_ACTIONS=Object.freeze(['move','answer','hint','next','skip','resume']);
-export const LEARNING_FOCI=Object.freeze(['balanced','beginner','tactics','defense','endgame','opening','time-pressure','calculation','material']);
+export const LEARNING_FOCI=Object.freeze(['balanced','beginner','tactics','defense','endgame','opening','time-pressure','calculation','material','positional','strategy','threat','comprehensive']);
 export const LEARNING_TOKEN_LIMIT=16384;
 export const LEARNING_MAX_MINUTES=120;
 export const LEARNING_MAX_HISTORY=80;
@@ -50,10 +50,11 @@ const ISO=t=>new Date(t).toISOString();
 
 function focusItems(items,focus){
   const wanted={
-    balanced:null,beginner:['legal-move','mate','material','opening'],
-    tactics:['mate','tactics','defense'],defense:['defense','king-safety'],
-    endgame:['endgame'],opening:['opening'],'time-pressure':['mate','tactics','defense','material'],
-    calculation:['mate','tactics','endgame','defense'],material:['material']
+    balanced:null,comprehensive:null,beginner:['legal-move','mate','material','opening'],
+    tactics:['mate','tactics','defense','threat'],defense:['defense','king-safety','threat'],
+    endgame:['endgame'],opening:['opening'],'time-pressure':['mate','tactics','defense','material','threat'],
+    calculation:['mate','tactics','endgame','defense','threat'],material:['material'],
+    positional:['positional'],strategy:['positional'],threat:['threat','defense','king-safety']
   }[focus];
   return items.filter(x=>wanted===null||wanted.includes(x.skill??x.topic));
 }
@@ -71,12 +72,14 @@ function startQuestion(state,at,bank){
   if(!state.seen.includes(row.id))state.seen.push(row.id);
   state.stage='active';
 }
+function playsThrough(state,row){return state.mode==='practice'&&row.proof?.status==='exhaustive-forced-mate'&&row.proof.withinMoves===2;}
 function historyEntry(state,row,at,outcome,bank){
   const q=state.question;
+  const triesForCleanSolve=playsThrough(state,row)?2:1;
   // A beginner lesson may contain explicit instructions or a scripted
   // opponent. Never count those as independent assessment, even before hints.
   const condition=state.mode==='beginner'||row.kind==='worked-example'||row.kind==='guided-practice'?'guided':
-    q.familiar?'familiar':q.hints>0||q.tries>1?'hinted':'independent';
+    q.familiar?'familiar':q.hints>0||q.tries>triesForCleanSolve?'hinted':'independent';
   const first=q.first;
   const old=state.reviews[row.id];
   const schedule=state.mode==='practice'&&row.skill!=null&&(outcome==='correct'||outcome==='incorrect'||q.first!==null||q.hints>0||outcome==='skipped');
@@ -85,7 +88,7 @@ function historyEntry(state,row,at,outcome,bank){
   // a review. Only a new assignment after its due date can advance it.
   if(schedule&&!old)state.reviews[row.id]={interval:0,dueAt:at+DAY,credited:0};
   else if(schedule&&q.startedAt>=old.dueAt){
-    const credit=outcome==='correct'&&q.hints===0&&q.tries===1&&row.kind!=='guided-practice';
+    const credit=outcome==='correct'&&q.hints===0&&q.tries===triesForCleanSolve&&row.kind!=='guided-practice';
     const interval=credit?Math.min(INTERVALS.length-1,old.interval+1):0;
     state.reviews[row.id]={interval,dueAt:at+INTERVALS[interval]*DAY,credited:old.credited+Number(credit)};
   }
@@ -147,6 +150,10 @@ function evidence(state,bank){
     postPracticeAssessmentAttempts,postPracticeAssessmentCorrect,
     delayedRecallSuccesses:Object.values(state.reviews).reduce((sum,r)=>sum+r.credited,0),
     guidedCompletions,assistedCompletions,familiarCompletions,personalPracticeCompletions,skipped,
+    assessmentRecords:state.history.filter(r=>r.mode==='diagnostic'&&r.firstIndependent).map(r=>{
+      const row=bank.all.get(r.id);return {itemId:r.id,family:row.family,topic:row.proof?.withinMoves===2?'calculation':row.topic,difficulty:row.difficulty,
+        occurredAt:r.at,correct:r.first==='correct',afterRelatedPractice:r.afterRelatedPractice};
+    }),
     topics:[...perTopic.values()].map(x=>({...x,assessmentObservation:assessmentObservation(x.assessmentFirstCorrect,x.assessmentFirstAttempts),
       interpretation:x.assessmentFirstAttempts===0?'no independent diagnostic observations':x.assessmentFirstAttempts<3?'insufficient assessment evidence':
         'Observed performance on selected diagnostic items; not a chess-skill rating'})),
@@ -154,18 +161,40 @@ function evidence(state,bank){
     ...(state.personalExposureUnknown?{noveltyConservative:true}:{}),
     limitation:'Observed first attempts in this saved learning record, not a calibrated skill score. Independent means no cue was requested here; outside help, other sessions and familiarity are unknown. A distinct assessment after recorded practice is not by itself proof that learning caused improvement.'};
 }
-function rowPositions(row,acceptedMove=null){
+function rowPositions(row,acceptedMove=null,sequence=null){
   if(!row.fen)return [];
   const board=checkedBoard(row.fen);
   const pos=(ply,extra={})=>({ply,fen:board.fen(),turn:board.turn()==='w'?'white':'black',...extra});
   const positions=[pos(0)];
-  if(acceptedMove){
-    const played=pushUci(board,acceptedMove);
-    positions.push(pos(1,{uci:acceptedMove,san:played.san}));
-    if(row.reply){const response=pushUci(board,row.reply);positions.push(pos(2,{uci:row.reply,san:response.san}))}
-  }
+  const moves=sequence??(acceptedMove?[acceptedMove,...(row.reply?[row.reply]:[])]:[]);
+  for(const uci of moves){const played=pushUci(board,uci);positions.push(pos(positions.length,{uci,san:played.san}));}
   return positions;
 }
+// The catalog independently proves all defenses permit mate. Choose an actual
+// legal defense that leaves the fewest mating answers, so the worked branch
+// is not chosen merely because it happens to be the published solution.
+function mateTwoDefense(row,first){
+  const board=checkedBoard(row.fen);pushUci(board,first);
+  const branches=board.moves({verbose:true}).map(m=>{
+    const uci=toUci(m);pushUci(board,uci);
+    const mates=board.moves({verbose:true}).filter(x=>x.san.endsWith('#')).map(toUci).sort();
+    board.undo();return {uci,mates};
+  });
+  if(!branches.length||branches.some(x=>!x.mates.length))throw Error('The proven mate-in-two exercise no longer holds.');
+  branches.sort((a,b)=>a.mates.length-b.mates.length||a.uci.localeCompare(b.uci,'en'));
+  return {defense:branches[0].uci,defenses:branches.length};
+}
+function activeRow(state,row){
+  if(!playsThrough(state,row)||state.question?.line?.length!==2)return row;
+  const board=checkedBoard(row.fen);for(const uci of state.question.line)pushUci(board,uci);
+  const solutions=board.moves({verbose:true}).filter(m=>m.san.endsWith('#')).map(toUci).sort();
+  if(!solutions.length)throw Error('Missing proven mating continuation.');
+  return {...row,fen:board.fen(),solutions,goal:'Finish the forcing sequence. Deliver checkmate now.',
+    hints:['Look at the king’s new square and which of its escape squares are covered.',
+      'Test every legal reply after your candidate check. The defender must have no legal escape.']};
+}
+function questionHint(state,row){return userHint(activeRow(state,row),state.question.stepHints??state.question.hints);}
+
 function currentItem(state,bank){return bank.all.get(state.queue[Math.min(state.index,state.queue.length-1)])}
 function userHint(row,level){
   const count=row.hints?.length??0;
@@ -193,7 +222,8 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
   const ttl=sessionTtlDays*DAY;
   const key=secret===undefined?randomBytes(32):createHash('sha256').update(secret).digest();
   const baseBank=learningBank();
-  const revision=createHash('sha256').update(JSON.stringify([...baseBank.all.values()].map(x=>[x.id,x.fen,x.family,x.topic,x.goal,x.solutions,x.hints,x.reply,x.choices]))).digest('hex');
+  const revisionOf=rows=>createHash('sha256').update(JSON.stringify([...rows.values()].map(x=>[x.id,x.fen,x.family,x.topic,x.goal,x.solutions,x.hints,x.reply,x.choices]))).digest('hex');
+  const revision=revisionOf(baseBank.all),legacyRevision=revisionOf(baseBank.legacyAll);
   function bankFor(state){
     const descriptors=state.personal??[];
     if(!Array.isArray(descriptors)||descriptors.length>PERSONAL_LEARNING_LIMIT)throw Error('Too many personal cases.');
@@ -225,12 +255,12 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       const decipher=createDecipheriv('aes-256-gcm',key,iv);
       decipher.setAAD(AAD);decipher.setAuthTag(tag);
       const state=JSON.parse(Buffer.concat([decipher.update(encrypted),decipher.final()]).toString('utf8'));
-      if(state.revision!==revision)throw Error();
+      if(state.revision!==revision&&state.revision!==legacyRevision)throw Error();
       const exposures=state.personalExposureKeys??[];
       if(!Array.isArray(exposures)||exposures.length>LEARNING_MAX_HISTORY||
         new Set(exposures).size!==exposures.length||!exposures.every(validId)||
         state.personalExposureUnknown!==undefined&&typeof state.personalExposureUnknown!=='boolean')throw Error();
-      const bank=bankFor(state),ids=[...bank.all.keys()];
+      const bank=bankFor(state),ids=state.revision===legacyRevision?[...baseBank.legacyAll.keys(),...(state.personal??[]).map(x=>x.id)]:[...bank.all.keys()];
       state.queue=state.queue.map(i=>ids[i]);state.seen=state.seen.map(i=>ids[i]);
       state.history=state.history.map(a=>{const r=unpackRecord(a);r.id=ids[r.id];return r});
       if(Array.isArray(state.reviews)){
@@ -263,7 +293,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
         missedTopics.add(practiceRemediation[topic]??topic);
       }
     }
-    const lessonScopes={tactics:['tactics','mate'],defense:['king-safety','mate'],endgame:['endgame','draw'],opening:['opening'],material:['material'],'time-pressure':['tactics','mate','king-safety'],calculation:['tactics','mate','endgame']};
+    const lessonScopes={tactics:['tactics','mate'],defense:['king-safety','mate'],endgame:['endgame','draw'],opening:['opening'],material:['material'],positional:[],strategy:[],threat:['king-safety','mate'],'time-pressure':['tactics','mate','king-safety'],calculation:['tactics','mate','endgame']};
     const topicAllowed=x=>!lessonScopes[focus]||lessonScopes[focus].includes(x.topic);
     const wantedRows=(state.mode==='beginner'||state.mode==='diagnostic'&&['balanced','beginner'].includes(state.focus)||focus==='beginner'?bank.lessons:bank.lessons.filter(x=>missedTopics.has(x.topic))).filter(topicAllowed);
     const skip=onboardSkip(state,bank);
@@ -291,8 +321,26 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const due=suitable.filter(x=>state.reviews[x.id]?.dueAt<=t).sort((a,b)=>state.reviews[a.id].dueAt-state.reviews[b.id].dueAt);
     for(const row of due)add(row,'delayed-review','A recall check is due. This familiar item will not count as new assessment evidence.',{dueAt:ISO(state.reviews[row.id].dueAt)});
     for(const row of suitable.filter(x=>x.personal&&!latestById.has(x.id)&&!state.reviews[x.id]))
-      add(row,'personal-practice','A verified mating opportunity from a completed game you reviewed. This is familiar practice, not an independent test.');
+      add(row,'personal-practice','A verified tactical mistake from a completed game you reviewed. This is familiar practice, not an independent test.');
     for(const row of lessonCandidates)add(row,'guided-lesson',missedTopics.has(row.topic)?'The recent diagnostic did not establish this topic; learn it with a practical example.':'Continue the beginner progression.');
+    // Route recent independent assessment misses to a distinct practical
+    // example of comparable or easier difficulty, before filling the rest of
+    // the budget. Do not infer ability in a domain we have not tested.
+    const diagnosticTopics=new Map();
+    const topicKey=topic=>topic==='legal-move'?'special':topic==='king-safety'?'defense':topic;
+    for(const rec of state.history.filter(r=>r.mode==='diagnostic'&&r.firstIndependent).slice(-30)){
+      const row=bank.all.get(rec.id),key=topicKey(row.topic);
+      const prior=diagnosticTopics.get(key)??{topic:key,attempts:0,misses:0,hardestMiss:0,lastMiss:0};
+      prior.attempts++;
+      if(rec.first==='incorrect'){prior.misses++;prior.hardestMiss=Math.max(prior.hardestMiss,row.difficulty);prior.lastMiss=rec.at;}
+      diagnosticTopics.set(key,prior);
+    }
+    const weak=[...diagnosticTopics.values()].filter(x=>x.misses).sort((a,b)=>b.misses-a.misses||b.lastMiss-a.lastMiss||a.topic.localeCompare(b.topic,'en'));
+    for(const signal of weak.slice(0,3)){
+      const matching=suitable.filter(x=>topicKey(x.topic)===signal.topic&&x.difficulty<=signal.hardestMiss&&!latestById.has(x.id)&&!state.reviews[x.id]&&!used.has(x.id)&&!observed(state,x,bank)&&x.minutes<=remaining);
+      matching.sort((a,b)=>b.difficulty-a.difficulty||a.minutes-b.minutes||a.id.localeCompare(b.id,'en'));
+      if(matching.length)add(matching[0],'targeted-practice','Recent independent assessment: '+signal.misses+' misses in '+signal.attempts+' related observations. Try a distinct example; this is a practice recommendation, not a skill rating.');
+    }
     const attempts=state.history.filter(r=>bank.library.some(x=>x.id===r.id)&&r.first!==null).map(r=>({
       itemId:r.id,occurredAt:r.at,result:r.first,hintsUsed:r.firstIndependent?0:Math.max(1,r.hints),
       evidence:r.firstIndependent?'uncued-practice':'guided-practice'
@@ -338,6 +386,8 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const diagnosticInProgress=state.mode==='diagnostic'&&!isTransition&&!done;
     const ev=diagnosticInProgress?{withheld:true,limitation:'Results appear at the end of the diagnostic.'}:evidence(state,bank);
     const levelQuestion=state.mode==='diagnostic';
+    const playThrough=playsThrough(state,row);
+    const mateSequence=playThrough?(state.question?.line??(state.stage==='feedback'&&state.acceptedMove?[state.acceptedMove]:[])):null;
     const interaction={type:done?'complete':isTransition||!active?'next':row.type,
       ...(active&&row.type==='choice'?{choices:row.choices}:{}),
       canHint:active&&!levelQuestion,canSkip:active,
@@ -354,13 +404,14 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const remaining=isTransition?bank.lessons.length-skipped.length:undefined;
     const remainingMinutes=done?0:isTransition?undefined:state.queue.slice(state.index+(active?0:1)).reduce((sum,id)=>sum+bank.all.get(id).minutes,0);
     const title=done?(state.mode==='diagnostic'?'Assessment complete':'Learning session complete'):isTransition?'Diagnostic complete':row.title;
-    const goal=done?'Keep practicing or play independently.':isTransition?'Continue with the lessons not demonstrated in this diagnostic.':row.goal;
+    const goal=done?'Keep practicing or play independently.':isTransition?'Continue with the lessons not demonstrated in this diagnostic.':playThrough&&active?(mateSequence.length?'Finish the forcing sequence. Deliver checkmate now.':'Find the first move of a forced mate in two, then finish the mate after the defender replies.'):row.goal;
     const summary=done?((state.mode==='diagnostic'?'Assessment complete. ':'Session complete. ')+(state.mode==='beginner'?'You have reached the end of the guided sequence. Try your first independent game against Stockfish, or revisit missed lessons. ':'Plan another practice session or review later. ')+ev.limitation):
       isTransition?('Your diagnostic recorded '+ev.independentFirstCorrect+' correct independent first attempts across '+ev.independentFirstAttempts+' in the saved record. '+skipped.length+' individually demonstrated introductory lessons can be skipped; '+remaining+' lessons remain before the guided game. This is not a mastery test.'):
       feedback?.message??hint?.text??(levelQuestion?'Answer without a hint. ':row.guided?'Scripted teaching game with a deliberately imperfect opponent. ':'')+goal;
     return {kind:'learning-step',session:encode(state,t),exerciseId:done||isTransition?null:row.id,title,goal,
-      positions:positions??(hasBoard?rowPositions(row,state.stage==='feedback'?state.acceptedMove:null):[]),
+      positions:positions??(hasBoard?rowPositions(row,state.stage==='feedback'?state.acceptedMove:null,mateSequence):[]),
       ...(row.personal&&!done&&!isTransition?{personalPractice:{source:'verified-completed-game',ply:row.sourcePly,familiar:true}}:{}),
+      ...(playThrough&&!done&&!isTransition?{challenge:{type:'play-through-mate',step:mateSequence.length>=2?2:1,total:2}}:{}),
       interaction,progress:{...progress,...(remainingMinutes!==undefined?{estimatedMinutesRemaining:remainingMinutes}:{}),practiceBudgetMinutes:state.minutes},evidence:ev,...(feedback?{feedback}:{}),...(hint?{hint}:{}),...(timing?{timing}:{}),
       ...(receipt?{actionReceipt:receipt}:{}),...(isTransition?{diagnostic:{skippableLessons:skipped,remainingLessons:remaining,guidedGameIncluded:true}}:{}),
       ...(done?{nextSteps:state.mode==='beginner'?['Try open_training_board to play independently.','Ask for a short practice plan.']:['Ask for a short practice plan.','Start a new exercise from the plan.']}:{}),
@@ -419,7 +470,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const previous=input.session===undefined?null:decode(input.session,t);
     const verified=verifiedPersonalMates({games:input.games,player:input.player,engineEvidence:input.engineEvidence,
       limit:Math.min(input.limit??PERSONAL_LEARNING_LIMIT,Math.floor(minutes/2))});
-    if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
+    if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one or avoidable immediate mate was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
     const state={version:VERSION,mode:'practice',focus:input.timedSeconds===undefined?'tactics':'time-pressure',
       minutes,index:0,...carry(previous,t),timedSeconds:input.timedSeconds??null};
     const combined=[...verified.rows,...state.personal.filter(x=>!verified.rows.some(y=>x.id===y.id))];
@@ -449,9 +500,9 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const receipt={action:input.action,exerciseId:['transition','complete'].includes(s.stage)?null:row.id};
     if(input.action==='resume'){
       const feedback=s.stage==='feedback'?{message:s.mode==='diagnostic'?'Response recorded. Results appear at the end.':
-        s.history.at(-1)?.outcome==='correct'?row.explanation+(row.reply?' Black played a scripted reply in this teaching game.':''):
+        s.history.at(-1)?.outcome==='correct'?row.explanation+(row.reply?' Black played a scripted reply in this teaching game.':'')+(s.question?.line?.length===3?' You played the complete selected line to checkmate.':''):
         'Skipped. This does not count as demonstrated knowledge.'}:undefined;
-      const hint=s.stage==='active'&&s.question.hints>0?userHint(row,s.question.hints):undefined;
+      const hint=s.stage==='active'&&(s.question.stepHints??s.question.hints)>0?questionHint(s,row):undefined;
       return response(s,t,{feedback,hint,receipt});
     }
     if(s.stage==='complete')throw bad('LEARNING_COMPLETE','This session is complete. Start another exercise or ask for a practice plan.');
@@ -476,26 +527,38 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     }
     if(input.action==='hint'){
       if(s.mode==='diagnostic')throw bad('LEARNING_HINT_UNAVAILABLE','Hints are unavailable in a diagnostic. Skip this exercise if you are unsure.');
-      s.question.hints=Math.min((row.hints?.length??0)+1,s.question.hints+1);
-      return response(s,t,{hint:userHint(row,s.question.hints),receipt});
+      const current=activeRow(s,row),q=s.question;
+      const old=q.stepHints??q.hints;
+      const next=Math.min((current.hints?.length??0)+1,old+1);
+      if(playsThrough(s,row)){q.stepHints=next;q.hints+=next-old;}else q.hints=next;
+      return response(s,t,{hint:questionHint(s,row),receipt});
     }
     if(input.action!== (row.type==='choice'?'answer':'move'))throw invalid();
     if(row.type==='choice'&&!row.choices.some(c=>c.id===input.answer))throw invalid();
     const value=row.type==='choice'?input.answer:input.move;
+    const current=activeRow(s,row),playThrough=playsThrough(s,row);
     let legal=true;
-    if(row.type==='move'){try{pushUci(checkedBoard(row.fen),value)}catch{legal=false}}
-    const correct=legal&&row.solutions.includes(value),q=s.question;
+    if(row.type==='move'){try{pushUci(checkedBoard(current.fen),value)}catch{legal=false}}
+    const correct=legal&&current.solutions.includes(value),q=s.question;
     if(q.tries>=30)throw bad('LEARNING_ATTEMPT_LIMIT','This exercise has reached its retry limit. Skip it or start another exercise.');
     q.tries++;
-    if(!q.first)q.first={correct,uncued:q.hints===0};
+    // A two-move exercise is one observation. A correct first move alone
+    // does not earn a solved item, delayed recall or independent success.
+    if(!q.first&&(!playThrough||!correct||q.line?.length===2))q.first={correct,uncued:q.hints===0};
     if(s.mode==='diagnostic'){
       historyEntry(s,row,t,correct?'correct':'incorrect',bank);s.stage='feedback';
       return response(s,t,{feedback:{message:'Response recorded. Results and lesson recommendations will appear when the diagnostic ends.'},receipt});
     }
+    if(correct&&playThrough&&!q.line?.length){
+      const branch=mateTwoDefense(row,value);q.line=[value,branch.defense];q.stepHints=0;
+      const positions=rowPositions(row,null,q.line),defense=positions.at(-1).san;
+      return response(s,t,{feedback:{message:'Good first move. The defender played '+defense+'. Finish checkmate now.',legal:true,continues:true},positions,receipt});
+    }
     if(correct){
+      if(playThrough){q.line.push(value);const final=checkedBoard(rowPositions(row,null,q.line).at(-1).fen);if(!final.isCheckmate())throw Error('The defensive branch did not finish in mate.');}
       historyEntry(s,row,t,'correct',bank);s.stage='feedback';
       if(row.type==='move')s.acceptedMove=value;
-      const message=row.explanation+(row.reply?' Black played a scripted reply in this teaching game.':'');
+      const message=row.explanation+(row.reply?' Black played a scripted reply in this teaching game.':'')+(playThrough?' You played the complete selected line to checkmate.':'');
       return response(s,t,{feedback:{message,correct:true,...(row.type==='move'?{legal:true}:{})},receipt});
     }
     return response(s,t,{feedback:{message:!legal?'That move is not legal here. Check how the piece moves and whether your king is safe. Try again, ask for a hint, or skip.':'Not quite. Try again based on the requested goal, ask for a hint, or skip.',correct:false,...(row.type==='move'?{legal}:{})},receipt});

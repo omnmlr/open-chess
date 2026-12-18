@@ -21,9 +21,23 @@ export class HistoryError extends Error {
   }
 }
 
+/** Both quick samples and full archives share process-level provider
+ * admission and cooldown. Durable archive helpers additionally save the
+ * Retry-After interval in SQLite across process lifetimes. */
+export function historyRetryDelay(platform){return Math.max(0,(retryAt.get(platform)??0)-Date.now());}
+export function noteHistoryRateLimit(platform,delay){
+  const wait=Math.max(60_000,Number.isFinite(delay)?Math.ceil(delay):0);
+  retryAt.set(platform,Math.max(retryAt.get(platform)??0,Date.now()+wait));
+  return wait;
+}
+export function acquireHistoryProvider(platform){
+  if(busy.has(platform))throw new HistoryError('A history request is already in progress for this platform.');
+  busy.add(platform);return ()=>busy.delete(platform);
+}
+
 async function getText(url, accept, fetchImpl, signal, key) {
-  const remaining = (retryAt.get(key) ?? 0) - Date.now();
-  if (remaining > 0) throw new HistoryError('The provider rate-limited this process; retry after ' + Math.ceil(remaining / 1000) + ' seconds.');
+  const remaining=historyRetryDelay(key);
+  if(remaining>0){const error=new HistoryError('The provider rate-limited this process; retry after '+Math.ceil(remaining/1000)+' seconds.');error.retryDelayMs=remaining;throw error;}
   signal.throwIfAborted();
   const response = await fetchImpl(url, {
     method: 'GET',
@@ -37,10 +51,10 @@ async function getText(url, accept, fetchImpl, signal, key) {
     const retryAfter = response.headers.get('retry-after');
     const seconds = retryAfter && /^[0-9]{1,10}$/u.test(retryAfter) ? Number(retryAfter) : NaN;
     const serverDelay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter ?? '') - Date.now();
-    const waitMs = Math.max(60_000, Number.isFinite(serverDelay) ? serverDelay : 0);
-    retryAt.set(key, Date.now() + waitMs);
+    const waitMs=noteHistoryRateLimit(key,serverDelay);
     close();
-    throw new HistoryError('The provider rate-limited public history. Retry after ' + Math.ceil(waitMs / 1000) + ' seconds.');
+    const error=new HistoryError('The provider rate-limited public history. Retry after '+Math.ceil(waitMs/1000)+' seconds.');
+    error.retryDelayMs=waitMs;throw error;
   }
   if (!response.ok || response.redirected || (response.url && response.url !== url)) {
     close();
@@ -193,12 +207,11 @@ export async function fetchHistory({ platform, username, limit = 30, since, thro
   }
   if (perTimeClassLimit!==undefined && (platform!=='chess.com'||!timeClasses||!Number.isSafeInteger(perTimeClassLimit)||perTimeClassLimit<1||perTimeClassLimit*timeClasses.length>limit)) throw new HistoryError('Per-class limits require a bounded Chess.com time-class selection.');
   if (typeof fetchImpl !== 'function') throw new HistoryError('History fetch transport is unavailable.');
-  if (busy.has(platform)) throw new HistoryError('A history request is already in progress for this platform.');
   if(callerSignal!==undefined&&!(callerSignal instanceof AbortSignal))throw new HistoryError('Invalid history cancellation signal.');
   const wall = AbortSignal.timeout(30_000);
   const signal = callerSignal?AbortSignal.any([callerSignal,wall]):wall;
   const get = (url, accept) => getText(url, accept, fetchImpl, signal, platform);
-  busy.add(platform);
+  const release=acquireHistoryProvider(platform);
   try {
     const input = { username: username.toLowerCase(), limit, since, through, timeClasses, perTimeClassLimit, get };
     return await (platform === 'lichess' ? lichessHistory(input) : chesscomHistory(input));
@@ -207,7 +220,7 @@ export async function fetchHistory({ platform, username, limit = 30, since, thro
     if (signal.aborted) throw new HistoryError(callerSignal?.aborted?'Public history request cancelled.':'Public history request timed out. Retry later or import PGN.');
     throw new HistoryError('The public history could not be read. Retry later or import PGN.');
   } finally {
-    busy.delete(platform);
+    release();
   }
 }
 

@@ -37,13 +37,14 @@ export function identityDigest(issuer,subject){
   return createHash('sha256').update(JSON.stringify([issuer,subject])).digest('hex');
 }
 export function createAccountTokenVerifier({issuer,resource,introspectionEndpoint,clientId,clientSecret,
-  fetcher=globalThis.fetch,now=Date.now,timeoutMs=3500}={}){
+  managementClientId,fetcher=globalThis.fetch,now=Date.now,timeoutMs=3500}={}){
   httpsUrl(issuer,'issuer',{path:true});
   const resourceUrl=httpsUrl(resource,'resource',{path:true});
   const endpoint=httpsUrl(introspectionEndpoint,'introspectionEndpoint',{path:true});
   if(endpoint.origin!==new URL(issuer).origin)
     throw new TypeError('The introspection endpoint must be on the operator-pinned issuer origin.');
   if(!allowedText(clientId,256)||!allowedText(clientSecret,1024)||
+      managementClientId!==undefined&&!allowedText(managementClientId,512)||
       !Number.isSafeInteger(timeoutMs)||timeoutMs<100||timeoutMs>10000||typeof fetcher!=='function')
     throw new TypeError('Configure an authenticated introspection client and a bounded timeout.');
   if(resourceUrl.pathname==='/'||resourceUrl.href!==resource)throw new TypeError('Use an exact path-qualified MCP resource URL.');
@@ -96,11 +97,14 @@ export function createAccountTokenVerifier({issuer,resource,introspectionEndpoin
       !/^[\x21\x23-\x5b\x5d-\x7e]+(?: [\x21\x23-\x5b\x5d-\x7e]+)*$/.test(data.scope))
       return invalidToken();
     const all=new Set(data.scope.split(' '));
-    const scopes=Object.values(ACCOUNT_SCOPES).filter(scope=>all.has(scope));
+    // Reserve management for a single operator-registered client when configured.
+    // DCR and assistant clients cannot inherit management from an overbroad grant.
+    const scopes=Object.values(ACCOUNT_SCOPES).filter(scope=>all.has(scope)&&
+      (managementClientId===undefined||(data.client_id===managementClientId)===(scope===ACCOUNT_SCOPES.manage)));
     // The operator's AS must issue these scopes only to human-delegated grants.
     // Introspection profile deliberately requires issuer, subject, client ID,
     // bearer type, exact resource, expiry and scopes, even though RFC 7662 lists some as optional.
-    return Object.freeze({identity:identityDigest(issuer,data.sub),expiresAt:data.exp*1000,scopes:Object.freeze(scopes)});
+    return Object.freeze({identity:identityDigest(issuer,data.sub),clientId:data.client_id,expiresAt:data.exp*1000,scopes:Object.freeze(scopes)});
   }
   return Object.freeze({verify,metadata,metadataUrl,challenge,resource});
 }

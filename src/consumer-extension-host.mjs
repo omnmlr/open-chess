@@ -22,7 +22,7 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
     resources.add(uri);
     server.registerResource(name,uri,{title,mimeType:MIME},async()=>({contents:[{uri,mimeType:MIME,text:html,_meta:appMeta}]}));
   };
-  const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,readOnly=true,run,textResult,textLimit=TEXT_LIMIT})=>{
+  const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,readOnly=true,destructive=false,run,textResult,textLimit=TEXT_LIMIT})=>{
     if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||tools.has(name)||typeof run!=='function'||
       !['light','engine','network','poll'].includes(cost)||!Number.isSafeInteger(textLimit)||textLimit<1||textLimit>24_000||resourceUri&&!resources.has(resourceUri))
       throw new TypeError('Invalid OpenChess extension tool.');
@@ -30,7 +30,7 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
     const meta=resourceUri?{ui:{resourceUri,...(widget?{visibility:['model','app']}:{} )},
       'openai/outputTemplate':resourceUri,...(widget?{'openai/widgetAccessible':true}:{})}:undefined;
     server.registerTool(name,{title,description,inputSchema,annotations:{
-      title,readOnlyHint:readOnly,destructiveHint:false,idempotentHint:idempotent,openWorldHint:cost==='network',
+      title,readOnlyHint:readOnly,destructiveHint:destructive,idempotentHint:idempotent,openWorldHint:cost==='network',
     },...(meta?{_meta:meta}:{})},async(args,extra)=>{
       if(signal.aborted||extra?.signal?.aborted)return error('This OpenChess request was cancelled.');
       const acquired=admit(cost);

@@ -30,7 +30,7 @@ consumer-facing workflow is not a chess-rating product.
 5. “I have 15 minutes; what should I practice?” The plan recommends bounded,
    selectable exercises, guided remediation after relevant missed items, and
    due recall checks. A targeted opening, tactical, defensive, material,
-   endgame or time-pressure focus is also available. Estimated exercise
+   endgame, positional, strategy, threat-recognition or time-pressure focus is also available. New plans prioritize distinct practice covering recent independent assessment misses at a comparable or easier level, after due reviews and personal or guided remediation. Estimated exercise
    durations are coaching targets, not measured completion times. A requested
    seven-day preview distributes distinct activities under the daily budget
    and observed review dates, then asks the player to re-plan after each
@@ -39,7 +39,7 @@ consumer-facing workflow is not a chess-rating product.
    Additional assessment positions reuse the existing held-out curriculum
    catalog (including exhaustive mating proofs and pinned Syzygy win/draw
    outcomes). This records new-family observations separately from practice.
-   A correct new-family attempt following related training is encouraging,
+   A comprehensive diagnostic contains 43 independently graded, distinct-family questions spanning rules, tactics, multi-move candidate selection, opening knowledge, concrete positional features, threat recognition, nominal exchanges and exact three-piece endgames. Focused diagnostics remain available if a short assessment is preferred. The questions measure narrow observable criteria (e.g. a passed pawn or a legal threat defense), not a calibrated underlying ability. A correct new-family attempt following related training is encouraging,
    but does not establish causal learning transfer.
 7. “I lose too many blitz games on the clock.” Once the completed-game
    analytics supports that inference, the assistant can choose the
@@ -99,7 +99,7 @@ Separate counts are exposed for:
 
 A wrong first unhinted response remains a recorded miss even if a later
 hint produces success. No assisted, repeated or guided success becomes a
-fresh independent assessment. The record contains at most 80 recent
+fresh independent assessment. After a diagnostic completes, `assessmentRecords` includes only sanitized first-independent observations: item and task-family IDs, topic, difficulty, timestamp, correctness and whether related practice preceded the attempt. No answer, FEN, or account identity is included. Proven two-move mate candidate selection is labeled `calculation`; it is not a complete mental-line calculation test. The record contains at most 80 recent
 observations plus a bounded seen-item ledger; truncation is disclosed and
 old seen items do not become novel. Recalls are tracked by exact library
 item, not inferred ability. A first practice schedules review after one
@@ -131,7 +131,10 @@ continuation privately to resume it; sharing/copying a token permits
 branching that anonymous record. It is not an identity credential and
 cannot be merged into a different user's authenticated player history as
 proof of identity. Do not log or expose these continuations. A future
-curriculum revision needs a migration if old progress must be retained.
+incompatible curriculum revision needs a migration if old progress must be retained.
+This expansion preserves the previous compact item-index ordering; actual
+synthetic guided, completed diagnostic and personal-practice tokens generated
+by the prior `b6db554` implementation are regression fixtures.
 
 ## Educational and chess references
 
@@ -140,6 +143,7 @@ curriculum revision needs a migration if old progress must be retained.
   claimable draws (threefold and fifty moves) are distinguished from
   automatic outcomes (fivefold and seventy-five moves, with mate
   precedence).
+- Charness et al., 2005, [The role of deliberate practice in chess expertise](https://doi.org/10.1002/acp.1106), reports associations between serious chess study and expertise. This motivates targeted study but does not establish causal efficacy for OpenChess.
 - Roediger & Karpicke, 2006, [Test-enhanced
   learning](https://pubmed.ncbi.nlm.nih.gov/16507066/), reports improved
   delayed retention after retrieval practice in prose-learning experiments.
@@ -155,9 +159,13 @@ curriculum revision needs a migration if old progress must be retained.
 
 ## Bounded public puzzle sample
 
-The practice library contains 42 exercises: 12 from the prior verified
-curriculum, six newly authored opening/material/tactical drills, and 24
-new Lichess positions. The last group is a deterministic first-suitable
+The practice library contains 55 exercises: 12 from the prior verified
+curriculum, six previously authored opening/material/tactical drills, 24
+Lichess positions and 13 new original positional, opening, material and
+threat-recognition exercises. The additional original assessment bank
+contains 15 distinct-family questions; these are not publicly selectable
+practice IDs. They use direct rule-based criteria, verified opening names,
+exhaustive immediate mates and local tablebase outcomes where appropriate. The Lichess group is a deterministic first-suitable
 convenience sample from the official CC0 puzzle database, updated
 December 2, 2026. We fetched only HTTP byte range 0–262143 (206 Partial
 Content) of the 311,006,374-byte compressed archive, not the full
@@ -179,7 +187,11 @@ proven alternative at the same shortest objective. The pinned sample
 was independently checked using python-chess 1.11.2: **24/24** matching
 complete root solution sets, all source lines legal and terminal mate.
 The runtime rechecks these proofs locally; no remote request is
-necessary to practice. Source puzzle ratings describe puzzle difficulty,
+necessary to practice. The eight imported mate-in-two drills now require
+actually playing through a defensible legal opponent reply and delivering
+checkmate, rather than stopping after the first candidate. Checkpoint and
+retry preserve the second position; the completion and spacing observation
+are recorded only after the final verified mating move. Source puzzle ratings describe puzzle difficulty,
 not an OpenChess player rating. These exercises are practice material and
 are not imported into the independent diagnostic bank or sealed model
 benchmark. This prefix-based sample has no population-representativeness
@@ -220,7 +232,12 @@ or answer key. The career receipt is bound to the selected player's
 canonical replay; a serialized or fabricated receipt is rejected.
 
 For each measured *missed mate in one*, OpenChess independently enumerates
-all legal immediate checkmates. It then seals only the minimal exercise
+all legal immediate checkmates. It can also create a genuinely graded
+defensive exercise when a measured completed-game move allowed immediate
+checkmate and at least one legal alternative would have prevented every
+immediate legal mate. Those defenses preserve safety on the next move
+only, not a proven winning or drawing position; full historic repetition
+context is not encoded in a single diagram. It then seals only the minimal exercise
 descriptor (position, half-move number, exact legal accepted moves and
 an opaque position-derived ID). The learner sees the same ordinary
 interactive learning step with no reference solution or played game
@@ -233,7 +250,8 @@ planner can schedule them later.
 Bounded Stockfish candidate comparisons remain useful review references
 but are not single-answer personal drills: an approximate engine score
 does not prove that only one human move is acceptable. When the measured
-sample contains no missed immediate mate, the tool reports that absence
+sample contains neither a missed immediate mate nor a provable immediate
+defense, the tool reports that absence
 rather than inventing an exercise. A sample of measured positions is
 not exhaustive game history, and a PGN result alone is not identity
 verification or proof of externally completed real-world play.
@@ -273,3 +291,32 @@ receipts, and tests token bounds and private history eviction across
 seven game positions. These are software acceptance tests using actual
 Stockfish computation, not a claim that a real named player made those
 moves.
+
+## Endgame sparring against local tablebase
+
+Ask the assistant to play an offline endgame with you (queen mate, rook
+mate, pawn conversion or pawn defense). The `play_endgame_training_turn`
+tool accepts one of these presets or a legal three-piece FEN, the complete
+move history, color and an optional human move. The host can offer the
+same responsive board interaction as other training modes. There is no
+need to expose FEN or UCI to the learner. The human may undo by supplying
+an earlier legal history in this noncompetitive training context.
+
+The local Syzygy reference supplies the complete legal move map, grades
+whether each played move preserved or worsened the reference outcome, and
+selects an adversarial response favoring the strongest zero-halfmove-clock
+WDL class. Its rounded DTZ tie-break is not a shortest-mate guarantee, and
+nonzero-clock outcomes are not all fully determined by WDL. Chess.js
+replays actual history for automatic game endings. This supports precise
+three-piece feedback without a Stockfish subprocess, network lookup or
+paid model. A 120-ply history cap stops an unfinished training round
+without misrepresenting it as a draw. No live competitive assistance or
+authenticated progress claim is made by the stateless tool.
+
+Tests replayed legal queen/rook conversion and pawn promotion, preserved a
+drawing defense, checked underpromotion, rejected invalid inputs and
+covered automatic termination. Independent QA also completed all three
+winning presets with native Stockfish 19 as the learner, and separately
+replayed all eight two-move puzzles with exhaustive legal-search-generated
+answers, including wrong final reply/recovery. These are functional chess
+checks, not evidence of real human learning transfer.

@@ -1,7 +1,7 @@
 # Optional, separately reviewed candidate helper. Do not enable on the stable
 # public pilot before the actual Unix socket and upstream behavior qualify.
 [Unit]
-Description=OpenChess bounded public completed-game history helper
+Description=OpenChess isolated public completed-game history helper
 After=network-online.target
 Wants=network-online.target
 [Service]
@@ -11,7 +11,13 @@ Group=openchess
 WorkingDirectory=/srv/openchess
 RuntimeDirectory=openchess-public-history
 RuntimeDirectoryMode=0750
+StateDirectory=openchess-public-history
+StateDirectoryMode=0700
 Environment=OPENCHESS_PUBLIC_HISTORY_SOCKET=/run/openchess-public-history/reports.sock
+# Optional reviewed drop-in, not enabled by default:
+# Environment=OPENCHESS_PUBLIC_HISTORY_ARCHIVE=1
+# Environment=OPENCHESS_PUBLIC_HISTORY_ARCHIVE_DB=/var/lib/openchess-public-history/career.sqlite
+# Environment=OPENCHESS_PUBLIC_HISTORY_ARCHIVE_MAX_MIB=512
 ExecStart=/usr/local/bin/node /srv/openchess/bin/openchess-public-history.mjs
 Restart=on-failure
 RestartSec=5s
@@ -27,8 +33,11 @@ AmbientCapabilities=
 LockPersonality=true
 RestrictSUIDSGID=true
 TasksMax=24
-MemoryMax=128M
-CPUQuota=50%
+MemoryHigh=128M
+MemoryMax=192M
+CPUQuota=40%
+Nice=10
+IOSchedulingClass=idle
 UMask=0007
 StandardOutput=journal
 StandardError=journal

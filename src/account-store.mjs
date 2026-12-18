@@ -8,11 +8,11 @@ import {checkPractice} from './consumer-practice.mjs';
 import {ACCOUNT_SCOPES,AccountError} from './account-auth.mjs';
 import {accountCareerReport} from './account-career.mjs';
 
-const APP_ID=1329808209,BACKUP_APP_ID=1329808210,VERSION=3;
-const LEARNING_TOKEN_BYTES=16384,LEARNING_EVIDENCE_BYTES=32*1024;
+const APP_ID=1329808209,BACKUP_APP_ID=1329808210,VERSION=4;
+const LEARNING_TOKEN_BYTES=16384,LEARNING_EVIDENCE_BYTES=32*1024,ASSESSMENT_HISTORY_BYTES=128*1024;
 const LEARNING_ATTRIBUTION='Service-graded actions in this authenticated profile. Assistance or identity of the person making an action outside this service is not observable; not proof of independent performance or rating.';
 const MIB=1024*1024;
-const LIMITS=Object.freeze({games:1000,lines:256,practice:4096,gameBytes:256*1024});
+const LIMITS=Object.freeze({lines:256,practice:4096,gameBytes:256*1024});
 const ID=/^[0-9a-f]{32}$/u, DIGEST=/^[0-9a-f]{64}$/u, SESSION=/^ocs_[0-9a-f]{64}$/u;
 const fullScopes=Object.values(ACCOUNT_SCOPES);
 const fail=(code,message)=>{throw new AccountError(code,message);};
@@ -143,6 +143,33 @@ function init(db,{maxDbBytes}){
         PRAGMA user_version=3;
       `);
     }
+    if(version<4){
+      // Physical byte quotas remain operator-controlled, with no arbitrary
+      // game-count ceiling. Maintain aggregate bytes transactionally instead
+      // of re-scanning all records on each import.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS account_usage(
+          account_id TEXT PRIMARY KEY REFERENCES account(id) ON DELETE CASCADE,
+          record_bytes INTEGER NOT NULL CHECK(record_bytes>=0)
+        ) STRICT, WITHOUT ROWID;
+        DELETE FROM account_usage;
+        INSERT INTO account_usage SELECT a.id, coalesce(sum(r.bytes),0)
+          FROM account a LEFT JOIN account_record r ON r.account_id=a.id GROUP BY a.id;
+        CREATE TRIGGER IF NOT EXISTS account_usage_new AFTER INSERT ON account BEGIN
+          INSERT INTO account_usage VALUES(new.id,0);
+        END;
+        CREATE TRIGGER IF NOT EXISTS account_usage_insert AFTER INSERT ON account_record BEGIN
+          UPDATE account_usage SET record_bytes=record_bytes+new.bytes WHERE account_id=new.account_id;
+        END;
+        CREATE TRIGGER IF NOT EXISTS account_usage_update AFTER UPDATE OF bytes ON account_record BEGIN
+          UPDATE account_usage SET record_bytes=record_bytes-old.bytes+new.bytes WHERE account_id=new.account_id;
+        END;
+        CREATE TRIGGER IF NOT EXISTS account_usage_delete AFTER DELETE ON account_record BEGIN
+          UPDATE account_usage SET record_bytes=record_bytes-old.bytes WHERE account_id=old.account_id;
+        END;
+        PRAGMA user_version=4;
+      `);
+    }
     db.exec('COMMIT;');
     const pages=db.prepare('PRAGMA page_size').get().page_size;
     const ceiling=Math.floor(maxDbBytes/pages);
@@ -219,6 +246,39 @@ function mergeGameEvidence(previous,incoming){
   return out;
 }
 
+/** Private ledger of distinct service-observed diagnostic families. Current
+ * lesson counters and archived aggregate snapshots are never summed. Existing
+ * item-level evidence remains meaningful across curriculum/session reset. */
+export function mergeAssessmentHistory(current,previous,archives=[]){
+  const sources=[previous?.assessmentHistoryRecords,previous?.assessmentRecords,...archives.map(x=>x?.evidence?.assessmentRecords),current?.assessmentRecords];
+  if(!sources.some(Array.isArray))return {};
+  const seen=new Map(),families=new Map();
+  let truncated=!!(previous?.assessmentHistoryTruncated||previous?.historyTruncated||current?.historyTruncated);
+  for(const list of sources){
+    if(list===undefined)continue;
+    if(!Array.isArray(list))return input();
+    for(const r of list){
+      const validText=v=>typeof v==='string'&&v.length>0&&v.length<=160&&!/[\p{Cc}\p{Cf}]/u.test(v);
+      if(!r||!validText(r.itemId)||!validText(r.family)||!validText(r.topic)||!Number.isSafeInteger(r.occurredAt)||r.occurredAt<0||r.occurredAt>253402300799999||
+        typeof r.correct!=='boolean'||r.difficulty!==undefined&&r.difficulty!==null&&![1,2,3].includes(r.difficulty))
+        return fail('learning_unavailable','Stored assessment evidence is invalid.');
+      const receipt={itemId:r.itemId,family:r.family,topic:r.topic,difficulty:r.difficulty??null,occurredAt:r.occurredAt,
+        correct:r.correct,afterRelatedPractice:r.afterRelatedPractice===true};
+      const identity=JSON.stringify([receipt.itemId,receipt.occurredAt]),serialized=JSON.stringify(receipt);
+      if(seen.has(identity)&&seen.get(identity)!==serialized)
+        return fail('learning_unavailable','Stored diagnostic receipts disagree.');
+      seen.set(identity,serialized);
+      const first=families.get(receipt.family);
+      if(!first||receipt.occurredAt<first.occurredAt||receipt.occurredAt===first.occurredAt&&receipt.itemId<first.itemId)families.set(receipt.family,receipt);
+    }
+  }
+  const ordered=[...families.values()].sort((a,b)=>a.occurredAt-b.occurredAt||a.itemId.localeCompare(b.itemId));
+  const records=[];let bytes=2;
+  for(const receipt of ordered){const size=Buffer.byteLength(JSON.stringify(receipt))+1;
+    if(bytes+size>ASSESSMENT_HISTORY_BYTES){truncated=true;break;}bytes+=size;records.push(receipt);}
+  return {assessmentHistoryRecords:records,assessmentHistoryTruncated:truncated};
+}
+
 
 /**
  * A separate, bounded multi-tenant store. The operator, never an MCP client,
@@ -227,10 +287,11 @@ function mergeGameEvidence(previous,incoming){
  * check against the DB and expiry before each operation.
  */
 export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccounts=250,
-  maxUserBytes=16*MIB,maxDbBytes=256*MIB,learningService=null}={}){
+  maxUserBytes=128*MIB,maxDbBytes=256*MIB,learningService=null,skillProfileBuilder=null}={}){
   asInt(maxAccounts,1,10000);asInt(maxUserBytes,65536,128*MIB);asInt(maxDbBytes,1*MIB,4*1024*MIB);
   if(maxUserBytes>maxDbBytes||typeof now!=='function'||oauthVerifier!==null&&typeof oauthVerifier.verify!=='function'||
-    learningService!==null&&!['start','act','plan','getEvidence'].every(method=>typeof learningService[method]==='function'))
+    learningService!==null&&!['start','act','plan','getEvidence'].every(method=>typeof learningService[method]==='function')||
+    skillProfileBuilder!==null&&typeof skillProfileBuilder!=='function')
     throw new TypeError('Invalid account store configuration.');
   if(!existsSync(path))checkPath(path,true);else checkPath(path);
   const db=new DatabaseSync(path);let closed=false;
@@ -244,7 +305,7 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
   };
   const account=id=>db.prepare('SELECT * FROM account WHERE id=?').get(id);
   const savedLearning=id=>db.prepare('SELECT * FROM account_learning WHERE account_id=?').get(id);
-  const usedRecordBytes=id=>db.prepare('SELECT coalesce(sum(bytes),0) AS n FROM account_record WHERE account_id=?').get(id).n;
+  const usedRecordBytes=id=>db.prepare('SELECT record_bytes FROM account_usage WHERE account_id=?').get(id)?.record_bytes??0;
   const ownerFor=d=>db.prepare('SELECT account_id FROM identity WHERE fingerprint=?').get(d)?.account_id;
   function makeAccount(pref={}){
     if(db.prepare('SELECT count(*) AS n FROM account').get().n>=maxAccounts)return capacity();
@@ -280,13 +341,14 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
     authorize();
     return scoped({authorize,scopes:fullScopes,revoke:()=>db.prepare('DELETE FROM local_session WHERE fingerprint=?').run(fingerprint)});
   }
-  async function authenticateOAuth(token){
+  async function authenticateOAuth(token,{requiredClientId}={}){
     ensureOpen();
     if(!oauthVerifier)return fail('auth_unavailable','OAuth account authorization is not configured.');
     const verified=await oauthVerifier.verify(token);
     ensureOpen();
     if(!verified||!DIGEST.test(verified.identity)||!Number.isSafeInteger(verified.expiresAt)||
-        !Array.isArray(verified.scopes)||verified.expiresAt<=clock())return unauthorized();
+        !Array.isArray(verified.scopes)||verified.expiresAt<=clock()||
+        requiredClientId!==undefined&&verified.clientId!==requiredClientId)return unauthorized();
     const fingerprint=verified.identity;
     const requestExpiresAt=Math.min(verified.expiresAt,clock()+10_000);
     // A request handle binds to the identity's current account, never switches
@@ -327,7 +389,7 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
     };
     const getRow=(id,kind,key)=>db.prepare('SELECT * FROM account_record WHERE account_id=? AND kind=? AND id=?').get(id,kind,key);
     const quota=(id,kind,bytes,previousBytes=null)=>{
-      if(previousBytes===null&&db.prepare('SELECT count(*) AS n FROM account_record WHERE account_id=? AND kind=?').get(id,kind).n>=LIMITS[kind])return capacity();
+      if(previousBytes===null&&LIMITS[kind]!==undefined&&db.prepare('SELECT count(*) AS n FROM account_record WHERE account_id=? AND kind=?').get(id,kind).n>=LIMITS[kind])return capacity();
       const used=usedRecordBytes(id)+(savedLearning(id)?.bytes??0);
       if(used+bytes-(previousBytes??0)>maxUserBytes)return capacity();
     };
@@ -373,6 +435,28 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       }
       return {entries,next:rows.length>entries.length?entries.at(-1).id:null};
     }
+    function readCareer(id,request,details=true){
+      const rows=db.prepare("SELECT id,payload,updated_ms FROM account_record WHERE account_id=? AND kind='games'").iterate(id);
+      const unpack=function*(){for(const row of rows)yield {id:row.id,game:JSON.parse(row.payload),updatedMs:row.updated_ms};};
+      const report=accountCareerReport(unpack(),JSON.parse(account(id).profile),request,{details});
+      need(ACCOUNT_SCOPES.read);
+      return report;
+    }
+    function writeExport(write){
+      if(typeof write!=='function')return input();
+      return transaction(()=>{
+        const id=need(ACCOUNT_SCOPES.manage),learning=savedLearning(id);
+        const head={format:'openchess-account-export-v1',profile:view(id),
+          ...(learning?{learning:evidenceView(learning,{includeHistory:true})}:{})};
+        write(JSON.stringify(head).slice(0,-1)+',"records":[');
+        let first=true;
+        for(const row of db.prepare('SELECT * FROM account_record WHERE account_id=? ORDER BY kind,id').iterate(id)){
+          write((first?'':',')+JSON.stringify({kind:row.kind,...rowView(row)}));first=false;
+        }
+        write(']}\n');
+        need(ACCOUNT_SCOPES.manage);
+      });
+    }
     const eraseRecord=(kind,id,version)=>transaction(()=>{
       const owner=need(ACCOUNT_SCOPES.write);
       if(!db.prepare('DELETE FROM account_record WHERE account_id=? AND kind=? AND id=? AND version=?').run(owner,kind,asId(id),asVersion(version)).changes)
@@ -404,8 +488,10 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       if(typeof token!=='string'||Buffer.byteLength(token)>LEARNING_TOKEN_BYTES)
         return fail('learning_unavailable','The validated learning continuation is not usable.');
       const evidence=learningCall(()=>learningService.getEvidence({session:token}));
-      const evidenceJson=JSON.stringify(evidence),archiveJson=JSON.stringify(archived);
-      if(typeof evidenceJson!=='string'||Buffer.byteLength(evidenceJson)>LEARNING_EVIDENCE_BYTES||
+      const currentJson=JSON.stringify(evidence),history=mergeAssessmentHistory(evidence,previous?JSON.parse(previous.evidence):null,archived);
+      const evidenceJson=JSON.stringify({...evidence,...history}),archiveJson=JSON.stringify(archived);
+      if(typeof currentJson!=='string'||Buffer.byteLength(currentJson)>LEARNING_EVIDENCE_BYTES||
+        Buffer.byteLength(evidenceJson)>LEARNING_EVIDENCE_BYTES+ASSESSMENT_HISTORY_BYTES+256||
         Buffer.byteLength(archiveJson)>LEARNING_EVIDENCE_BYTES*3)
         return fail('learning_unavailable','The validated learning evidence exceeded its bound.');
       const bytes=Buffer.byteLength(token)+Buffer.byteLength(evidenceJson)+Buffer.byteLength(archiveJson);
@@ -421,7 +507,7 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       return {saved:true,version,learning:publicLearning(result)};
     }
     return Object.freeze({
-      scopes:Object.freeze([...scopes]),rateLimitKey,learningEnabled:!!learningService,
+      scopes:Object.freeze([...scopes]),rateLimitKey,learningEnabled:!!learningService,skillProfileEnabled:!!skillProfileBuilder,
       hasProfile(){if(!scopes.includes(ACCOUNT_SCOPES.read))return fail('insufficient_scope','Read authorization is required.');return authorize()!==undefined;},
       enroll(pref={}){if(!enroll)return conflict();const id=enroll(pref);return view(id);},
       getProfile(){return view(need(ACCOUNT_SCOPES.read));},
@@ -456,13 +542,38 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       listGames(opts){return list('games',opts);},
       getGame(key){const row=getRow(need(ACCOUNT_SCOPES.read),'games',asId(key));if(!row)return missing();return rowView(row);},
       deleteGame(key,expectedVersion){return eraseRecord('games',key,expectedVersion);},
-      careerReport(request){
+      careerReport(request){return readCareer(need(ACCOUNT_SCOPES.read),request);},
+      careerTotals(request){return readCareer(need(ACCOUNT_SCOPES.read),request,false);},
+      compareCareer({left,right}={}){
+        shape({left,right},['left','right']);
         const id=need(ACCOUNT_SCOPES.read);
-        const rows=db.prepare("SELECT id,payload,updated_ms FROM account_record WHERE account_id=? AND kind='games'").all(id)
-          .map(row=>({id:row.id,game:JSON.parse(row.payload),updatedMs:row.updated_ms}));
-        const report=accountCareerReport(rows,JSON.parse(account(id).profile),request);
-        need(ACCOUNT_SCOPES.read); // expiry/deletion before disclosing a longer-running read
-        return report;
+        if(!left||!right)return input();
+        const a=readCareer(id,left,false),b=readCareer(id,right,false);
+        if(a.player.trim().normalize('NFC').toLowerCase()!==b.player.trim().normalize('NFC').toLowerCase())return input();
+        const diff=(x,y)=>typeof x==='number'&&typeof y==='number'?Math.round((x-y)*100)/100:null;
+        return {kind:'saved-performance-comparison',left:a,right:b,differences:{scorePercentagePoints:diff(a.overall.scorePercentage,b.overall.scorePercentage),
+          winPercentagePoints:diff(a.overall.winPercentage,b.overall.winPercentage),timeTroubleMovePercentagePoints:diff(a.overall.timeTroubleMovePercentage,b.overall.timeTroubleMovePercentage)},
+          limitations:['Descriptive comparison of all matching saved records. Cohorts can overlap and are not randomized; opponent strength, era, pool and source may differ. These differences do not establish causal effects or playing strength.']};
+      },
+      skillProfile(request={}){
+        if(!skillProfileBuilder)return fail('unavailable','Player skill assessment is not configured.');
+        const id=need(ACCOUNT_SCOPES.read),row=savedLearning(id);
+        shape(request,['player']);
+        const pref=JSON.parse(account(id).profile);
+        let careerReport;
+        const aliases=[...new Set([pref.chessComUsername,pref.lichessUsername].filter(Boolean))];
+        if(request.player!==undefined||aliases.length===1)
+          careerReport=readCareer(id,request);
+        let learningEvidence;
+        if(row){
+          const {assessmentHistoryRecords,assessmentHistoryTruncated,...current}=JSON.parse(row.evidence);
+          const merged=mergeAssessmentHistory(current,{assessmentHistoryRecords,assessmentHistoryTruncated},JSON.parse(row.archive));
+          learningEvidence=merged.assessmentHistoryRecords?{...current,assessmentRecords:merged.assessmentHistoryRecords,
+            historyTruncated:merged.assessmentHistoryTruncated}:current;
+        }
+        const profile=skillProfileBuilder({learningEvidence,careerReport});
+        need(ACCOUNT_SCOPES.read);
+        return profile;
       },
       saveRepertoire(line,{id:key,expectedVersion}={}){
         need(ACCOUNT_SCOPES.write);const record=verifiedLine(line);
@@ -514,7 +625,8 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
             response=learningCall(()=>learningService.start({...options,...(old?{session:old.continuation}:{})}));
           }catch(e){
             if(!old||e.code!=='learning_expired'||settings.resetExpired!==true)throw e;
-            archived=[...archived,{evidence:JSON.parse(old.evidence),savedAt:new Date(old.updated_ms).toISOString(),
+            const {assessmentHistoryRecords,assessmentHistoryTruncated,...snapshotEvidence}=JSON.parse(old.evidence);
+            archived=[...archived,{evidence:snapshotEvidence,savedAt:new Date(old.updated_ms).toISOString(),
               reason:'expired-or-revised-curriculum'}].slice(-3);
             response=learningCall(()=>learningService.start(options));
           }
@@ -563,14 +675,14 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       },
       // Intentionally not assistant-callable: use an explicit human-controlled
       // local management interface. A manage-scoped authorization is required.
+      managementSnapshot(){
+        if(!scopes.includes(ACCOUNT_SCOPES.manage))return fail('insufficient_scope','Profile management authorization is required.');
+        const id=authorize();
+        return id===undefined?{enrolled:false,profileKey:null}:{enrolled:true,profileKey:id,profile:view(id)};
+      },
+      writeProfileExport(write){return writeExport(write);},
       exportProfile(){
-        return transaction(()=>{
-          const id=need(ACCOUNT_SCOPES.manage);
-          const learning=savedLearning(id);
-          return {format:'openchess-account-export-v1',profile:view(id),
-            ...(learning?{learning:{...evidenceView(learning),sealedServiceContinuation:learning.continuation}}:{}),
-            records:db.prepare('SELECT * FROM account_record WHERE account_id=? ORDER BY kind,id').all(id).map(r=>({kind:r.kind,...rowView(r)}))};
-        });
+        const chunks=[];writeExport(chunk=>chunks.push(chunk));return JSON.parse(chunks.join(''));
       },
       eraseProfile({confirm}={}){
         if(confirm!=='DELETE MY OPENCHESS PROFILE')return input();
@@ -594,7 +706,7 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
         copy.exec('PRAGMA secure_delete=ON;BEGIN IMMEDIATE;DELETE FROM local_session;PRAGMA application_id='+BACKUP_APP_ID+';COMMIT;VACUUM;');
       }finally{copy.close();}
       publishOutput(staging,destination);
-      return {created:true,format:'openchess-account-backup-v3',sessionsIncluded:false};
+      return {created:true,format:'openchess-account-backup-v4',sessionsIncluded:false};
     }finally{discardStage(staging);}
   }
   return Object.freeze({createLocalAccount,issueLocalSession,authenticateLocal,authenticateOAuth,backupTo,
@@ -613,7 +725,7 @@ export async function restoreAccountBackup(source,destination,{keepAccountIds}={
   try{
     read.exec('PRAGMA trusted_schema=OFF;');
     if(![APP_ID,BACKUP_APP_ID].includes(read.prepare('PRAGMA application_id').get().application_id)||
-      ![2,VERSION].includes(read.prepare('PRAGMA user_version').get().user_version)||
+      ![2,3,VERSION].includes(read.prepare('PRAGMA user_version').get().user_version)||
       read.prepare('PRAGMA quick_check').get().quick_check!=='ok'||
       read.prepare('PRAGMA foreign_key_check').get()||
       read.prepare('SELECT count(*) AS n FROM local_session').get().n!==0)

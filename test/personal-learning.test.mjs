@@ -89,7 +89,8 @@ test('personal positions stay familiar after bounded eviction, and the maximum r
     let current=step;
     while(current.interaction.type!=='complete'){
       if(current.interaction.type==='next')current=service.act({session:current.session,action:'next'});
-      else current=service.act({session:current.session,action:'move',move:solutionFor(current)});
+      else if(current.interaction.type==='choice')current=service.act({session:current.session,action:'answer',answer:solutionFor(current)});
+      else current=service.act({session:current.session,action:'move',move:current.challenge?.step===2?toUci(new Chess(current.positions.at(-1).fen).moves({verbose:true}).find(m=>m.san.endsWith('#'))):solutionFor(current)});
       assert.ok(current.session.length<=LEARNING_TOKEN_LIMIT);
     }
     return current;
@@ -121,4 +122,33 @@ test('personal positions stay familiar after bounded eviction, and the maximum r
   assert.ok(s.session.length<=LEARNING_TOKEN_LIMIT);
   assert.ok(Buffer.byteLength(JSON.stringify({params:{arguments:{session:s.session,action:'resume'}}}))<32768);
   assert.equal(s.evidence.historyTruncated,true);
+});
+
+test('a real completed-game move permitting mate becomes a fully enumerated defensive drill',{skip:!existsSync(path)},async()=>{
+  const {Chess}=await import('chess.js');
+  const {pushUci,toUci}=await import('../src/rules.mjs');
+  const games=normalizeCareerPgns('[White "Fixture Alice"]\n[Black "Fixture Bob"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1').games;
+  const player='Fixture Alice';
+  const receipt=await analyzeCareerGames({games,player,nodes:2000,maxGames:1,maxMoves:2,perGameMoves:2,enginePath:path,timeoutMs:15000});
+  assert.equal(receipt.measuredMoves,2);
+  const service=createConsumerLearning({secret:SECRET});
+  let s=service.startPersonal({games,player,engineEvidence:receipt,minutes:4});
+  assert.equal(s.progress.topic,'defense');assert.equal(s.personalPractice.familiar,true);
+  assert.match(s.goal,/opponent has no immediate checkmate/);assert.equal(s.personalPractice.ply,3);
+  assert.ok(!JSON.stringify({...s,session:''}).includes('solutions'));
+  const board=new Chess(s.positions[0].fen);
+  assert.equal(board.fen(),games[0].plies[2].before);
+  const safe=[],unsafe=[];
+  for(const m of board.moves({verbose:true})){
+    pushUci(board,toUci(m));(board.moves().some(san=>san.endsWith('#'))?unsafe:safe).push(toUci(m));board.undo();
+  }
+  assert.ok(safe.length>1);assert.ok(unsafe.includes('g2g4'));
+  // Branched continuations: every independently enumerated safe move accepted,
+  // and every unsafe move explicitly rejected without revealing the key.
+  for(const m of safe){const r=service.act({session:s.session,action:'move',move:m});assert.equal(r.feedback.correct,true,m);}
+  for(const m of unsafe){const r=service.act({session:s.session,action:'move',move:m});assert.equal(r.feedback.correct,false,m);}
+  s=service.act({session:s.session,action:'move',move:'g2g4'});assert.equal(s.feedback.correct,false);
+  s=service.act({session:s.session,action:'move',move:safe[0]});assert.equal(s.feedback.correct,true);
+  assert.equal(s.evidence.personalPracticeCompletions,1);assert.equal(s.evidence.independentFirstAttempts,0);
+  assert.match(s.feedback.message,/not proof of a winning or drawing position/);
 });

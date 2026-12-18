@@ -8,9 +8,11 @@ import {analyzeCareerGames} from './career-engine.mjs';
 import {createConsumerLearning,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_MODES,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
 import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-analysis.mjs';
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
+import {playEndgameTrainingTurn,ENDGAME_TRAINING_PRESETS} from './consumer-endgame-training.mjs';
 import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
 import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
 import {listTeachingGames,getTeachingGame,TEACHING_GAME_THEMES,TEACHING_GAME_DIFFICULTIES} from './teaching-games.mjs';
+import {localCareerTools} from './local-career-tools.mjs';
 
 const name=z.string().min(1).max(160);
 const permitted=z.literal(true);
@@ -40,11 +42,12 @@ export function overnightLocalTools({op,withDb}){
   const optIn=z.literal(true).describe('The user chose the optional configured local Maia-3 model for offline training.');
   const modelRuntime=signal=>({enabled:true,executable:process.env.OPENCHESS_MAIA_EXECUTABLE,checkpointPath:process.env.OPENCHESS_MAIA_CHECKPOINT,signal});
   return {
+    ...localCareerTools({op,withDb,getLearning}),
     ...(maia?{
       predict_maia_policy:tool('Estimate likely human moves in a permitted offline position using the locally installed Maia-3 policy. Rating conditions are model inputs, not calibrated ratings.',{fen:fen.optional(),moves:z.array(move).max(512).optional(),selfElo:rating,opponentElo:rating,topK:z.number().int().min(1).max(5).optional(),temperature,permitted,localModelOptIn:optIn},async(x,{signal}={})=>(await import('./maia-policy.mjs')).predictMaiaPolicy(x,modelRuntime(signal))),
       play_maia_training_turn:tool('Play a local offline turn with the explicitly configured Maia-3 human-move policy, as either color from a custom or normal starting board.',{startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),modelRating:rating,humanRating:rating,temperature,permitted,localModelOptIn:optIn},async(x,{signal}={})=>(await import('./consumer-maia-training.mjs')).playMaiaTrainingTurn(x,modelRuntime(signal)),{...readonly,idempotentHint:false})
     }:{}),
-    career_report:tool('Analyze the locally owned archive for this player, including rapid versus blitz, clock patterns, ratings, openings, performance and training recommendations. Optionally measure a bounded Stockfish sample of completed games.',{
+    career_report:tool('Quick recent sample of the locally owned archive, including clock patterns, ratings, openings, performance and training recommendations. For the entire history use start_local_career_archive, then sync_local_career_archive and analyze_full_chess_history. Optionally measure a bounded Stockfish sample of completed games.',{
       ...scope,...engineScope,source:z.enum(['pgn','lichess','chess.com']).optional(),limit:z.number().int().min(1).max(400).optional()
     },async(x,{signal}={})=>{
       const limit=x.limit??100,filter={player:x.player,source:x.source,complete:true,fromEpoch:x.from,throughEpoch:x.through};
@@ -59,7 +62,7 @@ export function overnightLocalTools({op,withDb}){
       const parsed=normalizeCareerPgns(x.pgn);
       return {...await enrich(parsed.games,x,signal),importCoverage:{received:parsed.games.length,rejected:parsed.rejected.length,scope:'supplied PGN'}};
     }),
-    analyze_public_chess_history:tool('Retrieve an explicitly chosen PUBLIC Lichess or Chess.com player history. Use latestLimit for the newest completed standard games across time controls, or perPoolLimit and timeClasses for a balanced sample. Does not authenticate a profile or save data unless saveLocal is expressly requested.',{
+    analyze_public_chess_history:tool('Retrieve a quick recent PUBLIC Lichess or Chess.com game sample. For the complete available career use start_full_chess_history instead. Use latestLimit for newest completed games or perPoolLimit for a balanced sample. Does not authenticate a profile or save data unless saveLocal is expressly requested.',{
       platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),latestLimit:z.number().int().min(1).max(100).optional(),perPoolLimit:z.number().int().min(1).max(100).optional(),
       timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(2).optional(),since:epoch.optional(),through:epoch.optional(),saveLocal:z.literal(true).optional(),permitted,...engineScope
     },async(x,{signal}={})=>{
@@ -83,7 +86,7 @@ export function overnightLocalTools({op,withDb}){
       focus:z.enum(LEARNING_FOCI).optional(),difficulty:z.enum(['beginner','intermediate','advanced']).optional(),query:z.string().max(80).optional(),
       limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(500).optional()
     },x=>getLearning().library(x)),
-    start_personal_practice:tool('Practice exactly proven missed immediate checkmates from your completed games. The returned exercise is familiar practice, not a fresh independent assessment.',{
+    start_personal_practice:tool('Practice exactly proven missed immediate checkmates or failures to defend against mate in one from your completed games. The returned exercise is familiar practice, not a fresh independent assessment.',{
       pgn:z.string().min(1).max(2*1024*1024),player:name,session:session.optional(),minutes:z.number().int().min(2).max(120).optional(),limit:z.number().int().min(1).max(6).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),permitted,...engineScope
     },async({pgn,player,permitted,engineSample,maxGames,maxMoves,nodes,...opts},{signal}={})=>{
       const {games}=normalizeCareerPgns(pgn);
@@ -104,6 +107,9 @@ export function overnightLocalTools({op,withDb}){
     probe_three_piece_endgame:tool('Look up exact supported offline K+P/R/Q versus K Syzygy reference; zero-clock WDL, rounded DTZ, legal preserving moves and current-clock limitations.',{fen,moves:z.array(move).max(512).optional(),permitted},probeThreePieceEndgame),
     list_teaching_games:tool('Find sourced classic chess teaching games by player, theme or difficulty.',{query:z.string().max(80).optional(),theme:z.enum(TEACHING_GAME_THEMES).optional(),difficulty:z.enum(TEACHING_GAME_DIFFICULTIES).optional(),limit:z.number().int().min(1).max(5).optional()},listTeachingGames),
     show_teaching_game:tool('Replay the verified moves and lessons of a sourced classic game.',{id:z.string().min(1).max(96)},getTeachingGame),
+    play_endgame_training_turn:tool('Practice an offline king-and-pawn, king-and-rook or king-and-queen endgame with exact local tablebase feedback and a legal opponent.',{
+      preset:z.enum(Object.keys(ENDGAME_TRAINING_PRESETS)).optional(),startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),permitted
+    },(x,{signal}={})=>playEndgameTrainingTurn(x,{signal}),{...readonly,idempotentHint:false}),
     play_adaptive_training_turn:tool('Continue or start a legal offline custom training game at gentle, balanced or strong engine policy; not a human rating.',{
       startFen:fen.optional(),moves:z.array(move).max(120).optional(),humanColor:z.enum(['white','black']).optional(),move:move.optional(),difficulty:z.enum(['gentle','balanced','strong']).optional(),
       nodes:z.number().int().min(1000).max(50_000).optional(),permitted
