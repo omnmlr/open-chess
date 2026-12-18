@@ -10,6 +10,7 @@ a claim of named consumer-assistant compatibility.
 | Private native gate | 63 discoverable tools; genuine Stockfish mate verified by legal replay, 621 ms. Real beginner lesson and explicit replay. Ordinary review did not auto-render; unpermitted analysis was rejected. |
 | HTTPS after promotion | The existing certificate and host passed validation. The MCP session negotiated version 2025-11-25. A submitted completed PGN produced review evidence and a separately requested replay. |
 | Real public game | An exact completed Lichess game resolved in 3.15 s, then Stockfish 19 reviewed the first four of its 30 half-moves in 0.99 s with evidence for both sides and a continuation at ply 5. No claim of a full review for this test. |
+| Resumable full review | A separate real Lichess review switched from a two-half-move checkpoint to the background queue. It continued to all 30 half-moves in 54.4 s, with visible progress and exact final-move evidence. The shared slice peaked at about 372 MiB with no new OOM events. |
 | Production limits | Engine concurrency one. The warm public-game test sampled approximately 287 MiB for the main service and 367 MiB for the pair, within existing 384 MiB main and 450 MiB shared caps. No additional OOM events. These are single-workflow measurements, not a capacity or latency guarantee. |
 
 A private paired fixture additionally exercised archive access through the
