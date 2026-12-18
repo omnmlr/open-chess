@@ -265,3 +265,22 @@ existing stable consumer, public history helper and Caddy all remained
 active. This qualifies actual ARM execution with controlled legal fixtures,
 not a named consumer account or hosted performance guarantee. Minor later
 text-only context qualification did not change the computation or gate.
+
+## Bounded career background controller and historical candidate follow-up
+
+On December 18, exact candidate `1f450294e879293ad6e3da92962419f3ca1042ad`
+(tree `04921ed3887f56a195e56deb135a868cbb531cac`) was checked on the
+existing temporary ARM staging path under 400 MiB / 60% CPU / 48-task
+bounds. The existing t4g.micro was in standard CPU-credit mode. First
+run passed 10/13, including real Unix helper and decision-time checks;
+three native engine tests skipped because their default test path was not
+the installed ARM executable. The follow-up explicitly pointed at
+`/usr/local/bin/stockfish` and selected those three skipped tests: **3/3
+actual native passed**, no failures/skips, in 62.61 seconds of test time
+(66.374 s entire command). This covered automatic bounded analysis, real
+durable restart, foreground access and stale revision protection, the
+two-client lost database commit reply, and historical fivefold/75-move
+candidate comparison. The stable services were active before and after
+both invocations; stage paths removed on exit. No provider data calls,
+instance creation, DNS, production upgrade, public launch or extra
+service expenditure. [Scoped receipt](evidence/native-career-background-stage.json).

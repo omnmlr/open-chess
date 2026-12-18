@@ -87,6 +87,14 @@ def side_row(game, side):
                                     if n and legal_forced else None,
     }
     if not reasons:
+        result["categoricalMoves"] = [
+           (("unknown" if r["bestExpectedScore"] is None else
+             "competitive" if .20<=r["bestExpectedScore"]<=.80 else "lopsided"),
+            "early" if r["ply"]<=20 else "later",
+            "few" if r["legalMoveCount"]<=12 else "many",
+            next((i for i,cut in enumerate([0,.02,.05,.10,.20,1.0]) if r["expectedScoreLoss"]<=cut),5))
+           for r in usable
+        ]
         # Frozen feature families; no labels or identifiers. A forced-move
         # count and game length are deliberately not predictive features.
         result["features"] = [
@@ -99,7 +107,45 @@ def side_row(game, side):
         ]
     return result
 
+class CategoricalEvidence:
+    def fit(self, rows, y):
+        self.bands=["600–1199","1200–1599","1600–1999","2000–2600"]
+        self.counts=defaultdict(lambda:np.full(6,0.5))
+        self.priors=Counter()
+        self.labels=defaultdict(list)
+        self.global_counts=defaultdict(lambda:np.full(6,1.0))
+        for moves,target in zip(rows,y):
+            band=own_band(target)
+            self.priors[band]+=1
+            self.labels[band].append(float(target))
+            weight=1/max(1,len(moves))
+            for *context,category in moves:
+                context=tuple(context)
+                self.counts[(band,context)][category]+=weight
+                self.global_counts[context][category]+=weight
+        self.centers=np.array([np.median(self.labels[b]) if self.labels[b] else mid
+          for b,mid in zip(self.bands,[900,1400,1800,2300])])
+        self.prior=np.array([self.priors[b]+1 for b in self.bands],dtype=float)
+        self.prior/=self.prior.sum()
+        return self
+    def predict(self, rows):
+        predictions=[]
+        for moves in rows:
+            logp=np.log(self.prior.copy())
+            scale=min(8.,len(moves)/2)/max(1,len(moves))
+            for *context,c in moves:
+                context=tuple(context)
+                global_prior=self.global_counts[context]
+                global_prior=global_prior/global_prior.sum()
+                for i,b in enumerate(self.bands):
+                    local=self.counts[(b,context)] + 2*global_prior
+                    logp[i]+=scale*math.log(local[c]/local.sum())
+            posterior=np.exp(logp-max(logp));posterior/=posterior.sum()
+            predictions.append(float(np.dot(posterior,self.centers)))
+        return np.array(predictions)
+
 def matrix(rows, family):
+    if family == "categorical": return [r["categoricalMoves"] for r in rows]
     if family == "rms":
         return np.array([[r["features"][1]] for r in rows], dtype=float)
     if family == "mean":
@@ -193,6 +239,7 @@ def evaluate_pool(pool,all_rows,selection):
         ("ridge-mean-loss","mean",make_pipeline(StandardScaler(),Ridge(alpha=10))),
         ("ridge-rms-loss","rms",make_pipeline(StandardScaler(),Ridge(alpha=10))),
         ("ridge-detailed-evidence","all",make_pipeline(StandardScaler(),Ridge(alpha=10))),
+        ("categorical-move-evidence","categorical",CategoricalEvidence()),
         ("gradient-detailed-evidence","all",HistGradientBoostingRegressor(max_iter=80,
           learning_rate=.05,max_depth=3,min_samples_leaf=12,l2_regularization=5,random_state=SEED)),
     ]

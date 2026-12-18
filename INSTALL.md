@@ -1,8 +1,12 @@
 # Connect to OpenChess
 
-If you use a regular AI chat, start here. You do not need to install Node.js,
-Stockfish or the source code for a supported hosted connection. Your assistant's
-own plan, account, region and workspace may determine whether you can add one.
+If you use a regular AI chat, start with the [connection chooser](README.md#choose-your-ai-assistant).
+You can also send your assistant the repository link alone. It should show
+the compact chooser from our [setup manifest](docs/setup-manifest.json) with
+real settings links and the exact copyable address, not ask for a computer
+or local software. You do not need to install Node.js, Stockfish or the source
+code for a supported hosted connection. Plan, account, region and workspace
+may determine whether you can add one.
 
 ## Connect from a hosted chat
 
@@ -84,14 +88,9 @@ availability on mobile and web. Do not change History, account type or region
 merely to test. The user has seen the custom connection interface, but actual
 OpenChess connection and rendering are still unqualified.
 
-### Grok
-
-Open [Grok Connectors](https://grok.com/connectors) on web, look for
-**New Connector → Custom**, supply the server URL and complete only the
-authentication that the service actually requires. Select the connector and
-verify a call. [Grok's connector documentation](https://docs.grok.com/grok/connectors)
-describes connectors for all users and this public-server workflow; real OpenChess consumer usage and
-mobile UI support remain unqualified.
+For consumer assistants not listed above, no additional verified OpenChess
+connection route is offered at present. Do not guess a custom settings URL
+or assume another host can attach this connector.
 
 ### Mobile setup
 

@@ -10,7 +10,7 @@ const docs=['README.md','INSTALL.md','AGENTS.md','llms.txt','docs/assistant-guid
 const read=p=>readFileSync(resolve(root,p),'utf8');
 const links=markdown=>[
   ...Array.from(markdown.matchAll(/\]\(([^\s)]+)\)/g),m=>m[1]),
-  ...Array.from(markdown.matchAll(/\b(?:src|href)="([^"]+)"/g),m=>m[1])
+  ...Array.from(markdown.matchAll(/\b(?:src|srcset|href)="([^"]+)"/g),m=>m[1])
 ];
 // GitHub-style anchors for the simple unique headings used in onboarding docs.
 const headings=markdown=>new Set([
@@ -40,18 +40,37 @@ test('consumer, agent, and developer entry points resolve local docs and media',
 test('README settings buttons point to known official provider settings with accessible names',()=>{
   const readme=read('README.md');
   const providers={
-    claude:'https://claude.ai/customize/connectors',
-    chatgpt:'https://chatgpt.com/plugins',
-    gemini:'https://gemini.google.com/apps',
-    grok:'https://grok.com/connectors',
+    chatgpt:{url:'https://chatgpt.com/plugins',button:'connect'},
+    claude:{url:'https://claude.ai/customize/connectors',button:'connect'},
+    gemini:{url:'https://gemini.google.com/apps',button:'settings'},
   };
-  for(const [id,url] of Object.entries(providers)){
-    const match=Array.from(readme.matchAll(/<a href="([^"]+)">\s*<img src="([^"]+)"[^>]*alt="([^"]+)"[^>]*>\s*<\/a>/g))
-      .find(m=>m[2]===`assets/readme/assistants/${id}.svg`);
-    assert.ok(match,`missing accessible settings button for ${id}`);
-    assert.equal(match[1],url);
-    assert.ok(match[3].length>5);
+  // Identity is not the anchor. The right pill must be a real, separately
+  // linked settings destination, and both host themes must resolve locally.
+  const rows=Array.from(readme.matchAll(/<picture>\s*<source media="\(prefers-color-scheme: light\)" srcset="([^"]+)">\s*<img src="([^"]+)" width="68%" height="68" alt="([^"]+)">\s*<\/picture>\s*<a href="([^"]+)">\s*<picture>\s*<source media="\(prefers-color-scheme: light\)" srcset="([^"]+)">\s*<img src="([^"]+)" width="30%" height="68" alt="([^"]+)">\s*<\/picture>\s*<\/a>/g));
+  assert.equal(rows.length,3);
+  for(const [id,{url,button}] of Object.entries(providers)){
+    const match=rows.find(m=>m[2]===`assets/readme/assistants/${id}.svg`);
+    assert.ok(match,`missing separately linked settings button for ${id}`);
+    assert.equal(match[1],`assets/readme/assistants/${id}-light.svg`);
+    assert.equal(match[4],url);
+    assert.equal(match[5],`assets/readme/assistants/${button}-light.svg`);
+    assert.equal(match[6],`assets/readme/assistants/${button}.svg`);
+    assert.ok(match[3].length>5&&match[7].length>5);
+    for(const path of [match[1],match[2]]){
+      const svg=read(path);assert.match(svg,/viewBox="0 0 393 102"/);assert.match(svg,/preserveAspectRatio="xMinYMid meet"/);
+      assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b/i);
+    }
+    for(const path of [match[5],match[6]]){
+      const svg=read(path);assert.match(svg,/viewBox="0 0 172 102"/);assert.match(svg,/rx="24.25"/);
+      assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b/i);
+    }
   }
+  assert.doesNotMatch(readme,/grok\.com\/connectors|assistants\/grok\.svg/);
+  assert.doesNotMatch(readme,/\bGrok\b/);
+  assert.match(readme,/Authorized preview testers only/);
+  assert.match(read('assets/readme/assistants/gemini.svg'),/Connection unverified/);
+  assert.match(read('assets/readme/assistants/settings.svg'),/>Settings</);
+  assert.match(read('assets/readme/assistants/chatgpt.svg'),/Free \/ Go: unsupported/);
 });
 
 test('machine-oriented guide and player setup agree on documented HTTPS connector address',()=>{

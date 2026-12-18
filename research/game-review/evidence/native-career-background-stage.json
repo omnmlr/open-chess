@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-18",
+  "scope": "Existing isolated ARM pilot; temporary checkout and native test service only",
+  "commit": "1f450294e879293ad6e3da92962419f3ca1042ad",
+  "tree": "04921ed3887f56a195e56deb135a868cbb531cac",
+  "instanceType": "t4g.micro",
+  "cpuCreditMode": "standard",
+  "limits": {"memoryMiB":400,"cpuQuotaPercent":60,"tasksMax":48,"runtimeMaxSec":270},
+  "firstCommand": {"commandId":"cbd2a4e3-97e1-42b6-af80-616c446b2b58","status":"Success","executionElapsedSeconds":22.047,"passed":10,"skipped":3,"failed":0,"reason":"Default test engine path absent; other actual native ARM and Unix transport tests passed."},
+  "engineCommand": {"commandId":"c87defce-33e3-4f42-be44-0cdc8e9650c3","status":"Success","executionElapsedSeconds":66.374,"passed":3,"skipped":0,"failed":0,"testDurationsSeconds":[35.641387806,11.299998156,13.613995121],"installedEngine":"/usr/local/bin/stockfish"},
+  "stableServicesBeforeAndAfter":["active","active","active"],
+  "outcome":"13/13 across the two complementary runs; no new instance, DNS, service deployment or provider data requests"
+}

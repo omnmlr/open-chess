@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="105" height="68" viewBox="0 0 172 102" preserveAspectRatio="xMaxYMid meet" role="img" aria-labelledby="label">
+  <title id="label">Connect</title>
+  <rect x=".75" y="26.75" width="170.5" height="48.5" rx="24.25" fill="none" stroke="#68686E" stroke-width="1.5"/>
+  <text x="25" y="58" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="500" fill="#F5F5F5">Connect</text>
+  <path d="M127 43h12v12m0-12-12 12" fill="none" stroke="#F5F5F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

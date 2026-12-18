@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/omnmlr/open-chess",
+  "product": {
+    "name": "OpenChess",
+    "tagline": "Give your AI a chess brain.",
+    "description": "Free, Stockfish-powered chess coaching, game analysis and practice inside the AI you already use.",
+    "mark": "assets/openchess-mark.svg"
+  },
+  "connection": {
+    "stage": "authorized-preview-only",
+    "publicRelease": false,
+    "notice": "Authorized preview testers only. If the maintainer has not invited you to test, wait for public release.",
+    "name": "OpenChess",
+    "endpoint": "https://16.170.51.127/mcp",
+    "authentication": "none",
+    "endpointPresentation": "copyable plain text or native copy control only when genuinely supported",
+    "settingsActions": "open the verified official settings page; never automatically install, approve permissions or modify accounts",
+    "documentation": "INSTALL.md#connect-from-a-hosted-chat"
+  },
+  "presentation": {
+    "initialRequest": "ordinary user asks to connect OpenChess or supplies only its repository URL",
+    "heading": "Choose your AI assistant",
+    "layout": "three compact rows; independent left identifier, middle assistant name and short availability, right separate clickable action",
+    "rowOrder": [
+      "chatgpt",
+      "claude",
+      "gemini"
+    ],
+    "visualDirection": "clean, high-contrast, compact; adapt to the actual host light or dark theme; use the checked-in original identity assets and separate action assets",
+    "nativeWhenSupported": true,
+    "nativeActionBehavior": "real accessible link or button which opens the exact settings URL; no simulated control or automatic account changes",
+    "fallback": "a short Markdown list or table using the same names, availability and official settings links, followed by a copyable exact server address and concise steps",
+    "previewNoticePlacement": "adjacent to the server address; never imply public release or verified access for every listed host",
+    "assetPolicy": "resolve only the listed static repository assets at the same inspected revision; no external scripts, downloaded executable installers, embedded login forms or imitation provider logos"
+  },
+  "assistants": [
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "identifier": "CG",
+      "availability": [
+        "Eligible custom connectors",
+        "Free / Go: unsupported"
+      ],
+      "connect": {
+        "label": "Connect",
+        "url": "https://chatgpt.com/plugins",
+        "assets": {
+          "dark": "assets/readme/assistants/connect.svg",
+          "light": "assets/readme/assistants/connect-light.svg"
+        }
+      },
+      "eligibility": "Officially documented full custom MCP support on eligible Business, Enterprise and Edu web workspaces. Permissions can depend on workspace. Free and Go plugin extensions are unsupported.",
+      "qualification": "The owner reports earlier success on their main account. A separate Free account exposed the creation interface but failed to connect; the precise error cause remains unverified.",
+      "officialDocumentation": [
+        "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
+        "https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt"
+      ],
+      "identityAssets": {
+        "dark": "assets/readme/assistants/chatgpt.svg",
+        "light": "assets/readme/assistants/chatgpt-light.svg"
+      }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "identifier": "C",
+      "availability": [
+        "Free and paid accounts"
+      ],
+      "connect": {
+        "label": "Connect",
+        "url": "https://claude.ai/customize/connectors",
+        "assets": {
+          "dark": "assets/readme/assistants/connect.svg",
+          "light": "assets/readme/assistants/connect-light.svg"
+        }
+      },
+      "eligibility": "Free supports one custom remote connector. Paid and organizational accounts have their own applicable permissions.",
+      "qualification": "The owner successfully connected on Claude Free and displayed OpenChess analytical UI. This is an owner-tested account, not universal qualification.",
+      "officialDocumentation": [
+        "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+      ],
+      "identityAssets": {
+        "dark": "assets/readme/assistants/claude.svg",
+        "light": "assets/readme/assistants/claude-light.svg"
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "identifier": "G",
+      "availability": [
+        "Eligible US personal accounts",
+        "Connection unverified"
+      ],
+      "connect": {
+        "label": "Settings",
+        "url": "https://gemini.google.com/apps",
+        "assets": {
+          "dark": "assets/readme/assistants/settings.svg",
+          "light": "assets/readme/assistants/settings-light.svg"
+        }
+      },
+      "eligibility": "Google documents eligible adults aged 18 or older in the US, using a personal Google account, English and History enabled. Account and regional restrictions apply.",
+      "qualification": "The owner accessed the custom app interface. Actual OpenChess connection and rendering remain unverified.",
+      "officialDocumentation": [
+        "https://support.google.com/gemini/answer/17209137"
+      ],
+      "identityAssets": {
+        "dark": "assets/readme/assistants/gemini.svg",
+        "light": "assets/readme/assistants/gemini-light.svg"
+      }
+    }
+  ],
+  "setupSteps": [
+    "Authorized preview testers: open your assistant's verified settings link.",
+    "Add a custom connector where available; name it OpenChess, paste the exact HTTPS address, and choose no authentication or no sign-in if offered.",
+    "Save and enable the connector in a new chat, then verify an actual OpenChess engine call."
+  ],
+  "mobileHint": "If the official settings URL redirects into the native app, try opening the same URL in a private or Incognito web tab. This optional workaround does not grant account or regional eligibility.",
+  "verification": {
+    "documentation": "INSTALL.md#verify-with-stockfish",
+    "offlineFen": "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1",
+    "expectedEvidence": "An actual advertised OpenChess tool call with Stockfish and a legal mate in one, e.g. Qh5#. Correct-looking assistant text alone is not verification."
+  },
+  "checkedDocumentationDate": "2026-12-18"
+}

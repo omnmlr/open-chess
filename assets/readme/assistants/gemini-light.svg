@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="68" viewBox="0 0 393 102" preserveAspectRatio="xMinYMid meet" role="img" aria-labelledby="label desc">
+  <title id="label">Gemini</title>
+  <desc id="desc">Gemini: Eligible US personal accounts; Connection unverified.</desc>
+  <rect x=".75" y="24.75" width="52.5" height="52.5" rx="17" fill="#F1F2F4" stroke="#D7D9DE" stroke-width="1.5"/>
+  <text x="27" y="52" font-family="Arial,Helvetica,sans-serif" fill="#394250" font-size="24" font-weight="600" text-anchor="middle" dominant-baseline="central">G</text>
+  <text x="69" y="33" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#17181B">Gemini</text>
+  <text x="69" y="60" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#565A63">Eligible US personal accounts</text>
+  <text x="69" y="85" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#565A63">Connection unverified</text>
+</svg>

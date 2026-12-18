@@ -1,40 +1,61 @@
 <div align="center">
-  <img src="assets/openchess-mark.svg" width="88" height="88" alt="OpenChess knight">
+  <img src="assets/openchess-mark.svg" width="64" height="64" alt="OpenChess knight">
   <h1>OpenChess</h1>
   <h3>Give your AI a chess brain.</h3>
-  <p>Turn the AI assistant you already use into your chess coach, game analyst and training partner.</p>
-  <p><strong>Stockfish-powered · Free &amp; open source · MIT</strong></p>
-  <p><a href="#join-the-community">Community</a> · <a href="#choose-your-ai-assistant">Connect OpenChess</a> · <a href="#what-you-can-do">Features</a></p>
 </div>
 
-## Join the community
+Free. Open source. No software installation required for supported hosted connections.
 
-Meet other chess players, talk to the developers, suggest features and help find
-bugs. Let's learn together, shape OpenChess and organize friendly challenges
-and community tournaments.
-
-[Share an idea or report a bug on GitHub](https://github.com/omnmlr/open-chess/issues) · [Star OpenChess](https://github.com/omnmlr/open-chess)
+**Join the community.** Meet players and developers, share ideas, report bugs,
+learn together and shape friendly challenges and tournaments.
+[Share an idea](https://github.com/omnmlr/open-chess/issues) · [Star OpenChess](https://github.com/omnmlr/open-chess)
 
 <!-- Release owner: add the verified community invite above and the official
      demonstration video here when supplied. No fake invite or demo. -->
 
+---
+
 ## Choose your AI assistant
 
-You don't need to download anything, install Stockfish or run code to use a
-supported hosted connection. Keep playing where you already play, and chat
-with your own assistant.
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/chatgpt-light.svg">
+    <img src="assets/readme/assistants/chatgpt.svg" width="68%" height="68" alt="ChatGPT — eligible custom connectors; Free and Go unsupported.">
+  </picture>
+  <a href="https://chatgpt.com/plugins">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/connect-light.svg">
+      <img src="assets/readme/assistants/connect.svg" width="30%" height="68" alt="Open ChatGPT connector settings">
+    </picture>
+  </a><br>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/claude-light.svg">
+    <img src="assets/readme/assistants/claude.svg" width="68%" height="68" alt="Claude — free and paid accounts.">
+  </picture>
+  <a href="https://claude.ai/customize/connectors">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/connect-light.svg">
+      <img src="assets/readme/assistants/connect.svg" width="30%" height="68" alt="Open Claude connector settings">
+    </picture>
+  </a><br>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/gemini-light.svg">
+    <img src="assets/readme/assistants/gemini.svg" width="68%" height="68" alt="Gemini — eligible US personal accounts; connection unverified.">
+  </picture>
+  <a href="https://gemini.google.com/apps">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/settings-light.svg">
+      <img src="assets/readme/assistants/settings.svg" width="30%" height="68" alt="Check Gemini custom app settings">
+    </picture>
+  </a>
+</p>
 
-| Assistant | Open settings |
-| :--- | :---: |
-| **ChatGPT**<br><sub>Eligible custom connector accounts</sub> | <a href="https://chatgpt.com/plugins"><img src="assets/readme/assistants/chatgpt.svg" width="128" alt="Connect ChatGPT"></a> |
-| **Claude**<br><sub>Free and paid accounts</sub> | <a href="https://claude.ai/customize/connectors"><img src="assets/readme/assistants/claude.svg" width="128" alt="Connect Claude"></a> |
-| **Grok**<br><sub>Custom connectors</sub> | <a href="https://grok.com/connectors"><img src="assets/readme/assistants/grok.svg" width="128" alt="Connect Grok"></a> |
-| **Gemini**<br><sub>Eligible accounts and regions</sub> | <a href="https://gemini.google.com/apps"><img src="assets/readme/assistants/gemini.svg" width="128" alt="Connect Gemini"></a> |
+---
 
 ### Connector configuration
 
-**Authorized preview testers only:** use the address below if the maintainer
-has invited you to test. Otherwise, wait for the public release.
+**Authorized preview testers only:** use this address if the maintainer invited
+you to test. Otherwise, wait for public release.
 
 ```text
 https://16.170.51.127/mcp
@@ -45,11 +66,9 @@ https://16.170.51.127/mcp
    if offered.
 3. Save, enable OpenChess in a new chat and [verify the Stockfish connection](INSTALL.md#verify-with-stockfish). Check for an actual OpenChess tool call, not just a correct chess answer.
 
-**Preview availability:** Claude Free has successfully connected in owner
-testing. ChatGPT custom connection access depends on eligibility; the Free test did
-not connect. Gemini and Grok still need qualification. The hosted service
-is in limited pre-launch testing, not an official app-directory listing.
-[Check your app's connection steps and availability](INSTALL.md).
+Claude Free connected in owner testing; the ChatGPT Free test did not connect.
+Gemini connection is not yet qualified. This preview is not a public directory listing.
+[Connection steps and eligibility](INSTALL.md).
 
 On mobile, if a settings link keeps opening the native app, try opening it in an
 Incognito or Private browser tab. This workaround is optional and does not grant
@@ -62,6 +81,8 @@ connector access.
 - **Know your chess career.** Analyze your public history from Chess.com or Lichess, compare time controls, see rating progress, and identify training priorities.
 - <img src="assets/readme/play.svg" width="24" alt=""> **Play and practice.** Train against Stockfish, work on tactics, explore openings and practice endgames.
 - **Celebrate progress.** Ask for a Chess Wrapped recap, rating chart or personalized game-performance card, with source-reported player details and optional anonymity.
+- **AI vs AI.** Let OpenChess referee legal matches between two assistants, record every move and export the game. [Local and manually refereed matches](docs/play.md).
+- <img src="assets/readme/benchmark.svg" width="24" alt=""> **Benchmark your AI.** Evaluate chess reasoning and legal moves using reproducible tests, and compare models on the same cases. [Benchmark toolkit](docs/benchmark.md).
 
 Your assistant explains the analysis in your own language and at your own level.
 You can stay in the conversation, ask about a move, or request a board, graph or
@@ -100,6 +121,8 @@ anonymous use.
 > Make a shareable game-review card for my completed match.
 
 > Give me a Chess Wrapped recap of my public games this month.
+
+> Help me set up an AI-vs-AI chess match, or benchmark an AI's chess ability.
 
 ## For AI assistants
 
