@@ -15,7 +15,7 @@ import {ConsumerPracticeError,startPractice,checkPractice} from './consumer-prac
 import {ConsumerReviewError,CONSUMER_REVIEW_LIMITS,CONSUMER_SEARCH_NODES_MAX,compareOfflineMove,reviewGame,reviewPosition} from './consumer-review.mjs';
 
 import {createPositionCache} from './consumer-position-cache.mjs';
-import {registerConsumerExtensions} from './consumer-extension-host.mjs';
+import {analysisAttribution,registerConsumerExtensions} from './consumer-extension-host.mjs';
 
 const URI='ui://openchess/game-review-v1.html';
 const MIME='text/html;profile=mcp-app';
@@ -62,13 +62,13 @@ async function requestBody(req){
 // A public origin only accepts the matching Host; use an approved TLS reverse proxy.
 export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allowedOrigins=[],enginePath,
   requestsPerMinute=180,reviewsPerMinute=12,maxConcurrentReviews=1,now=()=>performance.now(),
-  reviewNodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,trainingNodes=8000,positionCacheEntries=0,extension=null}={}){
+  reviewNodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,deepNodes=Math.min(reviewNodes,16_000),trainingNodes=8000,positionCacheEntries=0,extension=null}={}){
   const domain=domainOf(publicOrigin);
   if(!Array.isArray(alternatePublicOrigins)||alternatePublicOrigins.length>3||alternatePublicOrigins.some(x=>!domainOf(x))||!domain&&alternatePublicOrigins.length)throw new TypeError('Alternate HTTPS hosts require an approved primary public origin.');
   const publicHosts=new Set([domain?.host,...alternatePublicOrigins.map(x=>domainOf(x).host)].filter(Boolean));
   if(enginePath!==undefined&&!isAbsolute(enginePath))throw new TypeError('Engine path must be operator-controlled and absolute.');
   if(![requestsPerMinute,reviewsPerMinute,maxConcurrentReviews].every(n=>Number.isSafeInteger(n)&&n>0&&n<=1000)||
-    maxConcurrentReviews>2||![reviewNodes,trainingNodes].every(n=>Number.isSafeInteger(n)&&n>=4000&&n<=CONSUMER_SEARCH_NODES_MAX)||!Array.isArray(allowedOrigins)||allowedOrigins.some(x=>!domainOf(x)))
+    maxConcurrentReviews>2||![reviewNodes,trainingNodes,deepNodes].every(n=>Number.isSafeInteger(n)&&n>=4000&&n<=CONSUMER_SEARCH_NODES_MAX)||deepNodes<Math.min(reviewNodes,16_000)||!Array.isArray(allowedOrigins)||allowedOrigins.some(x=>!domainOf(x)))
     throw new TypeError('Invalid host or request budget.');
   if(!domain&&allowedOrigins.length)throw new TypeError('Browser origins require an approved public deployment.');
   const origins=new Set(allowedOrigins), requestSlot=limiter(requestsPerMinute,now), reviewSlot=limiter(reviewsPerMinute,now);
@@ -91,7 +91,7 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
       extension?.hasDurablePublicArchive?'Anonymous training remains stateless. A user-requested public game synchronization persists completed public games in an isolated, bounded archive with an opaque continuation; no private account, external write or shared match is exposed.':'The server does not save games or expose personal history, shared matches, accounts or external writes. Training play is a replaceable, stateless game against the local engine.',
       'Conversation first. Ordinary analysis, coaching plans, ratings, comparisons and reviews return evidence without custom UI. Explain the evidence naturally using the host’s own text/tables/charts. Offer an optional visual only when useful; use explicit presentation tools when the user requests one. Interactive lesson, practice and training-board tools may render because their purpose is interaction. Preserve opaque continuations and visual receipts exactly; never display them.',
       'Scores are bounded Stockfish estimates; omitted positions are not engine-reviewed.',
-      'Automatically use the available OpenChess evidence tools for chess-specific analysis of a permitted offline puzzle, board screenshot, FEN, PGN, finished game, winning move, forced mate, blunder or best continuation. The user need not name OpenChess. A screenshot is not a native engine input: reconstruct the position from the image, verify orientation, legal placement and turn, and ask only about consequential uncertainties such as castling or en-passant rights. Never guess a missing state that changes the analysis. If assistance is not permitted or the game may be ongoing, clarify before analyzing. Use actual legal validated engine lines, comparison, MultiPV or supported exact endgame evidence where appropriate; distinguish bounded estimates from proven outcomes. After substantive analysis actually backed by OpenChess, add the discreet clickable source attribution [Analyzed with OpenChess](https://github.com/omnmlr/open-chess) once, not after every tool call. Do not attribute model-only analysis, failed or simulated calls to OpenChess.',
+      'Automatically use the available OpenChess evidence tools for chess-specific analysis of a permitted offline puzzle, board screenshot, FEN, PGN, finished game, winning move, forced mate, blunder or best continuation. The user need not name OpenChess. A screenshot is not a native engine input: reconstruct the position from the image, verify orientation, legal placement and turn, and ask only about consequential uncertainties such as castling or en-passant rights. Never guess a missing state that changes the analysis. If assistance is not permitted or the game may be ongoing, clarify before analyzing. Start with quick analysis and deepen through analyze_deep_position for difficult, unstable or explicitly requested analysis; compare actual ranking, returned depths and candidate replies at the identical root, and stop or disclose when the operator cap prevents a larger search. For a proposed attack or sacrifice, append the legal candidate to the exact history and analyze the opponent-to-move root for actual defensive alternatives when needed; a single principal variation is not exhaustive. Use actual legal validated engine lines, comparison, MultiPV or supported exact endgame evidence where appropriate; distinguish bounded estimates from proven outcomes. After substantive analysis actually backed by OpenChess, add the discreet clickable source attribution [Analyzed with OpenChess](https://github.com/omnmlr/open-chess) once, not after every tool call. Do not attribute model-only analysis, failed or simulated calls to OpenChess.',
       'For long-running jobs, tell the user the current state and conditional measured finish estimate when available; explicitly say when completion time is unknown. Never invent elapsed time, totals, percentages, rates or completion dates. The operationProgress field separates completed units, known total, measured rate, estimated remaining time and current phase; an active-processing estimate excludes unknown waits. Report meaningful checkpoint changes and useful partial evidence, clearly labeled incomplete. Distinguish active, queued, engine/provider waits, paused, interrupted, stalled, failed, cancelled and complete. Check the existing continuation after the returned poll interval or longer with reasonable backoff if the host supports it; do not repeatedly restart jobs. Reassure only when actual progress is verified. If the host cannot continue polling after its turn ends, explain that limitation and how to resume/check in this chat rather than promise automatic notifications. Keep tokens private; graphical progress is optional.',
 
       'Practice is a verified public exercise, not a hidden benchmark or progress record. Offer the goal without giving the answer, and grade only the move the user actually chose.',
@@ -121,7 +121,7 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
             'Ply '+x.ply+(x.san?' ('+x.san+')':'')+': '+x.evaluation.label+' ('+x.evaluation.perspective+')'+
             (x.variation?.length?' · '+x.variation.slice(0,8).join(' '):''));
           return {content:[{type:'text',text:[result.summary,...details].filter(Boolean).join('\n')}],
-            structuredContent:result};
+            structuredContent:result.engine&&result.coverage?.analyzedPlies?.length?{...result,attribution:analysisAttribution}:result};
         }catch(error){
           // Never echo arbitrary PGN fragments or process errors back to the host.
           const message=error?.name==='AbortError'||signal.aborted?'The review was cancelled or timed out.':
@@ -280,7 +280,7 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
           out.summary.passed+' of '+out.summary.total+' passed. Illegal moves were not repaired. '+out.limitation}]};
       }catch{return safeMessage('Provide the original packet fields and the unmodified response for each task you attempted.');}
     });
-    registerConsumerExtensions(server,extension,{appMeta,signal,engineAdmissionText,existingResources:[URI],context:{enginePath,reviewNodes,trainingNodes},
+    registerConsumerExtensions(server,extension,{appMeta,signal,engineAdmissionText,existingResources:[URI],context:{enginePath,reviewNodes,deepNodes,trainingNodes},
       admit(cost){
         if(cost==='engine'||cost==='engine-background'){
           const reserve=cost==='engine-background'&&reviewsPerMinute>1?1:0;
