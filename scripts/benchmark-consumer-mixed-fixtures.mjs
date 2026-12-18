@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One synthetic wave per process; no internet calls or existing archives.
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {once} from 'node:events';
 import {registerHooks} from 'node:module';
 import {tmpdir} from 'node:os';
@@ -31,7 +31,10 @@ const stat=(pid)=>read('/proc/'+pid+'/stat')?.split(') ').at(-1).split(' ');
 const kb=(pid)=>Number(read('/proc/'+pid+'/status')?.match(/^VmRSS:\s+(\d+)/m)?.[1]??0);
 function usage(){
   const parent=stat(process.pid)??[];
-  const children=(read('/proc/'+process.pid+'/task/'+process.pid+'/children')??'').split(/\s+/).filter(x=>/^\d+$/.test(x));
+  const listed=read('/proc/'+process.pid+'/task/'+process.pid+'/children');
+  const children=listed===null?readdirSync('/proc').filter(id=>/^\d+$/.test(id)&&
+    read('/proc/'+id+'/status')?.match(/^PPid:\s+(\d+)/m)?.[1]===String(process.pid)):
+    listed.split(/\s+/).filter(x=>/^\d+$/.test(x));
   return {rss:kb(process.pid)+children.reduce((n,id)=>n+kb(id),0),subprocesses:children.length,
     parent:(Number(parent[11])+Number(parent[12]))/clk,
     reaped:(Number(parent[13])+Number(parent[14]))/clk};
