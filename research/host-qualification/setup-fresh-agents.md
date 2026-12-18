@@ -68,3 +68,18 @@ cannot match the full native layout on a text-only host. It is not a
 rendered commercial client screenshot. The actual native reference and
 README were rendered in Chromium separately with hit-testing, keyboard
 navigation, no clipping, and the exact selectable endpoint.
+
+## Third round: final published guide
+
+A sixth isolated agent was given only “Help me set up OpenChess on my
+phone” and the same branch URL, after publication of the stronger guide.
+Its final answer included all three exact provider settings links, ChatGPT
+Free/Go exclusion, Claude recommendation, Gemini eligibility and unverified
+status, preview-only wording, exact endpoint, no-auth steps and the optional
+Incognito workaround. It did not include the actual-tool verification prompt
+in its final answer, although its independently reported draft included it.
+This confirms the previously missing actionable links reached the final
+fallback; native installed connector UI and actual connection remain untested
+in that isolated agent. A separate attempted rich response produced a mock
+copy label and raw image markup rather than a functioning native interface,
+so it was rejected rather than presented as a successful native setup.
