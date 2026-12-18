@@ -1,0 +1,20 @@
+{
+  "status": "INCOMPLETE recovery checkpoint, not evaluated",
+  "records": 100,
+  "target": 480,
+  "coverageCompleteRecords": 26,
+  "recordsReportingFailures": 0,
+  "selectionHash": "0c77b2a6c87700aeaa3d490100046bdb7bcc77261bff8fc58a4c16cc811849a0",
+  "engineSha": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "scoringSourceSha": {
+    "engine.mjs": "3081b4ca78a3ecde48f7226b5ff332f0e6c9c14ab2278199ba54d2a5736947c2",
+    "consumer-advanced-analysis.mjs": "fbe1f81f622c339bae900977409fd7e94177674fe592829b18aedaeccb63ee92",
+    "review-metrics.mjs": "28b0d2d169032445250ba1b44a3193c1e2611d96d2b9a53ccaf5791fe4fe5b8b"
+  },
+  "primaryNodes": 8000,
+  "rawSha256": "4ce8c555f9f7eaf3ffb424ea27de2935ea5f8085cd1dfbed6a9e04efdb69da43",
+  "gzipSha256": "93d650f706ead57573162a130c505b2b0ca6eb8f27b1941edfc1b9ac167e3eda",
+  "frozenSelectionFileSha256": "4f4b537ad37f74ab0c67250a97bf09f6c996bea8f3b3efa31d948b7c0fd04362",
+  "checkpointUTC": "2026-12-18T09:06:41.109995+00:00",
+  "scope": "Recovery after unexpected workspace reset; exact frozen cohort. Durable only for resumability, no interim evaluation or model tuning. A complete ledger row is not a claim of full move coverage. Contains anonymous hashed game keys and bounded engine evidence, no player names or raw game content."
+}
