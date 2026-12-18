@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Chess} from 'chess.js';
@@ -10,6 +10,11 @@ import {analyzeCareerGames} from '../src/career-engine.mjs';
 import {makeArchiveEnginePage,attachArchiveEngineObservations} from '../src/archive-engine-progress.mjs';
 import {buildPlayerSkillProfile} from '../src/player-intelligence.mjs';
 import {playedExchangeFact,playedReplyFact} from '../src/career-pattern-facts.mjs';
+import {createConsumerHttp} from '../src/consumer-http.mjs';
+import {createOvernightConsumerExtension} from '../src/consumer-overnight.mjs';
+import {createPublicHistoryServer} from '../src/consumer-public-history.mjs';
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const sf=process.env.OPENCHESS_TEST_STOCKFISH??process.env.OPENCHESS_STOCKFISH??'/usr/games/stockfish';
 function controlled(i,fen,line,{result='0-1',clock='300+0',termination='Normal',date='2026.01.01'}={}){
@@ -17,6 +22,55 @@ function controlled(i,fen,line,{result='0-1',clock='300+0',termination='Normal',
 }
 const trade=(i,second='0:00:30')=>controlled(i,'3r2k1/8/8/3p4/8/8/4Q3/6K1 w - - 0 1',`1.Qd2 {[%clk ${second}]} Kf7 2.Qxd5+ {[%clk 0:00:15]} Rxd5`);
 const fork=i=>controlled(i,'6k1/8/8/8/7n/8/P2Q3K/8 w - - 0 1','1.a3 Nf3+ 2.Kh1 Nxd2');
+const withCohortHeaders=pgn=>pgn.replace('[Termination','[WhiteElo "1500"]\n[BlackElo "1600"]\n[Opening "Controlled endgame"]\n[Termination');
+async function actualMcpBandQualification(archive,jobToken){
+  // Exercise the real JSON-RPC consumer and the real private archive helper
+  // over isolated local TCP. This is not production Unix-socket deployment.
+  const listener=s=>new Promise((resolve,reject)=>{s.once('error',reject);s.listen(0,'127.0.0.1',resolve);});
+  const close=s=>new Promise(resolve=>{s.close(resolve);s.closeAllConnections();});
+  const unused=()=>{throw Error('Unexpected provider call.');};
+  const helper=createPublicHistoryServer({careerArchive:archive,allowEngineEvidence:true,fetchCareerHistory:unused,buildCareerReport:unused});
+  const jobs={start:unused,status:unused,cancel:unused,archiveStart:unused,archiveStatus:unused,archiveResume:unused,archiveRefresh:unused,archiveCancel:unused,archiveReport:unused,archiveDelete:unused,
+    archiveInvestigate:async args=>{const r=await fetch('http://127.0.0.1:'+helper.address().port+'/career/archive/investigate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(args)});assert.equal(r.status,200);return r.json();}};
+  const service=createConsumerHttp({extension:createOvernightConsumerExtension({publicHistoryJobs:jobs,publicHistoryEngine:true}),requestsPerMinute:30});
+  const client=new Client({name:'career-clock-scope-oracle',version:'1'});
+  try{
+    await listener(helper);await listener(service);
+    await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+service.address().port+'/mcp')));
+    const tool=(await client.listTools()).tools.find(x=>x.name==='investigate_full_chess_history');
+    assert.equal(tool._meta?.ui?.resourceUri,undefined);assert.deepEqual(tool.inputSchema.properties.clockBand.enum,['below','at-or-above','unknown']);
+    const filters={source:'pgn',rated:null,color:'white',timeClasses:['blitz'],opening:'Controlled endgame',from:Date.UTC(2026,0,1),through:Date.UTC(2026,0,31),opponentRatingMin:1600,opponentRatingMax:1600,relativeOpponentRatingMin:100,relativeOpponentRatingMax:100};
+    const ask=async(clockBand,extra={})=>{
+      const r=await client.callTool({name:'investigate_full_chess_history',arguments:{jobToken,filters,phase:'endgame',focus:'mistakes',clockThresholdSeconds:60,clockBand,...extra}});
+      assert.ok(!r.isError,JSON.stringify(r));return {data:r.structuredContent,msg:r.content[0].text};
+    };
+    // Independent oracle from source clock comments and legal move numbers:
+    // A: first move unknown, Qxd5+ at 30s; B: first unknown, Qxd5+ at
+    // exactly 60s; C/D: both moves unknown. 1 below, 1 at/above, 6 unknown.
+    const expected={below:{n:1,remaining:x=>x===30,exchanges:1,forks:0},'at-or-above':{n:1,remaining:x=>x===60,exchanges:1,forks:0},unknown:{n:6,remaining:x=>x===null,exchanges:0,forks:2}};
+    for(const [band,oracle] of Object.entries(expected)){
+      const {data:r,msg}=await ask(band),d=r.decisionScope,m=r.engine.profiles[0];
+      assert.equal(r.overall.games,4);assert.equal(r.overall.losses,4);assert.equal(r.overall.ownMoves,8);
+      assert.equal(r.groupPage.groups[0].results.games,4);assert.equal(r.groupPage.groups[0].decisionScope.matchingArchiveDecisions,oracle.n);
+      assert.equal(r.overall.clock.observedRemainingMoves,2);assert.equal(r.overall.clock.belowThresholdMoves,1);
+      assert.equal(d.matchingArchiveDecisions,oracle.n);assert.equal(d.measuredUniqueDecisions,oracle.n);assert.equal(d.measuredDecisionCoveragePercentage,100);
+      assert.equal(m.moves,oracle.n);assert.equal(m.finalPositions,0);assert.equal(m.flaggedFinalPositionsMeasured,null);
+      assert.equal(m.patterns.coverage.playedPatternFactsMoves,oracle.n);assert.equal(m.patterns.exchanges.gamesWithSuchError,oracle.exchanges);
+      assert.equal(m.patterns.actualReplyMotifs.find(x=>x.motif==='fork-geometry')?.games??0,oracle.forks);
+      assert.deepEqual(Object.keys(m.clockBuckets),[band]);assert.deepEqual(Object.keys(m.patterns.conversionUnderClock.buckets),[band]);
+      assert.equal(m.visibleGroups[0].moves,oracle.n);
+      for(const x of [...m.examples,...m.patternExamples,...m.conversionExamples])assert.ok(oracle.remaining(x.remainingSeconds),JSON.stringify(x));
+      assert.ok(m.examples.length);assert.match(msg,/Decision scope:/);assert.match(msg,new RegExp(oracle.n+' matching archived moves'));
+      for(const other of Object.keys(expected))if(other!==band)assert.doesNotMatch(msg,new RegExp('Clock '+other+'(?: |:)'));
+    }
+    const empty=await ask('below',{clockThresholdSeconds:30});assert.equal(empty.data.decisionScope.matchingArchiveDecisions,0);assert.equal(empty.data.decisionScope.measuredUniqueDecisions,0);assert.equal(empty.data.engine.profiles.length,0);
+    assert.ok(empty.data.practiceSuggestions.some(x=>x.id==='no-matching-clock-decisions'&&x.action.includes('Broaden')));
+    const absentPhase=await ask('below',{phase:'middle'});assert.equal(absentPhase.data.overall.games,4);assert.equal(absentPhase.data.decisionScope.matchingArchiveDecisions,0);assert.equal(absentPhase.data.engine.measuredGames,0);
+    assert.equal((await client.callTool({name:'investigate_full_chess_history',arguments:{jobToken,clockBand:'all'}})).isError,true);
+    // Also prove helper rejects invalid raw values independently of schema.
+    const bad=await fetch('http://127.0.0.1:'+helper.address().port+'/career/archive/investigate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jobToken,clockBand:'below; DROP TABLE career_archive_games'})});assert.equal(bad.status,400);
+  }finally{await client.close();await close(service);await close(helper);}
+}
 
 test('actual capture/recapture facts preserve nominal signs and opponent reply geometry; unrelated quiet moves abstain',()=>{
   const g=normalizeCareerPgns(trade(1)).games[0],r=playedExchangeFact(g,g.plies[2]);
@@ -39,7 +93,7 @@ test('real measured recurring exchange mistakes and actual replies link to corre
   try{
     a=createCareerArchive({path});
     const {jobToken}=a.startLocal({player:'Learner',permitted:true});
-    a.appendPgn(jobToken,[trade(1),trade(2,'0:01:00'),fork(3),fork(4)].join('\n'));a.finishLocal(jobToken);
+    a.appendPgn(jobToken,[trade(1),trade(2,'0:01:00'),fork(3),fork(4)].map(withCohortHeaders).join('\n'));a.finishLocal(jobToken);
     const page=a.page(jobToken,{limit:4}),games=normalizeCareerEntries(page.entries).games;
     const receipt=await analyzeCareerGames({games,player:page.player,nodes:16000,maxGames:4,perGameMoves:3,maxMoves:12,enginePath:sf,timeoutMs:20000});
     assert.equal(receipt.measuredMoves,8);
@@ -93,7 +147,27 @@ test('real measured recurring exchange mistakes and actual replies link to corre
     await a.close();a=createCareerArchive({path});
     const reopened=a.investigate(jobToken,{focus:'clock'}).engine.profiles[0].patterns;
     assert.deepEqual(reopened,s);
+    await actualMcpBandQualification(a,jobToken);
   }finally{await a?.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('missing-clock phase scope does not pretend an unindexed public PGN has a known exact decision denominator',async()=>{
+  const corpus=JSON.parse(readFileSync(new URL('../examples/overnight-public-game-fixtures.json',import.meta.url)));const record=corpus.games[0];
+  const pgn=`[White "Learner"]\n[Black "AnonymizedOpponent"]\n[Result "1-0"]\n\n${record.pgn}`;
+  const a=createCareerArchive(),{jobToken}=a.startLocal({player:'Learner',permitted:true});
+  try{
+    a.appendPgn(jobToken,pgn);a.finishLocal(jobToken);
+    // Actual public legal moves, stripped source clocks/metadata by checked-in dataset.
+    const expected=Math.ceil(record.plies/2),r=a.investigate(jobToken,{clockBand:'unknown'});
+    assert.equal(r.decisionScope.matchingArchiveDecisions,expected);assert.equal(r.decisionScope.measuredUniqueDecisions,0);assert.equal(r.overall.clock.observedRemainingMoves,0);
+    const phase=a.investigate(jobToken,{clockBand:'unknown',phase:'endgame'});
+    assert.equal(phase.decisionScope.matchingArchiveDecisions,null);assert.deepEqual(phase.decisionScope.matchingArchiveDecisionsRange,[0,expected]);
+    assert.equal(phase.groupPage.groups[0].decisionScope.matchingArchiveDecisions,null);assert.equal(phase.decisionScope.measuredDecisionCoveragePercentage,null);
+    const low=a.investigate(jobToken,{clockBand:'below',phase:'endgame'});
+    assert.equal(low.decisionScope.matchingArchiveDecisions,0);assert.equal(low.decisionScope.measuredDecisionCoveragePercentage,null);
+    const hidden=a.investigate(jobToken,{clockBand:'unknown'},{includeEngine:false});
+    assert.equal(hidden.decisionScope.matchingArchiveDecisions,expected);assert.equal(hidden.decisionScope.measuredUniqueDecisions,null);
+  }finally{await a.close();}
 });
 
 test('opening context stays inside selected color/pool and progress contrasts all six observed months independently of group pagination',async()=>{
@@ -147,6 +221,11 @@ test('longitudinal phase observations compare same engine budgets on earlier and
     assert.equal(matched.recent.largeCentipawnLossPercentage,0);assert.equal(matched.earlierToRecentLargeLossRateChangePoints,-100);
     assert.equal(unmatched.earlier.moves,3);assert.equal(unmatched.recent,null);assert.equal(unmatched.earlierToRecentLargeLossRateChangePoints,null);
     assert.equal(a.investigate(jobToken,{focus:'progress',phase:'opening'}).engine.measuredGames,0);
+    const unknown=a.investigate(jobToken,{focus:'progress',phase:'endgame',clockBand:'unknown'});
+    assert.equal(unknown.decisionScope.matchingArchiveDecisions,12);assert.equal(unknown.decisionScope.measuredUniqueDecisions,6);assert.equal(unknown.decisionScope.measuredDecisionCoveragePercentage,50);
+    const unknownWindows=unknown.progressWindows.comparisons[0].engineWindowComparisons;
+    assert.deepEqual(unknownWindows.map(x=>[x.requestedNodesPerSearch,x.clockBand,x.earlier?.moves??null,x.recent?.moves??null]),[[16000,'unknown',3,3],[8000,'unknown',3,null]]);
+    const below=a.investigate(jobToken,{focus:'progress',phase:'endgame',clockBand:'below'});assert.equal(below.engine.profileCount,0);assert.equal(below.progressWindows.comparisons[0].engineWindowComparisons,undefined);
   }finally{await a.close();}
 });
 

@@ -125,6 +125,10 @@ test('real Stockfish career evidence survives reopening, joins pre-move clocks, 
     assert.equal(r.engine.measuredGames,3);assert.equal(m.firstMissedMateInOne.games,1);assert.equal(m.firstMissedMateInOne.missed,1);
     assert.equal(m.flaggedFinalPositionsMeasured,1);assert.equal(m.flaggedWithFinalAdvantage,1);assert.equal(m.failedImmediateMateDefense.games,1);
     assert.equal(m.favorableEstimatedPosition.losses,1);
+    const unknownBand=a.investigate(token,{focus:'mistakes',clockBand:'unknown'});
+    assert.equal(unknownBand.engine.profiles[0].finalPositions,0);assert.equal(unknownBand.engine.profiles[0].flaggedFinalPositionsMeasured,null);
+    assert.equal(unknownBand.decisionScope.measuredUniqueDecisions,m.clockBuckets.unknown.moves);
+    assert.ok(unknownBand.engine.profiles.every(p=>p.examples.every(x=>x.remainingSeconds===null)));
     assert.equal(m.clockBuckets.below.moves,1);assert.ok(m.clockBuckets.unknown.moves>0);assert.equal(m.examples[0].kind,'missed-immediate-mate');
     assert.ok(m.conversionExamples.some(x=>x.rootEstimate.kind==='mate'&&x.rootEstimate.value>0));
     for(const example of [...m.examples,...m.conversionExamples]){
@@ -209,6 +213,7 @@ test('local CLI exposes actual evidence-only investigation, not a presentation o
   const token=run('start_pgn_career_archive',{player:'Learner',permitted:true}).jobToken;
   run('append_pgn_career_archive',{jobToken:token,pgn:pgn(1),permitted:true});
   const r=run('investigate_full_chess_history',{jobToken:token,focus:'clock'});
+  const above=run('investigate_full_chess_history',{jobToken:token,focus:'mistakes',clockBand:'at-or-above'});assert.equal(above.decisionScope.matchingArchiveDecisions,2);assert.equal(above.decisionScope.measuredUniqueDecisions,0);
   assert.equal(r.kind,'career-investigation');assert.equal(r.overall.games,1);assert.equal(r.archiveCoverage.complete,false);
   run('finish_pgn_career_archive',{jobToken:token});assert.equal(run('investigate_full_chess_history',{jobToken:token,focus:'clock'}).archiveCoverage.complete,true);
   // No matching endgame positions should complete the scan without launching
@@ -239,6 +244,9 @@ test('wide group page with four synthetic measurement profiles stays transport-b
     assert.equal(r.engine.measuredGames,30);assert.equal(r.engine.profiles.length,4);
     assert.equal(r.overall.games,30);assert.equal(r.groupPage.returnedGroups,30);assert.equal(r.groupPage.groups.reduce((n,g)=>n+g.results.games,0),30);
     assert.ok(Buffer.byteLength(JSON.stringify(r))<=85*1024);assert.ok(r.detailTrimmed);
+    const scoped=a.investigate(token,{focus:'openings',limit:30,clockBand:'unknown',phase:'opening'});
+    assert.equal(scoped.groupPage.returnedGroups,30);assert.equal(scoped.decisionScope.measuredUniqueDecisions,30);assert.equal(scoped.decisionScope.matchingArchiveDecisions,30);
+    assert.ok(Buffer.byteLength(JSON.stringify(scoped))<=85*1024,Buffer.byteLength(JSON.stringify(scoped))+' bytes');assert.ok(scoped.engine.profiles.every(p=>Object.keys(p.clockBuckets).join()==='unknown'));
     const narrow=a.investigate(token,{focus:'openings',limit:4});
     assert.equal(narrow.groupPage.returnedGroups,4);assert.ok(narrow.engine.profiles.every(x=>x.visibleGroups.length===4));
   }finally{await a.close();}

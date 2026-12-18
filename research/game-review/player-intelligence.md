@@ -559,3 +559,77 @@ restart, opponent reply and late legal mate. Actual service execution
 used a controlled clock; this tests timer behavior, not human speed.
 
 Follow-up consumer/curriculum/profile/account regression: 62/62 passed.
+
+### Narrowing a career question to observed clock pressure
+
+A targeted engine sample was already able to select moves by phase and
+pre-move clock, but later investigations previously combined that evidence
+with unrelated previously saved samples. This made a question such as
+“What mistakes do I make in blitz endgames with less than one minute?”
+ambiguous: example ranking favored low-clock moves but did not filter the
+actual motif or exchange statistics. The candidate now accepts the same
+optional `clockBand` selection (`below`, `at-or-above`, `unknown`) in
+`investigate_full_chess_history`, plus its existing phase, threshold and
+combinable completed-game cohort filters. Omit `clockBand` to obtain the
+comparison across all three pre-move clock buckets as before.
+
+For a completed career archive, use the current opaque token and arguments
+`{filters:{timeClasses:["blitz"]},focus:"mistakes",phase:"endgame",clockBand:"below",clockThresholdSeconds:60}`.
+The default threshold is 60 seconds; exactly 60 is at-or-above. When the
+archive contains no matching engine samples but does contain matching
+recorded moves, request `analyze_full_history_positions` with the same game
+filters and `positionFocus:{phase:"endgame",clockBand:"below",clockThresholdSeconds:60}`.
+This can collect bounded actual engine evidence; it is not an exhaustive
+search. Then repeat the investigation, without rendering a graphic. If no
+matching moves are recorded at all, broaden the requested scope or examine
+missing clocks separately.
+
+All stored decision metrics, actual reply geometry, exchange chains,
+position examples, and longitudinal engine comparisons now use the same
+clock-band predicate that selects the sampled moves. Terminal position-only
+engine searches, even those with a favorable final evaluation, cannot
+qualify as played decisions. Unselected clock buckets are omitted rather
+than displaying a misleading zero. Whole-game results, openings and clock
+summary totals remain the surrounding cohort, not standalone “endgame
+wins” or causally attributable time-pressure losses. The response reports
+matching archived decisions and distinct measured decisions (deduplicated
+across search budgets); compatible per-profile sample and comparison counts
+remain separate. These are sampled measurements, not comprehensive chess
+skill estimates. Known-clock bands have exact denominators, even by phase.
+If unsupported time controls were never indexed by move phase, an unknown
+clock + phase denominator is reported as a lower/upper bound rather than
+an invented exact count. Unknown clocks are not zero seconds.
+
+**Qualification:** The actual MCP SDK client invoked the production tool
+registration and text/structured paths through the real local consumer HTTP
+server and real private archive HTTP helper (isolated loopback, not hosted
+Unix-socket or consumer-client qualification). Stockfish 19 had actually
+measured all eight decisions in four synthetic legal endgame controls
+(two capture/recapture losses and two observed opponent forks). An
+independent oracle from the PGN comments expected one 30-second decision,
+one exactly-60-second decision, and six unknown-clock decisions. All three
+scoped requests also combined a period, player color, opening, time class,
+source, rated status, absolute opponent Elo and relative opponent Elo filter.
+Returned denominators and measured decisions were exactly 1/1, 1/1 and 6/6;
+exchange errors occurred once in each known band, both actual fork replies
+were observed only in the unknown band. Every returned example had its
+matching pre-move clock, while the surrounding four losses were retained
+as whole-game context. An empty strict <30s request found zero matching
+decisions, not zero mistakes among unmeasured decisions, and there was no
+new network or engine call.
+
+Separate six-month controlled samples qualified compatible window
+comparisons: six distinct unknown-clock measured decisions across two
+budgets with nine total measurement rows, out of twelve matching archived
+decisions (50%). The unmeasured low-clock band yielded no comparison. A
+checked-in, anonymized actual Lichess CC0 game with stripped clock headers
+contained 32 White decisions; the unknown-clock total was exactly 32, but
+its unindexed endgame-specific unknown-clock count correctly remained a
+0–32 range rather than claiming a known phase denominator. No additional
+public-data download, account access or deployment was required.
+
+Focused regression and qualification: 37/37 passed, including the actual
+MCP/Stockfish path, native CLI, archive persistence and account-independent
+consumer extension. A deliberately wide 30-group/four-profile scoped
+response stayed within 85 KiB after compacting repeated per-group scope
+metadata without dropping group result counts or denominator bounds.

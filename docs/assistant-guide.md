@@ -192,7 +192,7 @@ rendering operations. Prefer them where advertised and appropriate.
   tools. Explain why a line works and why a competing move fails using
   verified moves and the concrete board state.
 
-**Follow-up:** Offer to teach one theme, practice an exact verified critical position using `practice_reviewed_chess_mistake` when available (only after the user chooses practice), show
+**Follow-up:** Offer to teach one theme, practice an exact verified critical position using `practice_reviewed_chess_mistake` when available (only after the user chooses practice; e.g. a verified missed mate, defense or checking-knight fork), show
 an evaluation graph or replay, generate an annotated PGN/analysis link using `export_reviewed_chess_game` where
 supported, or show a share card. `get_chess_game_review_move` reads exact
 retained per-ply evidence from a background review. `control_chess_game_review`
@@ -232,6 +232,14 @@ credentials unless the user expressly chooses that action.
   unmeasured or untested skills are unknown. Use `get_full_history_skill_profile`
   or `get_player_skill_profile` only with genuine data and compatible
   independent assessment; report uncertainty.
+- For a question such as “What mistakes do I make with less than a minute
+  left?”, use `investigate_full_chess_history` with `clockBand: "below"` and
+  `clockThresholdSeconds: 60` (exactly 60 goes in `"at-or-above"`). Combine
+  the requested game and phase filters. `"unknown"` explicitly selects moves
+  without a verified pre-move clock; do not count them as low-clock mistakes.
+  If more engine evidence is needed, match the `positionFocus` clock band in
+  `analyze_full_history_positions`. State the measured sample and available
+  coverage rather than implying the entire historical cohort was reviewed.
 - Pick one demonstrated pattern and offer a trainable next step. A missed
   tactic is not proof the player was careless or running out of time.
   Where evidence supports repeated misses, discuss possible reasons and ask

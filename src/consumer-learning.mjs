@@ -565,8 +565,9 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       state.historyTruncated=true;
     }
     for(const row of verified.rows){
-      if(state.personalExposureKeys.includes(row.id))continue;
-      if(state.personalExposureKeys.length<LEARNING_MAX_HISTORY)state.personalExposureKeys.push(row.id);
+      const positionKey=personalPositionKey(row.fen);
+      if(state.personalExposureKeys.includes(positionKey))continue;
+      if(state.personalExposureKeys.length<LEARNING_MAX_HISTORY)state.personalExposureKeys.push(positionKey);
       else{state.personalExposureUnknown=true;state.historyTruncated=true;}
     }
     state.queue=verified.rows.map(x=>x.id);

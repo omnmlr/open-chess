@@ -312,6 +312,17 @@ rather than inventing an exercise. A sample of measured positions is
 not exhaustive game history, and a PGN result alone is not identity
 verification or proof of externally completed real-world play.
 
+The **individual** game-review practice workflow also supports a narrowly
+proven missed checking knight fork. It enumerates every legal root checking
+knight move, all check replies, legal capture of the original rook/queen target,
+and immediate recaptures. Material gain must survive the checked sequence and
+the historical/standalone solution sets must match; it does not grade arbitrary
+engine alternatives. See [the specific proof and native controls](premium-game-review.md#practice-a-reviewed-mistake).
+The new fork has its own durable drill ID, so prior defense practice on the
+same board retains its original topic, completion and recall schedule. Both
+share the existing board-exposure key and remain familiar, never fresh
+diagnostic evidence.
+
 The token retains at most six personal exercises, without player names,
 game IDs, PGN archives or conversation content. Older personal entries
 can be evicted; this is disclosed as truncated history. A bounded

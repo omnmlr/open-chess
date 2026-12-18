@@ -30,6 +30,7 @@ export const archiveInvestigation={...archiveQuery,
   focus:z.enum(INVESTIGATION_FOCI).optional(),groupBy:z.enum(INVESTIGATION_GROUPS).optional(),
   sort:z.enum(INVESTIGATION_SORTS).optional(),minimumGames:z.number().int().min(1).max(1000).optional(),
   clockThresholdSeconds:z.number().int().min(1).max(3600).optional(),
+  clockBand:z.enum(['below','at-or-above','unknown']).optional().describe('Restrict previously sampled decision evidence and concrete mistakes to the selected pre-move clock band; whole-game results and clock denominators remain the surrounding cohort. Unknown is not zero seconds.'),
   limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(100000).optional(),
   phase:z.enum(['opening','middle','endgame']).optional()};
 

@@ -14,7 +14,7 @@ import {reviewCompletedGamePage,ADVANCED_LIMITS,scoreForSide} from './consumer-a
 import {analyzeRootCandidatesBatch,boundedInteger} from './engine.mjs';
 import {careerClockRows,careerPhase,careerTimeControl} from './career-clocks.mjs';
 import {identifyOpening} from './openings.mjs';
-import {reviewMoveMotifs,proveImmediateDefense} from './review-tactical-geometry.mjs';
+import {reviewMoveMotifs,proveImmediateDefense,proveCheckingKnightForks} from './review-tactical-geometry.mjs';
 import {explainReviewChoicesBatch,summarizeAdvantageHandling,fitReviewExplanationBudget} from './review-explanations.mjs';
 import {normalizeReviewPresentation,presentationFromPgnHeaders,withoutPresentationAvatars,attachReviewPresentation} from './review-presentation.mjs';
 import {scoreMoveQuality,summarizeMoveQuality,MOVE_QUALITY_CATEGORIES,REVIEW_METRICS_VERSION} from './review-metrics.mjs';
@@ -255,6 +255,10 @@ function bestSan(move,uci){
   try{const b=checkedBoard(move.before);return b.moves({verbose:true}).find(x=>toUci(x)===uci)?.san??null;}
   catch{return null;}
 }
+function forkPracticeCandidate(record,move){
+  return record.accuracyEligible&&record.expectedScoreLoss>.05&&record.bestUci!==move.uci&&
+    record.alternativeMotifs.includes('fork-geometry')&&/^N.*\+$/.test(bestSan(move,record.bestUci)??'');
+}
 function clockReport(game,rows){
   const out={};
   for(const color of ['w','b']){
@@ -315,6 +319,7 @@ function moments(game,rows,highlights=[]){
       ...(evidence?{explanationEvidence:evidence}:{}),
       ...(r.critical==='missed-mate-in-one'?{practiceGoal:'Find a legal checkmate in one.'}:
         r.critical==='played-move-allows-immediate-mate'?{practiceGoal:'Find a legal move that permits no immediate opposing checkmate.'}:
+        forkPracticeCandidate(r,m)?{practiceGoal:'A checking knight fork may support an exact missed-tactic exercise. Verify all replies on request before claiming that a drill exists.'}:
         {practiceGoal:'Compare legal candidate moves; a unique puzzle answer is not established.'})};
   });
 }
@@ -558,9 +563,10 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       const {state,game}=getState(input);
       const ply=boundedInteger(input.ply,'ply',1,game.plies.length);
       const reviewed=allRecords(state,game).find(r=>r.ply===ply);
-      if(!reviewed||!['missed-mate-in-one','played-move-allows-immediate-mate'].includes(reviewed.critical))
-        throw fail('no_review_practice','Choose a reviewed exact missed mate in one or preventable immediate mate; engine candidate comparisons alone do not establish an answer key.');
       const move=game.plies[ply-1],prefix=game.plies.slice(0,ply-1).map(x=>x.uci);
+      const forkCandidate=reviewed&&forkPracticeCandidate(reviewed,move);
+      if(!reviewed||!['missed-mate-in-one','played-move-allows-immediate-mate'].includes(reviewed.critical)&&!forkCandidate)
+        throw fail('no_review_practice','Choose a reviewed missed mate, preventable immediate mate or qualifying checking knight fork. Engine candidate comparisons alone do not establish an answer key.');
       const root=createReplay(game.startFen);
       for(const u of prefix)root.play(u);
       if(root.terminal()||root.board.fen()!==move.before)throw invalidToken();
@@ -570,7 +576,7 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
         solutions=exact(root.board);
         if(!solutions.length||solutions.includes(move.uci)||
           JSON.stringify(solutions)!==JSON.stringify(exact(checkedBoard(move.before))))throw fail('no_review_practice','No standalone exact mating exercise was verified.');
-      }else{
+      }else if(reviewed.critical==='played-move-allows-immediate-mate'){
         const history=proveImmediateDefense({fen:game.startFen,moves:prefix,played:move.uci});
         const standalone=proveImmediateDefense({fen:move.before,played:move.uci});
         const keys=r=>r.safeMoves?.map(x=>x.uci).sort();
@@ -579,6 +585,18 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
           !standalone.played.opponentMates.length||!solutions?.length||
           JSON.stringify(solutions)!==JSON.stringify(keys(standalone)))
           throw fail('no_review_practice','The defense depends on historical state or did not prove a standalone exact exercise.');
+      }else{
+        // A good-looking geometric fork or a Stockfish PV alone is not a
+        // puzzle answer. Require the exact finite all-reply material proof,
+        // including historical draws, and independently verify that the
+        // standalone board has the identical complete set of answers.
+        const history=proveCheckingKnightForks({fen:game.startFen,moves:prefix});
+        const standalone=proveCheckingKnightForks({fen:move.before});
+        const keys=r=>r.solutions.map(x=>x.uci).sort();
+        solutions=keys(history);kind='checking-knight-fork';
+        if(history.status!=='exact-enumeration'||standalone.status!=='exact-enumeration'||!solutions.includes(reviewed.bestUci)||
+          solutions.includes(move.uci)||JSON.stringify(solutions)!==JSON.stringify(keys(standalone)))
+          throw fail('no_review_practice','No exact standalone checking-knight fork survived every legal reply with material gain. Discuss the candidate lines instead.');
       }
       if(solutions.length>32)throw fail('no_review_practice','The position has too many valid answers for the bounded practice service.');
       const receipt=Object.freeze({});

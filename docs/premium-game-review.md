@@ -50,8 +50,8 @@ continuation token in its ordinary explanation.
 
 ## Practice a reviewed mistake
 
-If a player explicitly asks to rehearse a reviewed exact missed mate in one
-or a preventable immediate mate, the service can start the existing learning
+If a player explicitly asks to rehearse a reviewed exact missed mate in one,
+a preventable immediate mate or a qualifying checking knight fork, the service can start the existing learning
 workflow without accepting an answer key from the assistant. Use the same
 reviewer key and the player's latest private review continuation:
 
@@ -70,10 +70,50 @@ solutions sealed in the existing learning continuation until normal hints or
 feedback reveal them. Any legal immediate mating solution or any legal move
 avoiding all immediate opponent mates is accepted for its respective goal.
 The defensive exercise does not establish that the position is otherwise
-winning or drawing. Existing bounded session retention and optional timing
+winning or drawing. For a scored missed checking knight fork, the review must
+identify a different best-choice candidate with a fork motif and an expected-score
+loss exceeding five points on OpenChess's finite engine metric. On request,
+the learning bridge checks **all** legal root moves; an accepted checking knight
+fork must leave its original opposing rook or queen legally capturable by the
+knight on the next turn after *every* legal answer to the check. At least one
+nominal material point (100 centipawn units) must remain gained after all immediate
+legal recaptures. Automatic draws and immediate opposing checkmates are excluded
+in that checked sequence. The same full accepted answer set must hold at the
+historical and standalone positions, contain the engine candidate, and exclude
+the recorded move. This is a precise bounded tactical exercise, not a proof of
+the best move or eventual win. A review may offer to check whether a fork exercise
+exists without claiming its answer is already proven.
+
+An authored control with `1. h3 Qc6` from the position `8/4k3/3q4/8/8/4N3/6PP/7K w - - 0 1`
+produced Stockfish 19's `Nf5+` candidate and a recorded `Nxd6` queen capture in its
+selected line. Native `go perft 1` independently confirmed all seven legal check
+replies, the capture after each, and the two immediate king recaptures. The minimum
+gain across those branches is six nominal points. The visually identical fork
+without a surviving pawn reaches an automatic insufficient-material draw and is
+not graded as this material-gain exercise. Adding a black knight on g7 also
+rejects the apparent fork: `...Nxf5` is a legal check answer. These are authored
+controls, not general tactical-recall or consumer-model benchmarks.
+
+An independent follow-up confirmed all five native tests and authored distinct
+rejection controls: with a black rook on a2, `Nf5+ Kd7 Nxd6 Ra1#` is a legal
+counter-mate, so the visually apparent fork is not graded. A 15-ply historical
+cycle reached the same standalone fork board with four prior occurrences of
+the post-fork position; the fork is rejected under history because its next
+occurrence is an automatic fivefold draw. Stockfish 19 independently checked
+17 legal root/prefix states. The 147-halfmove control still permits the finite
+criterion, while 148 and 149 reject due to automatic 75-move termination.
+This reinforces the bounded criterion without claiming deeper engine optimality
+or excluding discretionary draw claims.
+
+Existing bounded session retention and optional timing
 apply. This is familiar practice from previously reviewed material, never a
 fresh independent skill assessment. General engine alternatives remain
 ungraded comparison evidence where no exact answer contract is established.
+
+Reproduce the actual local MCP workflow, native perft and same-board learning
+history tests with `OPENCHESS_TEST_STOCKFISH=/absolute/path/to/stockfish node
+--test test/review-fork-practice.test.mjs`. This qualifies the protocol and engine
+implementation, not a live named consumer assistant.
 
 ## What the evidence means
 

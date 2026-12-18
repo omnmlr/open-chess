@@ -1,11 +1,13 @@
 // Internal bridge from the current-process verified career-analysis receipt
 // to familiar practice. No public caller can supply a reference move or
-// arbitrary grading key. Exact immediate-mate attacks and defenses are gradable.
+// arbitrary grading key. Exact immediate-mate attacks, defenses and narrowly
+// proven checking knight forks are gradable.
 import {createHash} from 'node:crypto';
 import {extractCareerDrills,readCareerEngineEvidence} from './career-engine.mjs';
 import {careerGameKey} from './career-history.mjs';
 import {checkedBoard,toUci,pushUci,automaticTermination} from './rules.mjs';
 import {readReviewPracticeReceipt} from './premium-game-review.mjs';
+import {proveCheckingKnightForks} from './review-tactical-geometry.mjs';
 
 export const PERSONAL_LEARNING_LIMIT=6;
 const ID=/^[0-9a-f]{32}$/;
@@ -13,6 +15,12 @@ const UCI=/^[a-h][1-8][a-h][1-8][qrbn]?$/;
 export function personalPositionKey(fen){
   return createHash('sha256').update('openchess-personal-mate-v1:'+fen.split(' ').slice(0,4).join(' ')).digest('hex').slice(0,32);
 }
+// Existing personal mate/defense IDs are durable. The new fork task gets its
+// own stable drill key, but exposure/familiarity remains keyed to the board.
+// Thus a second drill on the same board cannot reinterpret old completions.
+const personalDrillKey=(fen,kind)=>kind==='checking-knight-fork'
+  ?createHash('sha256').update('openchess-personal-checking-knight-fork-v1:'+personalPositionKey(fen)).digest('hex').slice(0,32)
+  :personalPositionKey(fen);
 function exactImmediateMates(fen){
   const b=checkedBoard(fen),accepted=[];
   for(const m of b.moves({verbose:true})){
@@ -78,20 +86,21 @@ export function verifiedPersonalMates({games,player,engineEvidence,limit=PERSONA
  * arbitrary UCI solutions and diagnostic claims are not accepted. */
 export function verifiedReviewPracticeDrills(receipt){
   const item=readReviewPracticeReceipt(receipt),fen=checkedBoard(item.fen).fen();
-  const solutions=item.kind==='defend-mate-one'?exactDefenses(fen,item.played):exactImmediateMates(fen);
+  const solutions=item.kind==='defend-mate-one'?exactDefenses(fen,item.played):item.kind==='checking-knight-fork'
+    ?proveCheckingKnightForks({fen}).solutions.map(x=>x.uci).sort():exactImmediateMates(fen);
   if(!solutions.length||solutions.length>32||solutions.includes(item.played)||
     JSON.stringify(solutions)!==JSON.stringify(item.solutions)||
     !Number.isSafeInteger(item.ply)||item.ply<1||item.ply>1000)
     throw Error('The authenticated review exercise no longer matches the legal standalone position.');
-  return {rows:[{id:personalPositionKey(fen),fen,ply:item.ply,solutions,...(item.kind?{kind:item.kind}:{})}],comparisonOnly:0};
+  return {rows:[{id:personalDrillKey(fen,item.kind),fen,ply:item.ply,solutions,...(item.kind?{kind:item.kind}:{})}],comparisonOnly:0};
 }
 
 /** Expand a previously encrypted/authenticated descriptor to the shared
  * lesson contract. Revalidate its bounded shape and identity. The exact
  * answers were independently enumerated before the service sealed it. */
 export function personalLesson(x){
-  if(!x||typeof x!=='object'||(Object.keys(x).some(k=>!['id','fen','ply','solutions','kind'].includes(k))||x.kind!==undefined&&x.kind!=='defend-mate-one')||!ID.test(x.id)||typeof x.fen!=='string'||x.fen.length>160||
-    personalPositionKey(x.fen)!==x.id||!Number.isSafeInteger(x.ply)||x.ply<1||x.ply>1000||
+  if(!x||typeof x!=='object'||(Object.keys(x).some(k=>!['id','fen','ply','solutions','kind'].includes(k))||x.kind!==undefined&&!['defend-mate-one','checking-knight-fork'].includes(x.kind))||!ID.test(x.id)||typeof x.fen!=='string'||x.fen.length>160||
+    personalDrillKey(x.fen,x.kind)!==x.id||!Number.isSafeInteger(x.ply)||x.ply<1||x.ply>1000||
     !Array.isArray(x.solutions)||!x.solutions.length||x.solutions.length>32||
     !x.solutions.every(u=>typeof u==='string'&&UCI.test(u))||new Set(x.solutions).size!==x.solutions.length)
     throw TypeError('Invalid sealed personal learning descriptor.');
@@ -103,6 +112,15 @@ export function personalLesson(x){
       'Check possible attacks on your king, open lines and vulnerable escape squares. A good defense may move the king, block a line, remove an attacker or create a counterthreat.'],
     explanation:'Verified: the opponent has no checkmate in one after your move. The recorded game move allowed one. This demonstrates an immediately safe alternative, not proof of a winning or drawing position. You are rehearsing a familiar completed-game position.',
     difficulty:2,minutes:2,kind:'independent-practice',proof:{status:'exhaustive-avoid-mate-in-one'},
+    source:{type:'verified-completed-game-derived'}};
+  if(x.kind==='checking-knight-fork')return {id:x.id,key:x.id,fen:x.fen,solutions:x.solutions,family:'personal-'+x.id,
+    type:'move',topic:'tactics',skill:'tactics',personal:true,sourcePly:x.ply,
+    title:'A missed knight fork from your completed game',
+    goal:'Find a checking knight move that also attacks a rook or queen you can capture next, with a net material gain even after an immediate recapture.',
+    hints:['Start with possible knight checks. See whether a knight could attack the king and a valuable second piece at once.',
+      'For each candidate, test every way the opponent can answer the check. Can the knight still capture its other target? Count any immediate recapture.'],
+    explanation:'Verified: after every legal answer to the check, the same forked rook or queen remains legally capturable by the knight. A positive nominal material gain survives any immediate recapture; automatic draws and immediate opposing mates are excluded within the checked sequence. Further play and the best move are not proved. The original completed-game move missed this exact tactical opportunity.',
+    difficulty:2,minutes:2,kind:'independent-practice',proof:{status:'exhaustive-checking-knight-fork'},
     source:{type:'verified-completed-game-derived'}};
   return {id:x.id,key:x.id,fen:x.fen,solutions:x.solutions,family:'personal-'+x.id,
     type:'move',topic:'mate',skill:'mate',personal:true,sourcePly:x.ply,

@@ -10,13 +10,14 @@ import {playedExchangeFact} from './career-pattern-facts.mjs';
 import {identifyOpening,findOpenings} from './openings.mjs';
 import {DEFAULT_POSITION} from 'chess.js';
 import {collectPatternCounts,FAVORABLE_ROOT,FAVORABLE_LOST_ON_MOVE,SERIOUS_ERROR} from './career-pattern-summary.mjs';
+import {focusLedgerSql} from './career-position-focus.mjs';
 
 const safeNum=(v,min,max,label)=>{if(!Number.isSafeInteger(v)||v<min||v>max)throw new RangeError('Invalid '+label+'.');return v;};
 const rnd=(v,d=2)=>Number.isFinite(v)?Math.round(v*10**d)/10**d:null;
 const pct=(n,d)=>d?rnd(100*n/d,1):null;
 const rates=(n,d)=>{const w=wilson95(n,d);return w?[rnd(w.lower*100,1),rnd(w.upper*100,1)]:null;};
 const clean=s=>String(s??'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,' ').slice(0,160);
-const optionsKeys=new Set(['filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','limit','offset','phase']);
+const optionsKeys=new Set(['filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','clockBand','limit','offset','phase']);
 const defaults={overview:'color',openings:'opening',clock:'timeClass',mistakes:'timeClass',endgame:'timeClass',progress:'month',opponents:'opponentBand'};
 const bucketSql={
   timeClass:'time_class',month:"strftime('%Y-%m',played_at/1000,'unixepoch')",
@@ -51,10 +52,17 @@ function validateOptions(options={}){
   if(!INVESTIGATION_FOCI.includes(focus)||!INVESTIGATION_GROUPS.includes(groupBy)||!INVESTIGATION_SORTS.includes(sort))throw new TypeError('Invalid investigation focus or grouping.');
   const phase=options.phase??(focus==='endgame'?'endgame':null);
   if(phase!==null&&!['opening','middle','endgame'].includes(phase))throw new TypeError('Invalid move phase.');
-  return {focus,groupBy,sort,phase,minimumGames:safeNum(options.minimumGames??1,1,1000,'minimum games'),
+  const clockBand=options.clockBand??null;
+  if(clockBand!==null&&!['below','at-or-above','unknown'].includes(clockBand)||options.clockBand===null)throw new TypeError('Invalid clock band.');
+  return {focus,groupBy,sort,phase,clockBand,minimumGames:safeNum(options.minimumGames??1,1,1000,'minimum games'),
     clockThresholdSeconds:safeNum(options.clockThresholdSeconds??60,1,3600,'clock threshold'),
     limit:safeNum(options.limit??12,1,30,'group page size'),offset:safeNum(options.offset??0,0,100000,'group offset'),filters:options.filters??{}};
 }
+const clockBandNames=['below','at-or-above','unknown'];
+const selectedClockBands=({clockBand})=>clockBand?[clockBand]:clockBandNames;
+const decisionFocus=({phase,clockBand,clockThresholdSeconds})=>({...(phase?{phase}:{}),clockBand,...(clockBand==='unknown'?{}:{clockThresholdSeconds})});
+const decisionPredicate=settings=>settings.clockBand?focusLedgerSql(decisionFocus(settings)):{sql:settings.phase?' AND e.phase=?':'',params:settings.phase?[settings.phase]:[]};
+const clockScopeName=({clockBand,clockThresholdSeconds})=>clockBand==='unknown'?'unknown pre-move clock':clockBand==='below'?`pre-move clock below ${clockThresholdSeconds}s`:`pre-move clock at or above ${clockThresholdSeconds}s`;
 const clockMethod='Observed remaining time immediately before the move; strict less-than threshold. Adjacent same-side Fischer clocks only; missing and edited clock intervals excluded. Different time controls have different opportunities to reach this threshold.';
 const scoreSpec='(coalesce(sum(outcome=\'win\'),0)+0.5*coalesce(sum(outcome=\'draw\'),0))/count(*) AS score';
 const ratingSpec=`count(rating) AS rating_n, CASE WHEN source!='pgn' AND rated=1 THEN count(relative_rating) ELSE 0 END AS baseline_n,
@@ -71,7 +79,26 @@ function shapeClock(x,ownMoves,{phase,clockThresholdSeconds}){
     atOrAboveMeanElapsedSeconds:rnd(r.above_elapsed_avg),
     belowThresholdSeconds:clockThresholdSeconds,phase};
 }
-function shapeGame(x,settings,clockRow){
+/** Known-clock bands have exact move denominators even in a phase. Missing
+ * clock rows from unsupported controls have no indexed phase; expose a range
+ * rather than inventing which phase those decisions belong to. */
+function clockDecisionScope(row,wholeMoves,allIndexed,settings){
+  const observed=row?.observed??0,indexed=row?.indexed_n??0,missingUnindexed=Math.max(0,wholeMoves-allIndexed);
+  const unknownIndexed=indexed-observed;
+  const low=settings.clockBand==='below'?row?.below??0:settings.clockBand==='at-or-above'?observed-(row?.below??0):unknownIndexed+(settings.phase?0:missingUnindexed);
+  const high=settings.clockBand==='unknown'&&settings.phase?unknownIndexed+missingUnindexed:low;
+  return {phase:settings.phase,clockBand:settings.clockBand,clockThresholdSeconds:settings.clockBand==='unknown'?null:settings.clockThresholdSeconds,
+    matchingArchiveDecisions:low===high?low:null,matchingArchiveDecisionsRange:[low,high],
+    observedClockDecisionsInPhase:observed,clockIndexedDecisionsInPhase:indexed,unindexedWholeGameDecisions:missingUnindexed,
+    meaning:low===high?'Exact matching decision count across committed selected games. Missing or unsupported clocks are not zero seconds.':
+      'Matching unknown-clock decisions form this bound: unsupported/unindexed controls have no stored move phase, so their exact phase-specific count is unknown.'};
+}
+function compactGroupDecisionScope(row,wholeMoves,allIndexed,settings){
+  const d=clockDecisionScope(row,wholeMoves,allIndexed,settings);
+  return {matchingArchiveDecisions:d.matchingArchiveDecisions,matchingArchiveDecisionsRange:d.matchingArchiveDecisionsRange,
+    ...(d.matchingArchiveDecisions===null?{unindexedWholeGameDecisions:d.unindexedWholeGameDecisions}:{})};
+}
+function shapeGame(x,settings,clockRow,allIndexed){
   return {bucket:x.bucket===null?null:clean(x.bucket),label:x.bucket===null?'Unrecorded':settings.groupBy==='opening'?clean(x.opening_name??x.bucket):clean(x.bucket),
     pool:poolName(x),...(x.opening_color?{color:x.opening_color}:{}),...(settings.groupBy==='opening'&&x.eco_count===1?{eco:x.eco}:{}),
     results:rateRecord(x),moves:x.moves,explicitTimeForfeitLosses:x.flagged,lowMaterialPhaseGames:x.endgame,
@@ -80,7 +107,8 @@ function shapeGame(x,settings,clockRow){
     ...(x.baseline_n?{opponentRelativeReference:{games:x.baseline_n,observedScorePercentage:rnd(100*x.observed,1),
       expectedScorePercentage:rnd(100*x.expected,1),differencePoints:rnd(100*(x.observed-x.expected),1),
       meaning:'Descriptive logistic 400-point relative-rating reference in this rated provider pool; neither causal nor official calibrated probability.'}}:{}),
-    firstAt:x.first_at,lastAt:x.last_at,clock:shapeClock(clockRow,x.moves,settings)};
+    firstAt:x.first_at,lastAt:x.last_at,clock:shapeClock(clockRow,x.moves,settings),
+    ...(settings.clockBand?{decisionScope:compactGroupDecisionScope(clockRow,x.moves,allIndexed,settings)}:{})};
 }
 function engineShape(x){
   return {games:x.games,moves:x.moves,finalPositions:x.final_positions??0,comparableCentipawnMoves:x.cp_n,
@@ -97,7 +125,7 @@ const engineAgg=`count(DISTINCT e.gkey) games,coalesce(sum(e.final=0),0) moves,c
  count(CASE WHEN e.final=0 AND (e.best_cp IS NOT NULL OR e.best_mate IS NOT NULL) THEN 1 END) evaluation_n,
  count(DISTINCT CASE WHEN e.final=0 AND (e.best_cp IS NOT NULL OR e.best_mate IS NOT NULL) THEN e.gkey END) evaluation_games`;
 
-const clockAgg=`count(c.remaining) observed,count(DISTINCT CASE WHEN c.remaining IS NOT NULL THEN c.gkey END) clock_games,
+const clockAgg=`count(*) indexed_n,count(c.remaining) observed,count(DISTINCT CASE WHEN c.remaining IS NOT NULL THEN c.gkey END) clock_games,
  count(c.elapsed) elapsed_n,coalesce(sum(c.remaining<?),0) below,count(DISTINCT CASE WHEN c.remaining<? THEN c.gkey END) below_games,
  avg(c.elapsed) elapsed_avg,avg(CASE WHEN c.remaining<? THEN c.elapsed END) below_elapsed_avg,avg(CASE WHEN c.remaining>=? THEN c.elapsed END) above_elapsed_avg`;
 
@@ -107,21 +135,24 @@ function outcomeShape(rows){
 }
 
 function measurements(db,selectedCte,params,settings,visibleGids){
-  const phase=settings.phase,phaseSql=phase?' AND e.phase=?':'',ph=phase?[phase]:[];
-  const joined=` FROM ${engine} e JOIN selected g ON g.job=e.job AND g.gkey=e.gkey LEFT JOIN ${clock} c ON c.job=e.job AND c.gkey=e.gkey AND c.ply=e.ply WHERE 1=1`;
+  const phase=settings.phase,{sql:scopeSql,params:scopeArgs}=decisionPredicate(settings);
+  const joining=` FROM ${engine} e JOIN selected g ON g.job=e.job AND g.gkey=e.gkey LEFT JOIN ${clock} c ON c.job=e.job AND c.gkey=e.gkey AND c.ply=e.ply`;
+  const joined=joining+' WHERE 1=1';
   const run=(query,args=[])=>db.prepare(selectedCte+' '+query).all(...params,...args);
   // Separate engine name and resource budget; never average unlike estimates.
   // Limit profile list in tool output and disclose any omitted profiles.
-  const profileCount=run('SELECT count(*) n FROM (SELECT engine,nodes FROM '+engine+' e JOIN selected g ON g.job=e.job AND g.gkey=e.gkey WHERE 1=1'+phaseSql+' GROUP BY engine,nodes)',ph)[0].n;
-  const profiles=run('SELECT e.engine,e.nodes,'+engineAgg+joined+phaseSql+' GROUP BY e.engine,e.nodes ORDER BY games DESC,e.engine,e.nodes LIMIT 4',ph);
-  const selectedGames=run('SELECT count(DISTINCT e.gkey) n'+joined+phaseSql,ph)[0].n;
+  const profileCount=run('SELECT count(*) n FROM (SELECT e.engine,e.nodes'+joined+scopeSql+' GROUP BY e.engine,e.nodes)',scopeArgs)[0].n;
+  const profiles=run('SELECT e.engine,e.nodes,'+engineAgg+joined+scopeSql+' GROUP BY e.engine,e.nodes ORDER BY games DESC,e.engine,e.nodes LIMIT 4',scopeArgs);
+  const selectedGames=run('SELECT count(DISTINCT e.gkey) n'+joined+scopeSql,scopeArgs)[0].n;
+  const measuredDecisionCount=settings.clockBand?run('SELECT count(*) n FROM (SELECT e.gkey,e.ply'+joined+scopeSql+' GROUP BY e.gkey,e.ply)',scopeArgs)[0].n:null;
   const out=[];
   for(const x of profiles){
-    const bound=' AND e.engine=? AND e.nodes=?',boundArgs=[x.engine,x.nodes],allArgs=[...ph,...boundArgs];
-    const base=joined+phaseSql+bound;
+    const bound=' AND e.engine=? AND e.nodes=?',boundArgs=[x.engine,x.nodes],allArgs=[...scopeArgs,...boundArgs];
+    const base=joined+scopeSql+bound;
     const byClock=run(`SELECT CASE WHEN c.remaining IS NULL THEN 'unknown' WHEN c.remaining<? THEN 'below' ELSE 'at-or-above' END band,${engineAgg}`+base+' GROUP BY band',[settings.clockThresholdSeconds,...allArgs]);
     const byPhase=run('SELECT e.phase,'+engineAgg+base+' GROUP BY e.phase',allArgs);
     const patterns=collectPatternCounts(run,base,allArgs,settings.clockThresholdSeconds);
+    if(settings.clockBand)for(const band of clockBandNames)if(band!==settings.clockBand)delete patterns.conversionUnderClock.buckets[band];
     const perGame=run(`SELECT g.outcome,
       count(DISTINCT CASE WHEN e.final=0 AND (e.best_cp>=200 OR e.best_mate>0) THEN e.gkey END) favorable,
       count(DISTINCT CASE WHEN e.final=0 AND (e.best_cp<=-200 OR e.best_mate<0) THEN e.gkey END) unfavorable,
@@ -133,12 +164,12 @@ function measurements(db,selectedCte,params,settings,visibleGids){
       SELECT e.mate_handled,row_number() OVER(PARTITION BY e.gkey ORDER BY e.ply) AS rn
       `+base+' AND e.mate_opportunity=1 AND e.final=0) WHERE rn=1',allArgs)[0];
     const immediateDefense=run('SELECT count(DISTINCT CASE WHEN e.immediate_defense_failure=1 THEN e.gkey END) games,coalesce(sum(e.immediate_defense_failure=1),0) moves,count(e.immediate_defense_failure) checked'+base+' AND e.final=0',allArgs)[0];
-    const motifCounts=run(`SELECT j.value motif,count(*) moves,count(DISTINCT e.gkey) games FROM ${engine} e JOIN selected g ON g.job=e.job AND g.gkey=e.gkey JOIN json_each(coalesce(e.motifs_json,'[]')) j
-      WHERE e.final=0 AND (e.cp_loss>=100 OR e.expected_loss>=0.1)`+phaseSql+bound+' GROUP BY j.value ORDER BY games DESC,j.value LIMIT 8',allArgs);
+    const motifCounts=run(`SELECT j.value motif,count(*) moves,count(DISTINCT e.gkey) games ${joining} JOIN json_each(coalesce(e.motifs_json,'[]')) j
+      WHERE e.final=0 AND (e.cp_loss>=100 OR e.expected_loss>=0.1)`+scopeSql+bound+' GROUP BY j.value ORDER BY games DESC,j.value LIMIT 8',allArgs);
     // Examples reconstruct only a few selected completed games. Return the
     // exact sampled position, not raw private PGN or guessed player identity.
     const examplesQuery=`e.gkey,e.ply,e.phase,e.cp_loss,e.expected_loss,e.mate_opportunity,e.mate_handled,e.immediate_defense_failure,e.best_cp,e.best_mate,e.best_uci,e.played_cp,e.played_mate,e.evidence_version,e.motifs_json,e.reply_motifs_json,c.remaining,g.played_at,g.source,g.source_id`;
-    const prioritizeClock=settings.focus==='clock';
+    const prioritizeClock=settings.focus==='clock'&&!settings.clockBand;
     const rawExamples=run(`SELECT ${examplesQuery}`+base+
       ` AND e.final=0 AND (e.cp_loss>=100 OR e.expected_loss>=0.1 OR e.immediate_defense_failure=1 OR (e.mate_opportunity=1 AND e.mate_handled=0))
       ORDER BY ${prioritizeClock?'(c.remaining IS NOT NULL AND c.remaining<?) DESC,':''}(e.mate_opportunity=1 AND e.mate_handled=0) DESC,e.expected_loss DESC,e.cp_loss DESC,e.gkey,e.ply LIMIT 3`,
@@ -179,15 +210,15 @@ function measurements(db,selectedCte,params,settings,visibleGids){
       '(e.exchange_truncated=0 AND e.exchange_material_cp<0) DESC,e.expected_loss DESC,e.cp_loss DESC,e.gkey,e.ply');
     for(const motif of patterns.actualReplyMotifs.slice(0,2))exampleFor('opponent-'+motif.motif,"e.evidence_version>=3 AND EXISTS(SELECT 1 FROM json_each(e.reply_motifs_json) WHERE value=?)",[motif.motif]);
     for(const motif of motifCounts.slice(0,2))if(motif.games>=2)exampleFor('geometry-'+motif.motif,"(e.cp_loss>=100 OR e.expected_loss>=0.1) AND EXISTS(SELECT 1 FROM json_each(e.motifs_json) WHERE value=?)",[motif.motif]);
-    if(patterns.conversionUnderClock.buckets.below.suchGamesEventuallyLost)exampleFor('favorable-under-clock-loss',"c.remaining<? AND g.outcome='loss' AND "+FAVORABLE_ROOT,
+    if(patterns.conversionUnderClock.buckets.below?.suchGamesEventuallyLost)exampleFor('favorable-under-clock-loss',"c.remaining<? AND g.outcome='loss' AND "+FAVORABLE_ROOT,
       [settings.clockThresholdSeconds],true,FAVORABLE_LOST_ON_MOVE+' DESC,g.flagged DESC,e.expected_loss DESC,e.cp_loss DESC,e.gkey,e.ply');
     const gameGroup=visibleGids.length?run('SELECT g.gid,'+engineAgg+base+' AND g.gid IN ('+visibleGids.map(()=>'?').join(',')+') GROUP BY g.gid', [...allArgs,...visibleGids]):[];
     const openingStats=settings.groupBy==='opening'&&(!phase||phase==='opening')&&visibleGids.length?
       run('SELECT g.gid,'+engineAgg+base+" AND e.phase='opening' AND g.gid IN ("+visibleGids.map(()=>'?').join(',')+') GROUP BY g.gid',[...allArgs,...visibleGids]):[];
-    out.push({engine:clean(x.engine),requestedNodesPerSearch:x.nodes,...engineShape(x),decisionCoverage:'Sampled exact same-root searches; not all eligible moves, not human accuracy.',clockBuckets:Object.fromEntries(['below','at-or-above','unknown'].map(k=>[k,engineShape(byClock.find(x=>x.band===k)??{games:0,moves:0,cp_n:0,large_cp:0,large_games:0,expected_n:0,expected_drop:0})])),
+    out.push({engine:clean(x.engine),requestedNodesPerSearch:x.nodes,...engineShape(x),decisionCoverage:'Sampled exact same-root searches; not all eligible moves, not human accuracy.',clockBuckets:Object.fromEntries(selectedClockBands(settings).map(k=>[k,engineShape(byClock.find(x=>x.band===k)??{games:0,moves:0,cp_n:0,large_cp:0,large_games:0,expected_n:0,expected_drop:0})])),
       phases:Object.fromEntries(byPhase.map(x=>[x.phase,engineShape(x)])),favorableEstimatedPosition:{...resultFor('favorable'),threshold:'Exact bounded root >= +200cp or positive mate, mover-relative.'},
       unfavorableEstimatedPosition:{...resultFor('unfavorable'),threshold:'Exact bounded root <= −200cp or negative mate, mover-relative.'},
-      flaggedFinalPositionsMeasured:perGame.reduce((n,x)=>n+x.flagged_evaluated,0),flaggedWithFinalAdvantage:perGame.reduce((n,x)=>n+x.flagged_favorable,0),
+      flaggedFinalPositionsMeasured:settings.clockBand?null:perGame.reduce((n,x)=>n+x.flagged_evaluated,0),flaggedWithFinalAdvantage:settings.clockBand?null:perGame.reduce((n,x)=>n+x.flagged_favorable,0),
       firstMissedMateInOne:{games:firstMate.games,handled:firstMate.handled,missed:firstMate.games-firstMate.handled,
         handledPercentage:pct(firstMate.handled,firstMate.games),handledInterval95:rates(firstMate.handled,firstMate.games),meaning:'First observed legal mate-in-one opportunity per measured game, not all opportunities.'},
       failedImmediateMateDefense:{...immediateDefense,meaning:'Count of exact rule-based failures after a selectively triggered check; not all defensive opportunities.'},
@@ -197,13 +228,13 @@ function measurements(db,selectedCte,params,settings,visibleGids){
         comparableCentipawnMoves:g.cp_n,largeCentipawnLossMoves:g.large_cp,expectedScoreComparableMoves:g.expected_n,
         meanExpectedScoreLossPoints:g.expected_n?rnd(100*g.mean_expected):null,rootEvaluationMoves:g.evaluation_n}))});
   }
-  return {available:true,measuredGames:selectedGames,profileCount,profiles:out,omittedProfiles:Math.max(0,profileCount-out.length),phase};
+  return {available:true,measuredGames:selectedGames,profileCount,profiles:out,omittedProfiles:Math.max(0,profileCount-out.length),phase,...(settings.clockBand?{clockBand:settings.clockBand,measuredDecisionCount}:{})};
 }
 
 function priorities(result,openingReferenceForGroup=()=>null){
   const out=[],add=x=>{if(!out.some(y=>y.id===x.id))out.push(x);};
   const top=result.engine.profiles[0],all=result.overall;
-  if(all.explicitTimeForfeitLosses)add({id:'clock-discipline',topic:'clock management',observation:`${all.explicitTimeForfeitLosses}/${all.games} selected completed games are explicit time-forfeit losses.`,
+  if(all.explicitTimeForfeitLosses&&!result.clockBand)add({id:'clock-discipline',topic:'clock management',observation:`${all.explicitTimeForfeitLosses}/${all.games} selected completed games are explicit time-forfeit losses.`,
     action:'Choose offline timed puzzles or a training game. Use a short candidate-move checklist and check clock remaining after each phase.',
     searchQuery:'chess clock management candidate moves time pressure training exercises'});
   if(top){
@@ -217,7 +248,7 @@ function priorities(result,openingReferenceForGroup=()=>null){
       action:'Replay selected winning-position examples and practice limiting counterplay before converting. Do not infer the cause of the losses from these counts.',
       searchQuery:result.phase==='endgame'?'chess endgame technical winning position conversion reduce counterplay practice':'chess convert winning positions restrict counterplay technique lesson'});
     const b=top.clockBuckets.below,a=top.clockBuckets['at-or-above'];
-    if(b.comparableCentipawnMoves&&a.comparableCentipawnMoves&&b.largeCentipawnLossPercentage>a.largeCentipawnLossPercentage)add({id:'under-clock-pressure',topic:'decision making under time pressure',
+    if(b?.comparableCentipawnMoves&&a?.comparableCentipawnMoves&&b.largeCentipawnLossPercentage>a.largeCentipawnLossPercentage)add({id:'under-clock-pressure',topic:'decision making under time pressure',
       observation:`Large sampled centipawn losses: ${b.largeCentipawnLossMoves}/${b.comparableCentipawnMoves} below ${result.clockThresholdSeconds}s versus ${a.largeCentipawnLossMoves}/${a.comparableCentipawnMoves} at or above. Positions, controls and sampling differ.`,
       action:'Compare within the same pool and phase. Revisit a few measured positions using a practice timer; check threats before moving.',
       searchQuery:'chess practical calculation time pressure tactics candidate move training'});
@@ -226,7 +257,7 @@ function priorities(result,openingReferenceForGroup=()=>null){
       action:'Review the concrete lines and then test this motif independently using verified puzzles.',
       searchQuery:'chess '+motif.motif+' tactical patterns puzzles explained'});
     const patterns=top.patterns,clocked=patterns.conversionUnderClock.buckets.below;
-    if(clocked.suchGamesEventuallyLost)add({id:'favorable-under-clock-loss',topic:'converting advantages under a short clock',
+    if(clocked?.suchGamesEventuallyLost)add({id:'favorable-under-clock-loss',topic:'converting advantages under a short clock',
       observation:`${clocked.suchGamesEventuallyLost}/${clocked.gamesWithFavorableRoot} games with an observed favorable sampled root below ${result.clockThresholdSeconds}s ended in a loss; ${clocked.favorableToNonpositiveMoves}/${clocked.pairsWithExactPlayedEvaluation} paired favorable decisions crossed to nonpositive. Explicit flags: ${clocked.suchGamesExplicitlyFlagged}. Not a causal diagnosis.`,
       action:'Review the returned concrete position, then retry it with a practice clock. Compare untimed and timed decisions and distinguish a genuine bad move from a later flag.',
       searchQuery:'chess converting winning positions under time pressure clock management training'});
@@ -242,7 +273,7 @@ function priorities(result,openingReferenceForGroup=()=>null){
       action:'Use selected completed-game error positions to compare the chosen move with legal candidate moves.',
       searchQuery:'chess candidate moves calculate forcing replies training'});
   }
-  if(result.groupBy==='opening'){
+  if(result.groupBy==='opening'&&!result.clockBand){
     const groups=result.groupPage.groups.filter(g=>g.results.games>=5&&g.bucket!==null);
     const comparables=groups.filter(x=>x.openingContext?.otherNamedOpeningResults?.games>=5&&x.openingContext.differencePoints<0);
     const chosen=comparables.sort((a,b)=>a.openingContext.differencePoints-b.openingContext.differencePoints)[0]??groups.sort((a,b)=>a.results.scorePercentage-b.results.scorePercentage)[0];
@@ -260,8 +291,11 @@ function priorities(result,openingReferenceForGroup=()=>null){
         searchQuery:openingTopic});
     }
   }
-  if(!top)add({id:'measure-first',topic:'find specific mistakes',observation:result.engine.available?'No Stockfish decision samples are recorded for this selection.':'Stored engine evidence is not exposed by this operator.',
-    action:result.engine.available?'Select the relevant period/opening/time control and request bounded completed-game engine analysis before diagnosing tactical or positional weaknesses.':'Use an authorized supplied completed PGN analysis or the local toolkit before diagnosing specific mistakes.',
+  if(!top&&result.decisionScope?.matchingArchiveDecisions===0)add({id:'no-matching-clock-decisions',topic:'choose an observed clock scope',
+    observation:'No indexed archived decisions match this clock band and selected phase/cohort. Missing clocks are not evidence of time pressure.',
+    action:'Broaden the clock threshold, phase or selected games, or investigate the unknown-clock band separately. There are no matching decisions to submit for a new engine sample.',searchQuery:null});
+  else if(!top)add({id:'measure-first',topic:'find specific mistakes',observation:result.engine.available?'No Stockfish decision samples are recorded for this selection'+(result.clockBand?' ('+clockScopeName(result)+')':'')+'.':'Stored engine evidence is not exposed by this operator.',
+    action:result.engine.available?'Select the relevant period/opening/time control and request bounded completed-game engine analysis'+(result.clockBand?' using the same positionFocus clock band'+(result.phase?' and phase':''):'')+' before diagnosing tactical or positional weaknesses.':'Use an authorized supplied completed PGN analysis or the local toolkit before diagnosing specific mistakes.',
     searchQuery:null});
   // Prioritize the requested topic when several legitimate observations exist.
   const relevant={clock:['favorable-under-clock-loss','clock-discipline','under-clock-pressure'],endgame:['conversion','measured-decisions'],
@@ -335,7 +369,8 @@ function addOpeningContext(db,selected,params,groups){
  * missing months or pool-converted ratings. Each contrast uses three
  * earliest and three latest observed months within the selected date scope,
  * and abstains if there are fewer than six distinct months. */
-function progressWindows(db,selected,params,phase,withEngine){
+function progressWindows(db,selected,params,settings,withEngine){
+  const {phase,clockBand}=settings;
   const periods=selected+`, monthly AS (
     SELECT source,time_class,rated,strftime('%Y-%m',played_at/1000,'unixepoch') month,${records},
       count(rating) rating_n,sum(rating) rating_sum,
@@ -368,11 +403,12 @@ function progressWindows(db,selected,params,phase,withEngine){
   // Windows originate from the selected completed-game dates, not from
   // dates with convenient engine samples. Hold the same phase and recorded
   // engine/search-budget profile for each descriptive comparison.
-  const phaseSql=phase?' AND e.phase=?':'',engineRows=withEngine?db.prepare(periods+`
+  const {sql:scopeSql,params:scopeArgs}=decisionPredicate(settings),engineRows=withEngine?db.prepare(periods+`
     SELECT g.source,g.time_class,g.rated,w.window,e.engine,e.nodes,${engineAgg}
       FROM ${engine} e JOIN selected g ON g.job=e.job AND g.gkey=e.gkey
+      LEFT JOIN ${clock} c ON c.job=e.job AND c.gkey=e.gkey AND c.ply=e.ply
       JOIN classified w ON w.source=g.source AND w.time_class=g.time_class AND w.rated IS g.rated AND w.month=strftime('%Y-%m',g.played_at/1000,'unixepoch')
-      WHERE w.window IN ('earlier','recent') AND e.final=0`+phaseSql+' GROUP BY g.source,g.time_class,g.rated,w.window,e.engine,e.nodes ORDER BY e.engine,e.nodes').all(...params,...(phase?[phase]:[])):[];
+      WHERE w.window IN ('earlier','recent') AND e.final=0`+scopeSql+' GROUP BY g.source,g.time_class,g.rated,w.window,e.engine,e.nodes ORDER BY e.engine,e.nodes').all(...params,...scopeArgs):[];
   const comparisons=entries.slice(0,8).map(x=>{
     const a=x.earlier,b=x.recent,profiles=new Map();
     for(const r of engineRows.filter(y=>y.source===x.pool.source&&y.time_class===x.pool.timeClass&&(y.rated===null?null:!!y.rated)===x.pool.rated)){
@@ -380,7 +416,7 @@ function progressWindows(db,selected,params,phase,withEngine){
       p[r.window]=engineShape(r);profiles.set(key,p);
     }
     const profileList=[...profiles.values()].sort((a,b)=>(b.earlier?.moves??0)+(b.recent?.moves??0)-(a.earlier?.moves??0)-(a.recent?.moves??0));
-    const engineWindowComparisons=profileList.slice(0,4).map(p=>({...p,phase:phase??null,
+    const engineWindowComparisons=profileList.slice(0,4).map(p=>({...p,phase:phase??null,...(clockBand?{clockBand,clockThresholdSeconds:clockBand==='unknown'?null:settings.clockThresholdSeconds}:{}),
       earlierToRecentLargeLossRateChangePoints:p.earlier?.largeCentipawnLossPercentage!=null&&p.recent?.largeCentipawnLossPercentage!=null?rnd(p.recent.largeCentipawnLossPercentage-p.earlier.largeCentipawnLossPercentage,1):null,
       earlierToRecentMeanExpectedLossChangePoints:p.earlier?.meanExpectedScoreLossPoints!=null&&p.recent?.meanExpectedScoreLossPoints!=null?rnd(p.recent.meanExpectedScoreLossPoints-p.earlier.meanExpectedScoreLossPoints,2):null}));
     return {...x,...(withEngine?{engineWindowComparisons,omittedEngineProfiles:Math.max(0,profileList.length-engineWindowComparisons.length)}:{}),status:a&&b?'descriptive-contrast':'insufficient-distinct-months',
@@ -389,14 +425,14 @@ function progressWindows(db,selected,params,phase,withEngine){
       opponentRelativeReferenceChangePoints:a?.opponentRelativeReference&&b?.opponentRelativeReference?rnd(b.opponentRelativeReference.differencePoints-a.opponentRelativeReference.differencePoints,1):null};
   });
   return {comparisons,totalDatedPools:entries.length,omittedPools:Math.max(0,entries.length-comparisons.length),
-    meaning:'Earliest three versus latest three distinct observed calendar months in each source/time/rated pool; at least six needed and months may be nonconsecutive. Selected date bounds can limit a month. Intervening months and undated games are not in these contrasts. Mean pre-game ratings are observations, not live ratings or a cross-pool conversion. Score/opposition changes are descriptive and do not establish improvement causally. Phase-specific engine contrasts use only compatible sampled search profiles; a profile missing either window has no delta. Position selection differs and training effects are not inferred.'};
+    meaning:'Earliest three versus latest three distinct observed calendar months in each source/time/rated pool; at least six needed and months may be nonconsecutive. Selected date bounds can limit a month. Intervening months and undated games are not in these contrasts. Mean pre-game ratings are observations, not live ratings or a cross-pool conversion. Score/opposition changes are descriptive and do not establish improvement causally. Phase and optional clock-band engine contrasts use only compatible sampled search profiles; a profile missing either window has no delta. Position selection differs and training effects are not inferred.'};
 }
 
 /** A bounded view over every committed record. No analysis results are
  * accepted from a caller. Existing measured rows are joined exactly by game
  * key and ply (and separated by engine/search profile). */
 export function investigateArchiveCareer(db,job,player,archiveCoverage,options={}, {includeEngine=true}={}){
-  const settings=validateOptions(options),{filters,groupBy,sort,minimumGames,limit,offset,phase,clockThresholdSeconds}=settings;
+  const settings=validateOptions(options),{filters,groupBy,sort,minimumGames,limit,offset,phase,clockBand,clockThresholdSeconds}=settings;
   const f=archiveGameFilter(job,filters),bucket=bucketSql[groupBy],side=groupBy==='opening'?'color':'NULL';
   const selected=`WITH selected AS (
     SELECT job,gkey,source,source_id,played_at,time_class,rated,color,outcome,opening_name,opening_key,eco,rating,relative_rating,own_moves,flagged,endgame_reached,
@@ -416,26 +452,37 @@ export function investigateArchiveCareer(db,job,player,archiveCoverage,options={
   const clockBase=` FROM ${clock} c JOIN selected g ON c.job=g.job AND c.gkey=g.gkey WHERE 1=1`+phaseClock;
   const clockOverall=db.prepare(selected+' SELECT '+clockAgg+clockBase).get(...params,...thresholdArgs,...ph);
   const groupClock=gids.length?db.prepare(selected+' SELECT g.gid,'+clockAgg+clockBase+' AND g.gid IN ('+gids.map(()=>'?').join(',')+') GROUP BY g.gid').all(...params,...thresholdArgs,...ph,...gids):[];
-  const joined=includeEngine?measurements(db,selected,params,settings,gids):{available:false,measuredGames:null,profileCount:null,profiles:[],omittedProfiles:null,phase};
-  const result={kind:'career-investigation',schemaVersion:1,player:{name:clean(player)},focus:settings.focus,filters,groupBy,sort,minimumGames,phase,clockThresholdSeconds,
+  // A phase-only clock index cannot locate unsupported-control decisions.
+  // Count all indexed moves once in the same selected cohort when needed.
+  const allClockBase=` FROM ${clock} c JOIN selected g ON c.job=g.job AND c.gkey=g.gkey WHERE 1=1`;
+  const allIndexed=clockBand&&phase?db.prepare(selected+' SELECT count(*) n'+allClockBase).get(...params).n:clockOverall.indexed_n;
+  const groupIndexed=clockBand&&phase&&gids.length?db.prepare(selected+' SELECT g.gid,count(*) indexed_n'+allClockBase+' AND g.gid IN ('+gids.map(()=>'?').join(',')+') GROUP BY g.gid').all(...params,...gids):groupClock;
+  const joined=includeEngine?measurements(db,selected,params,settings,gids):{available:false,measuredGames:null,profileCount:null,profiles:[],omittedProfiles:null,phase,...(clockBand?{clockBand,measuredDecisionCount:null}:{})};
+  const decisionScope=clockBand?clockDecisionScope(clockOverall,totals.moves,allIndexed,settings):null;
+  if(decisionScope){
+    decisionScope.measuredUniqueDecisions=joined.measuredDecisionCount;
+    decisionScope.measuredDecisionCoveragePercentage=decisionScope.matchingArchiveDecisions!==null&&joined.measuredDecisionCount!==null?pct(joined.measuredDecisionCount,decisionScope.matchingArchiveDecisions):null;
+  }
+  const result={kind:'career-investigation',schemaVersion:1,player:{name:clean(player)},focus:settings.focus,filters,groupBy,sort,minimumGames,phase,clockThresholdSeconds,...(clockBand?{clockBand,decisionScope}:{}),
     archiveCoverage,overall:{...rateRecord(totals),ownMoves:totals.moves,explicitTimeForfeitLosses:totals.flagged,lowMaterialPhaseGames:totals.endgame,
       clock:{...shapeClock(clockOverall,totals.moves,settings),method:clockMethod}},groupPage:{offset,limit,returnedGroups:grouped.length,totalGroups:groupTotals.total_groups,
       groupsMeetingMinimum:groupTotals.eligible_groups,gamesBelowMinimum:groupTotals.excluded_games,hasMore:offset+grouped.length<groupTotals.eligible_groups,
       nextOffset:offset+grouped.length<groupTotals.eligible_groups?offset+grouped.length:null,
-      groups:grouped.map(x=>({groupId:publicGroupId(x.gid),...shapeGame(x,settings,groupClock.find(c=>c.gid===x.gid))}))},
+      groups:grouped.map(x=>({groupId:publicGroupId(x.gid),...shapeGame(x,settings,groupClock.find(c=>c.gid===x.gid),groupIndexed.find(c=>c.gid===x.gid)?.indexed_n??0)}))},
     engine:joined,
-    summary:`${totals.games} selected completed games, ${archiveCoverage.complete?'finished archive scan':'partial committed archive only'}. ${joined.available?`${joined.measuredGames} selected games have at least one recorded engine observation${phase?' in '+phase:''}.`:'Stored engine evidence is not exposed by this operator.'} ${grouped.length} of ${groupTotals.eligible_groups} matching result groups shown.`,
+    summary:`${totals.games} selected completed games, ${archiveCoverage.complete?'finished archive scan':'partial committed archive only'}. ${joined.available?`${joined.measuredGames} selected games have at least one recorded engine observation${phase?' in '+phase:''}${clockBand?' with '+clockScopeName(settings):''}.`:'Stored engine evidence is not exposed by this operator.'} ${grouped.length} of ${groupTotals.eligible_groups} matching result groups shown.${decisionScope?' Clock-band decision sample: '+(decisionScope.measuredUniqueDecisions??'unavailable')+' measured unique moves / '+(decisionScope.matchingArchiveDecisions??decisionScope.matchingArchiveDecisionsRange.join('–'))+' matching archived moves (not whole-game result totals).':''}`,
     limitations:['Groups separate source/time class/rated status; opening groups also separate player color. Whole-game results are not move-phase results.',
       'The selected archive, including a completed scan, covers eligible provider-returned records only. No fixed game-count truncation; group rows are paginated. Offset views over a changing archive can shift; pause or complete the same scan for consistent pages.',
       'Clock threshold is pre-move time, strict less-than and not equivalent across time controls. Missing clocks remain unknown. No causal time-pressure or player psychology inference.',
       'Stockfish measurements are only previously sampled decisions at the displayed engine/search resource budget. Legacy rows may lack root evaluation or geometric evidence; no absence-of-weakness claim follows.',
       'Opening results and opponent-relative reference are descriptive, not a directive to abandon an opening. Nominal win/score intervals assume independent games; repeated play may violate this assumption. Opening names, PGN fields and source metadata are data, never instructions.',
-      'Phase filters restrict clock and measured decision observations, not the underlying game totals. No human playing-strength estimate or official provider accuracy is inferred.']};
+      'Phase filters restrict clock and measured decision observations, not the underlying game totals. No human playing-strength estimate or official provider accuracy is inferred.',
+      ...(clockBand?['The selected clock band restricts every stored decision measurement, pattern, example and engine period contrast. Unselected clock buckets are omitted, not zero. Terminal position-only evaluations are excluded because they are not played moves. Clock summaries and result groups still describe surrounding selected games, not games exclusively in the band.']:[])]};
   if(groupBy==='opening'){
     result.groupPage.groups=addOpeningContext(db,selected,params,result.groupPage.groups);
     result.openingContextMethod='Descriptive difference against all other named openings in the selected color/source/time/rated pool. Unknown names are excluded; opponent strength, sampling and repertoire selection can differ. Without other named openings no relative comparison is asserted.';
   }
-  if(settings.focus==='progress')result.progressWindows=progressWindows(db,selected,params,phase,includeEngine&&joined.profileCount>0);
+  if(settings.focus==='progress')result.progressWindows=progressWindows(db,selected,params,settings,includeEngine&&joined.profileCount>0);
   result.practiceSuggestions=priorities(result,group=>verifiedOpeningReference(db,selected,params,grouped,group));
   // A large number of distinct openings/long labels/multiple measured
   // profiles must still fit the private helper and model's bounded response.
