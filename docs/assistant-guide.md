@@ -201,7 +201,7 @@ is (a flipped board does not establish the mover). Construct the necessary
 exact position. When advertised, call `prepare_screenshot_position` with
 8 image-relative piece rows, orientation, mover, known rights, and
 `standalone:true` for a confirmed offline puzzle. Use its validated FEN
-only after consequential clarification; it never reads image pixels.
+only after consequential clarification; it never reads image pixels. Mark visually uncertain squares using `uncertainSquares`. If engine evidence contradicts a stated puzzle goal, re-inspect the image and compare the normalized board before telling the user the goal is impossible. A legally consistent transcription can still have the wrong piece; offer a clearer screenshot or exact FEN when uncertain.
 For a bounded exact mate-in-one/two, use `prove_offline_mate` when advertised
 and only claim proof if `proofComplete` is true.
 Send only the needed chess evidence, not a private image or personal metadata.

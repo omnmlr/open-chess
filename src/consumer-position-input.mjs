@@ -4,7 +4,7 @@ import {checkedBoard,pushUci} from './rules.mjs';
 import {checkedPosition} from './engine.mjs';
 
 const FILES='abcdefgh';
-const FIELDS=new Set(['rows','orientation','turn','castling','enPassant','halfmove','fullmove','standalone','permitted']);
+const FIELDS=new Set(['rows','orientation','turn','castling','enPassant','halfmove','fullmove','standalone','uncertainSquares','permitted']);
 const invalid=message=>({kind:'screenshot-position',status:'invalid-position',summary:message});
 const clarification=(questions,extra={})=>({kind:'screenshot-position',status:'needs-clarification',questions,...extra,summary:'Clarify the unresolved board details before analyzing this position.'});
 function placement(rows){return rows.map(row=>row.replace(/\.+/g,run=>String(run.length))).join('/');}
@@ -38,7 +38,7 @@ export function prepareScreenshotPosition(args){
   if(!args||Object.getPrototypeOf(args)!==Object.prototype||args.permitted!==true)
     return {kind:'screenshot-position',status:'not-permitted',summary:'Only completed games and permitted offline positions may be analyzed; no assistance in prohibited live play.'};
   if(Object.keys(args).some(k=>!FIELDS.has(k)))return invalid('Unsupported screenshot transcription field.');
-  const {rows,orientation,turn,castling,enPassant,halfmove,fullmove,standalone}=args;
+  const {rows,orientation,turn,castling,enPassant,halfmove,fullmove,standalone,uncertainSquares}=args;
   if(!Array.isArray(rows)||rows.length!==8||rows.some(row=>typeof row!=='string'||!(/^[prnbqkPRNBQK.]{8}$/).test(row)))return invalid('Transcribe eight rows of exactly eight squares using piece letters (uppercase White, lowercase Black) and dots for empty squares.');
   if(orientation!==undefined&&!['white-bottom','black-bottom'].includes(orientation)||
      turn!==undefined&&!['white','black'].includes(turn)||
@@ -46,10 +46,12 @@ export function prepareScreenshotPosition(args){
      enPassant!==undefined&&(typeof enPassant!=='string'||!(/^(?:-|[a-h][36])$/).test(enPassant))||
      halfmove!==undefined&&(!Number.isSafeInteger(halfmove)||halfmove<0||halfmove>999)||
      fullmove!==undefined&&(!Number.isSafeInteger(fullmove)||fullmove<1||fullmove>99999)||
-     standalone!==undefined&&typeof standalone!=='boolean')return invalid('Invalid orientation, turn, castling, en passant or move-clock metadata.');
+     standalone!==undefined&&typeof standalone!=='boolean'||
+     uncertainSquares!==undefined&&(!Array.isArray(uncertainSquares)||uncertainSquares.length>64||uncertainSquares.some(x=>typeof x!=='string'||!/^[a-h][1-8]$/.test(x))))return invalid('Invalid orientation, turn, castling, en passant or move-clock metadata.');
   const questions=[];
   if(orientation===undefined)questions.push({field:'orientation',question:'Which side is shown at the bottom?',options:['white-bottom','black-bottom']});
   if(turn===undefined)questions.push({field:'turn',question:'Whose turn is it?',options:['white','black']});
+  if(Array.isArray(uncertainSquares)&&uncertainSquares.length)questions.push({field:'uncertainSquares',question:'Please clarify these visually uncertain board squares, or provide a clearer image/FEN: '+[...new Set(uncertainSquares)].sort().join(', ')+'.'});
   if(questions.length)return clarification(questions);
   const normalized=orientation==='white-bottom'?[...rows]:[...rows].reverse().map(row=>[...row].reverse().join(''));
   const pieces=normalized.join('');

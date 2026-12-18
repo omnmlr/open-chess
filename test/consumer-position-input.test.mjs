@@ -78,3 +78,8 @@ test('impossible promotion counts cannot be normalized or certified',async()=>{
   const proof=await proveOfflineMate({fen:'7k/8/8/8/8/8/PPPPPPPP/KQQ5 w - - 0 1',standalone:true,permitted:true,maxMoves:1});
   assert.equal(proof.status,'invalid-position');assert.equal(proof.proofComplete,false);
 });
+
+test('an explicitly uncertain piece does not authorize analysis even on a legal-looking board',()=>{
+  const x=prepareScreenshotPosition({rows:['.......k','.....K..','......Q.','........','........','........','........','........'],orientation:'white-bottom',turn:'white',uncertainSquares:['g6','g6'],standalone:true,permitted:true});
+  assert.equal(x.status,'needs-clarification');assert.equal(x.fen,undefined);assert.match(x.questions[0].question,/g6/);
+});
