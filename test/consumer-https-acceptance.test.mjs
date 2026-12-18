@@ -2,6 +2,7 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
+import {admissionStatus} from '../scripts/check-consumer-https.mjs';
 
 const script=fileURLToPath(new URL('../scripts/check-consumer-https.mjs',import.meta.url));
 function rejects(args,expected,env=process.env){
@@ -21,4 +22,14 @@ test('live HTTPS acceptance rejects unsafe URLs and insecure certificate mode be
   }
   rejects(['--authorized-test','https://127.0.0.1/mcp'],/TLS checks must not be disabled/,
     {...process.env,NODE_TLS_REJECT_UNAUTHORIZED:'0'});
+});
+
+test('parallel HTTPS checks recognize only explicit engine admission refusals',()=>{
+  const refusal=text=>({isError:true,content:[{type:'text',text}]});
+  const busy=refusal('OpenChess is temporarily busy with another bounded operation. Retry in a few seconds; non-engine chess questions can continue.');
+  assert.equal(admissionStatus(busy),'engine-busy');
+  assert.equal(admissionStatus(refusal('OpenChess is at its review limit. Wait one minute and try again.')),'engine-limit');
+  assert.equal(admissionStatus(refusal('The engine could not complete a bounded review.')),null);
+  assert.equal(admissionStatus({...busy,isError:false}),null);
+  assert.equal(admissionStatus({...busy,structuredContent:{}}),null);
 });
