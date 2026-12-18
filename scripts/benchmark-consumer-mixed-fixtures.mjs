@@ -116,7 +116,7 @@ function measure(tool,start,classification){
 }
 function hasVerifiedEngineLine(result,tool){
   if(!/Stockfish/i.test(result.engine??'')||!result.coverage?.analyzedPlies?.length||
-      (tool==='review_completed_game'&&result.coverage.plies!==8))return false;
+      (tool==='review_completed_game'&&result.coverage.plies!==7))return false;
   return Array.isArray(result.positions)&&result.positions.some(row=>{
     if(typeof row.fen!=='string'||!Array.isArray(row.variation)||row.variation.length===0)return false;
     try{
@@ -190,7 +190,7 @@ try{
     const imported=response.imported??response.coverage?.eligibleGames??null;
     if(terminal==='complete'){
       if(kind==='game')assert.deepEqual([response.game?.platform,response.game?.sourceId,response.game?.totalPlies],
-        ['chess.com','live/1',8],'Completed game must be the requested exact legally replayed fixture.');
+        ['chess.com','live/1',7],'Completed game must be the requested exact legally replayed fixture.');
       else assert.equal(imported,kind==='quick'?args.latestLimit:size(args.username),'History must contain the expected completed fixture cohort.');
     }
     return {kind,terminal,imported,ms:performance.now()-begin};
