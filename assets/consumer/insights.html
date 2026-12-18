@@ -171,6 +171,14 @@ h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
 .overview-metrics .metric .caption{font-size:11px}
 @media(min-width:640px){.overview-metrics{gap:20px}}
 @media(max-width:350px){.overview-metrics{gap:6px}.overview-metrics .metric .value{font-size:20px}}
+
+.pool-details{font-size:12px;color:var(--sub)}
+.pool-details summary{cursor:pointer;min-height:36px;padding:8px 0}
+.pool-details[open]>*+*{margin-top:8px}
+#scopeSummary{font-size:13px;padding-top:10px}
+#scope{margin-top:6px;line-height:1.55}
+.rating-panel{padding-bottom:10px}
+.overview-metrics .metric .caption{font-size:12px}
 </style>
 </head>
 <body>
@@ -181,7 +189,7 @@ h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
 </header>
 <p class="lead sub" id="status" role="status">Waiting for your completed games…</p>
 <div id="content" hidden>
-<p class="lead sub" id="scope"></p>
+<p class="lead sub" id="scopeSummary"></p>
 <nav class="tabs" aria-label="Player insights views">
 <button class="tab" id="overviewTab" aria-pressed="true" aria-controls="overview" type="button">Overview</button>
 <button class="tab" id="compareTab" aria-pressed="false" aria-controls="compare" type="button">Compare</button>
@@ -192,7 +200,7 @@ h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
 <section class="section" id="compare" aria-label="Performance comparisons" hidden></section>
 <section class="section" id="skills" aria-label="Skill evidence" hidden></section>
 <section class="section" id="wrapped" aria-label="Retrospective" hidden></section>
-<details class="details" id="limitations"><summary>Coverage and limitations</summary><ul id="limits"></ul></details>
+<details class="details" id="limitations"><summary>Data coverage &amp; methodology</summary><p class="sub" id="scope"></p><ul id="limits"></ul></details>
 <footer class="footer">OpenChess · Game-derived evidence, not an official rating or diagnosis.</footer>
 </div>
 <div id="learningContent" hidden>
@@ -260,7 +268,7 @@ function ratingChart(series){
  const delta=raw.at(-1).rating-raw[0].rating;
  const latest=wrap('rating-top',textEl('p',fmt(raw.at(-1).rating),'rating-value'));
  if(raw.length>1)latest.append(textEl('span',(delta>0?'+':'')+fmt(delta),'rating-change '+(delta>0?'up':delta<0?'down':'')));
- const result=wrap('stack',latest,plot,textEl('p',`${fmt(raw[0].rating)} → ${fmt(raw.at(-1).rating)} · ${fmt(raw.length)} recorded ratings`+(points.length<raw.length?' · downsampled chart':''),'chart-caption'));
+ const result=wrap('stack',latest,plot,textEl('p',`${fmt(raw.length)} recorded ratings`+(points.length<raw.length?' · downsampled chart':''),'chart-caption'));
  return result;
 }
 function openingList(items){
@@ -295,16 +303,19 @@ function showOverview(s){
  const poolGrid=wrap('pool-grid'),poolButtons=wrap('pool-picker'),panels=[],buttons=[];
  poolButtons.setAttribute('role','group');poolButtons.setAttribute('aria-label','Choose a rating pool');
  for(const p of pools){
-  const clock=p?.clock??{},card=wrap('rating-panel stack',textEl('h3',sourceLabel(p)||'Unspecified pool'),ratingChart(p?.ratings));
-  const details=wrap('evidence',textEl('span',pc(p.scorePercentage)+' score','sub'),textEl('span',integer(clock.games)!==null?fmt(clock.games)+' clocked games':'Clock coverage unknown','sub'));card.append(details,counts(p));
+  const clock=p?.clock??{},card=wrap('rating-panel stack');
+  if(pools.length===1)card.append(textEl('h3',sourceLabel(p)||'Unspecified pool'));
+  card.append(ratingChart(p?.ratings));
+  const details=wrap('evidence',textEl('span',pc(p.scorePercentage)+' score','sub'),textEl('span',integer(clock.games)!==null?fmt(clock.games)+' clocked games':'Clock coverage unknown','sub'));
+  const poolDetails=textEl('details',undefined,'pool-details');poolDetails.append(textEl('summary','Results for this rating pool'),counts(p),details);card.append(poolDetails);
   const idx=panels.length;
   const btn=textEl('button',sourceLabel(p)||'Unspecified pool','pool-button');btn.type='button';btn.setAttribute('aria-pressed',String(idx===0));
   btn.addEventListener('click',()=>{panels.forEach((panel,i)=>{panel.hidden=i!==idx;buttons[i].setAttribute('aria-pressed',String(i===idx));});size();});
   card.hidden=idx!==0;panels.push(card);buttons.push(btn);poolButtons.append(btn);poolGrid.append(card);
  }
  if(pools.length){if(pools.length>1)root.append(poolButtons);root.append(poolGrid);}
- root.append(m,wrap('card stack',textEl('h2','Results'),counts(overall),textEl('p','Score: '+pc(overall.scorePercentage)+(interval(overall.scoreInterval95)?' · 95% interval: '+pc(overall.scoreInterval95[0])+'–'+pc(overall.scoreInterval95[1]):''),'sub')));
- root.append(heading('Your training focus'),recommendations(s.trainingPlan));
+ root.append(m,heading('Your training focus'),recommendations(s.trainingPlan));
+ root.append(wrap('card stack',textEl('h2','Results'),counts(overall),textEl('p','Score: '+pc(overall.scorePercentage)+(interval(overall.scoreInterval95)?' · 95% interval: '+pc(overall.scoreInterval95[0])+'–'+pc(overall.scoreInterval95[1]):''),'sub')));
  const openings=arr(s.wrapped?.openings,8);if(openings.length)root.append(heading('Most played openings'),wrap('card',openingList(openings)));
  if(arr(overall.trends,24).length)root.append(heading('Monthly results'),wrap('card',trendList(overall.trends)));
 
@@ -586,10 +597,10 @@ function show(result){
  if(!s||s.schemaVersion!==1||s.kind!=='career-insights'||!s.overall||!validCounts(s.overall))return fail('No valid career insight report was returned. See chat for the analysis.');
  clearReport();reportName=str(s.player?.name,120);byId('brand').textContent='OpenChess · Personal analysis';
  byId('title').textContent=reportName?reportName+' · Insights':'Player insights';
- byId('scope').textContent=scope(s);byId('status').hidden=true;byId('content').hidden=false;
+ byId('scope').textContent=scope(s);byId('scopeSummary').textContent=fmt(s.overall.games)+' completed '+(s.overall.games===1?'game':'games')+' analysed';byId('status').hidden=true;byId('content').hidden=false;
  showOverview(s);showCompare(s);showSkills(s);showWrapped(s);
  const limits=arr(s.limitations,25).map(x=>str(x,500)).filter(Boolean);
- byId('limits').replaceChildren(...limits.map(x=>textEl('li',x)));byId('limitations').hidden=!limits.length;
+ byId('limits').replaceChildren(...limits.map(x=>textEl('li',x)));byId('limitations').hidden=false;
  select('overview');
 }
 let connected=false,origin=null,torn=false,lastHeight=0,observer,wait,legacySnapshot;
