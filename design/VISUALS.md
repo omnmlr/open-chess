@@ -334,3 +334,57 @@ input accepts only bounded inline PNG/JPEG/WebP with checked binary magic;
 images outside the supported decoded dimension limit fail to a neutral
 portrait. No remote image or font request, no fabricated photo, no third-
 party account access, and no avatar cache outside the view.
+
+### Actual public-source review acceptance
+
+The visual harness also accepts an operator-provided, previously captured
+array of source-verified `public-completed-game` records from the public game
+resolver. The capture must be a local qualification input, not a checked-in
+profile photograph or private player game:
+
+```bash
+OPENCHESS_TEST_CHROME=/absolute/path/to/chromium \
+OPENCHESS_VISUAL_ACCEPTANCE_ROOT=/absolute/path/to/integrated/open-chess \
+OPENCHESS_VISUAL_ACCEPTANCE_STOCKFISH=/absolute/path/to/stockfish \
+OPENCHESS_VISUAL_PUBLIC_CAPTURE=/absolute/path/to/public-source-capture.json \
+OPENCHESS_VISUAL_SCREENSHOT_DIR=/absolute/path/to/actual-screens \
+node scripts/check-visuals-browser.mjs
+```
+
+On the provider-validation commit `102a363e9c4794e48abcdb660222ae3288d3d33a`
+with the final renderer applied, two independently retrieved public provider
+records were passed through an isolated source adapter and the actual local
+MCP HTTP service. The Lichess sample (30 half-moves) was fully reviewed by
+Stockfish 19; source pre-game ratings, blitz 3+0, identities and game result
+matched the returned visual projections. A Chess.com daily-game sample (178
+half-moves, 3 days/move) was deliberately reviewed for just the first 8
+half-moves, rather than falsely claimed as full analysis; source after-game
+ratings and a verified, provider-obtained, bounded 48×48 JPEG avatar for one
+player were available. The other player used a neutral portrait. The captured
+provider files and images were not committed. The harness makes no fresh
+provider request, does not claim a consumer-platform login, and avoids
+publishing player photo bytes in repository fixtures.
+
+All 26 real browser cases passed: both actual matchup cards at 320, 390 and
+800 CSS px in light and dark, separate identity hide/restore, both sides'
+named phone/desktop share previews, verified name/photo opt-in and removal,
+all three aspect-ratio PNG bitmaps in anonymous and opted-in states, and
+real user-gesture anonymous square downloads. The server's actual move counts,
+ratings and rating bases were checked against the source/review, not invented
+for these screenshots. The actual partial sample's share card displayed
+**Partial review**, the supplied **Tiny sample · 4/89 potential choices**
+next to OpenChess accuracy, and **8/178 half-moves reviewed · partial review**
+under the badge row. Full-but-sampled accuracy similarly remains qualified.
+`data.accuracyScope` supplies scored, eligible, sample-based, tiny and partial
+flags; the renderer does not derive accuracy. W/L/D chips are derived only
+from an actual result and player's side. The coverage type remains at the
+measured 13.11 CSS px square, 11.87 portrait and 11.95 landscape at 390px.
+The 9:16 card redistributes spacing to avoid an unnecessarily empty middle,
+and the matchup puts side/rating on one line and explicit rating basis on a
+second line. An independent visual reviewer inspected the actual rendered
+screens before these final targeted changes.
+
+The semantic implementation passed 38 focused widget/icon tests and the full
+84-scenario browser suite, including legacy share-card name/ratio export and
+host download acceptance/denial; the final targeted chip/scope refinement
+passed the 14 semantic browser cases and all 26 above real-source cases.
