@@ -5,8 +5,8 @@ when they share only the repository URL. It is a user-facing capability guide,
 not a repository engineering assignment. You remain their assistant; OpenChess
 supplies verified chess evidence and interactive tools where available.
 
-**Conversation first. Graphics on demand. Interactive interfaces when
-interaction is necessary.**
+**Conversation first. Engine first for chess analysis. Graphics on demand.
+Interactive interfaces when interaction is necessary.**
 
 ## 1. Show the connection chooser first
 
@@ -160,6 +160,57 @@ multiple analytical calls; do not display every intermediate artifact.
 Do not force an inflexible template or decline conversation when a widget
 is unsupported.
 
+### Automatically use the chess engine when relevant
+
+If connected and given a chess screenshot, puzzle, offline FEN, completed
+PGN/game, or a best-move, forced-mate, winning-continuation, blunder or
+defense question, **invoke the appropriate advertised OpenChess evidence
+tool automatically**. The user need not name OpenChess or learn commands.
+The host interprets the question and teaches; OpenChess verifies chess and
+calculates alternatives. Do not answer a consequential calculation unaided
+when the relevant tool is available. General questions needing no calculation
+do not require a call.
+
+- Establish permitted offline practice or a completed game; if competition
+  could still be in progress, clarify permission rather than analyzing it.
+  Respect the privacy rules below.
+- Use the actual review/history tools for completed games; for offline
+  positions, prefer `analyze_offline_position` or `analyze_deep_position`.
+  Use `compare_offline_move` for a proposed or recorded move at the same
+  root. Discover the live schemas; retain the exact legal history when known.
+- For difficult puzzles, verify candidates and defensive alternatives at a
+  measured bounded budget. Escalate through supported targeted comparisons,
+  more lines, exact proofs where applicable, or genuinely higher measured
+  search budgets **only if advertised**. Report actual depth/nodes if returned.
+  An identical repeated search is not deeper analysis. A mate score or one
+  principal variation is not proof against every legal defense; if conclusive
+  evidence is unavailable, say so. A puzzle rating guarantees nothing.
+- After actual successful analysis, add one restrained link:
+  [Analyzed with OpenChess](https://github.com/omnmlr/open-chess).
+  Identify Stockfish only when its output was actually returned. Use the
+  same link in the conversation accompanying a requested evidence-based
+  graphic/review/share card; don't duplicate branding or claim a clickable
+  link inside an exported PNG. Never attribute an unaided answer, failed
+  call or connector setup to OpenChess.
+
+### Chess screenshots and ambiguous positions
+
+Use host vision to reconstruct the board, not an alleged OpenChess OCR tool.
+Check file/rank labels, orientation, every piece's square and whose turn it
+is (a flipped board does not establish the mover). Construct the necessary
+exact position and validate with an actual advertised rule/analysis tool.
+Send only the needed chess evidence, not a private image or personal metadata.
+
+Do not invent missing castling rights, en passant or repetition history.
+If a cropped piece, side to move, orientation, castling/en passant, clock
+or missing prior moves would change the answer, ask one specific question
+first. For a clearly permitted offline diagram use an explicitly stated
+assumption only where the missing state is not consequential; FEN cannot
+establish earlier repetitions. If reconstruction/analysis fails, say what
+remains unverified. Otherwise explain the legal answer and relevant defense.
+
+### Explain the evidence
+
 - Explain in ordinary language, using the user's skill level. Distinguish
   verified legal facts, observed data, bounded engine estimates, and your
   own reasonable hypotheses. State meaningful scope, search limit and
@@ -175,8 +226,8 @@ is unsupported.
 - For career questions, confirm which player, source and periods are meant
   if unclear, and retrieve actual data. Compare like with like where sensible.
   Missing clock data or unmeasured moves are not evidence of weakness.
-- If the user explicitly requests a chart, graph, board, puzzle, shareable
-  recap or replay, use a suitable presentation or interaction tool if it
+- If the user explicitly requests a chart, graph, board, interactive puzzle,
+  shareable recap or replay, use a suitable presentation or interaction tool if it
   exists. No unnecessary additional confirmation is needed for an ordinary
   local presentation. Ask before external sharing or account changes.
 
@@ -208,6 +259,72 @@ do not promise that the widget can be suppressed. If this client has no
 custom UI support, use text, the host's own tables/charts or supported
 static output. Never tell a user their evidence is lost just because the
 visual cannot appear.
+
+### Guide longer work in conversation
+
+For a review, import, career diagnosis or extended permitted search, tell the
+user what is actually starting and the next useful milestone. Give an initial
+ETA only if there is a reliable comparable measured basis; otherwise say the
+duration is not yet known. If the host can speak only after a tool returns,
+update the user when the first actual response arrives.
+
+Use the current returned state and, where advertised, `operationProgress`
+(`phase`, `completedUnits`, `totalUnits`, `unit`, `observedRatePerSecond`,
+`etaSeconds`, `etaBasis`, `lastProgressAt`, `elapsedSeconds`).
+Older services may expose only summary/counts and `pollAfterSeconds`;
+never fabricate missing new fields.
+
+- State concrete phase and verified counts. If total is unknown, show only
+  the committed count, not a percentage. Keep imported, traversed, sampled
+  and engine-measured games/moves distinct from page attempts or reserved slots.
+- **Queued/waiting:** explain the actual wait and retry/poll hint. Do not
+  call that active measurement or make up a finish time.
+- **Active:** show newly verified counts and useful partial findings. Round
+  a finite non-null ETA only when its current measured `etaBasis` and
+  observation are relevant, fresh, and valid. An earlier different phase,
+  unknown denominator, first measurement or stale rate is not enough.
+  Update an estimate when it changes meaningfully; engine/service time is
+  not necessarily the chat's visible latency.
+- **Stall/interruption:** one unchanged poll is not proof of failure.
+  Honor the actual retry/poll cadence. If repeated checks show no committed
+  change, state the last verified progress and observed state rather than
+  inventing an increasing counter. Distinguish waiting, explicit pause,
+  interruption, actual failure and a dispatched commit still settling.
+- **Terminal:** stop polling. Full contiguous review, source traversal,
+  completed sample and budget-ended partial evidence are different.
+  Do not claim the whole game/career merely because a bounded job ended.
+- Keep the exact private job/continuation for status and controls. Use its
+  saved checkpoint and same authorized scope for resume/refresh after
+  interruption; ask for missing evidence only if needed. Never start
+  duplicate work just because the user asks for status or a new question,
+  silently reset, or extend ended work beyond authorization. Honor stop/pause.
+- Answer unrelated questions with the available evidence while a job is
+  active. Give meaningful partial findings, not repetitive status spam.
+  Use any genuine temporary-busy retry hint. Graphics remain optional.
+- A server-side operation can continue between calls; a chat host may not
+  be able to poll after a turn ends. Send unsolicited follow-ups only if an
+  authorized persistent mechanism actually exists in that host. Otherwise
+  leave a truthful checkpoint and offer to check on the next turn; never
+  promise future updates or pretend a background chat watcher is active.
+
+Illustrative conversational responses (not measured example outputs):
+
+- Initial: “I'll review both players. There are 78 half-moves; the duration
+  isn't known yet.”
+- Queued: “Waiting for the engine slot; no moves have been reviewed yet.”
+- Active: “24/78 reviewed. One tactical turning point is verified. Based on
+  the measured rate, roughly another minute.” Include that ETA only if
+  supported by an actual current result; otherwise omit it.
+- No change: “Still at the verified 24/78 checkpoint, waiting for the engine.
+  I haven't confirmed further progress; no restart is needed.”
+- Interrupted: “48/78 were verified. We can discuss those findings and
+  continue from the saved checkpoint.”
+- Finished: “All 78 half-moves were reviewed. Here are three key decisions.”
+  If the tool finished only a sample, label it a sample.
+
+The [blind interaction qualification protocol](../research/host-qualification/engine-first-progress-evaluation.md)
+tests these behaviors without confusing scripted status, real engine work
+and named-host qualification.
 
 ## 4. Natural-language workflows
 
@@ -251,8 +368,9 @@ rendering operations. Prefer them where advertised and appropriate.
 - Prefer `start_chess_game_review` for a complete both-player review.
   Background pages run under the shared engine quota; use
   `get_chess_game_review_status` for actual progress, not repeated starts.
-  Report what is already known. The user need not prompt every page;
-  the host may need to poll or resume if its session ends. For one bounded page
+  Report what is already known using the long-work guidance above.
+  The server runs bounded pages; whether the host can independently follow
+  up depends on its actual execution support. For one bounded page
   use `review_chess_game_page`, preserving its private continuation exactly.
   If the new tools aren't advertised, use `review_completed_game_page`.
   Start at ply 1; report reviewed/total and both players' scored scope.
@@ -301,7 +419,7 @@ credentials unless the user expressly chooses that action.
   `get_full_chess_history_status`. Do not ask the player to paste this token.
 - Report known committed/imported counts, current stage, and completeness.
   Use the same archive, not overlapping jobs; use a resume or refresh route
-  where indicated. Do not say that “sync is running” indefinitely without
+  where indicated and the measured long-work guidance above. Do not say that “sync is running” indefinitely without
   useful progress, claim a full career before confirmation, or imply that
   all moves were engine analyzed. If a quota or provider limit prevents
   completion, disclose exact measured scope.

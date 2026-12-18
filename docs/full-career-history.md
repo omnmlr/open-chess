@@ -80,7 +80,12 @@ page attempts and 16 reserved game slots; each session is capped at eight
 page attempts, 32 game slots, and a five-minute admission window (a dispatched commit and bounded reconciliation can settle afterward). A page samples up to three
 decisions per game (plus separately eligible final flag positions within the
 engine budget). It does not analyze every move or automatically exhaust large
-careers. No provider retrieval or separate engine pool is used.
+careers. No provider retrieval or separate engine pool is used. For a conversational
+update, keep imported, selected, traversed, sampled and measured counts
+distinct; do not substitute a reserved slot or completed bounded sample for
+an entire career. Return partial useful findings and only a measured, supported
+ETA if available, using the same archive and exact scope rather than restarting.
+See the [long-work assistant guidance](assistant-guide.md#guide-longer-work-in-conversation).
 
 The temporary control token supports explicit pause/resume/stop via
 `control_full_history_analysis`. Pausing or stopping prevents further pages;

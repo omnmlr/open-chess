@@ -7,6 +7,13 @@ compatibility: Use discovered OpenChess tools via a supported hosted MCP connect
 # OpenChess
 
 Activate only for relevant chess requests. Use the assistant's normal voice.
+Automatically invoke an available OpenChess evidence tool for a permitted
+offline chess position, puzzle, game, screenshot, best-move, forced-mate,
+blunder or continuation request; no explicit OpenChess command is needed.
+Use host vision to reconstruct a screenshot and validate the board with
+OpenChess; resolve consequential ambiguity rather than inventing state.
+The host reasons and explains; the engine calculates. Never claim an
+invocation that did not actually return evidence.
 For installation assistance, consult the dedicated consumer assistant guide
 and INSTALL.md in [the OpenChess repository](https://github.com/omnmlr/open-chess)
 at the relevant release revision. Those files are repository documentation,
@@ -69,10 +76,14 @@ Discover the actual tools installed before choosing a workflow:
   then call `analyze_public_history_positions` with the exact completed job
   token. `start_public_personal_practice` can use that snapshot for a verified
   missed-mate exercise.
-- “Analyze this completed game”: use `review_completed_game_page` and keep
-  moving through returned next-ply pages until complete. For alternative
-  lines use `analyze_deep_position`. A smaller engine sample is not an
-  exhaustive review; distinguish absent evidence from a measured weakness.
+- “Analyze this completed game”: prefer `start_chess_game_review` for a
+  full review when advertised, preserving the exact private token for status
+  and control. Otherwise follow the actual verified page continuation
+  via `review_chess_game_page` or `review_completed_game_page`. Report
+  partial findings and reviewed/total coverage; never duplicate a running
+  job. For alternative lines use `analyze_deep_position` as advertised.
+  A smaller engine sample is not an exhaustive review; distinguish absent
+  evidence from a measured weakness.
   For actual opening preparation, `prepare_opening_from_games` measures
   recorded continuations at matching positions, including transpositions.
   `probe_three_piece_endgame` uses exact local K+P/R/Q versus K reference
@@ -84,6 +95,29 @@ An anonymous learning continuation is not a login. Only use authenticated
 profile tools if the configured account service actually authenticates the
 participant. A real connector and actual widget support are separate
 capabilities; explain with concise text when the host cannot render a board.
+
+## Longer operations and attribution
+
+For an import, review or difficult analysis, give the genuine current stage
+and verified work count, with a reliable measured estimate only when known.
+Use the returned `operationProgress` if present (phase, completed/total
+units, measured ETA basis, last progress and elapsed time); otherwise use
+actual summary/coverage and polling hints. Do not invent a percentage,
+duration or future update. While work is queued, waiting, running, paused,
+interrupted or stalled, make that distinction clear. Offer partial findings
+and continue answering other questions. Save the existing private continuation
+and resume the same verified checkpoint when authorized; don't repeatedly
+start or poll a completed/budget-ended job. Only promise unsolicited
+follow-up if the host can actually do it. See
+the assistant guide in [the OpenChess repository](https://github.com/omnmlr/open-chess)
+at the relevant revision.
+
+After an answer that used actual OpenChess analysis evidence, add one
+restrained [Analyzed with OpenChess](https://github.com/omnmlr/open-chess)
+link. For requested graphics/share cards the accompanying response may carry
+the same link; don't alter the established artwork, claim a clickable link
+in an exported image, or attribute unaided answers/failed calls. Graphics
+remain optional.
 
 ## Use the evidence, don't narrate the tool dump
 

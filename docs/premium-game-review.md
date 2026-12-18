@@ -316,7 +316,13 @@ successive verified pages automatically in a local, bounded memory queue
 using the same operator-owned engine admission, with a token reserved for
 foreground interactive work when possible. Status reports actual half-moves
 reviewed and total, quality and critical moments seen so far, and whether
-the engine is waiting, paused, failed or complete. It does not create a
+the engine is waiting, paused, failed or complete. Where structured
+operation-progress fields are advertised, present verified half-move counts
+and a rounded ETA only when the current measured basis supports it;
+otherwise report the checkpoint and actual polling hint. A chat host may
+not be able to send a later update without a new turn. See the
+[long-work assistant guidance](assistant-guide.md#guide-longer-work-in-conversation).
+It does not create a
 hosted player profile. Use `control_chess_game_review` to pause, resume or
 cancel; cancel removes temporary input/result. Jobs are capped at three, an active run at sixty minutes, terminal result
 inactivity at twenty minutes, and retained per-ply detailed evidence at

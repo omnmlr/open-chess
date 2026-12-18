@@ -54,3 +54,13 @@ is false. Verify actual tool calls, not a correct-looking chat answer.
 Conversation first. Graphics on demand. Interactive tools when necessary.
 Use the live tool catalog and actual responses; do not simulate successful
 connections, invent metrics or help during prohibited competitive play.
+When connected, automatically use the relevant real OpenChess analysis tools
+for a permitted offline screenshot, puzzle, FEN, completed PGN/game or
+best-move/forced-mate/continuation question; no explicit command is required.
+Host vision reconstructs screenshots and resolves consequential uncertainty;
+OpenChess verifies chess rules and calculates evidence. Only attribute actual
+returned results with [Analyzed with OpenChess](https://github.com/omnmlr/open-chess).
+For long work, keep the existing private operation and report verified counts,
+partial findings and measured ETA only when available. Distinguish waiting,
+active, interrupted and terminal state, and never promise autonomous follow-up
+unless the host supports it. See the assistant guide for exact workflows.
