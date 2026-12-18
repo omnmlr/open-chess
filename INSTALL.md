@@ -14,15 +14,19 @@ Preview access is by invitation. Use the address below only when the
 maintainer has authorized you to test.
 
 ```text
-https://16.170.51.127/mcp
+https://openchess.omnmlr.me/mcp
 ```
 
-Use the full HTTPS address including `/mcp`. The anonymous pilot requires **no
-OpenChess authentication**; if asked, select `No authentication` or `No sign-in`
-rather than inventing credentials. A verified stable domain and separate public
-release approval are still required before wider distribution. An HTTPS IP
-certificate passed normal validation from its own AWS host; not every client
-or network accepts it. Do not switch to HTTP or bypass certificate validation.
+Use the full HTTPS address including `/mcp`. If your existing OpenChess
+connector uses a numeric IP address, edit its URL where supported or add
+the domain as a new connection if you have a free slot. Leave unrelated
+connectors alone. Choose **No authentication** or **No sign-in**.
+Keep TLS verification on. Opening the address in a browser returns HTTP 405
+because MCP uses POST here.
+
+An external MCP client discovered 65 tools and verified Stockfish on this
+domain. ChatGPT and Claude installations on the new address still need
+[account-level verification](#verify-with-stockfish).
 
 Choose the assistant you actually use:
 
@@ -50,7 +54,8 @@ regions. Anthropic's connection service requires public HTTPS on port 443.
 2. If available, click **+**, choose **Add custom MCP server**, set the name
    **OpenChess** and enter the full HTTPS server address for the connection.
 3. Choose **No authentication** for the anonymous pilot. Review the connection
-   warning yourself, then create the plugin and check the discovered tools.
+   warning yourself, then select **Create as a plugin** if you agree. Check
+   the discovered tools for `analyze_offline_position`.
 4. Install or select the resulting OpenChess plugin in a new chat (the
    `@` menu may appear). [Verify the engine](#verify-with-stockfish).
 
@@ -63,12 +68,9 @@ support on web; permissions can be workspace-controlled. The
 documents personal plugin placement, streaming HTTP and no authentication as
 supported configuration, not universal personal-account eligibility. The
 project owner confirmed that OpenChess successfully connected on ChatGPT Free
-on December 18, in addition to earlier main-account testing. This supersedes
-the earlier Free reachability failure; it is an actual owner-reported
-connection, not a blanket guarantee for every Free or Go account. Official
-plan documentation is narrower than this observed route. If the controls
-or connection are absent, check your actual account and the visible error.
-Do not assume that buying a subscription or changing hostnames fixes it.
+on the earlier pilot. A later attempt using the numeric IP failed with
+“Couldn't reach the MCP server”. Availability can vary by account and
+workspace. Use the domain above for new connections.
 
 ### Gemini
 
@@ -124,7 +126,7 @@ If you want, ask for a board afterward, or continue chatting by text.
 | --- | --- |
 | No custom connection option | Confirm the intended account and web settings. Check the official eligibility source above. OpenChess cannot enable features on your assistant account. |
 | The settings page redirects to the app | Try the mobile browser workaround above. |
-| Server unreachable, could not scan tools, or HTTPS error | Check the precise endpoint, including `/mcp`, and normal HTTPS validation. Keep the actual error message; ask the OpenChess maintainer to check the operator-side endpoint and your client requirements. Do not relax security or use an unverified alternate URL. |
+| Server unreachable, could not scan tools, or HTTPS error | Check the exact domain and `/mcp` path, with no trailing slash. If the error persists, report the provider, UTC time, step and exact error to the maintainer. Omit credentials and private chat content. Keep TLS checks enabled. |
 | Login, OAuth or API key required | This differs from anonymous pilot configuration. Check the documented endpoint, stop if no anonymous option is possible, and report the blocker. Never paste a real secret into a chat. |
 | Connected but engine not called | Check that OpenChess is enabled in this conversation; explicitly request its tool using the smoke test. |
 | Text works, board or chart absent | Continue with text evidence or supported host-native rendering. The chess engine does not depend on custom UI. |

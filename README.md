@@ -20,7 +20,7 @@ learn together and shape friendly challenges and tournaments.
 <p>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/chatgpt-light.svg">
-    <img src="assets/readme/assistants/chatgpt.svg" width="68%" height="68" alt="ChatGPT — Free connection tested.">
+    <img src="assets/readme/assistants/chatgpt.svg" width="68%" height="68" alt="ChatGPT — Free worked on earlier pilot.">
   </picture>
   <a href="https://chatgpt.com/plugins">
     <picture>
@@ -54,10 +54,10 @@ learn together and shape friendly challenges and tournaments.
 
 ### Connector configuration
 
-Preview access is by invitation.
+Preview access is by invitation. If you previously used a numeric IP address, update your OpenChess connection to the address below.
 
 ```text
-https://16.170.51.127/mcp
+https://openchess.omnmlr.me/mcp
 ```
 
 1. In your assistant's settings, select **Add custom connector**.

@@ -1,5 +1,7 @@
 # Anonymous preview qualification
 
+> This record predates the domain cutover. See the [external hostname checks](hostname-migration.md) and [current setup guide](../INSTALL.md).
+
 The existing AWS ARM preview was upgraded on December 18, 2026 to source
 `a29b5fa83708a5bcb908f4f7690ec4fc4f70a551` (tree `4f65d6e7bc2caa0ae407ad96f36722835ad4dd55`). This record is not a public release or
 a claim of named consumer-assistant compatibility.

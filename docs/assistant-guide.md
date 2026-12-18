@@ -35,12 +35,12 @@ The intended layout:
 ```text
 Choose your AI assistant
 
- ChatGPT    Free connection tested       [Connect]
+ ChatGPT    Free worked on earlier pilot       [Connect]
  Claude     Free and paid accounts       [Connect]
  Gemini     US availability              [Connect]
 
  OpenChess connector address
- [https://16.170.51.127/mcp]
+ [https://openchess.omnmlr.me/mcp]
 ```
 
 Replace the schematic actions with the actual manifest links. A Connect
@@ -56,12 +56,12 @@ linked rows instead of giving the user code or asking for a computer:
 
 | Assistant | Availability | |
 | --- | --- | --- |
-| **ChatGPT** | Free connection tested | [Connect](https://chatgpt.com/plugins) |
+| **ChatGPT** | Free worked on earlier pilot | [Connect](https://chatgpt.com/plugins) |
 | **Claude** | Free and paid accounts | [Connect](https://claude.ai/customize/connectors) |
 | **Gemini** | US availability | [Connect](https://gemini.google.com/apps) |
 
 ```text
-https://16.170.51.127/mcp
+https://openchess.omnmlr.me/mcp
 ```
 
 Follow the manifest's current release state. While it says
@@ -95,8 +95,10 @@ account settings and offer another available assistant without pushing a
 subscription upgrade.
 
 [INSTALL.md](../INSTALL.md) contains the specific steps and eligibility
-details. The project owner has successfully connected OpenChess on both
-ChatGPT Free and Claude Free. Do not categorically tell Free users that
+details. The owner connected on ChatGPT Free and Claude Free on the earlier pilot.
+The new domain passed external MCP and Stockfish checks. Verify each
+assistant separately. If an old connection uses a numeric IP, suggest
+updating its URL to the domain above where supported. Do not categorically tell Free users that
 ChatGPT cannot work simply because of published plan descriptions; account
 availability and individual connection tests must be distinguished.
 
@@ -114,7 +116,7 @@ unverified addresses, or assume eligibility from an interface alone.
 | Host | Settings and facts for follow-up |
 | --- | --- |
 | Claude | [Connect](https://claude.ai/customize/connectors) → Add custom connector → exact address → no sign-in where offered → enable in chat. Claude Free was owner-tested; [official guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) documents one custom connector on Free. |
-| ChatGPT | [Connect](https://chatgpt.com/plugins) → + → Add custom MCP server → exact address → no authentication → review and create → select OpenChess in new chat. Legacy eligible settings may use Apps → Create. Owner reports a successful Free connection as of December 18; the earlier Free reachability failure is superseded. Current [official eligibility documentation](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) is narrower than the owner-tested route, so check the actual account if setup fails. |
+| ChatGPT | [Connect](https://chatgpt.com/plugins) → + → Add custom MCP server → exact address → no authentication → review and create → select OpenChess in new chat. Legacy eligible settings may use Apps → Create. The owner reported both success and a later reachability error on the earlier pilot. Current [official eligibility documentation](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) is narrower than the owner-tested route, so check the actual account if setup fails. |
 | Gemini | [Connect](https://gemini.google.com/apps) → More → Customize → Connectors → + → Connect to an MCP server (owner-observed web path; other accounts may use Connected Apps) → exact address → enable in a new chat. The owner reached this interface using a US VPN. [Google's official requirements](https://support.google.com/gemini/answer/17209137) include an eligible personal account, age 18+, US location, English and History on. OpenChess connection and rendering not yet verified. |
 
 Only these three consumer routes belong in the chooser. For other hosts,

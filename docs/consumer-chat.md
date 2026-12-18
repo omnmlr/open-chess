@@ -73,7 +73,7 @@ launch remains separate and requires authorization. See [the live pilot qualific
 [isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md),
 [Stockfish capacity runbook](consumer-capacity.md), and
 [existing-domain and Gemini verification guide](../examples/consumer-hosting/gemini-domain-verification.md).
-Use a permanent owned HTTPS hostname before wider distribution or submitting the connector. See [the protocol probe, current plan limits and isolated TLS diagnosis](consumer-connection-qualification.md). OpenAI's
+The [permanent hostname passed external protocol checks](hostname-migration.md). Distribution and named assistant tests remain separate. See [the protocol probe, current plan limits and isolated TLS diagnosis](consumer-connection-qualification.md). OpenAI's
 [review rules](https://developers.openai.com/plugins/deploy/app-review#other-changes)
 require a new plugin and review if the published MCP origin changes. Short-lived
 tunnels are test aids, not publication endpoints. The template and docs make no

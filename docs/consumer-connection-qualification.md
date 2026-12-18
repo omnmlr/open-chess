@@ -1,5 +1,7 @@
 # Consumer connection qualification — 18 December 2026
 
+> This record predates the domain cutover. See the [external hostname checks](hostname-migration.md) and [current setup guide](../INSTALL.md).
+
 This is an engineering diagnosis with separate owner-reported named consumer
 observations. On December 18 at 10:59 WAT, the owner confirmed a successful
 ChatGPT Free connection, superseding the earlier Free web reachability error.

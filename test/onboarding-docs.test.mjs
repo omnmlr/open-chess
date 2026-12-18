@@ -69,7 +69,7 @@ test('README settings buttons point to known official provider settings with acc
   assert.doesNotMatch(readme,/\bGrok\b/);
   assert.doesNotMatch(readme,/Free and Go unsupported|Free \/ Go: unsupported|test did not connect/);
   assert.match(read('assets/readme/assistants/gemini.svg'),/US availability/);
-  assert.match(read('assets/readme/assistants/chatgpt.svg'),/Free connection tested/);
+  assert.match(read('assets/readme/assistants/chatgpt.svg'),/Free worked on earlier pilot/);
   assert.match(read('assets/readme/assistants/connect.svg'),/>Connect</);
   assert.doesNotMatch(readme,/assistants\/settings(?:-light)?\.svg/);
 });
@@ -82,10 +82,9 @@ test('every address-bearing setup entry point matches the authoritative manifest
   assert.equal(parsed.pathname,'/mcp');
   assert.equal(parsed.username,''); assert.equal(parsed.password,'');
   assert.equal(parsed.search,''); assert.equal(parsed.hash,'');
-  // A rendered preview may use the approved IP; public distribution requires
-  // a qualified hostname rather than a raw IP or placeholder.
+  // A coordinated change across the setup surfaces must not silently restore the IP.
+  assert.equal(endpoint,'https://openchess.omnmlr.me/mcp');
   if(m.connection.publicRelease){
-    assert.doesNotMatch(parsed.hostname,/^(?:\d+\.){3}\d+$|^\[/);
     assert.notEqual(m.connection.stage,'authorized-preview-only');
     assert.ok(!m.connection.notice,'Public setup must omit the invitation notice.');
   }else{
@@ -103,8 +102,10 @@ test('every address-bearing setup entry point matches the authoritative manifest
     assert.equal(read(path).includes('Preview access is by invitation.'),!m.connection.publicRelease,path);
   }
   const native=read(m.presentation.nativeReference);
+  assert.ok(native.includes(m.repository+'/blob/main/INSTALL.md#verify-with-stockfish'));
+  assert.doesNotMatch(native,/\/blob\/final\/release-candidate\//);
   if(m.connection.publicRelease){
-    assert.doesNotMatch(native,/data-preview-notice|\/blob\/final\/release-candidate\//);
+    assert.doesNotMatch(native,/data-preview-notice/);
   }else{
     assert.ok(native.includes('data-preview-notice'));
   }

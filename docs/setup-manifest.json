@@ -12,7 +12,7 @@
     "publicRelease": false,
     "notice": "Preview access is by invitation.",
     "name": "OpenChess",
-    "endpoint": "https://16.170.51.127/mcp",
+    "endpoint": "https://openchess.omnmlr.me/mcp",
     "authentication": "none",
     "endpointPresentation": "copyable plain text or native copy control only when genuinely supported",
     "settingsActions": "open the verified official settings page; never automatically install, approve permissions or modify accounts",
@@ -41,7 +41,7 @@
       "id": "chatgpt",
       "name": "ChatGPT",
       "availability": [
-        "Free connection tested"
+        "Free worked on earlier pilot"
       ],
       "connect": {
         "label": "Connect",
@@ -51,8 +51,8 @@
           "light": "assets/readme/assistants/connect-light.svg"
         }
       },
-      "eligibility": "OpenAI documents full custom MCP support on eligible web workspaces and plan-dependent limits. The owner subsequently confirmed successful Free connection despite the published access restrictions. Account and workspace eligibility can vary; do not promise universal access.",
-      "qualification": "The owner confirms successful OpenChess connection on ChatGPT Free and previously on the main account. An earlier Free attempt produced a reachability error; the latest owner-reported success supersedes the blanket failure statement. This is owner-reported connection evidence, not universal eligibility or a new named-host qualification of this candidate.",
+      "eligibility": "OpenAI documents full custom MCP support on eligible web workspaces and plan-dependent limits. The owner connected on Free during the earlier pilot. Account and workspace eligibility can vary; do not promise universal access.",
+      "qualification": "The owner confirms successful OpenChess connection on ChatGPT Free on the earlier pilot and later reported a reachability error using the IP. ChatGPT installation on the permanent domain remains unverified.",
       "officialDocumentation": [
         "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
         "https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt"
@@ -77,7 +77,7 @@
         }
       },
       "eligibility": "Free supports one custom remote connector. Paid and organizational accounts have their own applicable permissions.",
-      "qualification": "The owner successfully connected on Claude Free and displayed OpenChess analytical UI. This is an owner-tested account, not universal qualification.",
+      "qualification": "The owner connected on Claude Free and displayed analytical UI on the earlier pilot. Claude installation on the permanent domain remains unverified.",
       "officialDocumentation": [
         "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
       ],
