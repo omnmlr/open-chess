@@ -119,7 +119,7 @@ li{margin:4px 0;overflow-wrap:anywhere}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#121315;--surface:#1a1c20;--ink:#f4f4f5;--sub:#b1b5be;--rule:#303238;--soft:#25282e;--chart:#89add1;--chartwash:#89add1;--focus:#99bde7}}
 html,body{font-size:14px;line-height:1.55}
 body{padding:2px}
-.shell{max-width:760px;padding:clamp(16px,4vw,28px);border-radius:16px;max-height:2200px;overflow:auto;overscroll-behavior:contain}
+.shell{max-width:760px;padding:clamp(16px,4vw,28px);border-radius:16px;max-height:none;overflow:visible}
 .head{gap:11px}.logo{flex-basis:38px;height:38px;border:0;border-radius:10px}
 .kicker{font-size:11px;letter-spacing:.015em;text-transform:none;font-weight:550}
 h1{font-size:clamp(23px,5vw,29px);letter-spacing:-.04em}
@@ -596,7 +596,7 @@ let connected=false,origin=null,torn=false,lastHeight=0,observer,wait,legacySnap
 const request='openchess-insight-init';
 function send(msg){if(window.parent!==window)window.parent.postMessage({jsonrpc:'2.0',...msg},origin&&origin!=='null'?origin:'*');}
 function theme(context){if(context?.theme==='light'||context?.theme==='dark')document.documentElement.dataset.theme=context.theme;}
-function size(){const height=Math.ceil(byId('shell').getBoundingClientRect().bottom+6);if(!connected||torn||height===lastHeight||height<0||height>2400)return;lastHeight=height;send({method:'ui/notifications/size-changed',params:{height}});}
+function size(){const height=Math.min(2200,Math.ceil(Math.max(byId('shell').scrollHeight||0,byId('shell').getBoundingClientRect().bottom)+6));if(!connected||torn||height===lastHeight||height<0)return;lastHeight=height;send({method:'ui/notifications/size-changed',params:{height}});}
 window.addEventListener('message',event=>{
  if(window.parent===window||event.source!==window.parent||connected&&event.origin!==origin)return;
  const m=event.data;if(!m||typeof m!=='object'||m.jsonrpc!=='2.0')return;
