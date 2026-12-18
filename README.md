@@ -33,7 +33,8 @@ with your own assistant.
 
 ### Connector configuration
 
-Current authorized preview endpoint:
+**Authorized preview testers only:** use the address below if the maintainer
+has invited you to test. Otherwise, wait for the public release.
 
 ```text
 https://16.170.51.127/mcp
@@ -42,7 +43,7 @@ https://16.170.51.127/mcp
 1. In your assistant's settings, select **Add custom connector**.
 2. Name it **OpenChess**, paste the address above and choose **No authentication**
    if offered.
-3. Save, enable OpenChess in a new chat and say **“Use OpenChess to teach me chess.”**
+3. Save, enable OpenChess in a new chat and [verify the Stockfish connection](INSTALL.md#verify-with-stockfish). Check for an actual OpenChess tool call, not just a correct chess answer.
 
 **Preview availability:** Claude Free has successfully connected in owner
 testing. ChatGPT custom connection access depends on eligibility; the Free test did

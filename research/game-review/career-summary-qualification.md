@@ -54,3 +54,19 @@ Reproduce the small controlled qualification with
 `node --test test/career-summary.test.mjs`. The large authored archive was
 temporary and belongs to the separate 20k scale experiment; this repository
 does not contain its raw PGNs, private continuation, or generated database.
+
+## Independent integrated review
+
+At exact integrated checkpoint `f167f918c76ffc253c51ffea92306c3d9b2b8fbe`,
+a separate reviewer examined the projection against the actual 20,000-game
+archive contract and reran the two focused `test/career-summary.test.mjs`
+tests through actual SDK/localhost transport (2/2, no skips). Exact cohort,
+observations, denominators, scope, uncertainty, rating qualifiers and engine
+progress remain intact. Omitted fields are expressly not zero values.
+Optional receipt issuance precedes projection, with rating and Wrapped
+visual data parity, and explicit full detail is unchanged. Comparison, skill
+and comprehensive rendering paths remain unaffected. Existing oversized
+visual-receipt guard can still omit a receipt on unusually wide evidence;
+summary guidance correctly qualifies optional receipts. No material finding.
+The private authored 20,000-game scratch DB, PGNs and test token were removed
+after all test handles closed, leaving only durable aggregate evidence.

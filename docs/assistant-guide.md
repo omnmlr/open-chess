@@ -21,7 +21,9 @@ user has a computer: a supported hosted connector works without local software.
    [connection guide](../INSTALL.md#connect-from-a-hosted-chat). Give the
    direct settings link, the exact trusted server address supplied there or
    by the operator, and the host-specific steps. The current endpoint is
-   a limited preview, not public distribution. Do not ask the user to install
+   a limited preview, not public distribution. Guide authorized preview testers
+   through setup; otherwise tell the person to wait for public release. Do not
+   ask the user to install
    code, Node.js or Stockfish just to use that route.
 3. **A local coding assistant, terminal or self-hosting requested?** Follow
    [local installation](../INSTALL.md#install-locally) and

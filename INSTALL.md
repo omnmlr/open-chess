@@ -7,7 +7,9 @@ own plan, account, region and workspace may determine whether you can add one.
 ## Connect from a hosted chat
 
 OpenChess is currently in a limited pre-launch pilot. The current operator-supplied
-server address is for authorized preview testing, not a public release address:
+server address is for authorized preview testing, not a public release address.
+Only continue if the maintainer has authorized you to use the preview;
+otherwise wait for public release.
 
 ```text
 https://16.170.51.127/mcp
@@ -25,9 +27,11 @@ Choose the assistant you actually use:
 ### Claude
 
 1. Open [Claude Connectors](https://claude.ai/customize/connectors) in a browser.
-2. Add a custom connector and enter the server address exactly as supplied.
-   Use the name **OpenChess** and choose no sign-in if that option appears.
-3. Enable OpenChess for your conversation under the composer’s connector menu.
+2. Look for **+ Add → Add custom connector**, enter the full server address,
+   and select **Continue**. Use the name **OpenChess**, choose **No sign-in**
+   if offered, then **Add**. Exact button labels may vary by account.
+3. In a new conversation, look for the composer’s **+ → Connectors** menu and
+   enable OpenChess.
 4. [Verify the engine](#verify-with-stockfish).
 
 Custom remote connectors are [documented by Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
