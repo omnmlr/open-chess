@@ -121,7 +121,11 @@ native Stockfish binary, not a simulated engine. Run one wave per process;
 start low and do not run this against a public service. Fresh processes
 reset provider and quota state. The harness asserts all 65 registered tools,
 uses synthetic Chess.com and Lichess responses and a scratch archive, and
-reports completed and refused calls separately. It sends no public provider
+reports completed and refused calls and their latency percentiles separately.
+A game completion requires the expected provider ID and legal half-move count;
+engine completion requires a Stockfish receipt and independently replayable
+line. A verified exercise must grade the expected legal defense correctly.
+Unexpected injected-provider routes fail the wave. It sends no public provider
 traffic. Run several fresh waves with rotated offsets for stability and
 single-route checks.
 
@@ -134,8 +138,8 @@ node scripts/benchmark-consumer-mixed-fixtures.mjs 1 healthy 1
 node scripts/benchmark-consumer-mixed-fixtures.mjs 1 healthy 2
 node scripts/benchmark-consumer-mixed-fixtures.mjs 1 healthy 3
 node scripts/benchmark-consumer-mixed-fixtures.mjs 1 healthy 6
-node scripts/benchmark-consumer-mixed-fixtures.mjs 5 rate-limit 0
-node scripts/benchmark-consumer-mixed-fixtures.mjs 5 timeout 0
+node scripts/benchmark-consumer-mixed-fixtures.mjs 1 rate-limit 0
+node scripts/benchmark-consumer-mixed-fixtures.mjs 1 timeout 2
 node scripts/benchmark-consumer-mixed-fixtures.mjs 5 reconnect 0
 ```
 
@@ -144,7 +148,9 @@ socket. If a managed environment disallows creating a Unix listener, set
 `OPENCHESS_BENCHMARK_LOOPBACK_BRIDGE=1` to use its expressly permitted
 loopback listener: this substitutes only the test HTTP connector destination,
 retaining the actual client response decoding and helper routes. This mode
-does not qualify Unix socket installation. Neither mode changes security,
+does not qualify Unix socket installation. Timeout mode requires the isolated short game route and rejects the run
+unless one fixture request was aborted and the job reached terminal timeout.
+Neither mode changes security,
 CPU or HTTP settings of an existing deployment.
 
 Record successful admissions **and** final completion per route, time to
@@ -160,9 +166,10 @@ does not establish deduplication unless provider work counts actually fall.
 
 The driver, helper and consumer share one test process, not the deployed
 two-systemd-unit layout. Report sampled sum RSS and CPU of that process
-and its reaped engine children, not production cgroup memory or exact
+and its reaped direct children, not production cgroup memory or exact
 per-service accounting. Record coarse sample resolution; sum RSS can
-double count shared pages and short peaks can be missed. Where an isolated
+double count shared pages and short peaks can be missed. Cgroup files are sampled at the cgroup filesystem
+mount root, not necessarily the effective limits of a nested process group. Where an isolated
 authorized target-equivalent environment is available, repeat with the
 observed production CPU/memory/process limits and headroom, not example
 settings assumed from checked-in units. Stop on OOM, provider spill,
