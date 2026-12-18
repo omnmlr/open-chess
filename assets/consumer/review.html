@@ -232,6 +232,55 @@
     .review[data-learning=true]:not(.lesson-only) .insights{grid-column:2;grid-row:2}
   }
 
+/* Board-first editorial rhythm. Keep the large board and consolidate utility controls. */
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px}
+.shell{padding:clamp(17px,4.1vw,28px)}
+.headline{gap:12px}.headline h1{margin-top:3px;line-height:1.13}
+.source{margin:12px 0 16px}
+.review{gap:22px}
+.board-head{margin-bottom:8px}.clock-strip{margin-bottom:10px}
+.board-tools{display:grid;gap:0;margin-top:12px}
+.board-tools .controls{margin:0;gap:5px}
+.board-tools .position-details{margin:0}
+.board-tools .position-details summary{padding-block:10px}
+.board-tools:has(.controls[data-practice=true]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.board-tools:has(.controls[data-practice=true]) .position-details[open]{flex-basis:100%}
+.board-tools:has(.controls[data-practice=true]) .controls{grid-template-columns:auto}
+.position-details #positionText{margin:0 0 8px;overflow-wrap:anywhere}
+#moveEntry{margin-top:10px;gap:8px}
+.clock-panel{gap:5px;padding-top:10px;margin:12px 0 0}
+.clock-actions,.training-actions{gap:8px}
+.clock-panel .clock-help>summary,.clock-panel .clock-settings>summary{min-height:44px;padding-top:10px}
+.clock-face{padding:8px 12px}.clock-face strong{margin-top:3px}
+.training-actions{margin-top:12px}
+#moveStatus{margin:8px 0 0;line-height:1.45}
+.info{padding:0 0 6px}
+.position{gap:6px 10px}
+#evaluation{margin:7px 0 1px;line-height:1.2}
+.scorebar{margin:10px 0 14px}
+.subtitle{margin:14px 0 5px}
+.move-evidence{margin-top:16px;padding-top:12px;gap:5px}
+.move-evidence>.subtitle{margin:0 0 1px}
+.chart-section,.teaching-panel{padding-top:16px;margin-top:18px}
+.chart-section .score-plot{margin:7px 0 4px}
+.chart-note,.summary{line-height:1.5}
+#timelineLabel{margin-top:20px}
+.timeline{gap:5px}
+.summary{margin:10px 0 2px}
+.lesson-intro{gap:7px;padding:0}
+.lesson-intro h2{margin-top:3px}
+.lesson-intro p{line-height:1.5}
+.review[data-learning=true]{gap:16px}
+.review[data-learning=true] .lesson{gap:10px}
+#lessonChoices{gap:8px}
+#lessonChoices[data-compact=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#lessonChoices[data-compact=true] button{min-height:44px;padding:10px 12px;text-align:center;overflow-wrap:anywhere}
+#lessonActions{gap:8px}
+#lessonStatus:empty{display:none}
+.credit{padding-top:8px;margin-top:18px}
+@media(min-width:630px){.review{gap:24px}.review[data-learning=true]{gap:12px 24px}.review[data-learning=true] .lesson{align-content:start}}
+@media(max-width:350px){.shell{padding:13px}.review{gap:18px}.controls button{padding:4px}.board-tools .controls{gap:3px}}
+
 /* Theme the only document scroll boundary; never disable scrolling. */
 :root{--scroll-thumb:#b7b7bd;background:var(--paper);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--paper)}
 :root[data-theme=dark]{--scroll-thumb:#414141}
@@ -317,15 +366,17 @@
         <button id="restartTraining" type="button">Restart training</button>
       </div>
       <p id="moveStatus" role="status" aria-live="polite" hidden></p>
-      <details>
-        <summary>Position in text</summary><p id="positionText"></p>
-      </details>
+      <div class="board-tools">
       <div class="controls" id="controls" aria-label="Replay controls">
         <button type="button" id="first" title="First reviewed position" aria-label="First reviewed position"><span class="arrow" aria-hidden="true">|‹</span><span class="control-word" aria-hidden="true">First</span></button>
         <button type="button" id="previous" title="Previous reviewed position" aria-label="Previous reviewed position"><span class="arrow" aria-hidden="true">‹</span><span class="control-word" aria-hidden="true">Prev</span></button>
         <button type="button" id="next" title="Next reviewed position" aria-label="Next reviewed position"><span class="arrow" aria-hidden="true">›</span><span class="control-word" aria-hidden="true">Next</span></button>
         <button type="button" id="last" title="Last reviewed position" aria-label="Last reviewed position"><span class="arrow" aria-hidden="true">›|</span><span class="control-word" aria-hidden="true">Last</span></button>
         <button type="button" id="flip" title="Flip board orientation" aria-label="Flip board orientation" aria-pressed="false">Flip ↻</button>
+      </div>
+      <details class="position-details">
+        <summary>Position in text</summary><p id="positionText"></p>
+      </details>
       </div>
     </section>
     <section class="insights" id="insights" aria-label="Analysis and reviewed positions">
@@ -939,7 +990,7 @@
     feedbackEl.dataset.correct=data.feedback?.correct===null?'unknown':String(data.feedback?.correct);
     hintEl.textContent=data.hint?.text||'';hintEl.hidden=!data.hint;
     const a=data.interaction;
-    choicesEl.hidden=a.type!=='choice';choicesEl.setAttribute('aria-label',data.readOnly?'Answer options, continue in chat':'Choose your answer');
+    choicesEl.hidden=a.type!=='choice';choicesEl.dataset.compact=String(a.choices.length>=2&&a.choices.length<=6&&a.choices.every(c=>c.label.length<=16));choicesEl.setAttribute('aria-label',data.readOnly?'Answer options, continue in chat':'Choose your answer');
     choicesEl.replaceChildren(...a.choices.map(c=>{
       const b=document.createElement(data.readOnly?'p':'button');b.textContent=c.label;
       if(!data.readOnly){b.type='button';b.disabled=Boolean(busy)||!canCall();b.addEventListener('click',()=>learningAction('answer',{answer:c.id}));}

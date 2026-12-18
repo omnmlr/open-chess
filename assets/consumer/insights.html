@@ -221,6 +221,72 @@ h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
 .plan-summary .metric .value{font-size:clamp(28px,6vw,37px)}
 @media(max-width:350px){.comparison-score{font-size:29px}.profile-assessment strong{font-size:30px}.plan-summary .metric .value{font-size:25px}.tab{font-size:12px}}
 
+/* Editorial rhythm: room around section changes, tighter relationships within them. */
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px}
+.shell{padding:clamp(18px,4.25vw,30px)}
+.head{gap:12px}.head h1{margin:3px 0 0;line-height:1.13}
+#scopeSummary,#learningScope{padding-top:12px}
+.tabs{margin:18px 0 20px;gap:6px}
+.tab{padding:10px 12px}
+.section{gap:18px}.stack{gap:7px}.grid{gap:14px}
+.section>.divider{padding-top:var(--space-4);margin-top:var(--space-1);border-top:1px solid var(--rule)}
+.section>.divider:first-child{padding-top:0;margin-top:0;border-top:0}
+.section>.divider+*{margin-top:-8px}
+.section>.divider+.card,.section>.divider+.stack>.card:first-child,.section>.divider+.training-focus .card:first-child{padding-top:0;border-top:0}
+.section>.card:not(.rating-panel){padding-top:14px}
+.section>.divider+.card{padding-top:0;border-top:0}
+.section>details{margin-top:0}.section>details+details{margin-top:-12px}
+.section>.divider+details{margin-top:-8px}
+.pool-picker{margin-top:-6px;gap:8px}
+.rating-panel{gap:var(--space-2);padding-bottom:12px}
+.rating-graph{display:grid;gap:6px;align-items:start}
+.rating-graph .rating-top{gap:10px;margin-top:2px}
+.rating-graph .chart{margin:0;min-width:0}
+.rating-graph .chart-caption{margin:0 0 0 1px}
+.overview-metrics{padding:2px 0 0;gap:12px}
+.overview-metrics .metric{padding:3px 0}
+.overview-metrics+.divider{margin-top:0}
+.comparison-head{gap:8px}
+.comparison-pools{gap:20px;margin-top:6px}
+.comparison-side.stack{gap:5px}
+.comparison-side h3{margin-bottom:3px}
+.comparison-side .outcomes{margin:6px 0 2px}
+.comparison-side .legend{gap:4px 8px;line-height:1.4}
+.compare-metric{gap:8px;padding:13px 0 11px}
+.compare-metric h3{margin-bottom:1px}
+.comparison-measure{display:grid;gap:3px}
+.compare-metric .note{line-height:1.45}
+.skill{gap:8px}.skill-header{margin-bottom:1px}
+.profile-measure{gap:5px;padding:10px 0}
+.card>h2+.profile-measure,.divider+.card>.profile-measure:first-child,.skill>.profile-measure:first-of-type{border-top:0;padding-top:4px}
+.profile-assessment{gap:8px}
+.estimate{margin:3px 0 0}
+.poster{padding:clamp(24px,6vw,36px)}
+.poster .poster-name{margin-top:10px}
+.poster .poster-grid{gap:18px 24px;margin:24px 0 20px}
+.poster .poster-grid .stack{gap:4px}
+.poster .poster-rule{padding-top:12px;margin-bottom:8px}
+.poster .caption{line-height:1.45}
+.share-tools{gap:8px}
+.share-tools button{flex:1 1 132px;min-width:0}
+.share-details{margin:0}
+.share-details[open] .share-summary{margin:2px 0 8px;min-height:190px}
+.share-summary{resize:none;scrollbar-width:thin;scrollbar-color:var(--rule) var(--surface)}
+.plan-section{margin-top:20px}
+.plan-view{gap:16px}.plan-activity{gap:5px;padding:10px 0}
+.plan-days{gap:8px}.plan-day{min-height:60px}
+.footer{margin-top:18px;padding-top:12px}
+@media(min-width:640px){
+ .section{gap:20px}.section>.divider+*{margin-top:-9px}
+ .rating-graph{grid-template-columns:minmax(135px,.38fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 20px;align-items:center}
+ .rating-graph .rating-top{grid-column:1;grid-row:1;align-self:end;margin-bottom:4px}
+ .rating-graph .chart{grid-column:2;grid-row:1 / span 2;max-height:180px}
+ .rating-graph .chart-caption{grid-column:1;grid-row:2;align-self:start}
+ .comparison-pools{gap:28px}
+}
+@media(max-width:480px){.tabs{gap:3px}.tab{flex:1 1 0;min-width:0;padding:8px 5px;font-size:12px}}
+@media(max-width:350px){.shell{padding:14px}.tab{font-size:11.5px;padding:8px 3px}.comparison-pools{gap:14px}.overview-metrics{gap:8px}.section{gap:16px}.section>.divider+*{margin-top:-6px}}
+
 /* Theme the only document scroll boundary; never disable scrolling. */
 :root{--scroll-thumb:#b7b7bd;background:var(--page);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--page)}
 :root[data-theme=dark]{--scroll-thumb:#414141}
@@ -325,7 +391,7 @@ function ratingChart(series){
  const delta=raw.at(-1).rating-raw[0].rating;
  const latest=wrap('rating-top',textEl('p',fmt(raw.at(-1).rating),'rating-value'));
  if(raw.length>1)latest.append(textEl('span',(delta>0?'+':'')+fmt(delta),'rating-change '+(delta>0?'up':delta<0?'down':'')));
- const result=wrap('stack',latest,plot,textEl('p',`${fmt(raw.length)} recorded ratings`+(points.length<raw.length?' · downsampled chart':''),'chart-caption'));
+ const result=wrap('rating-graph',latest,plot,textEl('p',`${fmt(raw.length)} recorded ratings`+(points.length<raw.length?' · downsampled chart':''),'chart-caption'));
  return result;
 }
 function openingList(items){
@@ -437,9 +503,9 @@ function comparisonMetric(o,leftName,rightName){
  for(const [name,v,other,n,ci] of [[leftName,l,false,o.leftN,o.leftInterval],[rightName,r,true,o.rightN,o.rightInterval]]){
   const tick=wrap('bar-tick',textEl('span',name));
   if(comparable){const fill=textEl('div',undefined,'fill'+(other?' other':''));fill.style.width=Math.max(0,Math.min(100,100*v/scale))+'%';tick.append(wrap('track',fill));}
-  tick.append(textEl('span',comparedValue(v,unit)));row.append(tick);
+  tick.append(textEl('span',comparedValue(v,unit)));
   const bounds=interval(ci),notes=[integer(n)!==null?fmt(n)+' observations':'',bounds&&v!==null?'95% interval '+comparedValue(bounds[0],unit)+'–'+comparedValue(bounds[1],unit):''].filter(Boolean);
-  if(notes.length)row.append(textEl('p',name+': '+notes.join(' · '),'sub'));
+  const measure=wrap('comparison-measure',tick);if(notes.length)measure.append(textEl('p',name+': '+notes.join(' · '),'sub'));row.append(measure);
  }
  if(finite(o.delta)!==null)row.append(textEl('p','Difference ('+leftName+' − '+rightName+'): '+comparedValue(o.delta,str(o.deltaUnit,35)||(isPercent?'pp':unit)),'sub'));
  if(str(o.meaning,600))row.append(textEl('p',str(o.meaning,600),'note'));
@@ -461,7 +527,7 @@ function legacyComparisons(s){
 }
 function renderComparison(root,g){
  const leftName=str(g.left?.label,120)||'First group',rightName=str(g.right?.label,120)||'Second group';
- const head=wrap('stack',textEl('h2',str(g.label,200)||leftName+' vs '+rightName));
+ const head=wrap('stack comparison-head',textEl('h2',str(g.label,200)||leftName+' vs '+rightName));
  if(str(g.scope,420))head.append(textEl('p',str(g.scope,420),'sub'));
  if(['opening','middle','endgame'].includes(g.phase))head.append(textEl('p','Game phase: '+(g.phase==='middle'?'Middlegame':readable(g.phase)),'sub'));
  head.append(compareSides(g.left,g.right));
@@ -559,7 +625,8 @@ function showWrapped(s){
  for(const [label,value] of statistics)if(finite(value)!==null)stats.append(wrap('stack',textEl('p',label==='Win rate'?pc(value):fmt(value,1),'big'),textEl('p',label,'caption')));
  card.append(stats,wrap('poster-rule',counts(w)),textEl('p',full?'Based on completed games saved in this archive; it may not cover all games played.':'Based on eligible completed games. Streaks reflect the supplied sample only.','caption'));root.append(card);
  const name=card.children[2],share=textEl('textarea',undefined,'share-summary'),privacy=textEl('button','Hide player name'),copy=textEl('button','Copy summary'),shareStatus=textEl('p','Screenshot the card to share its visual design. Review visible dates and details first; hiding the name does not anonymize the underlying game records.','sub');
- shareStatus.setAttribute('role','status');share.readOnly=true;share.rows=6;share.setAttribute('aria-label','Shareable text summary');
+ shareStatus.setAttribute('role','status');share.readOnly=true;share.rows=8;share.setAttribute('aria-label','Shareable text summary');
+ const shareDetails=textEl('details',undefined,'details share-details');shareDetails.append(textEl('summary','View text summary'),share);
  privacy.type=copy.type='button';privacy.setAttribute('aria-pressed','false');
  function shareText(){
   share.value=['OpenChess · Chess Wrapped',anonymous?'':reportName,period,
@@ -575,9 +642,9 @@ function showWrapped(s){
  });
  copy.addEventListener('click',async()=>{
   try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(share.value);shareStatus.textContent='Summary copied. No data was uploaded.';}
-  catch{share.focus();share.select();shareStatus.textContent='Copy the selected text manually. This host did not permit clipboard access.';}
+  catch{shareDetails.open=true;share.focus();share.select();shareStatus.textContent='Copy the selected text manually. This host did not permit clipboard access.';size();}
  });
- root.append(wrap('card stack',textEl('h3','Share your report'),wrap('share-tools',privacy,copy),share,shareStatus));
+ root.append(wrap('card stack',textEl('h3','Share your report'),wrap('share-tools',privacy,copy),shareDetails,shareStatus));
  root.append(heading('Opening highlights'),wrap('card',openingList(w.openings)));
  const colors=wrap('grid two');for(const [k,label] of [['white','White pieces'],['black','Black pieces']]){
   if(validCounts(w.color?.[k]))colors.append(wrap('card stack',textEl('h3',label),textEl('p',fmt(w.color[k].games)+' games','sub'),counts(w.color[k])));
