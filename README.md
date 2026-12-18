@@ -20,7 +20,7 @@ learn together and shape friendly challenges and tournaments.
 <p>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/chatgpt-light.svg">
-    <img src="assets/readme/assistants/chatgpt.svg" width="68%" height="68" alt="ChatGPT — eligible custom connectors; Free and Go unsupported.">
+    <img src="assets/readme/assistants/chatgpt.svg" width="68%" height="68" alt="ChatGPT — Free connection tested.">
   </picture>
   <a href="https://chatgpt.com/plugins">
     <picture>
@@ -30,7 +30,7 @@ learn together and shape friendly challenges and tournaments.
   </a><br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/claude-light.svg">
-    <img src="assets/readme/assistants/claude.svg" width="68%" height="68" alt="Claude — free and paid accounts.">
+    <img src="assets/readme/assistants/claude.svg" width="68%" height="68" alt="Claude — Free and paid accounts.">
   </picture>
   <a href="https://claude.ai/customize/connectors">
     <picture>
@@ -40,12 +40,12 @@ learn together and shape friendly challenges and tournaments.
   </a><br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/gemini-light.svg">
-    <img src="assets/readme/assistants/gemini.svg" width="68%" height="68" alt="Gemini — eligible US personal accounts; connection unverified.">
+    <img src="assets/readme/assistants/gemini.svg" width="68%" height="68" alt="Gemini — US availability.">
   </picture>
   <a href="https://gemini.google.com/apps">
     <picture>
-      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/settings-light.svg">
-      <img src="assets/readme/assistants/settings.svg" width="30%" height="68" alt="Check Gemini custom app settings">
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/assistants/connect-light.svg">
+      <img src="assets/readme/assistants/connect.svg" width="30%" height="68" alt="Open Gemini custom app settings">
     </picture>
   </a>
 </p>
@@ -54,8 +54,7 @@ learn together and shape friendly challenges and tournaments.
 
 ### Connector configuration
 
-**Authorized preview testers only:** use this address if the maintainer invited
-you to test. Otherwise, wait for public release.
+Preview access is by invitation.
 
 ```text
 https://16.170.51.127/mcp
@@ -66,13 +65,9 @@ https://16.170.51.127/mcp
    if offered.
 3. Save, enable OpenChess in a new chat and [verify the Stockfish connection](INSTALL.md#verify-with-stockfish). Check for an actual OpenChess tool call, not just a correct chess answer.
 
-Claude Free connected in owner testing; the ChatGPT Free test did not connect.
-Gemini connection is not yet qualified. This preview is not a public directory listing.
-[Connection steps and eligibility](INSTALL.md).
+[Connection guide and account setup](INSTALL.md).
 
-On mobile, if a settings link keeps opening the native app, try opening it in an
-Incognito or Private browser tab. This workaround is optional and does not grant
-connector access.
+On mobile, if a settings link keeps opening the native app, try an Incognito or Private browser tab.
 
 ## What you can do
 

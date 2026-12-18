@@ -284,3 +284,29 @@ candidate comparison. The stable services were active before and after
 both invocations; stage paths removed on exit. No provider data calls,
 instance creation, DNS, production upgrade, public launch or extra
 service expenditure. [Scoped receipt](evidence/native-career-background-stage.json).
+
+## Latest isolated ARM interaction and assessment qualification
+
+On December 18, exact commit `c8053a568df8b10cf2c70d61d4af4a6f096c6d68`
+(tree `11d84c17e4e1f8edc95d1f761c732e193c05f704`) ran **7/7 passing
+targeted native tests, no skips**, on the existing temporary ARM stage
+using the installed Stockfish binary and 400 MiB / 60% CPU / 48-task
+limits. SSM command `0956a5a3-1f1b-45e5-80fd-296820fcf620` succeeded;
+test elapsed 29.598 s, entire command 34.262 s.
+
+These include three actual Unix-domain transport/admission tests that the
+managed local environment could not execute, foreground contention and
+text-only status checks, real Stockfish personal practice to the exact
+recommended assessment band, and saved-account expired-reset isolation.
+Existing Caddy, public history helper and stable consumer all remained
+active before and afterward. The transient test stage was removed by its
+cleanup trap. The current endpoint and pilot data were not upgraded.
+
+The earlier comprehensive local regression passed 665/672 with no
+failures. Four of its seven environmental skips (pinned native Maia tests
+and the exact offline desktop package manifest MCP test) were separately
+run using the restored verified local model and trusted offline npm
+cache: all passed. The three Unix socket cases above all ran on the
+real native ARM environment. Test categories are complementary across
+closely related candidate commits; this is not a claim that all tests ran
+in one environment or that a commercial consumer account was tested.

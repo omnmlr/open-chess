@@ -1,12 +1,13 @@
 # Consumer connection qualification — 18 December 2026
 
-This is an engineering diagnosis, not proof of a successful named consumer
-connection. The project owner reports that Claude Free connected to the earlier
-pilot and displayed real OpenChess analytical UI, that a ChatGPT Free web form
-failed with a server-reachability message, that OpenChess worked previously on
-their main ChatGPT account, and that the Gemini custom connector settings were
-visible. No actual Gemini or Grok tool invocation was reported. No test account
-was logged in or altered for this assessment.
+This is an engineering diagnosis with separate owner-reported named consumer
+observations. On December 18 at 10:59 WAT, the owner confirmed a successful
+ChatGPT Free connection, superseding the earlier Free web reachability error.
+OpenChess also worked on their main ChatGPT account. Claude Free connected
+to the earlier pilot and displayed real analytical UI; the Gemini custom
+connector interface was reached through a VPN connected to the United States.
+No actual Gemini or Grok tool invocation has been reported. No third-party
+account was logged in or altered for this independent assessment.
 
 The product's current public distribution gate has two distinct dimensions:
 **the server transport** and **eligibility/rendering in the host**. Improving
@@ -16,9 +17,9 @@ one does not automatically qualify the other.
 
 | Consumer assistant | Documented route and eligibility | OpenChess evidence / qualification gap |
 | --- | --- | --- |
-| ChatGPT | [Custom MCP connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) officially support Business and Enterprise/Edu workspaces on web, subject to their permissions. [Troubleshooting](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt) says Free/Go can discover directory listings but not use plugin extensions; directory discovery does not establish connector capability. [Private testing](https://developers.openai.com/plugins/deploy/connect-chatgpt) uses the exact public `/mcp` endpoint with the operator's authentication mode. | Owner's main-account success and Free error are separate observations; no new eligible named-account test. Do not infer Free availability from UI visibility. Contact support or use an already eligible account, not a new paid subscription or an attempt to circumvent restrictions. |
+| ChatGPT | [Custom MCP connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) officially support Business and Enterprise/Edu workspaces on web, subject to their permissions. [Troubleshooting](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt) says Free/Go can discover directory listings but not use plugin extensions; directory discovery does not establish connector capability. [Private testing](https://developers.openai.com/plugins/deploy/connect-chatgpt) uses the exact public `/mcp` endpoint with the operator's authentication mode. | Owner explicitly confirmed successful ChatGPT Free connection after earlier Free reachability error, as well as main-account success. Treat the owner-tested connection as actual evidence, not universal Free/Go entitlement; our independent test does not involve a named consumer account. If unavailable, use actual account settings and visible error rather than assuming an upgrade. |
 | Claude | [Custom remote connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) are available on Free (one custom), Pro, Max, Ultra, Team and Enterprise. [Connector instructions](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities) describe Customize → Connectors → Add → Custom → Web, exact URL, No sign in for the anonymous preview. Requests originate from Anthropic's infrastructure, not the phone. | Owner-reported Claude Free connection and analytical UI on prior pilot; not a newly tested final candidate, region guarantee, or all-mobile renderer proof. |
-| Gemini | [Custom apps](https://support.google.com/gemini/answer/17209137) require an eligible personal Google account, US location, age 18+, English and History on. Setup in Gemini web settings under Connected Apps (or Personal Intelligence → Connected Apps), then supported mobile or web use. [Connected Apps Platform](https://developers.google.com/connected-apps/gpc/perform-the-steps) documents selecting no auth for a public server. Private custom connection and public submission are separate. | Owner saw custom settings, not actual tool results. Do not promise access outside the eligibility criteria or advise bypassing them. [Published developer standards](https://developers.google.com/connected-apps/mcp/server-optimization) describe Streamable HTTP and protocol through 2025-11-25. |
+| Gemini | [Custom apps](https://support.google.com/gemini/answer/17209137) require an eligible personal Google account, US location, age 18+, English and History on. Setup in Gemini web settings under Connected Apps (or Personal Intelligence → Connected Apps), then supported mobile or web use. [Connected Apps Platform](https://developers.google.com/connected-apps/gpc/perform-the-steps) documents selecting no auth for a public server. Private custom connection and public submission are separate. | Owner reached the custom settings while connected to a US VPN; actual tool calls and rendering remain unverified. This observation does not establish account/region eligibility, public access or successful OpenChess connection. [Published developer standards](https://developers.google.com/connected-apps/mcp/server-optimization) describe Streamable HTTP and protocol through 2025-11-25. |
 | Grok | [Connector documentation](https://docs.grok.com/grok/connectors) is an investigation lead, not an established OpenChess setup route. | No consumer OpenChess connection confirmed. The relevant interface is unavailable on the user’s observed setup; do not infer universal availability from product documentation or advertise a Connect button. Grok Bot/Build MCP and API specs are separate. |
 
 MCP specifications and published consumers' documentation do not establish
@@ -83,7 +84,7 @@ layout and interaction, and each named consumer's real chat to qualify the host.
   recommends per-tool `securitySchemes` for accurate future mixed-auth policy.
   This candidate's anonymous descriptors omit them (inheriting the server's
   configured auth); the docs allow this. There is no evidence that omission
-  caused the Free connection failure. Optional per-tool `{type:"noauth"}`
+  caused the earlier Free connection failure. Optional per-tool `{type:"noauth"}`
   metadata should reflect actual authorization, never expose private accounts
   on this anonymous endpoint. The candidate also does not declare output
   schemas; these are separate optional contract improvements, not verified
@@ -115,7 +116,7 @@ layout and interaction, and each named consumer's real chat to qualify the host.
   transport receipt predates that fix; do not treat its old descriptor digest
   as the final candidate. This was a real metadata issue, not the TLS error.
 
-## 3. Public IP, TLS and the ChatGPT Free error
+## 3. Public IP, TLS and the earlier ChatGPT Free error
 
 The existing [pilot handoff](final-refinement-handoff.md#native-hosted-pilot-qualification-18-december-2026)
 reports normal certificate verification from the actual AWS instance against
@@ -155,7 +156,7 @@ network reachability; IP-literal handling or TLS identity at a relay; edge
 proxy method/host/origin validation; initialization/content negotiation;
 tool schema scan. The candidate's local protocol receipt narrows the latter
 but does not prove the running public instance has the same candidate or
-settings. Do not report the failure as solved because the loopback tests pass.
+settings. The owner has since reported successful Free connection, not from these loopback tests; the precise cause of the earlier error remains unknown.
 
 ## 4. Operator's read-only diagnosis and domain gate
 

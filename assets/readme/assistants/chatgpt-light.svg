@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="230" height="68" viewBox="0 0 393 102" preserveAspectRatio="xMinYMid meet" role="img" aria-labelledby="label desc">
   <title id="label">ChatGPT</title>
-  <desc id="desc">ChatGPT: Eligible custom connectors; Free / Go: unsupported.</desc>
-  <rect x=".75" y="24.75" width="52.5" height="52.5" rx="17" fill="#F1F2F4" stroke="#D7D9DE" stroke-width="1.5"/>
-  <text x="27" y="52" font-family="Arial,Helvetica,sans-serif" fill="#394250" font-size="19" font-weight="600" text-anchor="middle" dominant-baseline="central">CG</text>
-  <text x="69" y="33" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#17181B">ChatGPT</text>
-  <text x="69" y="60" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#565A63">Eligible custom connectors</text>
-  <text x="69" y="85" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#565A63">Free / Go: unsupported</text>
+  <desc id="desc">ChatGPT: Free connection tested.</desc>
+  <text x="0" y="44" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="600" fill="#101113">ChatGPT</text>
+  <text x="0" y="74" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#565A63">Free connection tested</text>
 </svg>

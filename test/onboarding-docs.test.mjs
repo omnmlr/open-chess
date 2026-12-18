@@ -42,7 +42,7 @@ test('README settings buttons point to known official provider settings with acc
   const providers={
     chatgpt:{url:'https://chatgpt.com/plugins',button:'connect'},
     claude:{url:'https://claude.ai/customize/connectors',button:'connect'},
-    gemini:{url:'https://gemini.google.com/apps',button:'settings'},
+    gemini:{url:'https://gemini.google.com/apps',button:'connect'},
   };
   // Identity is not the anchor. The right pill must be a real, separately
   // linked settings destination, and both host themes must resolve locally.
@@ -67,10 +67,12 @@ test('README settings buttons point to known official provider settings with acc
   }
   assert.doesNotMatch(readme,/grok\.com\/connectors|assistants\/grok\.svg/);
   assert.doesNotMatch(readme,/\bGrok\b/);
-  assert.match(readme,/Authorized preview testers only/);
-  assert.match(read('assets/readme/assistants/gemini.svg'),/Connection unverified/);
-  assert.match(read('assets/readme/assistants/settings.svg'),/>Settings</);
-  assert.match(read('assets/readme/assistants/chatgpt.svg'),/Free \/ Go: unsupported/);
+  assert.match(readme,/Preview access is by invitation\./);
+  assert.doesNotMatch(readme,/Free and Go unsupported|Free \/ Go: unsupported|test did not connect/);
+  assert.match(read('assets/readme/assistants/gemini.svg'),/US availability/);
+  assert.match(read('assets/readme/assistants/chatgpt.svg'),/Free connection tested/);
+  assert.match(read('assets/readme/assistants/connect.svg'),/>Connect</);
+  assert.doesNotMatch(readme,/assistants\/settings(?:-light)?\.svg/);
 });
 
 test('machine-oriented guide and player setup agree on documented HTTPS connector address',()=>{
@@ -86,25 +88,44 @@ test('machine-oriented guide and player setup agree on documented HTTPS connecto
   assert.ok(read('llms.txt').includes('docs/assistant-guide.md'));
 });
 
-test('setup manifest, native reference and clickable README agree on supported routes and exact eligibility',()=>{
+test('setup manifest, native reference and clickable README agree on Connect routes and concise tested availability',()=>{
   const m=JSON.parse(read('docs/setup-manifest.json'));
   const native=read(m.presentation.nativeReference);
   assert.equal(m.connection.stage,'authorized-preview-only');
+  assert.equal(m.connection.publicRelease,false);
+  assert.equal(m.connection.notice,'Preview access is by invitation.');
   assert.equal(m.connection.authentication,'none');
   assert.deepEqual(m.assistants.map(a=>a.id),['chatgpt','claude','gemini']);
   assert.deepEqual(m.presentation.rowOrder,m.assistants.map(a=>a.id));
   for(const a of m.assistants){
+    assert.equal(a.connect.label,'Connect');
+    assert.equal(a.identifier,undefined,'Do not generate unapproved provider-logo substitutes.');
     assert.ok(read('README.md').includes(`href="${a.connect.url}"`));
     assert.ok(native.includes(`href="${a.connect.url}"`));
     assert.ok(native.includes(a.name));
-    for(const line of a.availability)assert.ok(native.includes(line),line);
+    assert.equal(a.availability.length,1);
+    for(const line of a.availability){
+      assert.ok(native.includes(line),line);
+      for(const file of Object.values(a.identityAssets)){
+        assert.ok(read(file).includes(line),line);
+        // With no mark permission, use labels rather than invented letters,
+        // brand imitations or external logos.
+        assert.doesNotMatch(read(file),/<(?:path|rect|image|circle)\b/);
+      }
+    }
     for(const f of [...Object.values(a.identityAssets),...Object.values(a.connect.assets)]){
       assert.ok(existsSync(resolve(root,f)),f);
       assert.doesNotMatch(read(f),/<(?:script|image|foreignObject)\b/i);
     }
   }
   assert.ok(native.includes(m.connection.endpoint));
-  assert.ok(native.includes('Authorized preview testers only'));
+  assert.ok(native.includes(m.connection.notice));
+  assert.ok(read('README.md').includes(m.connection.notice));
+  assert.equal((native.match(/>Connect <svg/g)??[]).length,3);
+  assert.doesNotMatch(native,/monogram|>Settings <svg|Free \/ Go: unsupported|Connection unverified/);
+  assert.match(m.assistants[0].qualification,/confirms successful OpenChess connection on ChatGPT Free/);
+  assert.match(m.assistants[2].qualification,/US VPN/);
+  assert.match(m.assistants[2].qualification,/remain unverified/);
   assert.doesNotMatch(native,/<(?:script|iframe|form)\b|grok\.com/i);
   assert.doesNotMatch(read('README.md'),/\bGrok\b/);
 });

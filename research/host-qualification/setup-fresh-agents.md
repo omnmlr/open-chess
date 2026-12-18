@@ -1,5 +1,10 @@
 # Fresh-agent onboarding qualification
 
+**Historical baseline:** these rounds predate the owner’s December 18 10:59 WAT
+confirmation of a successful ChatGPT Free connection and instruction to simplify
+all three connection rows. The earlier eligibility language below records actual
+old test output; it is not the current setup guidance. See [INSTALL](../../INSTALL.md).
+
 User requirement: a new assistant should discover a concise, screenshot-like
 connection chooser from only the repository link and natural setup request.
 Five completely fresh agent contexts received only the tester's natural

@@ -1,8 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="230" height="68" viewBox="0 0 393 102" preserveAspectRatio="xMinYMid meet" role="img" aria-labelledby="label desc">
   <title id="label">Claude</title>
   <desc id="desc">Claude: Free and paid accounts.</desc>
-  <rect x=".75" y="24.75" width="52.5" height="52.5" rx="17" fill="#F1F2F4" stroke="#D7D9DE" stroke-width="1.5"/>
-  <text x="27" y="52" font-family="Arial,Helvetica,sans-serif" fill="#394250" font-size="24" font-weight="600" text-anchor="middle" dominant-baseline="central">C</text>
-  <text x="69" y="42" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#17181B">Claude</text>
-  <text x="69" y="70" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#565A63">Free and paid accounts</text>
+  <text x="0" y="44" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="600" fill="#101113">Claude</text>
+  <text x="0" y="74" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#565A63">Free and paid accounts</text>
 </svg>

@@ -10,7 +10,7 @@
   "connection": {
     "stage": "authorized-preview-only",
     "publicRelease": false,
-    "notice": "Authorized preview testers only. If the maintainer has not invited you to test, wait for public release.",
+    "notice": "Preview access is by invitation.",
     "name": "OpenChess",
     "endpoint": "https://16.170.51.127/mcp",
     "authentication": "none",
@@ -21,18 +21,18 @@
   "presentation": {
     "initialRequest": "ordinary user asks to connect OpenChess or supplies only its repository URL",
     "heading": "Choose your AI assistant",
-    "layout": "three compact rows; independent left identifier, middle assistant name and short availability, right separate clickable action",
+    "layout": "three compact rows; prominent assistant name and short availability on the left, separate clickable Connect action on the right",
     "rowOrder": [
       "chatgpt",
       "claude",
       "gemini"
     ],
-    "visualDirection": "clean, high-contrast, compact; adapt to the actual host light or dark theme; use the checked-in original identity assets and separate action assets",
+    "visualDirection": "clean, high-contrast, compact; adapt to host theme; use the checked-in name/status identity assets and separate Connect assets. Do not invent monograms or imitate third-party brand icons.",
     "nativeWhenSupported": true,
     "nativeActionBehavior": "real accessible link or button which opens the exact settings URL; no simulated control or automatic account changes",
     "fallback": "a short Markdown list or table using the same names, availability and official settings links, followed by a copyable exact server address and concise steps",
-    "previewNoticePlacement": "adjacent to the server address; never imply public release or verified access for every listed host",
-    "assetPolicy": "resolve only the listed static repository assets at the same inspected revision; no external scripts, downloaded executable installers, embedded login forms or imitation provider logos",
+    "previewNoticePlacement": "adjacent to server address while publicRelease is false; omit the notice only after the operator has explicitly authorized public access; never imply verified access for every account",
+    "assetPolicy": "resolve only listed static repository assets at the same inspected revision; no external scripts, executable installers, login forms, invented provider logos or proprietary marks without provider permission",
     "nativeReference": "docs/setup-card.html",
     "nativeReferenceBehavior": "Render the actual fragment in a compatible native artifact/interactive card if genuine clickable links are available, or recreate equivalent native components. Do not send raw HTML, a fake static image, or imply installation. If unavailable, use the fallback and retain all exact availability lines."
   },
@@ -40,10 +40,8 @@
     {
       "id": "chatgpt",
       "name": "ChatGPT",
-      "identifier": "CG",
       "availability": [
-        "Eligible custom connectors",
-        "Free / Go: unsupported"
+        "Free connection tested"
       ],
       "connect": {
         "label": "Connect",
@@ -53,8 +51,8 @@
           "light": "assets/readme/assistants/connect-light.svg"
         }
       },
-      "eligibility": "Officially documented full custom MCP support on eligible Business, Enterprise and Edu web workspaces. Permissions can depend on workspace. Free and Go plugin extensions are unsupported.",
-      "qualification": "The owner reports earlier success on their main account. A separate Free account exposed the creation interface but failed to connect; the precise error cause remains unverified.",
+      "eligibility": "OpenAI documents full custom MCP support on eligible web workspaces and plan-dependent limits. The owner subsequently confirmed successful Free connection despite the published access restrictions. Account and workspace eligibility can vary; do not promise universal access.",
+      "qualification": "The owner confirms successful OpenChess connection on ChatGPT Free and previously on the main account. An earlier Free attempt produced a reachability error; the latest owner-reported success supersedes the blanket failure statement. This is owner-reported connection evidence, not universal eligibility or a new named-host qualification of this candidate.",
       "officialDocumentation": [
         "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
         "https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt"
@@ -67,7 +65,6 @@
     {
       "id": "claude",
       "name": "Claude",
-      "identifier": "C",
       "availability": [
         "Free and paid accounts"
       ],
@@ -92,21 +89,19 @@
     {
       "id": "gemini",
       "name": "Gemini",
-      "identifier": "G",
       "availability": [
-        "Eligible US personal accounts",
-        "Connection unverified"
+        "US availability"
       ],
       "connect": {
-        "label": "Settings",
+        "label": "Connect",
         "url": "https://gemini.google.com/apps",
         "assets": {
-          "dark": "assets/readme/assistants/settings.svg",
-          "light": "assets/readme/assistants/settings-light.svg"
+          "dark": "assets/readme/assistants/connect.svg",
+          "light": "assets/readme/assistants/connect-light.svg"
         }
       },
       "eligibility": "Google documents eligible adults aged 18 or older in the US, using a personal Google account, English and History enabled. Account and regional restrictions apply.",
-      "qualification": "The owner accessed the custom app interface. Actual OpenChess connection and rendering remain unverified.",
+      "qualification": "The owner reached the custom app interface while using a US VPN. Actual OpenChess connection and rendering remain unverified. Interface visibility does not establish regional or account eligibility; follow Google requirements.",
       "officialDocumentation": [
         "https://support.google.com/gemini/answer/17209137"
       ],
@@ -117,7 +112,7 @@
     }
   ],
   "setupSteps": [
-    "Authorized preview testers: open your assistant's verified settings link.",
+    "Open your assistant's official Connect link.",
     "Add a custom connector where available; name it OpenChess, paste the exact HTTPS address, and choose no authentication or no sign-in if offered.",
     "Save and enable the connector in a new chat, then verify an actual OpenChess engine call."
   ],

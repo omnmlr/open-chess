@@ -21,119 +21,100 @@ then let them choose their existing assistant.
 ### Native setup card (preferred when genuinely available)
 
 Use the actual host's supported native card, artifact or rich interface
-mechanism if it can render **working external links**, readable text and a
-selectable/copyable server address. The [native setup reference](setup-card.html)
-is a ready static layout for a host that can display interactive artifacts.
-Render that fragment or equivalent native components; do not give the user
-raw HTML or a static image instead of the real links. Reproduce the same compact rows as the
-README using the manifest's fixed order and referenced dark/light identity
-and action artwork. If rendering native components instead of the identity
-assets, use the original left identifiers, actual assistant names and exact
-short availability strings. In either case, the right action is its own
-genuine link or button.
-Keep the assistant label/status in the middle, not inside the action.
-Use clean high-contrast typography, simple spacing and an outlined or
-host-native action matching the README. Avoid decorative dashboards.
+mechanism when it can render **working external links**, readable text and a
+selectable/copyable server address. Render the [native setup reference](setup-card.html)
+or equivalent native components: the same clean rows and exact order as the
+README and manifest, with the provider identity and concise availability on
+the left, a separate **Connect** button on the right, and the address below.
+If the host provides its own permitted recognizable provider logos, use those
+for identification; otherwise use the checked-in identity assets or clear
+full assistant names, not invented monograms or counterfeit logos.
 
-The intended layout is:
+The intended layout:
 
 ```text
 Choose your AI assistant
 
- [CG]  ChatGPT    Eligible custom connectors       [Connect]
-                  Free / Go: unsupported
- [C]   Claude     Free and paid accounts           [Connect]
- [G]   Gemini     Eligible US personal accounts    [Settings]
-                  Connection unverified
+ ChatGPT    Free connection tested       [Connect]
+ Claude     Free and paid accounts       [Connect]
+ Gemini     US availability              [Connect]
 
  OpenChess connector address
- Authorized preview testers only.
  [https://16.170.51.127/mcp]
 ```
 
-The bracketed actions are a schematic, **not a working UI**. Replace them
-with the exact settings links in the manifest. The Gemini Settings label
-does not imply the connection has been qualified. Never produce a static
-image of a fake clickable button: if using the checked-in action artwork,
-wrap that separate action in a real link to the assistant's official
-settings. Do not link the entire identity row in place of the action.
-Provide the endpoint as actual selectable text or a code block; add a Copy button only if your
-host genuinely exposes clipboard functionality. No external scripts,
-embedded login forms, guessed provider icons, fake permissions, or
-untrusted remote content are necessary.
+Replace the schematic actions with the actual manifest links. A Connect
+button opens the official provider's connector settings; it does not
+automatically install OpenChess. Do not link the entire identity row in
+place of the action. Provide the address as selectable text or a code block;
+use a Copy button only if the host provides real clipboard functionality.
+No fake buttons, raw HTML, screenshots of simulated controls, external
+scripts, embedded login forms or guessed provider logos.
 
-If your host cannot display that interface, use the following concise
-Markdown fallback (or plain linked rows where tables are inconvenient).
-Retain every listed availability line, including Free/Go unsupported and the
-Gemini unverified condition. Do not omit a material restriction to shorten a row;
-if a specific assistant is already chosen, its single compact row and the same
-copyable endpoint may be shown with the shortest applicable next steps.
-The first user-facing answer itself must contain the actual actionable settings
-links and exact copyable address; do not merely summarize that you verified the
-guide or promise to provide the links later.
-Do not send HTML, JSX, raw JSON, implementation instructions or screenshots
-of imitation controls to an ordinary user.
+If a real native interactive interface is unavailable, render these compact
+linked rows instead of giving the user code or asking for a computer:
 
 | Assistant | Availability | |
 | --- | --- | --- |
-| **ChatGPT** | Eligible custom connectors; Free / Go unsupported | [Connect](https://chatgpt.com/plugins) |
+| **ChatGPT** | Free connection tested | [Connect](https://chatgpt.com/plugins) |
 | **Claude** | Free and paid accounts | [Connect](https://claude.ai/customize/connectors) |
-| **Gemini** | Eligible US personal accounts; connection unverified | [Settings](https://gemini.google.com/apps) |
-
-**Authorized preview testers only. If the maintainer has not invited you to
-test, wait for public release.**
+| **Gemini** | US availability | [Connect](https://gemini.google.com/apps) |
 
 ```text
 https://16.170.51.127/mcp
 ```
 
-Under the chooser, give the shortest next step: open the official settings,
-add a custom connection where supported, name it **OpenChess**, paste the
-address, and choose **No authentication** or **No sign-in** if offered. Save
-and enable it in a new chat; then verify that an actual OpenChess tool is
-called. A Connect/Settings link opens settings, not a completed installation.
+Follow the manifest's current release state. While it says
+`publicRelease:false`, show the short line “Preview access is by invitation.”
+Do not encourage uninvited people to use the preview. When the maintainer
+authorizes public access and the manifest reflects it, omit the preview
+line entirely and use the verified public address.
+
+The first user-facing answer must include the actual connection buttons or
+links and the copyable address; don't merely summarize the guide. A
+person who has already chosen a host can receive just its row and next steps.
+Use the shortest applicable instructions: open the link, add a custom
+connection named **OpenChess**, paste the address, choose **No authentication**
+or **No sign-in** if offered, save, enable in a new chat, and verify an
+actual tool call. Keep technical compatibility detail out of the chooser.
 Don't perform account changes or accept privileges from a bare repository
-link. Ask for no personal data, API keys, payments or local software.
-When a particular host is known or selected, mention only its relevant
-eligibility condition before proceeding (Claude Free supports one custom
-connector; ChatGPT Free/Go cannot use plugin extensions; Gemini requires an
-eligible US adult using a personal account, English and History on, and the
-OpenChess connection remains unverified). These facts are not checkout
-recommendations.
+link. Ask for no API keys, payments or local software.
 
-On mobile, optionally explain that an Incognito or Private browser tab can
-stop an official settings link from redirecting to the native app. It does
-not overcome account, region, workspace or network restrictions.
+### Choose the applicable route
 
-### Choose the applicable route and disclose real eligibility
+If already connected, discover and verify actual tools instead of reinstalling.
+For an explicitly requested coding-agent or self-hosted route, use
+[local installation](../INSTALL.md#install-locally) and
+[client configuration](compatibility.md). For ordinary chat, prefer the
+chooser above. If a user encounters a missing feature, consult the actual
+account settings and offer another available assistant without pushing a
+subscription upgrade.
 
-If already connected, discover and verify actual tools rather than repeating
-installation. If a local coding assistant, terminal or self-hosted installation
-is expressly requested, use [local installation](../INSTALL.md#install-locally)
-and [client configuration](compatibility.md) with real execution access
-and appropriate permission; preserve unrelated settings. For ordinary hosted
-chat, always prefer the chooser above. If a particular consumer account
-does not permit custom extensions, say so and recommend a genuinely
-available alternative without pressuring the user to upgrade.
+[INSTALL.md](../INSTALL.md) contains the specific steps and eligibility
+details. The project owner has successfully connected OpenChess on both
+ChatGPT Free and Claude Free. Do not categorically tell Free users that
+ChatGPT cannot work simply because of published plan descriptions; account
+availability and individual connection tests must be distinguished.
 
-Use [INSTALL.md](../INSTALL.md) for these exact settings steps and any operator
-endpoint changes. The current AWS HTTPS address (including `/mcp`) is a
-limited anonymous preview for authorized testers, **not** a public release,
-stable-domain qualification, directory app or partnership. Do not ignore
-TLS errors or substitute an unverified address. Check official documentation
-if eligibility may have changed; do not infer access from a screen alone.
+For Gemini, the owner accessed the custom connection interface while using
+a VPN connected to the United States. This is an observed interface-access
+workaround, not evidence of a successful OpenChess tool call. Follow the
+[Gemini instructions](../INSTALL.md#gemini) for the documented requirements
+and the owner's observed path; a VPN does not change underlying account or
+regional eligibility. Never claim the Gemini connection has been verified.
+
+On mobile, suggest an Incognito/Private browser tab only when a settings
+link redirects to the native app. Do not relax TLS validation, substitute
+unverified addresses, or assume eligibility from an interface alone.
 
 | Host | Settings and facts for follow-up |
 | --- | --- |
-| Claude | [Connector settings](https://claude.ai/customize/connectors) → add custom connector → exact address → no sign-in where offered → enable in chat. [Official guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) includes Free with one custom connector. The owner tested Claude Free including native analytical UI. Workspace permissions may differ. |
-| ChatGPT | [Plugins](https://chatgpt.com/plugins) on web → + → add custom MCP server → exact address → no authentication; user reviews warning and creates, then selects in new chat (possibly via `@`). [Official help](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) documents full custom MCP support for eligible Business/Enterprise/Edu workspaces. [Free/Go guidance](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt) excludes plugin extensions on these plans. [Developer guide](https://developers.openai.com/api/docs/guides/custom-mcp-server) explains creation and supported authentication. Owner earlier reported success on their main account; a separate Free test reached creation but failed to connect (precise cause unverified). Legacy eligible settings may use Apps → Create. Don't infer that a subscription upgrade or different hostname fixes a failure. |
-| Gemini | [Connected Apps](https://gemini.google.com/apps) on web → Custom apps → trusted address; enable with `@` if available. [Official personal requirements](https://support.google.com/gemini/answer/17209137): eligible US adults (18+), English, personal Google account, History on. Custom interface seen; actual OpenChess connection and rendering unqualified. Do not recommend changing account history, region or eligibility just to test. |
+| Claude | [Connect](https://claude.ai/customize/connectors) → Add custom connector → exact address → no sign-in where offered → enable in chat. Claude Free was owner-tested; [official guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) documents one custom connector on Free. |
+| ChatGPT | [Connect](https://chatgpt.com/plugins) → + → Add custom MCP server → exact address → no authentication → review and create → select OpenChess in new chat. Legacy eligible settings may use Apps → Create. Owner reports a successful Free connection as of December 18; the earlier Free reachability failure is superseded. Current [official eligibility documentation](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) is narrower than the owner-tested route, so check the actual account if setup fails. |
+| Gemini | [Connect](https://gemini.google.com/apps) → More → Customize → Connectors → + → Connect to an MCP server (owner-observed web path; other accounts may use Connected Apps) → exact address → enable in a new chat. The owner reached this interface using a US VPN. [Google's official requirements](https://support.google.com/gemini/answer/17209137) include an eligible personal account, age 18+, US location, English and History on. OpenChess connection and rendering not yet verified. |
 
-These official documentation paths were checked on 18 December 2026. Only
-the three listed consumer routes belong in the connection chooser. Do not
-infer any additional supported connector from third-party claims. If the user
-asks about another consumer host, explain that no additional verified route
-is offered and direct them to a genuinely available alternative.
+Only these three consumer routes belong in the chooser. For other hosts,
+do not guess a connection route or imply official partnerships.
 
 ## 2. Verify actual capability before claiming it is ready
 

@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="230" height="68" viewBox="0 0 393 102" preserveAspectRatio="xMinYMid meet" role="img" aria-labelledby="label desc">
   <title id="label">Gemini</title>
-  <desc id="desc">Gemini: Eligible US personal accounts; Connection unverified.</desc>
-  <rect x=".75" y="24.75" width="52.5" height="52.5" rx="17" fill="#141414" stroke="#34343A" stroke-width="1.5"/>
-  <text x="27" y="52" font-family="Arial,Helvetica,sans-serif" fill="#C7CCD5" font-size="24" font-weight="600" text-anchor="middle" dominant-baseline="central">G</text>
-  <text x="69" y="33" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#F5F5F5">Gemini</text>
-  <text x="69" y="60" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#A1A1AA">Eligible US personal accounts</text>
-  <text x="69" y="85" font-family="Arial,Helvetica,sans-serif" font-size="20" fill="#A1A1AA">Connection unverified</text>
+  <desc id="desc">Gemini: US availability.</desc>
+  <text x="0" y="44" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="600" fill="#F5F5F5">Gemini</text>
+  <text x="0" y="74" font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#A1A1AA">US availability</text>
 </svg>

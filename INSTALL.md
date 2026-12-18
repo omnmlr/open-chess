@@ -10,10 +10,8 @@ may determine whether you can add one.
 
 ## Connect from a hosted chat
 
-OpenChess is currently in a limited pre-launch pilot. The current operator-supplied
-server address is for authorized preview testing, not a public release address.
-Only continue if the maintainer has authorized you to use the preview;
-otherwise wait for public release.
+Preview access is by invitation. Use the address below only when the
+maintainer has authorized you to test.
 
 ```text
 https://16.170.51.127/mcp
@@ -64,29 +62,33 @@ support on web; permissions can be workspace-controlled. The
 [developer guide](https://developers.openai.com/api/docs/guides/custom-mcp-server)
 documents personal plugin placement, streaming HTTP and no authentication as
 supported configuration, not universal personal-account eligibility. The
-project owner reports OpenChess previously worked on their main ChatGPT
-account. On a Free account the owner reached the creation interface but the
-server connection failed. Seeing that screen does not prove the account can
-use the tools. [OpenAI's Free/Go troubleshooting guidance](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt)
-says plugin extensions are unavailable on these plans. For this specific
-connection, the reported failure's cause (eligibility, network, TLS or another
-factor) is unverified. Do not assume a paid upgrade or hostname fixes it.
+project owner confirmed that OpenChess successfully connected on ChatGPT Free
+on December 18, in addition to earlier main-account testing. This supersedes
+the earlier Free reachability failure; it is an actual owner-reported
+connection, not a blanket guarantee for every Free or Go account. Official
+plan documentation is narrower than this observed route. If the controls
+or connection are absent, check your actual account and the visible error.
+Do not assume that buying a subscription or changing hostnames fixes it.
 
 ### Gemini
 
 1. Open [Gemini Connected Apps](https://gemini.google.com/apps) on the web.
-2. Look for Custom apps, then the option to add one. If Connected Apps is
-   missing, consult the current settings under Personal Intelligence.
+2. Look for **More → Customize → Connectors → + → Connect to an MCP server**
+   (the owner's observed web path). Other accounts may show Connected Apps
+   or Custom apps under Personal Intelligence.
 3. Enter the trusted server address and follow the actual setup prompts.
    Do not invent OAuth credentials.
 4. If added, select OpenChess with `@` in a new chat and verify an actual call.
 
 [Google's personal custom app documentation](https://support.google.com/gemini/answer/17209137)
-currently specifies a personal Google account, English, US location, age 18+
-and History enabled; creation uses the web app. Google describes subsequent
-availability on mobile and web. Do not change History, account type or region
-merely to test. The user has seen the custom connection interface, but actual
-OpenChess connection and rendering are still unqualified.
+currently specifies an eligible personal Google account, English, US location,
+age 18+ and History enabled; creation uses the web app. The project owner
+accessed the custom connector interface using a VPN connected to the United
+States. That is a potential interface-access workaround observed on the
+owner's account, not proof that OpenChess connected; the actual tool call
+and rendering are still unverified. A US VPN does not change Google's
+underlying location or account eligibility requirements. Follow applicable
+provider requirements rather than assuming changing the network grants access.
 
 For consumer assistants not listed above, no additional verified OpenChess
 connection route is offered at present. Do not guess a custom settings URL

@@ -6,22 +6,24 @@
 If a person asks to connect OpenChess or gives only its repository URL, show
 the concise connection chooser from the setup manifest in your first reply.
 Prefer a native card/interface where the host actually supports clickable
-links: left original identifier, middle assistant name and availability,
-right separate real Connect or Settings action, then copyable exact address.
-Otherwise show the same short Markdown/text list. Do not explain technical
-architecture, ask for a computer or suggest local code unless the user
-requests development/self-hosting. OpenChess is a limited authorized preview,
-not a public release. Connect links open real settings, not a completed
-installation. Verify actual tool use after setup, not a correct-looking
-answer or creation screen.
+links: left provider identity, assistant name and brief availability,
+right separate real Connect action for ChatGPT, Claude and Gemini, then an
+exact copyable address. Use host-native permitted provider logos where
+available; otherwise use real names, not letter placeholders. If the
+host lacks a native card, show the same short linked rows. No architecture or local installation unless
+requested. ChatGPT Free and Claude Free connections have succeeded in owner
+testing; Gemini's interface was reached via US VPN, but connection is not
+verified. Detailed compatibility belongs in INSTALL. Follow the manifest's
+release state and include its short preview notice only while publicRelease
+is false. Verify actual tool calls, not a correct-looking chat answer.
 
 ## Start here
 
 - [Native setup reference](docs/setup-card.html): static, accessible reference
   fragment for real native interactive rendering, not raw HTML for the user.
 - [Setup manifest](docs/setup-manifest.json): exact approved consumer rows,
-  settings URLs, original visual reference assets, eligibility and current
-  authorized-preview server address; present this chooser first.
+  connection URLs, visual reference assets, eligibility and current
+  server address; present this chooser first.
 - [Assistant installation and usage guide](docs/assistant-guide.md): authoritative
   user-facing guide, including connection paths, real engine verification,
   natural-language tool selection, optional graphics, troubleshooting and
