@@ -43,3 +43,15 @@ obtains its history from the real completed-game export, then invokes
 external upload and no original identifying headers. Targeted candidate/
 premium review tests passed 13/13 at 12.61 s, including real native special
 move verification, both-player review and the historical draw case.
+
+Independent host-discovery check: a separately instructed assistant was
+given the authored completed PGN and the natural request to compare Nf5+
+with the actual h3 while preserving previous repetitions. Without matching
+expected outputs or reading implementation, the evaluator discovered and
+invoked the real local export and two actual native Stockfish candidate
+calls. It retrieved the 15-half-move prefix, then correctly explained the
+fifth occurrence and automatic draw on Nf5+, contrasted actual h3 with the
+bounded -5.37 White estimate, and stated unknown pre-start history. All
+three calls succeeded with no custom UI advertised, no network or account
+access. This is controlled assistant tool-discovery evidence, not named
+consumer host qualification.

@@ -119,7 +119,7 @@ A copyable setup request:
 
 - [Install locally or self-host](INSTALL.md) · [Coding-agent setup](docs/compatibility.md)
 - [Architecture](docs/architecture.md) · [Engine and analysis](docs/professional-analysis.md)
-- [Career analytics](docs/full-career-history.md) · [Benchmark and tournament tools](docs/paired-benchmark.md)
+- [Career analytics](docs/full-career-history.md) · [Local AI-agent matches](docs/play.md) · [Benchmark and tournament tools](docs/paired-benchmark.md)
 - [Contribute](CONTRIBUTING.md) · [Development workflow](AGENTS.md)
 
 OpenChess is for learning, offline study and completed games, never prohibited
