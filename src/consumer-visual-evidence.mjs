@@ -24,7 +24,7 @@ function careerVisuals(r){
   const coverage=r.archiveCoverage?.complete===true
     ?o.games+' eligible completed games in the selected archive'
     :o.games+' committed or supplied games; history may be incomplete';
-  const out=[];
+  const out=[],milestones=[];
   if([o.wins,o.draws,o.losses].every(integer)&&o.wins+o.draws+o.losses===o.games)
     out.push(visual('outcomes','Game outcomes',{wins:o.wins,draws:o.draws,losses:o.losses},coverage));
   for(const pool of (w.ratingSeries??[]).slice(0,8)){
@@ -34,8 +34,22 @@ function careerVisuals(r){
     }
     const points=sample([...times].filter(([,rating])=>rating!==null).sort((a,b)=>a[0]-b[0]).map(([at,rating])=>({at,rating})),24);
     if(points.length<2)continue;
-    const label=[short(pool.source,24),short(pool.timeClass,24),pool.rated===true?'rated':pool.rated===false?'casual':'rating status unknown'].join(' · ');
-    out.push(visual('rating-history','Rating history',{points,pool:label},coverage+'; recorded rating points, ambiguous timestamps omitted and downsampled if needed',label));
+    const sourceLabel=pool.source==='pgn'?'Supplied games':pool.source==='lichess'?'Lichess':pool.source==='chess.com'?'Chess.com':short(pool.source,24);
+    const timeLabel=short(pool.timeClass,24);const label=[sourceLabel,timeLabel.charAt(0).toUpperCase()+timeLabel.slice(1),pool.rated===true?'rated':pool.rated===false?'casual':'rating status unknown'].join(' · ');
+    out.push(visual('rating-history','Rating history',{points,pool:label},coverage+' · recorded rating sample',label));
+    // A new high is only established within this selected set when every
+    // dated rating observation is present, unambiguous and unsampled. The
+    // latest recorded rating is not the player's live current rating; the
+    // career record does not qualify every provider's pre/post-game basis.
+    const summary=(r.pools??[]).find(p=>p.source===pool.source&&p.timeClass===pool.timeClass&&p.rated===pool.rated)?.ratingSummary;
+    const raw=pool.points??[];
+    if(pool.rated!==false&&integer(summary?.observations)&&summary.observations===raw.length&&raw.length===times.size&&times.size===points.length&&
+      summary.latest?.at===points.at(-1).at&&summary.latest?.rating===points.at(-1).rating&&
+      points.slice(0,-1).every(p=>p.rating<points.at(-1).rating)){
+      milestones.push(visual('share-card',`Rating high · ${label}`,{headline:'Recorded rating high',primary:{value:String(points.at(-1).rating),label:'Recorded rating'},
+        period:label,emblem:'trophy',...(short(r.player?.name,80)?{playerName:short(r.player?.name,80)}:{}),
+        qualification:`Highest among ${points.length} selected rating records`,layout:'square'},'Not an all-time or current live rating'));
+    }
   }
   const secondary=[];
   if(integer(w.moves))secondary.push({value:String(w.moves),label:'Moves played'});
@@ -43,23 +57,49 @@ function careerVisuals(r){
   if(integer(w.streaks?.longestWin))secondary.push({value:String(w.streaks.longestWin),label:'Longest win streak'});
   out.push(visual('share-card','Chess Wrapped',{headline:'Your chess, in review.',primary:{value:String(o.games),label:'Completed games'},
     secondary:secondary.slice(0,3),period:period(w.period),...(short(r.player?.name,80)?{playerName:short(r.player?.name,80)}:{}),
-    qualification:r.archiveCoverage?.complete===true?'Completed selected archive':'Selected games only',layout:'square'},coverage));
+    layout:'square'},r.archiveCoverage?.complete===true?'Completed games in selected archive':'Selected completed games · history may be incomplete'));
+  const openings=(w.openings??[]).filter(x=>short(x.name,120)&&integer(x.games)&&x.games>0&&[x.wins,x.draws,x.losses].every(integer)&&x.wins+x.draws+x.losses===x.games&&finite(x.scorePercentage)&&x.scorePercentage>=0&&x.scorePercentage<=100&&Math.abs(x.scorePercentage-100*(x.wins+.5*x.draws)/x.games)<=.11)
+    .slice(0,6).map(x=>({label:short(x.name,120),...(short(x.eco,8)?{eco:short(x.eco,8)}:{}),games:x.games,wins:x.wins,draws:x.draws,losses:x.losses,score:x.scorePercentage}));
+  if(openings.length)out.push(visual('opening-performance','Opening performance',{openings},`${coverage} · ${openings.length} most-played ${openings.length===1?'opening':'openings'} shown`));
+  out.push(...milestones.slice(0,4));
   return out;
 }
 function skillVisuals(r){
   const items=(r.dimensions??[]).slice(0,12).map(d=>{
     const a=d.assessment??{},v=finite(a.estimatePct)&&a.estimatePct>=0&&a.estimatePct<=100?a.estimatePct:null;
-    return {label:short(d.label,60),value:v,...(v===null?{}:{max:100,unit:'%'}),detail:integer(a.attempts)&&a.attempts>0&&integer(a.correct)&&a.correct<=a.attempts?`${a.correct}/${a.attempts} independent items${a.predictionStatus==='mixed-strata'?' · mixed items, no single estimate':v===null?' · no comparable estimate':''}`:'Insufficient independent evidence'};
+    let detail=integer(a.attempts)&&a.attempts>0&&integer(a.correct)&&a.correct<=a.attempts?`${a.correct}/${a.attempts} independent items${a.predictionStatus==='mixed-strata'?' · mixed items, no single estimate':v===null?' · no comparable estimate':''}`:'Insufficient independent evidence';
+    if(v!==null&&integer(a.predictionScope?.difficulty))detail+=` · authored level ${a.predictionScope.difficulty}`;
+    if(v!==null&&Array.isArray(a.interval95)&&a.interval95.length===2&&a.interval95.every(x=>finite(x)&&x>=0&&x<=100))
+      detail+=` · observed 95% interval ${a.interval95[0]}–${a.interval95[1]}%`;
+    return {label:short(d.label,60),value:v,...(v===null?{}:{max:100,unit:'%'}),detail:short(detail,100)};
   }).filter(i=>i.label);
-  return items.length?[visual('skill-profile','Skill evidence',{items},'Comparable-item estimates, not Elo or population skill ratings')]:[];
+  return items.length?[visual('skill-profile','Skill evidence',{items},'Comparable-item estimates, not Elo or population skill ratings',items.some(i=>i.value!==null)?'Estimated success on comparable diagnostic items':undefined)]:[];
 }
+const CLOCK_IDS=new Set(['move-time','budget-share','time-trouble','flag']);
 function comparisonVisuals(r){
   if(!r.left||!r.right)return [];
-  const rows=(r.metrics??[]).slice(0,12).filter(m=>finite(m.left)||finite(m.right)).map(m=>({
+  const sampleUnits={score:'games',wins:'games','rating-baseline':'games','move-time':'moves','budget-share':'moves','time-trouble':'games',flag:'games','engine-loss':'moves','large-engine-loss':'moves'};
+  const metrics=(r.metrics??[]).filter(m=>finite(m.left)||finite(m.right));
+  const rows=ms=>ms.slice(0,12).map(m=>({
     label:short(m.label,70),first:finite(m.left)?m.left:null,second:finite(m.right)?m.right:null,...(short(m.unit,20)?{unit:short(m.unit,20)}:{}),
+    ...(Object.hasOwn(sampleUnits,m.id)?{sampleUnit:sampleUnits[m.id],firstN:integer(m.leftN)?m.leftN:null,secondN:integer(m.rightN)?m.rightN:null}:{}),
     ...(m.unit==='%'?{max:100}:{})}));
-  return rows.length?[visual('comparison','Performance comparison',{rows,firstLabel:short(r.left.label,60)||'First cohort',secondLabel:short(r.right.label,60)||'Second cohort'},
-    `${r.left.games??0} vs ${r.right.games??0} selected completed games; observed, not causal`)]:[];
+  const data=ms=>({rows:rows(ms),firstLabel:short(r.left.label,60)||'First cohort',secondLabel:short(r.right.label,60)||'Second cohort'});
+  const coverage=`${r.left.games??0} vs ${r.right.games??0} selected completed games; observed, not causal`;
+  if(!metrics.length)return [];
+  const out=[visual('comparison','Performance comparison',data(metrics),coverage)];
+  const clock=metrics.filter(m=>CLOCK_IDS.has(m.id));
+  if(clock.length&&clock.length<metrics.length)out.push(visual('comparison','Time management',data(clock),coverage+' · measured clock samples shown by metric'));
+  return out;
+}
+function learningVisuals(r){
+  // Active diagnostic results are deliberately withheld by the learning API.
+  // Do not show even an interim count that might reveal their answers.
+  if(r.withheld)return [];
+  const keys=['assessmentFirstAttempts','assessmentFirstCorrect','practiceFirstAttempts','practiceFirstCorrect','guidedCompletions','assistedCompletions','familiarCompletions','delayedRecallSuccesses'];
+  if(keys.some(k=>!integer(r[k]))||r.assessmentFirstCorrect>r.assessmentFirstAttempts||r.practiceFirstCorrect>r.practiceFirstAttempts||!keys.some(k=>r[k]>0))return [];
+  const data=Object.fromEntries(keys.map(k=>[k,r[k]]));
+  return [visual('training-progress','Training progress',data,(r.historyTruncated?'Recent retained learning history':'Retained learning history')+' · observed activity, not rated ability or a measured improvement trend')];
 }
 function gameReviewVisuals(r){
   const sides=r.quality?.sides,c=r.reviewCoverage;if(!sides||!c||!integer(c.reviewedPlies)||!integer(c.totalPlies))return [];
@@ -94,6 +134,7 @@ export function projectVisualEvidence(result){
   if(result?.kind==='career-insights')return careerVisuals(result);
   if(result?.kind==='player-skill-profile')return skillVisuals(result);
   if(result?.kind==='career-comparison')return comparisonVisuals(result);
+  if(result?.kind==='learning-evidence')return learningVisuals(result);
   if(result?.kind==='premium-game-review-page')return gameReviewVisuals(result);
   if(result?.kind==='premium-review-job'&&result.review)return gameReviewVisuals(result.review);
   return [];

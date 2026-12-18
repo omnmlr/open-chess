@@ -79,7 +79,9 @@ rather than arbitrary user-generated prose.
 | `move-quality` | `white,black:[{label,count}]`, optional `unreviewed:{white?,black?}`, `match?` | Up to 16 distinct labels per side. Missing counts are not fabricated as zero; use a real zero when measured. Incomplete review coverage explicit. |
 | `evaluation` | `perspective:"White"`, `points:[{ply,value:number|null,mate?:signedInteger}]` | `value` is centipawns, not pawns or WDL. Up to 160 strictly ascending plies. Positive favors White; non-consecutive plies and null observations create chart gaps. Triangles mark mate or scores larger than display cap ±600cp. Exact scores available in data table. |
 | `skill-profile` | `items:[{label,value:number|null,max?:number,unit?:string,detail?:string}]` | Up to 12 observed dimensions; no invented ratings. Bars only with explicit positive maximum, value within [0,max]. `null` is Not measured. Show at most six measured areas initially; collapse additional measured dimensions or more than two unmeasured dimensions into expandable tables. Include denominator and method in detail/coverage where relevant. |
-| `comparison` | `firstLabel,secondLabel,rows:[{label,first:number|null,second:number|null,unit?:string}]` | Up to 12 comparable rows, supplied unit retained, no mixed-unit common chart axis. Null distinct from zero. |
+| `comparison` | `firstLabel,secondLabel,rows:[{label,first:number|null,second:number|null,unit?:string,firstN?:number|null,secondN?:number|null,sampleUnit?:"games"\|"moves"}]` | Up to 12 comparable rows, supplied unit retained, no mixed-unit common chart axis. Null distinct from zero; measured metric-specific counts shown beside available values. A time-management-only selection is offered when actual clock metrics are available. |
+| `opening-performance` | `openings:[{label,eco?,games,wins,draws,losses,score}]` | Up to six most-played supplied lines. Score is (wins + half draws) / games, not opening strength or win rate. Actual W/D/L and sample count visible; a long opening name wraps. |
+| `training-progress` | `assessmentFirstAttempts,assessmentFirstCorrect,practiceFirstAttempts,practiceFirstCorrect,guidedCompletions,assistedCompletions,familiarCompletions,delayedRecallSuccesses` | Service-graded retained learning record only. Distinct diagnostic and practice first attempts, separate activity counts that may overlap. No unfinished diagnostic results, future plan, rating, or learning-effect claim. |
 | `share-card` | `headline,primary:{value:string,label:string},secondary?:[{value,label}],period?,playerName?,qualification?,layout?,emblem?,player?,game?` | One primary metric, up to three supporting metrics. `layout`: square, portrait, landscape. Essential scope/qualification printed into PNG itself. Name hidden by default. `emblem:'trophy'` is optional, only for actual verified records, never inferred by the renderer. |
 
 The resource neither estimates ratings nor derives tactical classification from
@@ -369,3 +371,81 @@ to the anonymous rendering. No actual provider capture or avatar data,
 reference screenshot or private comparison crop is stored in this commit.
 The browser was a genuine sandboxed host-protocol harness, not a named
 consumer AI platform or a new live provider request.
+
+
+## Non-game optional visuals: actual, bounded acceptance
+
+Opening performance appears only when an actual career analytical result
+contains recorded opening results. The receipt supplies at most six of the
+most-played opening lines; the chart displays the score formula and observed
+W/D/L and sample count. The time-management-only view is a projection of a
+chosen arbitrary cohort comparison, not a dedicated rapid/blitz dashboard.
+Each recorded metric retains its own unit and reported games/moves observed;
+an unmeasured cell remains a dash. The ordinary full comparison is still
+available, and these routes don't repeat analysis.
+
+Training progress is offered by `get_learning_evidence` only after actual,
+service-graded activity exists in an authenticated anonymous continuation.
+It is never offered during a withheld diagnostic, and `plan_chess_training`
+remains plain analytical/advisory text, not a completed-progress visual.
+The chart separates first independent diagnostic and practice success from
+guided, hinted, familiar and delayed-review activity. Some counts overlap;
+no aggregate score, transfer or improvement trend is inferred. Skill bars
+are predictions for comparable diagnostic items, not skill ratings; measured
+rows include authored-level context and the separately observed 95% Wilson
+interval for success proportion. Mixed or unsupported evidence remains
+unscored.
+
+A shareable recorded rating high is offered only when the latest recorded
+rating is strictly higher than every other recorded value in the selected
+pool, at least two observations exist, and the complete dated observation
+count from `ratingSummary` agrees with the unique unsampled chart records and
+latest observation. No claim about the user's all-time peak, current live
+rating, missing histories, ambiguous timestamps or omitted pool data. A
+recorded career rating has no claimed pre-game/post-game timing unless the
+source actually qualifies that timing. A
+sampled/truncated series alone cannot produce a trophy card. An actual
+Wrapped card still describes the selected completed games, and identity is
+private by default. The exact game-review artwork is unchanged.
+
+Use the actual loopback MCP service and genuine Chromium host-protocol
+renderer to reproduce the independent non-game acceptance. Source data:
+checked-in `test/fixtures/overnight-review/controlled-career.pgn` (synthetic,
+hand-ledgered completed games) and synthetic scripted answers graded by the
+actual anonymous learning service. These are **fixtures**, not Francis's
+stats, not a human training history, and not evidence of a named AI client's
+rendering. No external provider, private chess data, or model inference is
+used.
+
+```bash
+OPENCHESS_TEST_CHROME=/absolute/path/to/chromium \
+OPENCHESS_VISUAL_ACCEPTANCE_ROOT=/absolute/path/to/integrated/open-chess \
+OPENCHESS_VISUAL_ACCEPTANCE_NON_GAME=1 \
+OPENCHESS_VISUAL_SCREENSHOT_DIR=/absolute/path/to/actual-screens \
+node scripts/check-visuals-browser.mjs
+```
+
+Ordinary analytics, skill, training plan and learning evidence have neither
+modern nor legacy UI resource metadata. Each chart is selected later from an
+authenticated short-lived receipt, never assistant-supplied numerical
+values; there is no player-name exposure in default share output. The test
+keeps the actual admission limit enabled and, if the unusually fast scripted
+workflow hits it, waits 61 seconds before retrying the explicitly denied
+request once. Real user gestures confirm actual PNG files in 1080×1080 with
+additional pixel-verified 1080×1920 and 1600×900 variants (host download
+permissions still apply).
+
+Final controlled acceptance: 72/72 genuine browser cases (12 server-selected
+outputs, widths 320/390/800 in both themes), three real PNG saves, and nine
+verified PNG layout variants. All rendered cases had no horizontal or nested
+vertical overflow. The fixture contains 12 games, 5W/2D/5L, an observed
+opening score of 50%, and 12 adjacent clock samples per rapid/blitz cohort.
+The independently service-graded scripted learning sequence had 3/5 correct
+positional diagnostic first attempts, 2 guided completions, 0/1 correct
+practice first attempts and 1 hinted correction. The comparable-item estimate
+was 58.3%, with separately observed 95% interval 23.1–88.2%; these are the
+controlled exercise outcomes, not a human skill rating. The test encountered
+the configured real admission limit, waited and resumed successfully.
+Independent visual review of actual rendered screenshots accepted the
+single-purpose readable layout and requested the neutral recorded-rating
+label for all source milestones; corrected without touching game artwork.

@@ -91,3 +91,18 @@ test('resource has no network/form capabilities or untrusted HTML interpretation
  assert.ok(!/\b(?:innerHTML|outerHTML|insertAdjacentHTML|fetch|XMLHttpRequest|WebSocket|eval)\b/.test(js));
  assert.ok(!/<script\s+src=|<link\s+rel=.stylesheet|<iframe\b/.test(html));
 });
+
+test('opening performance is a single score chart with honest W/D/L and sample counts',()=>{
+ const c=mount();connect(c);const item={label:'Italian Game: <b>Two Knights</b>',games:4,wins:2,draws:1,losses:1,score:62.5};show(c,result('opening-performance',{openings:[item]}));
+ assert.match(c.nodes.visual.textContent,/62.5%/);assert.match(c.nodes.visual.textContent,/4 games · 2W 1D 1L/);assert.match(c.nodes.visual.textContent,/<b>Two Knights<\/b>/);assert.equal(tags(c.nodes.visual,'b').length,0);
+ show(c,result('opening-performance',{openings:[{...item,score:99}]}));assert.equal(c.nodes.visual.hidden,true);
+});
+test('training progress separates independent diagnostic/practice counts from supported activity and missing evidence',()=>{
+ const c=mount();connect(c);const d={assessmentFirstAttempts:4,assessmentFirstCorrect:3,practiceFirstAttempts:0,practiceFirstCorrect:0,guidedCompletions:1,assistedCompletions:1,familiarCompletions:0,delayedRecallSuccesses:0};show(c,result('training-progress',d));
+ assert.match(c.nodes.visual.textContent,/3 \/ 4/);assert.match(c.nodes.visual.textContent,/Not measured/);assert.match(c.nodes.visual.textContent,/Activity categories may overlap/);assert.equal(tags(c.nodes.visual,'div').filter(x=>x.className==='track').length,1);
+ show(c,result('training-progress',{...d,practiceFirstCorrect:1}));assert.equal(c.nodes.visual.hidden,true);
+});
+test('comparison includes metric-specific observed sample counts without turning missing observations into zero',()=>{
+ const c=mount();connect(c);show(c,result('comparison',{firstLabel:'Before',secondLabel:'After',rows:[{label:'Move time',first:0,second:null,unit:'s',firstN:10,secondN:0,sampleUnit:'moves'}]}));
+ assert.match(c.nodes.visual.textContent,/0 s10 moves/);assert.match(c.nodes.visual.textContent,/— means not measured/);assert.doesNotMatch(c.nodes.visual.textContent,/\b0 moves/);
+});

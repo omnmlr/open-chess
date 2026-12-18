@@ -47,3 +47,33 @@ test('same-public-game authenticated avatar refresh does not allow reassignment 
  assert.equal(s.show({receipt:issued.visualReceipt,index,enrichedPresentation:{...same,white:{name:'Impostor',avatar}}}).visual.data.match.white.avatar,undefined);
  assert.equal(s.show({receipt:issued.visualReceipt,index,enrichedPresentation:same,showName:false}).visual.data.match.white.avatar,undefined);
 });
+
+test('opening and rating high projections use complete selected evidence, never sampled or an all-time claim',()=>{
+ const service=createVisualEvidence(),points=[{at:1,rating:1000},{at:2,rating:1100},{at:3,rating:1200}],pool={source:'pgn',timeClass:'rapid',rated:null,points};
+ const report={kind:'career-insights',player:{name:'Private fixture'},overall:{games:3,wins:1,draws:1,losses:1},pools:[{...pool,ratingSummary:{observations:3,latest:points[2]}}],wrapped:{ratingSeries:[pool],openings:[{name:'Opening',eco:'C20',games:3,wins:1,draws:1,losses:1,scorePercentage:50},{name:'Broken',games:2,wins:3,draws:0,losses:0,scorePercentage:0}]}};
+ const issued=service.issue(report),opening=issued.visualOptions.find(x=>x.type==='opening-performance'),high=issued.visualOptions.find(x=>x.title.startsWith('Rating high'));
+ assert.ok(opening&&high);assert.equal(service.show({receipt:issued.visualReceipt,index:opening.index}).visual.data.openings.length,1);
+ const card=service.show({receipt:issued.visualReceipt,index:high.index}).visual;
+ assert.equal(card.data.primary.value,'1200');assert.equal(card.data.primary.label,'Recorded rating');assert.equal(card.data.playerName,undefined);assert.match(card.data.qualification,/3 selected rating records/);assert.match(card.coverage,/Not an all-time/);
+ assert.equal(service.show({receipt:issued.visualReceipt,index:high.index,showName:true}).visual.data.playerName,'Private fixture');
+ const noHigh=r=>assert.ok(!service.issue(r).visualOptions.some(x=>x.title.startsWith('Rating high')));
+ noHigh({...report,pools:[{...report.pools[0],ratingSummary:{observations:4,latest:points[2]}}]});
+ noHigh({...report,wrapped:{...report.wrapped,ratingSeries:[{...pool,points:[points[0],points[2],points[2]]}]}});
+ noHigh({...report,pools:[{...report.pools[0],ratingSummary:{observations:3,latest:points[1]}}]});
+});
+test('learning progress distinguishes recorded activity and keeps active diagnostic withheld',()=>{
+ const service=createVisualEvidence(),e={kind:'learning-evidence',assessmentFirstAttempts:3,assessmentFirstCorrect:2,practiceFirstAttempts:1,practiceFirstCorrect:0,guidedCompletions:2,assistedCompletions:1,familiarCompletions:1,delayedRecallSuccesses:0};
+ assert.equal(service.issue({...e,withheld:true}).visualReceipt,undefined);
+ assert.equal(service.issue({...e,assessmentFirstCorrect:4}).visualReceipt,undefined);
+ const r=service.issue({...e,historyTruncated:true}),v=service.show({receipt:r.visualReceipt}).visual;
+ assert.equal(v.type,'training-progress');assert.equal(v.data.practiceFirstCorrect,0);assert.equal(v.data.assistedCompletions,1);assert.match(v.coverage,/Recent retained/);assert.match(v.coverage,/not rated ability/);
+});
+test('clock comparison gives only clock metrics and measured sample counts rather than cohort total alone',()=>{
+ const s=createVisualEvidence(),r=s.issue({kind:'career-comparison',left:{label:'Before',games:10},right:{label:'After',games:5},metrics:[{id:'score',label:'Game score',left:30,right:50,unit:'%',leftN:10,rightN:5},{id:'move-time',label:'Median move time',left:12,right:null,unit:'s',leftN:14,rightN:0}]});
+ const clock=r.visualOptions.find(v=>v.title==='Time management');assert.ok(clock);
+ const rows=s.show({receipt:r.visualReceipt,index:clock.index}).visual.data.rows;assert.equal(rows.length,1);assert.equal(rows[0].firstN,14);assert.equal(rows[0].second,null);assert.equal(rows[0].sampleUnit,'moves');
+});
+test('comparable-item skill estimates retain observed interval and authored level, mixed assessments are not scored',()=>{
+ const s=createVisualEvidence(),r=s.issue({kind:'player-skill-profile',dimensions:[{label:'Calculation',assessment:{attempts:5,correct:3,estimatePct:58.3,interval95:[23.1,88.2],predictionScope:{difficulty:2}}},{label:'Opening knowledge',assessment:{attempts:6,correct:3,estimatePct:null,predictionStatus:'mixed-strata'}}]});
+ const [a,b]=s.show({receipt:r.visualReceipt}).visual.data.items;assert.match(a.detail,/observed 95% interval 23.1–88.2%/);assert.match(a.detail,/authored level 2/);assert.equal(b.value,null);assert.match(b.detail,/no single estimate/);
+});

@@ -87,6 +87,18 @@ tbody th{font-size:13px;font-weight:520;color:var(--ink)}
 
 .skill{padding:9px 0;border-bottom:1px solid var(--rule)}
 .skill:last-child{border-bottom:0}
+.opening-row{padding:10px 0;border-bottom:1px solid var(--rule)}
+.opening-row:last-child{border-bottom:0}
+.opening-row h2{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.opening-row .score{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;flex:none}
+.opening-row .track{height:6px;margin:8px 0 4px}
+.measure-sample{display:block;color:var(--sub);font-size:11px;line-height:1.3;font-weight:400;margin-top:3px}
+.training-observation{padding:12px 0;border-bottom:1px solid var(--rule)}
+.training-observation:last-child{border-bottom:0}
+.training-observation h2{font-size:14px;font-weight:600}
+.training-observation strong{font-variant-numeric:tabular-nums;font-size:19px;flex:none}
+.training-observation .track{margin:9px 0 3px;height:6px}
+
 .skillhead{display:flex;gap:12px;justify-content:space-between;align-items:baseline}
 .skillhead strong{text-align:right;font-weight:650;flex:0 0 auto;font-variant-numeric:tabular-nums}
 .skillhead h2{font-size:14px;font-weight:550;min-width:0}
@@ -166,7 +178,7 @@ const count=x=>Number.isSafeInteger(x)&&x>=0&&x<=1e9;
 const date=x=>Number.isSafeInteger(x)&&Number.isFinite(new Date(x).getTime());
 const list=(v,max)=>Array.isArray(v)&&v.length<=max?v:null;
 const text=(x,max=160)=>typeof x==='string'&&x.trim().length>0&&x.length<=max&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(x)?x.trim():null;
-const titleFor={'rating-history':'Rating history',outcomes:'Game results','move-quality':'Move quality',evaluation:'Game evaluation','skill-profile':'Skill profile',comparison:'Performance comparison','share-card':'Shareable card'};
+const titleFor={'rating-history':'Rating history',outcomes:'Game results','move-quality':'Move quality',evaluation:'Game evaluation','skill-profile':'Skill profile',comparison:'Performance comparison','opening-performance':'Opening performance','training-progress':'Training progress','share-card':'Shareable card'};
 const fmt=x=>nf.format(x);
 const sign=x=>sf.format(x);
 const dateFmt=x=>df.format(new Date(x));
@@ -228,7 +240,7 @@ function rating(d){
  if(points.some((x,i)=>i&&x.at<=points[i-1].at))return false;
  if(!points.length){empty('No recorded rating history in this selection.');return true;}
  const last=points.at(-1),first=points[0];
- metric(fmt(last.rating),pool+' · '+dateFmt(last.at),points.length>1?last.rating-first.rating:undefined);
+ metric(fmt(last.rating),(byId('subtitle').textContent.trim()===pool?'':pool+' · ')+dateFmt(last.at),points.length>1?last.rating-first.rating:undefined);
  if(points.length===1){root.append(el('p','One recorded rating, no trend yet.','small'));return true;}
  const low=Math.min(...points.map(p=>p.rating)),high=Math.max(...points.map(p=>p.rating));
  const start=Math.floor(low/10)*10,step=Math.max(10,Math.ceil((high-start)/20)*10);
@@ -418,11 +430,43 @@ function skills(d){
 }
 function comparison(d){
  const rows=list(d.rows,12),first=text(d.firstLabel,70),second=text(d.secondLabel,70);
- if(!first||!second||!rows||rows.some(p=>!text(p?.label,85)||![p.first,p.second].every(v=>v===null||number(v))||p.unit!==undefined&&!text(p.unit,20)))return false;
+ if(!first||!second||!rows||rows.some(p=>!text(p?.label,85)||![p.first,p.second].every(v=>v===null||number(v))||p.unit!==undefined&&!text(p.unit,20)||p.sampleUnit!==undefined&&!['games','moves'].includes(p.sampleUnit)||[p.firstN,p.secondN].some(n=>n!==undefined&&n!==null&&!count(n))))return false;
  if(!rows.length){empty('No comparable evidence in these selections.');return true;}
- const val=(x,u)=>x===null?'—':fmt(x)+(u==='%'?'%':u?' '+u:'');
- root.append(table(['Metric',first,second],rows.map(r=>[r.label,val(r.first,r.unit),val(r.second,r.unit)])));
+ const val=(x,u,n,sampleUnit)=>{
+  if(x===null)return '—';
+  const value=fmt(x)+(u==='%'?'%':u?' '+u:'');
+  return count(n)&&sampleUnit?wrapper('',el('span',value),el('span',fmt(n)+' '+sampleUnit,'measure-sample')):value;
+ };
+ root.append(table(['Metric',first,second],rows.map(r=>[r.label,val(r.first,r.unit,r.firstN,r.sampleUnit),val(r.second,r.unit,r.secondN,r.sampleUnit)])));
  if(rows.some(r=>r.first===null||r.second===null))root.append(el('p','— means not measured.','small'));
+ return true;
+}
+function openingPerformance(d){
+ const rows=list(d.openings,6);
+ if(!rows||rows.some(p=>!text(p?.label,120)||p.eco!==undefined&&!text(p.eco,8)||![p.games,p.wins,p.draws,p.losses].every(count)||!p.games||p.games!==p.wins+p.draws+p.losses||!number(p.score)||p.score<0||p.score>100||Math.abs(p.score-100*(p.wins+.5*p.draws)/p.games)>.11))return false;
+ if(!rows.length){empty('No recorded openings in this selection.');return true;}
+ root.append(el('p','Game score · win = 1, draw = ½','small'));
+ for(const p of rows){
+  const label=el('h2',p.eco?p.eco+' · '+p.label:p.label),score=el('strong',fmt(p.score)+'%','score');
+  const row=wrapper('opening-row',wrapper('skillhead',label,score));
+  const bar=wrapper('track'),fill=el('div',undefined,'fill');bar.setAttribute('aria-hidden','true');fill.style.width=p.score+'%';bar.append(fill);row.append(bar);
+  row.append(el('p',`${fmt(p.games)} ${p.games===1?'game':'games'} · ${fmt(p.wins)}W ${fmt(p.draws)}D ${fmt(p.losses)}L`,'small'));
+  root.append(row);
+ }
+ return true;
+}
+function trainingProgress(d){
+ const keys=['assessmentFirstAttempts','assessmentFirstCorrect','practiceFirstAttempts','practiceFirstCorrect','guidedCompletions','assistedCompletions','familiarCompletions','delayedRecallSuccesses'];
+ if(keys.some(k=>!count(d[k]))||d.assessmentFirstCorrect>d.assessmentFirstAttempts||d.practiceFirstCorrect>d.practiceFirstAttempts)return false;
+ if(!keys.some(k=>d[k]>0)){empty('No completed learning activity yet.');return true;}
+ root.append(el('p','Independent first attempts','small'));
+ for(const [label,n,total] of [['Diagnostic',d.assessmentFirstCorrect,d.assessmentFirstAttempts],['Practice',d.practiceFirstCorrect,d.practiceFirstAttempts]]){
+  const row=wrapper('training-observation',wrapper('skillhead',el('h2',label),el('strong',total?fmt(n)+' / '+fmt(total):'Not measured',total?'':'muted')));
+  if(total){const bar=wrapper('track'),fill=el('div',undefined,'fill');bar.setAttribute('aria-hidden','true');fill.style.width=(n/total*100)+'%';bar.append(fill);row.append(bar,el('p','Correct on first attempt','small'));}
+  root.append(row);
+ }
+ root.append(table(['Other activity','Count'],[['Guided completions',fmt(d.guidedCompletions)],['Hinted completions',fmt(d.assistedCompletions)],['Familiar completions',fmt(d.familiarCompletions)],['Successful delayed reviews',fmt(d.delayedRecallSuccesses)]]));
+ root.append(el('p','Activity categories may overlap. Delayed reviews are separate from first attempts.','small'));
  return true;
 }
 // Render an exportable graphic and its preview from the same local bitmap.
@@ -642,7 +686,7 @@ function show(result){
  if(s?.kind!=='openchess-visual'||!isObj(v)||!Object.hasOwn(titleFor,type)||!isObj(v.data)||v.title!==undefined&&!text(v.title,100)||v.subtitle!==undefined&&!text(v.subtitle,120)||v.coverage!==undefined&&!text(v.coverage,180))return fail('No valid visual was returned. See the analysis in chat.');
  clearPendingDownload();root.replaceChildren();shareState=null;byId('shell').dataset.visualType=type;delete byId('shell').dataset.referenceArt;set(byId('empty'),null);const title=v.title??titleFor[type];set(byId('title'),title);set(byId('subtitle'),v.subtitle?.trim().toLowerCase()===title.trim().toLowerCase()?null:v.subtitle);set(byId('coverage'),v.coverage);root.hidden=false;
  let ok=false;try{
-  switch(type){case 'rating-history':ok=rating(v.data);break;case 'outcomes':ok=outcomes(v.data);break;case 'move-quality':ok=moveQuality(v.data,v.coverage);break;case 'evaluation':ok=evaluation(v.data);break;case 'skill-profile':ok=skills(v.data);break;case 'comparison':ok=comparison(v.data);break;case 'share-card':ok=shareCard(v.data,v.coverage);break;}
+  switch(type){case 'rating-history':ok=rating(v.data);break;case 'outcomes':ok=outcomes(v.data);break;case 'move-quality':ok=moveQuality(v.data,v.coverage);break;case 'evaluation':ok=evaluation(v.data);break;case 'skill-profile':ok=skills(v.data);break;case 'comparison':ok=comparison(v.data);break;case 'opening-performance':ok=openingPerformance(v.data);break;case 'training-progress':ok=trainingProgress(v.data);break;case 'share-card':ok=shareCard(v.data,v.coverage);break;}
  }catch{ok=false;}
  if(!ok)return fail('This visual contained incomplete or invalid data. See the analysis in chat.');
  size();

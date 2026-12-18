@@ -180,7 +180,9 @@ async function run(label,payload,width,theme,options={}){
    if(type==='rating-history')assert.ok(qa.paths.length===1&&qa.text.includes(d.pool)&&qa.text.includes(new Intl.NumberFormat('en-US').format(d.points.at(-1).rating)));
    if(type==='outcomes')assert.ok(qa.text.includes('Completed games')&&qa.text.includes(String(d.wins+d.draws+d.losses)));
    if(type==='comparison')assert.ok(qa.text.includes(d.firstLabel)&&qa.text.includes(d.secondLabel)&&qa.tableRows===d.rows.length);
-   if(type==='skill-profile')assert.ok(qa.text.includes('Not measured'));
+   if(type==='skill-profile'){assert.ok(qa.text.includes('Not measured'));if(d.items.some(x=>x.value!==null))assert.ok(qa.text.includes('observed 95% interval'));}
+   if(type==='opening-performance')assert.ok(qa.text.includes('Game score · win = 1, draw = ½')&&d.openings.every(x=>qa.text.includes(x.label)&&qa.text.includes(`${x.wins}W ${x.draws}D ${x.losses}L`)));
+   if(type==='training-progress')assert.ok(qa.text.includes('Independent first attempts')&&qa.text.includes(`${d.assessmentFirstCorrect} / ${d.assessmentFirstAttempts}`)&&qa.text.includes('Activity categories may overlap'));
    if(type==='move-quality'){assert.ok(qa.artAlt.includes('Best')&&qa.semanticIcons.length>=1);for(const side of ['white','black'])if(d.match?.[side]?.name&&!d.match.anonymous)assert.ok(qa.artAlt.includes(d.match[side].name));}
    if(type==='evaluation')assert.ok(qa.svgs===1&&qa.text.includes('Gaps are not measured'));
    if(type==='share-card'){assert.ok(qa.png&&!qa.disabled);assert.ok(!qa.initialAlt.includes('ReviewStudent'));if(d.player?.name)assert.ok(!qa.initialAlt.includes(d.player.name));assert.ok(qa.initialAlt.includes(d.player?Number.parseFloat(d.primary.value).toFixed(1)+'% OpenChess':d.primary.value+' '+d.primary.label));assert.deepEqual(qa.initialDims,d.player&&d.layout==='reference'?[1080,1440]:[1080,1080]);}
@@ -362,31 +364,78 @@ async function integratedCheckout(checkout){
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
   await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp')));
   const tools=(await client.listTools()).tools,tool=name=>tools.find(x=>x.name===name);
-  const analytical=['analyze_chess_history','compare_chess_performance','get_player_skill_profile','plan_chess_training','review_completed_game','review_completed_game_page','analyze_deep_position','explore_chess_opening'];
+  const analytical=['analyze_chess_history','compare_chess_performance','get_player_skill_profile','plan_chess_training','get_learning_evidence','review_completed_game','review_completed_game_page','analyze_deep_position','explore_chess_opening'];
   for(const name of analytical){const t=tool(name);assert.ok(t,name);assert.equal(t._meta?.ui?.resourceUri,undefined,name+' unexpectedly auto-renders');assert.equal(t._meta?.['openai/outputTemplate'],undefined,name+' has legacy auto-render');}
   const uri='ui://openchess/visuals-v1.html';assert.equal(tool('show_chess_visual')._meta.ui.resourceUri,uri);
   for(const name of ['show_career_overview','start_learning','advance_learning'])assert.ok(tool(name)?._meta?.ui?.resourceUri,name+' lost its explicit interactive view');
   const resource=await client.readResource({uri});
   const asset=resource.contents[0].text;assert.equal(asset,readFileSync(join(r,'assets/consumer/visuals.html'),'utf8'));assert.equal(resource.contents[0].mimeType,'text/html;profile=mcp-app');
-  const call=async(name,args)=>{const result=await client.callTool({name,arguments:args});assert.ok(!result.isError,JSON.stringify(result));assert.ok(result.structuredContent,name);return result;};
+  const call=async(name,args)=>{
+   let result=await client.callTool({name,arguments:args});
+   // A scripted diagnostic and review runs faster than human interactions.
+   // Honor the actual service's explicit admission denial; the exact rejected
+   // request did not execute, so a single retry after expiry is safe.
+   if(process.env.OPENCHESS_VISUAL_ACCEPTANCE_NON_GAME==='1'&&result.isError&&result.content?.[0]?.text==='OpenChess is at its learning or insights limit. Try again shortly.'){
+    console.log('Actual service admission throttled fixture; waiting 61 seconds before retry '+name);await delay(61_000);result=await client.callTool({name,arguments:args});
+   }
+   assert.ok(!result.isError,JSON.stringify(result));assert.ok(result.structuredContent,name);return result;
+  };
   if(enginePath&&captures){await publicPresentationAcceptance({client,tools,asset,call,captures});return;}
   if(enginePath){const loadRules=()=>load('src/rules.mjs');if(process.env.OPENCHESS_VISUAL_ACCEPTANCE_LONG_REPLAY_ONLY==='1'){const boardAsset=(await client.readResource({uri:tool('show_chess_replay')._meta.ui.resourceUri})).contents[0].text;await longReplayAcceptance({client,call,boardAsset,loadRules});console.log('PASS: actual 320-ply offline replay, 321 positions, both widths, keyboard and page controls');}else await premiumAcceptance({client,tools,asset,call,loadRules});return;}
   const pgn=readFileSync(join(r,'test/fixtures/overnight-review/controlled-career.pgn'),'utf8'),player='ReviewStudent';
   const outcome=await call('analyze_chess_history',{pgn,player,permitted:true});assert.equal(outcome.structuredContent.overall.games,12);assert.deepEqual(['wins','draws','losses'].map(k=>outcome.structuredContent.overall[k]),[5,2,5]);
   const compare=await call('compare_chess_performance',{pgn,player,permitted:true,left:{label:'Rapid cohort',timeClasses:['rapid']},right:{label:'Blitz cohort',timeClasses:['blitz']}});assert.equal(compare.structuredContent.left.games,6);assert.equal(compare.structuredContent.right.games,6);
   const skills=await call('get_player_skill_profile',{pgn,player,permitted:true});assert.equal(skills.structuredContent.coverage.careerGames,12);assert.ok(skills.structuredContent.dimensions.every(x=>x.assessment.estimatePct===null),'No independent diagnostic grade should be invented');
-  const returned=[];let serial=0;
-  for(const result of [outcome,compare,skills]){
+  const returned=[];let serial=0;let exported=0;
+  async function renderOptions(result,subset){
    const s=result.structuredContent;assert.equal(typeof s.visualReceipt,'string');assert.ok(Array.isArray(s.visualOptions)&&s.visualOptions.length);
-   for(const option of s.visualOptions){
+   for(const option of s.visualOptions.filter(x=>!subset||subset(x))){
     const payload=await call('show_chess_visual',{receipt:s.visualReceipt,index:option.index});
     assert.equal(payload.structuredContent.kind,'openchess-visual');assert.equal(payload.structuredContent.visual.type,option.type);
     assert.ok(!JSON.stringify(payload).includes(player),'Presentation default exposed fixture player name');
     const label='actual-'+option.type+'-'+(++serial);returned.push(option.type);
     for(const theme of ['light','dark'])for(const width of [320,390,800])await run(label,payload,width,theme,{asset,actual:true});
+    if(option.type==='share-card'&&process.env.OPENCHESS_VISUAL_ACCEPTANCE_NON_GAME==='1'){
+      await run(label,payload,390,'dark',{asset,actual:true,mode:'share-layouts',allowDownload:true});exported++;
+    }
    }
   }
-  for(const type of ['outcomes','rating-history','share-card','skill-profile','comparison'])assert.ok(returned.includes(type),'Missing actual renderer '+type);
+  for(const result of [outcome,compare,skills])await renderOptions(result);
+  if(process.env.OPENCHESS_VISUAL_ACCEPTANCE_NON_GAME==='1'){
+   // Scripted QA only; actual service issues, verifies and grades all learning
+   // continuations. The authored solution key is used solely by this controlled
+   // browser test, not provided to a model or represented as a human assessment.
+   const {learningBank}=await load('src/learning-bank.mjs'),bank=learningBank();
+   const {Chess}=await import(pathToFileURL(join(r,'node_modules/chess.js/dist/esm/chess.js')).href);
+   const {toUci}=await load('src/rules.mjs');
+   let learning=(await call('start_learning',{mode:'diagnostic',focus:'positional'})).structuredContent;
+   const withheld=(await call('get_learning_evidence',{session:learning.session})).structuredContent;
+   assert.equal(withheld.withheld,true);assert.equal(withheld.visualReceipt,undefined);
+   let attempted=0,correct=0;
+   async function answer(wantCorrect){
+    const row=bank.all.get(learning.exerciseId);assert.ok(row);
+    const value=wantCorrect?row.solutions[0]:row.type==='choice'?row.choices.find(x=>!row.solutions.includes(x.id))?.id:new Chess(row.fen).moves({verbose:true}).map(toUci).find(x=>!row.solutions.includes(x));
+    assert.ok(value);
+    learning=(await call('advance_learning',{session:learning.session,action:row.type==='choice'?'answer':'move',...(row.type==='choice'?{answer:value}:{move:value})})).structuredContent;
+    learning=(await call('advance_learning',{session:learning.session,action:'next'})).structuredContent;
+   }
+   while(learning.exerciseId){const good=attempted%2===0;await answer(good);attempted++;correct+=Number(good);assert.ok(attempted<=12);}
+   assert.ok(attempted>=3);const diag=learning.evidence;assert.equal(diag.assessmentFirstAttempts,attempted);assert.equal(diag.assessmentFirstCorrect,correct);
+   learning=(await call('start_learning',{mode:'beginner',session:learning.session})).structuredContent;
+   await answer(true);await answer(true);
+   const practice=bank.library.find(x=>x.title.includes('mate not stalemate'));assert.ok(practice,'Expected authored practice fixture');
+   learning=(await call('start_learning',{mode:'practice',focus:'tactics',exerciseId:practice.id,session:learning.session})).structuredContent;
+   const firstMiss=await call('advance_learning',{session:learning.session,action:'move',move:'g6f5'});assert.equal(firstMiss.structuredContent.feedback.correct,false);
+   learning=(await call('advance_learning',{session:firstMiss.structuredContent.session,action:'hint'})).structuredContent;
+   await answer(true);
+   const progress=await call('get_learning_evidence',{session:learning.session});assert.equal(progress.structuredContent.assessmentFirstAttempts,attempted);assert.equal(progress.structuredContent.guidedCompletions,2);assert.equal(progress.structuredContent.practiceFirstAttempts,1);assert.equal(progress.structuredContent.practiceFirstCorrect,0);assert.equal(progress.structuredContent.assistedCompletions,1);
+   await renderOptions(progress);
+   const graded=await call('get_player_skill_profile',{learningSession:learning.session,pgn,player,permitted:true});
+   assert.ok(graded.structuredContent.dimensions.some(x=>Number.isFinite(x.assessment.estimatePct)),'Actual controlled comparable-item estimate missing');await renderOptions(graded);
+   const plan=await call('plan_chess_training',{session:learning.session,minutes:15});assert.equal(plan.structuredContent.visualReceipt,undefined,'Provisional plan must not be a completed progress graphic');
+   console.log(JSON.stringify({learningFixture:true,assessmentAttempted:attempted,assessmentCorrect:correct,guidedCompletions:progress.structuredContent.guidedCompletions,practiceFirstAttempts:progress.structuredContent.practiceFirstAttempts,practiceFirstCorrect:progress.structuredContent.practiceFirstCorrect,assistedCompletions:progress.structuredContent.assistedCompletions,observedEstimate:graded.structuredContent.dimensions.filter(x=>x.assessment.estimatePct!==null).map(x=>({label:x.label,estimate:x.assessment.estimatePct,interval:x.assessment.interval95})),actualPngExports:exported}));
+  }
+  for(const type of ['outcomes','rating-history','share-card','skill-profile','comparison','opening-performance'])assert.ok(returned.includes(type),'Missing actual renderer '+type);
   const rejected=await client.callTool({name:'show_chess_visual',arguments:{receipt:outcome.structuredContent.visualReceipt,index:999}});
   assert.equal(rejected.isError,true);
   console.log(JSON.stringify({actualMcp:true,ordinaryAnalyticsWithoutUi:analytical.length,explicitUi:['show_chess_visual','show_career_overview','start_learning','advance_learning'],careerGames:12,wins:5,draws:2,losses:5,returnedTypes:returned,renderedCases:returned.length*6,source:'checked-in synthetic controlled-career PGN; authenticated provider and premium-game-review not tested here'}));

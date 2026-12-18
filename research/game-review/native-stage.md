@@ -179,3 +179,41 @@ provider availability, broad concurrency, image rights for public
 redistribution, or named consumer-host rendering. No raw photo was committed
 or public endpoint changed. The independent browser evidence separately
 covers named/anonymous PNGs and full/partial review scope.
+
+## Matched long-game review after replay-root optimization
+
+The same documented 178-ply public Chess.com game and exact restart
+harness were run on the same existing ARM pilot, with candidate
+`dc70c877fd6d666cd2cc26cb97321cb4976bcb2d` (tree
+`6d0edb97503e3e55bde4eaafd120c3733a7f88b2`). The private stage used the
+same 6,000-node search cap, five admissions/minute, one engine, 400 MiB
+memory and 60% CPU; special-move verification was disabled as in the
+baseline. No cloud capacity or spending limit changed. A fresh private
+archive and authenticated continuation were used; the stable endpoint was
+not touched.
+
+| Metric | Baseline | Optimized |
+| --- | ---: | ---: |
+| Lookup and first 16 plies | 19.010 s | 14.112 s |
+| Resume 16 → 178 plies after actual consumer restart | 534.093 s | 213.404 s |
+| Scored choices (White/Black) | 76 / 80 | 76 / 80 |
+| Legally round-tripped annotated plies | 178 | 178 |
+| Cgroup peak | 400 MiB | 400 MiB |
+| Memory max-bound events | 2,078 | 2,186 |
+| OOM, kill and socket-throttle events | 0 | 0 |
+
+Resume was **2.50× faster** in this single matched hosted observation, and
+all eight-ply pages completed except the final two plies. Admission limits
+still required explicit `waiting-engine` status; no skipped plies, quota
+increase or re-analysis of the committed checkpoint. Cold consumer startup
+needed about 22 seconds at the same CPU cap on the old learning-bank path;
+a too-short 20-second health probe initially failed before the provider
+review. An extended readiness probe made both actual starts successful.
+Separate later cold-proof optimization remains to be qualified on ARM.
+The stage finished in 4 min 38.46 s including starts, install and cleanup;
+Caddy, existing consumer and history helper all remained active.
+
+This is a controlled same-game latency observation, not a hosted SLA or
+production deployment. CPU contention, provider timing, admissions and
+cache state mean the measured ratio need not generalize. Independent local
+native replay-equivalence evidence is in `replay-reuse.md`.

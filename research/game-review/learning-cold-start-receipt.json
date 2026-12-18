@@ -1,0 +1,250 @@
+{
+  "baselineCommit": "ddaa84a",
+  "candidateCommit": "f8d40257bdd7fdb39e9032c559006ef1f5fc9b43",
+  "dataSha256": "23327c1805ac2ef26873410e8fbd2ec61f43192f5288db4d9a270e3052e2d2e2",
+  "chessJs": "1.4.0",
+  "focusedNativeRegression": {
+    "passed": 69,
+    "failed": 0,
+    "skipped": 0
+  },
+  "scope": "Alternating fresh Node processes; actual HTTP health and MCP tool discovery/learning. Identical verified bank digest; no external consumer or AWS latency claim.",
+  "repeats": 3,
+  "stats": {
+    "extensionMs": {
+      "baseline": {
+        "median": 3681.54,
+        "range": [
+          3638.4,
+          3716.64
+        ]
+      },
+      "candidate": {
+        "median": 1102.92,
+        "range": [
+          1043.65,
+          1225.29
+        ]
+      },
+      "speedup": 3.34
+    },
+    "extensionCpuMs": {
+      "baseline": {
+        "median": 3934.9,
+        "range": [
+          3861.37,
+          3944.97
+        ]
+      },
+      "candidate": {
+        "median": 1331.74,
+        "range": [
+          1269.99,
+          1440.23
+        ]
+      },
+      "speedup": 2.95
+    },
+    "readyMs": {
+      "baseline": {
+        "median": 3823.85,
+        "range": [
+          3780.18,
+          3847.51
+        ]
+      },
+      "candidate": {
+        "median": 1246.06,
+        "range": [
+          1237.68,
+          1363.83
+        ]
+      },
+      "speedup": 3.07
+    },
+    "readyCpuMs": {
+      "baseline": {
+        "median": 4105.26,
+        "range": [
+          4048.19,
+          4135.81
+        ]
+      },
+      "candidate": {
+        "median": 1527.49,
+        "range": [
+          1510.09,
+          1621.04
+        ]
+      },
+      "speedup": 2.69
+    },
+    "firstLearningMs": {
+      "baseline": {
+        "median": 3886.62,
+        "range": [
+          3834.35,
+          3920.11
+        ]
+      },
+      "candidate": {
+        "median": 1307.69,
+        "range": [
+          1302.12,
+          1426.26
+        ]
+      },
+      "speedup": 2.97
+    },
+    "firstLearningAfterHealthMs": {
+      "baseline": {
+        "median": 62.78,
+        "range": [
+          54.17,
+          72.6
+        ]
+      },
+      "candidate": {
+        "median": 62.43,
+        "range": [
+          56.06,
+          70
+        ]
+      },
+      "speedup": 1.01
+    },
+    "firstCorrectedMs": {
+      "baseline": {
+        "median": 3895.76,
+        "range": [
+          3840.61,
+          3933.63
+        ]
+      },
+      "candidate": {
+        "median": 1315.1,
+        "range": [
+          1314,
+          1433.07
+        ]
+      },
+      "speedup": 2.96
+    }
+  },
+  "runs": [
+    {
+      "variant": "baseline",
+      "repeat": 1,
+      "node": "v24.24.0",
+      "arch": "x64",
+      "importMs": 113.2,
+      "extensionMs": 3716.64,
+      "extensionCpuMs": 3934.9,
+      "readyMs": 3847.51,
+      "readyCpuMs": 4105.26,
+      "firstLearningMs": 3920.11,
+      "firstLearningAfterHealthMs": 72.6,
+      "firstCorrectedMs": 3933.63,
+      "bankRows": 141,
+      "bankSha256": "1d13ae9cd1cce7e7232bf52a9410127aa3a079916b93d2cdb652436a22cd48b5",
+      "firstLessonTitle": "Find your way around",
+      "firstChoiceCorrect": true,
+      "discoverableTools": 39
+    },
+    {
+      "variant": "candidate",
+      "repeat": 1,
+      "node": "v24.24.0",
+      "arch": "x64",
+      "importMs": 120.28,
+      "extensionMs": 1225.29,
+      "extensionCpuMs": 1440.23,
+      "readyMs": 1363.83,
+      "readyCpuMs": 1621.04,
+      "firstLearningMs": 1426.26,
+      "firstLearningAfterHealthMs": 62.43,
+      "firstCorrectedMs": 1433.07,
+      "bankRows": 141,
+      "bankSha256": "1d13ae9cd1cce7e7232bf52a9410127aa3a079916b93d2cdb652436a22cd48b5",
+      "firstLessonTitle": "Find your way around",
+      "firstChoiceCorrect": true,
+      "discoverableTools": 39
+    },
+    {
+      "variant": "candidate",
+      "repeat": 2,
+      "node": "v24.24.0",
+      "arch": "x64",
+      "importMs": 118.42,
+      "extensionMs": 1102.92,
+      "extensionCpuMs": 1331.74,
+      "readyMs": 1237.68,
+      "readyCpuMs": 1510.09,
+      "firstLearningMs": 1307.69,
+      "firstLearningAfterHealthMs": 70,
+      "firstCorrectedMs": 1315.1,
+      "bankRows": 141,
+      "bankSha256": "1d13ae9cd1cce7e7232bf52a9410127aa3a079916b93d2cdb652436a22cd48b5",
+      "firstLessonTitle": "Find your way around",
+      "firstChoiceCorrect": true,
+      "discoverableTools": 39
+    },
+    {
+      "variant": "baseline",
+      "repeat": 2,
+      "node": "v24.24.0",
+      "arch": "x64",
+      "importMs": 124.28,
+      "extensionMs": 3681.54,
+      "extensionCpuMs": 3944.97,
+      "readyMs": 3823.85,
+      "readyCpuMs": 4135.81,
+      "firstLearningMs": 3886.62,
+      "firstLearningAfterHealthMs": 62.78,
+      "firstCorrectedMs": 3895.76,
+      "bankRows": 141,
+      "bankSha256": "1d13ae9cd1cce7e7232bf52a9410127aa3a079916b93d2cdb652436a22cd48b5",
+      "firstLessonTitle": "Find your way around",
+      "firstChoiceCorrect": true,
+      "discoverableTools": 39
+    },
+    {
+      "variant": "baseline",
+      "repeat": 3,
+      "node": "v24.24.0",
+      "arch": "x64",
+      "importMs": 124.94,
+      "extensionMs": 3638.4,
+      "extensionCpuMs": 3861.37,
+      "readyMs": 3780.18,
+      "readyCpuMs": 4048.19,
+      "firstLearningMs": 3834.35,
+      "firstLearningAfterHealthMs": 54.17,
+      "firstCorrectedMs": 3840.61,
+      "bankRows": 141,
+      "bankSha256": "1d13ae9cd1cce7e7232bf52a9410127aa3a079916b93d2cdb652436a22cd48b5",
+      "firstLessonTitle": "Find your way around",
+      "firstChoiceCorrect": true,
+      "discoverableTools": 39
+    },
+    {
+      "variant": "candidate",
+      "repeat": 3,
+      "node": "v24.24.0",
+      "arch": "x64",
+      "importMs": 186.63,
+      "extensionMs": 1043.65,
+      "extensionCpuMs": 1269.99,
+      "readyMs": 1246.06,
+      "readyCpuMs": 1527.49,
+      "firstLearningMs": 1302.12,
+      "firstLearningAfterHealthMs": 56.06,
+      "firstCorrectedMs": 1314,
+      "bankRows": 141,
+      "bankSha256": "1d13ae9cd1cce7e7232bf52a9410127aa3a079916b93d2cdb652436a22cd48b5",
+      "firstLessonTitle": "Find your way around",
+      "firstChoiceCorrect": true,
+      "discoverableTools": 39
+    }
+  ]
+}

@@ -184,7 +184,7 @@ export function accountCareerReport(rows,preferences,request={},{details=true}={
   };
   const ratingSummary=kind=>{
     const first=firstRating.get(kind),last=lastRating.get(kind);
-    return first?{first:{at:first.at,rating:first.rating},latest:{at:last.at,rating:last.rating},observations:ratingObservations.get(kind),meaning:'Reported PGN pre-game ratings; not verified provider-pool ratings. Latest of tied timestamps is deterministically selected, order not established.'}:null;
+    return first?{first:{at:first.at,rating:first.rating},latest:{at:last.at,rating:last.rating},observations:ratingObservations.get(kind),meaning:'Recorded PGN header ratings; snapshot basis and provider-pool ratings are not independently established. Latest of tied timestamps is deterministically selected, order not established.'}:null;
   };
   const fullArchive={
     kind:'saved-career-full',scope:'all locally saved completed game records matching selection',sampleOnly:false,

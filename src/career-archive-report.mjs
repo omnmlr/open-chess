@@ -111,7 +111,7 @@ function sqlSummary(db,where,args,{compact=false,complete}={}){
     endgameGames:raw.endgame_reached,endgameGamePercentage:pct(raw.endgame_reached,raw.style_games),openingLabeledGames:raw.opening_labeled,distinctOpenings:raw.distinct_openings,
     meaning:'Observed captures/checks/mating moves, castling and low-material phase frequency; not a hidden psychological trait. Style coverage excludes any unmigrated records.'};
   return {...counts,moves:raw.moves,averageMoves:counts.games?round(raw.half_moves/2/counts.games):null,estimatedThinkingSeconds:clock.estimatedThinkingSeconds,
-    clock,colors,openings,trends,streaks,ratings,ratingSummary,notableWins,familiarity,styleMeasurements,ratingMeaning:'Recorded pre-game ratings; separate rating pools are not interchangeable.',
+    clock,colors,openings,trends,streaks,ratings,ratingSummary,notableWins,familiarity,styleMeasurements,ratingMeaning:'Recorded source/header rating snapshots; exact pre/post-game basis is not independently established. Separate rating pools are not interchangeable.',
     medianRelativeOpponentRating:sqlMedian(db,base,'relative_rating',raw.relative_n,args),engine:{...engine(),flaggedLosses:raw.flagged},datedGames:raw.dated,first:raw.first,last:raw.last};
 }
 /** A bounded output view; exact counts, medians and grouping use every
