@@ -36,13 +36,13 @@ function domainOf(value){
 // rely on unverified forwarded headers. Smooth refill avoids minute-boundary bursts.
 function limiter(perMinute,now){
   let saved=now(),tokens=perMinute;
-  return ()=>{
+  return (reserve=0)=>{
     const time=now();
     if(time>saved){
       tokens=Math.min(perMinute,tokens+(time-saved)*perMinute/60_000);
       saved=time;
     }
-    return tokens>=1?(--tokens,true):false;
+    return tokens>=1+reserve?(--tokens,true):false;
   };
 }
 async function requestBody(req){
@@ -267,8 +267,9 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
     });
     registerConsumerExtensions(server,extension,{appMeta,signal,existingResources:[URI],context:{enginePath,reviewNodes,trainingNodes},
       admit(cost){
-        if(cost==='engine'){
-          if(activeNetwork||active>=maxConcurrentReviews||!reviewSlot())return null;
+        if(cost==='engine'||cost==='engine-background'){
+          const reserve=cost==='engine-background'&&reviewsPerMinute>1?1:0;
+          if(activeNetwork||active>=maxConcurrentReviews||!reviewSlot(reserve))return null;
           active++;return ()=>{active--;};
         }
         if(cost==='network'){
@@ -326,5 +327,6 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
       }
     });
   server.maxConnections=24;
+  server.once('close',()=>extension?.close?.());
   return server;
 }

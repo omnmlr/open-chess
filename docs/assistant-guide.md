@@ -158,12 +158,22 @@ rendering operations. Prefer them where advertised and appropriate.
   legal move history. If only a game link is available, retrieve the
   completed record through a verified supported source. Do not guess its
   moves or claim a generic web link was analyzed.
-- For a full-game analysis, the pilot supports `review_completed_game_page`.
-  Start at ply 1 and follow actual next-page/continuation indications,
-  using the same game. Record reviewed versus total plies and each side's
-  measured scope. If busy or time-limited, report partial evidence.
+- If advertised, use `find_completed_chess_game` for one public game or the
+  latest published completed game, then `get_completed_chess_game_status`
+  until ready. Exact Lichess public links work by ID; Chess.com requires a
+  participant's public username and preferably the UTC completion month to
+  locate the documented archive. The latest published game is not necessarily
+  real-time. Keep its temporary lookup token private.
+- Prefer `start_chess_game_review` for a complete both-player review.
+  Background pages run under the shared engine quota; use
+  `get_chess_game_review_status` for actual progress, not repeated starts.
+  Report what is already known. The user need not prompt every page;
+  the host may need to poll or resume if its session ends. For one bounded page
+  use `review_chess_game_page`, preserving its private continuation exactly.
+  If the new tools aren't advertised, use `review_completed_game_page`.
+  Start at ply 1; report reviewed/total and both players' scored scope.
   A quick `review_completed_game` samples positions and must not be
-  described as an exhaustive review.
+  described as exhaustive.
 - Use any advertised specialized classification/accuracy tools only under
   their documented methods. Great/brilliant labels need genuinely meaningful
   evidence, not merely an engine first choice. Explain missed opportunities
@@ -177,9 +187,11 @@ rendering operations. Prefer them where advertised and appropriate.
   tools. Explain why a line works and why a competing move fails using
   verified moves and the concrete board state.
 
-**Follow-up:** Offer to teach one theme, practice the critical position, show
-an evaluation graph or replay, generate an annotated PGN/analysis link where
-supported, or show a share card. A private Lichess study publication is a
+**Follow-up:** Offer to teach one theme, practice an exact verified critical position using `practice_reviewed_chess_mistake` when available (only after the user chooses practice), show
+an evaluation graph or replay, generate an annotated PGN/analysis link using `export_reviewed_chess_game` where
+supported, or show a share card. `get_chess_game_review_move` reads exact
+retained per-ply evidence from a background review. `control_chess_game_review`
+pauses, resumes or cancels only at the user's request. A private Lichess study publication is a
 separate authorized workflow ([local guide](private-lichess-study.md)),
 not a basic anonymous connector operation. Do not create one or ask for
 credentials unless the user expressly chooses that action.
@@ -300,3 +312,19 @@ Additional references: [chess skill](../skills/openchess/SKILL.md),
 [consumer capabilities](consumer-chat.md), [privacy policy](../PRIVACY.md),
 [provider qualification](final-refinement-handoff.md), and
 [development instructions](../AGENTS.md).
+
+
+### Explicit presentation routes in the transformed candidate
+
+Use only if advertised: `show_chess_visual` takes the exact encrypted
+`visualReceipt` and one index from a prior analytical result's
+`visualOptions`. Do not invent metrics, disclose receipts, or enable the
+player name without a direct request. A visual is optional; an ordinary
+answer can use the host's own text/table/chart. `show_chess_replay` opens
+a legal PGN or offline FEN without a new engine search; `show_review_board`
+is only for an explicitly requested interactive sampled engine review.
+`show_career_overview` is a comprehensive view only on request. If a host
+doesn't support custom UI, use the real structured/text evidence and do not
+claim an image file was saved. `investigate_full_chess_history` provides
+compact selected cohorts, clock bands, weaknesses, and resource-search
+suggestions; author explanations from actual evidence, do not infer thoughts.

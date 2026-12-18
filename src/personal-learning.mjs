@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {extractCareerDrills,readCareerEngineEvidence} from './career-engine.mjs';
 import {careerGameKey} from './career-history.mjs';
 import {checkedBoard,toUci,pushUci,automaticTermination} from './rules.mjs';
+import {readReviewPracticeReceipt} from './premium-game-review.mjs';
 
 export const PERSONAL_LEARNING_LIMIT=6;
 const ID=/^[0-9a-f]{32}$/;
@@ -69,6 +70,20 @@ export function verifiedPersonalMates({games,player,engineEvidence,limit=PERSONA
     }
   }
   return {rows,comparisonOnly:extracted.filter(x=>x.kind==='candidate-comparison'&&!seen.has(personalPositionKey(x.fen))).length};
+}
+
+/** Operator-internal: require an opaque capability minted only by the
+ * authenticated premium reviewer. Recheck the full standalone legal answer
+ * set before adding a familiar practice descriptor. Serialized receipts,
+ * arbitrary UCI solutions and diagnostic claims are not accepted. */
+export function verifiedReviewPracticeDrills(receipt){
+  const item=readReviewPracticeReceipt(receipt),fen=checkedBoard(item.fen).fen();
+  const solutions=item.kind==='defend-mate-one'?exactDefenses(fen,item.played):exactImmediateMates(fen);
+  if(!solutions.length||solutions.length>32||solutions.includes(item.played)||
+    JSON.stringify(solutions)!==JSON.stringify(item.solutions)||
+    !Number.isSafeInteger(item.ply)||item.ply<1||item.ply>1000)
+    throw Error('The authenticated review exercise no longer matches the legal standalone position.');
+  return {rows:[{id:personalPositionKey(fen),fen,ply:item.ply,solutions,...(item.kind?{kind:item.kind}:{})}],comparisonOnly:0};
 }
 
 /** Expand a previously encrypted/authenticated descriptor to the shared

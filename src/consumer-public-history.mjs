@@ -13,9 +13,16 @@ const OUTPUT_LIMIT=96*1024;
 const PRIVATE_EVIDENCE_LIMIT=3*1024*1024;
 const PLATFORMS=new Set(['lichess','chess.com']);
 const CLASSES=new Set(['ultraBullet','bullet','rapid','blitz','classical','correspondence','daily']);
-const ARCHIVE_ROUTES=new Set(['/career/archive/start','/career/archive/status','/career/archive/resume','/career/archive/refresh','/career/archive/cancel','/career/archive/report','/career/archive/evidence','/career/archive/delete','/career/archive/engineProgress','/career/archive/recordEnginePage']);
+const GAME_ROUTES=new Set(['/game/start','/game/status','/game/evidence','/game/cancel']);
+const GAME_KEYS=new Set(['platform','game','username','yearMonth','permitted']);
+function parseGameArgs(value){
+  if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).some(k=>!GAME_KEYS.has(k))||value.permitted!==true||!PLATFORMS.has(value.platform))throw TypeError('Invalid completed public game request');
+  if(value.game!==undefined&&(typeof value.game!=='string'||value.game.length>256)||value.username!==undefined&&(typeof value.username!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(value.username))||value.yearMonth!==undefined&&(typeof value.yearMonth!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value.yearMonth))||!value.game&&!value.username)throw TypeError('Provide a public game locator or username.');
+  return {...value};
+}
+const ARCHIVE_ROUTES=new Set(['/career/archive/start','/career/archive/status','/career/archive/resume','/career/archive/refresh','/career/archive/cancel','/career/archive/report','/career/archive/investigate','/career/archive/evidence','/career/archive/delete','/career/archive/engineProgress','/career/archive/recordEnginePage']);
 const ARCHIVE_KEYS={start:['platform','username','permitted'],status:['jobToken'],resume:['jobToken'],refresh:['jobToken','full'],cancel:['jobToken'],
-  report:['jobToken','filters'],evidence:['jobToken','filters','limit','cursor'],delete:['jobToken'],engineProgress:['jobToken','filters'],recordEnginePage:['jobToken','filters','page']};
+  report:['jobToken','filters'],investigate:['jobToken','filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','limit','offset','phase'],evidence:['jobToken','filters','limit','cursor'],delete:['jobToken'],engineProgress:['jobToken','filters','positionFocus'],recordEnginePage:['jobToken','filters','page','positionFocus']};
 function parseArchiveArgs(action,value){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype||!ARCHIVE_KEYS[action]||Object.keys(value).some(k=>!ARCHIVE_KEYS[action].includes(k)))throw new TypeError('Invalid archive request.');
   if(action==='start'){
@@ -66,7 +73,7 @@ async function input(req,maxBytes=INPUT_LIMIT){
 }
 
 /** Programmatic server; the executable must bind a private Unix socket. */
-export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence=false,careerArchive,now=()=>performance.now()}={}){
+export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence=false,careerArchive,resolvePublicGame,now=()=>performance.now()}={}){
   if(typeof fetchCareerHistory!=='function'||typeof buildCareerReport!=='function')throw new TypeError('Public history capability missing.');
   let active=false,last=-Infinity;
   const jobs=new Map();
@@ -94,7 +101,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
   function beginJob(args){
     const token=randomBytes(32).toString('base64url'),key=tokenHash(token);
     const controller=new AbortController();
-    const entry={created:now(),status:'running',controller};
+    const entry={created:now(),status:'running',controller,kind:'career'};
     jobs.set(key,entry);active=true;last=now();
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(55_000)]);
     void (async()=>{
@@ -106,12 +113,47 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     })();
     return {kind:'career-import-job',status:'running',jobToken:token,expiresInSeconds:Math.round(JOB_TTL/1000),pollAfterSeconds:5,summary:'Public completed-game analysis started. Preserve the opaque job token and check status after a short interval.'};
   }
+  function beginGameJob(args){
+    const token=randomBytes(32).toString('base64url'),key=tokenHash(token),controller=new AbortController();
+    const entry={created:now(),status:'running',controller,kind:'game'};
+    jobs.set(key,entry);active=true;last=now();
+    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(27_000)]);
+    void(async()=>{
+      try{
+        const game=await resolvePublicGame(args,{signal});
+        if(!game||game.kind!=='public-completed-game'||typeof game.pgn!=='string'||Buffer.byteLength(game.pgn)>64*1024||!Number.isSafeInteger(game.totalPlies)||game.totalPlies<1)throw TypeError('Invalid completed game result');
+        if(!signal.aborted&&entry.status==='running'){entry.game=game;entry.status='complete';}
+      }catch(e){
+        if(careerArchive&&e?.retryDelayMs)try{careerArchive.noteProviderDelay(args.platform,e.retryDelayMs);}catch{/* provider cooldown remains in process */}
+        if(entry.status==='running'){
+          entry.status=signal.aborted?'timed-out':'failed';
+          // Only stable typed error codes cross the public route, no provider text.
+          entry.code=['needs_locator','game_not_found','unfinished_game','unsupported_game','provider_busy','timeout','invalid_request','not_permitted','provider_rate_limited','response_too_large','provider_unavailable','invalid_provider_data'].includes(e?.code)?e.code:'unavailable';
+          if(Number.isFinite(e?.retryDelayMs))entry.retryAfterSeconds=Math.min(86400,Math.max(1,Math.ceil(e.retryDelayMs/1000)));
+        }
+      }finally{if(entry.status==='running')entry.status='failed';active=false;}
+    })();
+    return {kind:'public-game-job',status:'running',jobToken:token,expiresInSeconds:Math.round(JOB_TTL/1000),pollAfterSeconds:3,summary:'Retrieving one specifically requested completed public game. Preserve the exact private token and check progress.'};
+  }
+  function getGameJob(raw,res,{cancel=false,evidence=false}={}){
+    if(!raw||Array.isArray(raw)||typeof raw!=='object'||Object.keys(raw).length!==1||typeof raw.jobToken!=='string'||!JOB_TOKEN.test(raw.jobToken)){json(res,400,{error:'Provide the exact public-game token.'});return;}
+    cleanJobs();const entry=jobs.get(tokenHash(raw.jobToken));
+    if(!entry||entry.kind!=='game'){json(res,404,{error:'Public game retrieval is unavailable or expired.'});return;}
+    if(cancel){if(entry.status==='running')entry.controller.abort();delete entry.game;entry.status='cancelled';}
+    if(evidence){if(entry.status!=='complete'||!entry.game){json(res,404,{error:'The completed game is not available yet.'});return;}json(res,200,entry.game,PRIVATE_EVIDENCE_LIMIT);return;}
+    if(entry.status==='complete'){
+      const {platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness}=entry.game;
+      json(res,200,{kind:'public-game-job',status:'complete',jobToken:raw.jobToken,game:{platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness},summary:'One completed public game is ready for retrospective review. Use its exact private retrieval token; the game itself has been legally validated.'});return;
+    }
+    const summary=entry.status==='running'?'Still retrieving this one completed public game.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?'The documented archive needs a participant public username or completion month. Alternatively provide the completed PGN.':entry.code==='provider_rate_limited'?'Provider rate limited retrieval; wait for the indicated interval.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
+    json(res,200,{kind:'public-game-job',status:entry.status,jobToken:raw.jobToken,code:entry.code,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:entry.status==='running'?3:null,summary});
+  }
   function getJob(raw,res,{cancel=false,evidence=false}={}){
     if(!raw||Array.isArray(raw)||typeof raw!=='object'||Object.keys(raw).length!==1||
       typeof raw.jobToken!=='string'||!JOB_TOKEN.test(raw.jobToken)){json(res,400,{error:'Provide the opaque job token.'});return;}
     cleanJobs();
     const entry=jobs.get(tokenHash(raw.jobToken));
-    if(!entry){json(res,404,{error:'This analysis job is unavailable or expired.'});return;}
+    if(!entry||entry.kind!=='career'){json(res,404,{error:'This analysis job is unavailable or expired.'});return;}
     if(cancel&&entry.status==='running'){entry.status='cancelled';entry.controller.abort();}
     if(cancel&&entry.status==='complete'){delete entry.report;delete entry.engineInput;entry.status='cancelled';}
     if(evidence){if(entry.status!=='complete'||!entry.engineInput){json(res,404,{error:'The private engine snapshot is unavailable or expired.'});return;}json(res,200,entry.engineInput,PRIVATE_EVIDENCE_LIMIT);return;}
@@ -139,9 +181,13 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       else if(action==='status')result=careerArchive.status(jobToken);
       else if(action==='cancel')result=careerArchive.cancel(jobToken);
       else if(action==='report')result=careerArchive.report(jobToken,filters);
+      else if(action==='investigate'){
+        const {jobToken:token,...options}=args;
+        result=careerArchive.investigate(token,options,{includeEngine:allowEngineEvidence});
+      }
       else if(action==='evidence')result=careerArchive.page(jobToken,{filters,limit,cursor});
-      else if(action==='engineProgress')result=careerArchive.engineProgress(jobToken,filters);
-      else if(action==='recordEnginePage')result=careerArchive.recordEnginePage(jobToken,{filters,page:args.page});
+      else if(action==='engineProgress')result=careerArchive.engineProgress(jobToken,filters,args.positionFocus);
+      else if(action==='recordEnginePage')result=careerArchive.recordEnginePage(jobToken,{filters,page:args.page,positionFocus:args.positionFocus});
       else result=careerArchive.delete(jobToken);
       if(starting)last=now();
       json(res,starting?202:200,result,action==='evidence'?PRIVATE_EVIDENCE_LIMIT:OUTPUT_LIMIT);
@@ -152,7 +198,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     }
   }
   const server=createServer({requestTimeout:12_000,headersTimeout:4_000,keepAliveTimeout:1_000,maxHeaderSize:4096},async(req,res)=>{
-    if(!['/career','/career/start','/career/status','/career/cancel','/career/evidence'].includes(req.url)&&!ARCHIVE_ROUTES.has(req.url)||req.method!=='POST'){json(res,404,{error:'No such operation.'});return;}
+    if(!['/career','/career/start','/career/status','/career/cancel','/career/evidence'].includes(req.url)&&!ARCHIVE_ROUTES.has(req.url)&&!GAME_ROUTES.has(req.url)||req.method!=='POST'){json(res,404,{error:'No such operation.'});return;}
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']??'')||
       req.headers['content-encoding']&&req.headers['content-encoding']!=='identity'){
       json(res,415,{error:'Use uncompressed JSON.'});return;
@@ -160,6 +206,14 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     const maxInput=req.url==='/career/archive/recordEnginePage'?12*1024:INPUT_LIMIT;
     if(req.headers['content-length']&&Number(req.headers['content-length'])>maxInput){json(res,413,{error:'Request too large.'});return;}
     let raw;const bodyTimer=setTimeout(()=>req.destroy(),2_000);try{raw=await input(req,maxInput);}catch{if(!res.destroyed)json(res,400,{error:'Provide a public chess username, allowed platform and small sample.'});return;}finally{clearTimeout(bodyTimer);}
+    if(GAME_ROUTES.has(req.url)){
+      if(typeof resolvePublicGame!=='function'){json(res,404,{error:'Public game retrieval is not configured.'});return;}
+      if(req.url!=='/game/start'){getGameJob(raw,res,{cancel:req.url.endsWith('/cancel'),evidence:req.url.endsWith('/evidence')});return;}
+      let args;try{args=parseGameArgs(raw);}catch{json(res,400,{error:'Provide a public game locator or username.'});return;}
+      cleanJobs();
+      if(active||careerArchive?.busy||now()-last<30_000||jobs.size>=MAX_JOBS||careerArchive?.retryUntil(args.platform)!=null){json(res,429,{error:'Public retrieval is busy or provider cooldown is active; retry later.'});return;}
+      json(res,202,beginGameJob(args));return;
+    }
     if(ARCHIVE_ROUTES.has(req.url)){archiveOperation(req.url,raw,res);return;}
     if(['/career/status','/career/cancel','/career/evidence'].includes(req.url)){getJob(raw,res,{cancel:req.url.endsWith('/cancel'),evidence:req.url.endsWith('/evidence')});return;}
     let args;try{args=parseArgs(raw);}catch{json(res,400,{error:'Provide a public chess username, allowed platform and small sample.'});return;}
@@ -196,7 +250,7 @@ function socketRequest(socketPath,path,args,{signal}={}){
     throw new TypeError('Use an absolute local Unix socket path.');
   return new Promise((resolve,reject)=>{
     const body=Buffer.from(JSON.stringify(args));
-    const abort=AbortSignal.any([AbortSignal.timeout(path==='/career/archive/report'?30_000:11_500),...(signal?[signal]:[])]);
+    const abort=AbortSignal.any([AbortSignal.timeout(['/career/archive/report','/career/archive/investigate'].includes(path)?30_000:11_500),...(signal?[signal]:[])]);
     const req=httpRequest({socketPath,method:'POST',path,headers:{'content-type':'application/json','content-length':body.length},signal:abort},res=>{
       let n=0;const chunks=[];
       res.on('data',chunk=>{n+=chunk.length;if(n>maxBytes){res.destroy(new Error('Report response too large.'));return;}chunks.push(chunk);});
@@ -212,13 +266,14 @@ function socketRequest(socketPath,path,args,{signal}={}){
 export function createPublicHistoryClient({socketPath}={}){
   return (args,ctx)=>socketRequest(socketPath,'/career',{...parseArgs(args),permitted:true},ctx);
 }
-export function createPublicHistoryJobClient({socketPath,allowArchive=false}={}){
+export function createPublicHistoryJobClient({socketPath,allowArchive=false,allowGame=false}={}){
   const token=args=>{if(!args||Object.keys(args).length!==1||!JOB_TOKEN.test(args.jobToken??''))throw new TypeError('Invalid job token.');return {jobToken:args.jobToken};};
   return Object.freeze({
     start:(args,ctx)=>socketRequest(socketPath,'/career/start',{...parseArgs(args),permitted:true},ctx),
     status:(args,ctx)=>socketRequest(socketPath,'/career/status',token(args),ctx),
     cancel:(args,ctx)=>socketRequest(socketPath,'/career/cancel',token(args),ctx),
     evidence:(args,ctx)=>socketRequest(socketPath,'/career/evidence',token(args),ctx),
+    ...(allowGame?{gameStart:(args,ctx)=>socketRequest(socketPath,'/game/start',parseGameArgs(args),ctx),gameStatus:(args,ctx)=>socketRequest(socketPath,'/game/status',token(args),ctx),gameCancel:(args,ctx)=>socketRequest(socketPath,'/game/cancel',token(args),ctx),gameEvidence:(args,ctx)=>socketRequest(socketPath,'/game/evidence',token(args),ctx)}:{}),
     ...(allowArchive?Object.fromEntries(Object.keys(ARCHIVE_KEYS).map(action=>['archive'+action[0].toUpperCase()+action.slice(1),(args,ctx)=>socketRequest(socketPath,'/career/archive/'+action,parseArchiveArgs(action,args),ctx)])):{})
   });
 }

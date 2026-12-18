@@ -30,10 +30,11 @@ UI implementation or proprietary algorithms:
 - The existing [OpenChess design skill](SKILL.md) is authoritative for the
   actual knight, #000000 canvas, steel-blue analytical accent and quiet
   typography. Neither an exported image nor an illustration is evidence of
-  consumer host support. The user's reference screenshots were not supplied
-  in the assigned worker context; the design follows their explicit textual
-  direction and established OpenChess visual identity rather than inventing
-  a comparison to an image we could not inspect.
+  consumer host support. We also reviewed the owner's actual launch-design
+  reference: small OpenChess mark and category, one large white focal metric,
+  a slim divider and short supporting data, and quiet coverage text. A record
+  card can use an original trophy outline above its focal metric. The reference
+  remains private; its illustrative figures are not verified player records.
 
 ## Normalized payload
 
@@ -77,9 +78,9 @@ rather than arbitrary user-generated prose.
 | `outcomes` | `wins,draws,losses:number` | Counts nonnegative integers, bounded. The visual computes only literal percentages of the supplied total. Zero games has no bar. |
 | `move-quality` | `white,black:[{label,count}]`, optional `unreviewed:{white?,black?}` | Up to 16 distinct labels per side. Missing counts are not fabricated as zero; use a real zero when measured. Incomplete review coverage explicit. |
 | `evaluation` | `perspective:"White"`, `points:[{ply,value:number|null,mate?:signedInteger}]` | `value` is centipawns, not pawns or WDL. Up to 160 strictly ascending plies. Positive favors White; non-consecutive plies and null observations create chart gaps. Triangles mark mate or scores larger than display cap ±600cp. Exact scores available in data table. |
-| `skill-profile` | `items:[{label,value:number|null,max?:number,unit?:string,detail?:string}]` | Up to 12 observed dimensions; no invented ratings. Bars only with explicit positive maximum, value within [0,max]. `null` is Not measured. Include denominator and method in detail/coverage where relevant. |
+| `skill-profile` | `items:[{label,value:number|null,max?:number,unit?:string,detail?:string}]` | Up to 12 observed dimensions; no invented ratings. Bars only with explicit positive maximum, value within [0,max]. `null` is Not measured. Show at most six measured areas initially; collapse additional measured dimensions or more than two unmeasured dimensions into expandable tables. Include denominator and method in detail/coverage where relevant. |
 | `comparison` | `firstLabel,secondLabel,rows:[{label,first:number|null,second:number|null,unit?:string}]` | Up to 12 comparable rows, supplied unit retained, no mixed-unit common chart axis. Null distinct from zero. |
-| `share-card` | `headline,primary:{value:string,label:string},secondary?:[{value,label}],period?,playerName?,qualification?,layout?` | One primary metric, up to three supporting metrics. `layout`: square, portrait, landscape. Essential scope/qualification printed into PNG itself. Name hidden by default. |
+| `share-card` | `headline,primary:{value:string,label:string},secondary?:[{value,label}],period?,playerName?,qualification?,layout?,emblem?` | One primary metric, up to three supporting metrics. `layout`: square, portrait, landscape. Essential scope/qualification printed into PNG itself. Name hidden by default. `emblem:'trophy'` is optional, only for actual verified records, never inferred by the renderer. |
 
 The resource neither estimates ratings nor derives tactical classification from
 a graph; it only communicates the results of independent analysis. A
@@ -116,9 +117,16 @@ a 180-character limit. If a layout cannot accommodate the supplied essential
 text legibly it disables export, does not silently clip, and offers switching
 layouts or asking the assistant for a shorter verified summary.
 
-**Download PNG** is a user-gesture, local data URL download. The resource
-truthfully says a file should open or save only if the host permits downloads.
-If blocked, the preview remains available for a screenshot. **Copy image**
+**Download PNG** first uses the host-mediated `ui/download-file` request,
+only if the connected chat advertises `hostCapabilities.downloadFile`. The
+[optional MCP Apps draft extension](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx#requests-view--host)
+allows an inline PNG resource; a response confirms host acceptance, not
+physical disk persistence. It runs only after explicit user interaction, pins
+the transport to the initialized host, and never automatically bypasses a
+rejection or unclear timeout. If the capability is absent, the resource uses
+a user-gesture local data URL download. It truthfully says a file should open
+or save only if the host permits downloads. If blocked, the preview remains
+available for a screenshot. **Copy image**
 appears only where the browser exposes the API; its success depends on host
 permissions and it catches rejection. Never claim a saved/downloaded file
 merely from button invocation. These controls do not transmit account data.
@@ -149,9 +157,43 @@ actual consumer app login. It checks all seven visual types at 320, 390 and
 and reversible toggling; all three layouts; accessible keyboard targets/focus;
 the PNG signature and exact size from a real user-gesture download on an
 allow-downloads host; and the absence of a written file when that permission
-is blocked. It additionally checks invalid evidence, chronology, missing
+is blocked. It also verifies capability-gated host-mediated accept and deny
+flows, the actual sent PNG bytes, and no automatic direct download on denial.
+It checks record, game-review and recap card examples in all aspect ratios.
+It additionally checks invalid evidence, chronology, missing
 entries, inert HTML-looking labels, rating single-point behavior and local
 data pagination. The operator's actual server must separately verify that
 each visualization tool is normalized from authoritative evidence rather
 than model-fabricated chart data and only intentional presentation operations
 attach the resource.
+
+### Real server acceptance
+
+The same browser harness can exercise a separate integrated checkout (after
+its dependencies have been installed):
+
+```bash
+OPENCHESS_TEST_CHROME=/absolute/path/to/chromium \
+OPENCHESS_VISUAL_ACCEPTANCE_ROOT=/absolute/path/to/integrated/open-chess \
+OPENCHESS_VISUAL_SCREENSHOT_DIR=/absolute/path/to/actual-screens \
+node scripts/check-visuals-browser.mjs
+```
+
+The harness starts the actual loopback HTTP server, connects with the MCP SDK,
+inspects the tool registry, reads the resource and calls real analytics before
+selecting the server's evidence receipt and index. Against integrated commit
+`7dbf6685912df7aef7467a3129759ce02348e914`, it obtained 12 controlled fixture
+games (5 wins, 2 draws, 5 losses), six per rapid/blitz cohort. All eight
+inspected analytical tools had neither modern nor legacy UI metadata; four
+explicit UI routes remained available. It confirmed a bad receipt index was
+rejected and the fixture player name was absent in default presentation
+responses. Six outputs (outcomes, two rating histories, a share card, a
+comparison, skill evidence) rendered at 320, 390 and 800 CSS px in both
+themes: 36/36 browser cases. The checked-in PGN contains deliberately controlled
+fixture games, not an imported human's demonstrated career. No named AI
+consumer host or premium game review was connected in this test.
+
+Initial visual review found all twelve unmeasured skill dimensions were
+needlessly displayed as repeated rows; this revision groups them behind
+progressive disclosure, keeping every underlying evidence entry available.
+Browser acceptance separately tests the compact unknown state.

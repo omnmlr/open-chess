@@ -126,7 +126,7 @@ function node(tag,attrs={},content){
 }
 function wrapper(cls,...children){const n=el('div',undefined,cls);n.append(...children);return n;}
 function set(el,value){el.hidden=!value;el.textContent=value||'';}
-function fail(message){root.replaceChildren();root.hidden=true;shareState=null;set(byId('title'),'Chess visual');set(byId('subtitle'),null);set(byId('coverage'),null);set(byId('empty'),message);size();}
+function fail(message){clearPendingDownload();root.replaceChildren();root.hidden=true;shareState=null;set(byId('title'),'Chess visual');set(byId('subtitle'),null);set(byId('coverage'),null);set(byId('empty'),message);size();}
 function empty(message){root.append(el('p',message,'empty'));}
 function metric(value,label,delta){
  const m=wrapper('metric',el('strong',value,'big'));if(number(delta)){const change=el('span',sign(delta),'delta '+(delta>0?'positive':delta<0?'negative':'muted'));change.setAttribute('aria-label','Change from first to last displayed rating: '+sign(delta));m.append(change);}
@@ -236,12 +236,17 @@ function skills(d){
  const items=list(d.items,12);
  if(!items||items.some(p=>!isObj(p)||!text(p.label,80)||p.value!==null&&!number(p.value)||p.max!==undefined&&(!number(p.max)||p.max<=0||number(p.value)&&(p.value<0||p.value>p.max))||p.detail!==undefined&&!text(p.detail,100)||p.unit!==undefined&&!text(p.unit,20)))return false;
  if(!items.length){empty('No measured skill evidence is available.');return true;}
- for(const i of items){
-  const v=i.value===null?'Not measured':fmt(i.value)+(i.unit?' '+i.unit:i.max!==undefined?' / '+fmt(i.max):'');
+ const measured=items.filter(i=>i.value!==null),unknown=items.filter(i=>i.value===null);
+ const value=i=>i.value===null?'Not measured':fmt(i.value)+(i.unit==='%'?'%':i.unit?' '+i.unit:i.max!==undefined?' / '+fmt(i.max):'');
+ if(!measured.length)empty('No measured skill estimates yet.');
+ for(const i of [...measured.slice(0,6),...(unknown.length<=2?unknown:[])]){
+  const v=value(i);
   const row=wrapper('skill',wrapper('skillhead',el('h2',i.label),el('strong',v,i.value===null?'muted':'')));
   if(i.value!==null&&i.max!==undefined){const bar=wrapper('track');bar.setAttribute('aria-hidden','true');const fill=el('div',undefined,'fill');fill.style.width=(i.value/i.max*100)+'%';bar.append(fill);row.append(bar);}
   if(i.detail)row.append(el('p',i.detail,'small'));root.append(row);
  }
+ if(measured.length>6)dataDetails(['Area','Evidence','Details'],measured.slice(6).map(i=>[i.label,value(i),i.detail??'—']),'More measured areas');
+ if(unknown.length>2){root.append(el('p','Not measured · '+unknown.length+' areas','small'));dataDetails(['Area','Evidence'],unknown.map(i=>[i.label,i.detail??'Not measured']),'Show unmeasured areas');}
  return true;
 }
 function comparison(d){
@@ -255,7 +260,8 @@ function comparison(d){
 }
 // Render an exportable graphic and its preview from the same local bitmap.
 // No player name is visible or included in image pixels until explicitly enabled.
-let shareState=null;
+let shareState=null,hostCanDownload=false,pendingDownload=null,downloadSequence=0;
+function clearPendingDownload(){if(pendingDownload){clearTimeout(pendingDownload.timer);pendingDownload=null;}}
 const dimensions={square:[1080,1080],portrait:[1080,1920],landscape:[1600,900]};
 const knight='M29 75h38a3 3 0 0 1 0 6H29a3 3 0 0 1 0-6Zm3-5 2-9c2-9 9-15 16-21-5 1-8 4-11 7l-7 1-4-4 2-7 13-13 1-8 8 6c9-1 15 3 18 10 3 7 1 14-3 22-2 5-2 9-1 16H32Z';
 const cardText=(x,max)=>text(x,max);
@@ -282,27 +288,36 @@ function paintWrapped(ctx,value,x,y,w,size,weight,color,maxLines,leading=1.18,mi
 function paintLogo(ctx,x,y,size){
  ctx.save();ctx.translate(x,y);ctx.scale(size/96,size/96);ctx.fillStyle='#f5f5f5';ctx.beginPath();ctx.roundRect(1,1,94,94,23);ctx.fill();ctx.fillStyle='#0b0b0d';ctx.fill(new Path2D(knight));ctx.fillStyle='#f5f5f5';ctx.beginPath();ctx.arc(54,31,2.8,0,Math.PI*2);ctx.fill();ctx.restore();
 }
+function paintTrophy(ctx,x,y,size){
+ ctx.save();ctx.translate(x,y);ctx.scale(size/100,size/100);ctx.strokeStyle='#b8b8c2';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.beginPath();ctx.moveTo(23,13);ctx.lineTo(77,13);ctx.lineTo(77,32);ctx.quadraticCurveTo(77,59,50,61);ctx.quadraticCurveTo(23,59,23,32);ctx.closePath();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(23,20);ctx.lineTo(9,20);ctx.lineTo(9,33);ctx.quadraticCurveTo(9,48,26,49);ctx.moveTo(77,20);ctx.lineTo(91,20);ctx.lineTo(91,33);ctx.quadraticCurveTo(91,48,74,49);ctx.moveTo(50,61);ctx.lineTo(50,77);ctx.moveTo(35,77);ctx.lineTo(65,77);ctx.lineTo(71,88);ctx.lineTo(29,88);ctx.closePath();ctx.stroke();ctx.restore();
+}
 function redrawShare(){
  const st=shareState;if(!st)return false;
  const [w,h]=dimensions[st.layout],canvas=st.canvas;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
  if(!ctx)return false;
  const x=64,inner=w-2*x;
  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.textBaseline='top';
- const color='#a1a1aa',white='#f5f5f5',blue='#9fbfdd';
+ const color='#a1a1aa',white='#f5f5f5';
  const top=st.layout==='portrait'?140:66;
- paintLogo(ctx,x,top,73);
- ctx.font='650 29px system-ui,Arial,sans-serif';ctx.fillStyle=white;ctx.fillText('OpenChess',x+90,top+22);
- let y=top+130;
+ paintLogo(ctx,x,top,60);
+ ctx.font='600 30px system-ui,Arial,sans-serif';ctx.fillStyle=white;ctx.fillText('OpenChess',x+77,top+14);
+ let y=top+120;
  if(st.data.period){const next=paintWrapped(ctx,st.data.period,x,y,inner,33,520,color,2);if(next===null)return false;y=next+21;}
  if(st.includeName&&st.data.playerName){const next=paintWrapped(ctx,st.data.playerName,x,y,inner,33,600,color,2);if(next===null)return false;y=next+18;}
- let next=paintWrapped(ctx,st.data.headline,x,y,inner,64,690,white,2,1.12,38);if(next===null)return false;y=next+32;
- if(st.layout==='portrait')y=Math.max(y,Math.round(h*.35));
- const s=fit(ctx,st.data.primary.value,inner,st.layout==='landscape'?124:158,45,730);
- next=paintWrapped(ctx,st.data.primary.value,x,y,inner,s,730,blue,2,1.02,38);if(next===null)return false;y=next+13;
- next=paintWrapped(ctx,st.data.primary.label,x,y,inner,39,530,white,2,1.1,30);if(next===null)return false;y=next+38;
+ const isRecord=st.data.emblem==='trophy',primaryX=isRecord?w/2:x;
+ ctx.textAlign=isRecord?'center':'left';
+ let next=paintWrapped(ctx,st.data.headline.toUpperCase(),primaryX,y,inner,40,550,color,2,1.16,30);if(next===null)return false;y=next+33;
+ if(st.layout==='portrait')y=Math.max(y,Math.round(h*.32));
+ if(isRecord){const icon=st.layout==='landscape'?88:115;paintTrophy(ctx,(w-icon)/2,y,icon);y+=icon+32;}
+ const s=fit(ctx,st.data.primary.value,inner,st.layout==='landscape'?126:162,45,730);
+ next=paintWrapped(ctx,st.data.primary.value,primaryX,y,inner,s,730,white,2,1.02,38);if(next===null)return false;y=next+13;
+ next=paintWrapped(ctx,st.data.primary.label,primaryX,y,inner,39,530,color,2,1.1,30);if(next===null)return false;y=next+38;
+ ctx.textAlign='left';
  if(st.layout==='portrait')y+=35;
- ctx.fillStyle='#303033';ctx.fillRect(x,y,inner,2);y+=27;
  if(st.data.secondary.length){
+  ctx.fillStyle='#303033';ctx.fillRect(x,y,inner,2);y+=27;
   const columns=st.data.secondary.length,cell=(inner-(columns-1)*25)/columns;let bottom=y;
   for(let i=0;i<columns;i++){const m=st.data.secondary[i],lx=x+i*(cell+25),size=fit(ctx,m.value,cell,76,26,690);
    let n=paintWrapped(ctx,m.value,lx,y,cell,size,690,white,2,1.05,26);if(n===null)return false;n+=9;
@@ -322,7 +337,7 @@ function redrawShare(){
 }
 function shareCard(d,qualification){
  const primary=d.primary,second=d.secondary??[];
- if(!cardText(d.headline,76)||!isObj(primary)||!cardText(primary.value,32)||!cardText(primary.label,52)||!list(second,3)||second.some(s=>!isObj(s)||!cardText(s.value,24)||!cardText(s.label,38))||d.period!==undefined&&!cardText(d.period,70)||d.playerName!==undefined&&!cardText(d.playerName,80)||d.qualification!==undefined&&!cardText(d.qualification,140)||d.layout!==undefined&&!Object.hasOwn(dimensions,d.layout))return false;
+ if(!cardText(d.headline,76)||!isObj(primary)||!cardText(primary.value,32)||!cardText(primary.label,52)||!list(second,3)||second.some(s=>!isObj(s)||!cardText(s.value,24)||!cardText(s.label,38))||d.period!==undefined&&!cardText(d.period,70)||d.playerName!==undefined&&!cardText(d.playerName,80)||d.qualification!==undefined&&!cardText(d.qualification,140)||d.layout!==undefined&&!Object.hasOwn(dimensions,d.layout)||d.emblem!==undefined&&d.emblem!=='trophy')return false;
  // Coverage is printed inside the image, not only outside it. If both are
  // supplied, preserve both unless they are identical; reject rather than clip.
  const qual=[d.qualification,qualification].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
@@ -331,7 +346,7 @@ function shareCard(d,qualification){
  const alt=el('p',undefined,'sr-only');alt.id='share-alt';
  const layout=wrapper('controls');layout.setAttribute('role','group');layout.setAttribute('aria-label','Card aspect ratio');
  const status=el('p',undefined,'status');status.setAttribute('role','status');
- const st={data:{headline:d.headline,primary,secondary:second,period:d.period,playerName:d.playerName,qualification:qual},layout:d.layout??'square',includeName:false,canvas,alt,status,buttons:[],drawOK:false};
+ const st={data:{headline:d.headline,primary,secondary:second,period:d.period,playerName:d.playerName,qualification:qual,emblem:d.emblem},layout:d.layout??'square',includeName:false,canvas,alt,status,buttons:[],drawOK:false};
  shareState=st;
  const refresh=()=>{if(shareState!==st)return;st.drawOK=redrawShare();st.download.disabled=!st.drawOK;if(st.copy)st.copy.disabled=!st.drawOK;canvas.hidden=!st.drawOK;if(!st.drawOK){alt.textContent=st.data.qualification||'';status.textContent='This layout cannot fit the supplied card details safely. Try another layout or ask for a shorter, verified summary.';}else status.textContent='';size();};
  for(const [name,label,accessible] of [['square','1:1','Square 1:1'],['portrait','9:16','Portrait 9:16'],['landscape','16:9','Landscape 16:9']]){
@@ -339,9 +354,29 @@ function shareCard(d,qualification){
   b.addEventListener('click',()=>{if(shareState!==st)return;st.layout=name;st.buttons.forEach(([n,btn])=>btn.setAttribute('aria-pressed',String(name===n)));refresh();});st.buttons.push([name,b]);layout.append(b);
  }
  const actions=wrapper('controls');
- if(d.playerName){const toggle=el('button','Show player name');toggle.type='button';toggle.setAttribute('aria-pressed','false');toggle.addEventListener('click',()=>{if(shareState!==st)return;st.includeName=!st.includeName;toggle.textContent=st.includeName?'Hide player name':'Show player name';toggle.setAttribute('aria-pressed',String(st.includeName));refresh();});actions.append(toggle);}
+ if(d.playerName){const toggle=el('button','Show player name');toggle.type='button';toggle.setAttribute('aria-pressed','false');st.nameToggle=toggle;toggle.addEventListener('click',()=>{if(shareState!==st)return;st.includeName=!st.includeName;toggle.textContent=st.includeName?'Hide player name':'Show player name';toggle.setAttribute('aria-pressed',String(st.includeName));refresh();});actions.append(toggle);}
  const download=el('button','Download PNG','primary');download.type='button';st.download=download;
- download.addEventListener('click',()=>{if(shareState!==st||!st.drawOK)return;try{const image=canvas.toDataURL('image/png'),a=el('a');a.href=image;a.download='openchess-'+st.layout+'.png';a.hidden=true;document.body.append(a);try{a.click();}finally{a.remove();}status.textContent='If your chat allows downloads, the PNG should open or save. If not, use the preview to save an image.';}catch{status.textContent='This chat did not allow PNG export. Use the preview to save an image.';}size();});actions.append(download);
+ download.addEventListener('click',()=>{if(shareState!==st||!st.drawOK||pendingDownload)return;
+ if(connected&&hostCanDownload){
+  // Optional MCP Apps capability: only send image bytes following this
+  // explicit user gesture, only to the origin-pinned chat host. The host
+  // owns confirmation/saving. No network request or automatic fallback
+  // after a rejection, cancellation or timeout (which could be ambiguous).
+  try{
+   const url=canvas.toDataURL('image/png'),prefix='data:image/png;base64,';
+   if(!url.startsWith(prefix)||url.length>2_000_000)throw Error('Invalid or oversized local image');
+   const id='openchess-download-'+(++downloadSequence);
+   const buttons=[...st.buttons.map(x=>x[1]),st.nameToggle,download,st.copy].filter(Boolean);
+   buttons.forEach(b=>b.disabled=true);
+   const finish=(message)=>{if(shareState!==st)return;buttons.forEach(b=>b.disabled=false);download.disabled=!st.drawOK;if(st.copy)st.copy.disabled=!st.drawOK;status.textContent=message;size();};
+   const timer=setTimeout(()=>{if(pendingDownload?.id!==id)return;clearPendingDownload();finish('The chat did not confirm the PNG download. Check your downloads or save the preview.');},90000);
+   pendingDownload={id,timer,finish};
+   status.textContent='Confirm the PNG download in your chat.';size();
+   send({id,method:'ui/download-file',params:{contents:[{type:'resource',resource:{uri:'file:///openchess-'+st.layout+'.png',mimeType:'image/png',blob:url.slice(prefix.length)}}]}});
+  }catch{clearPendingDownload();download.disabled=false;st.buttons.forEach(x=>x[1].disabled=false);if(st.nameToggle)st.nameToggle.disabled=false;if(st.copy)st.copy.disabled=false;status.textContent='This chat did not complete the PNG export. Use the preview to save an image.';size();}
+  return;
+ }
+ try{const image=canvas.toDataURL('image/png'),a=el('a');a.href=image;a.download='openchess-'+st.layout+'.png';a.hidden=true;document.body.append(a);try{a.click();}finally{a.remove();}status.textContent='If your chat allows downloads, the PNG should open or save. If not, use the preview to save an image.';}catch{status.textContent='This chat did not allow PNG export. Use the preview to save an image.';}size();});actions.append(download);
  if(typeof navigator!=='undefined'&&navigator.clipboard?.write&&typeof ClipboardItem==='function'){
   const copy=el('button','Copy image');copy.type='button';st.copy=copy;
   copy.addEventListener('click',async()=>{if(shareState!==st||!st.drawOK)return;try{const blobPromise=new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('No image data')),'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blobPromise})]);if(shareState===st)status.textContent='Image copied.';}catch{if(shareState===st)status.textContent='This chat did not allow image copying. Try downloading the PNG or save the preview.';}size();});actions.append(copy);
@@ -352,7 +387,7 @@ function show(result){
  if(result?.isError)return fail('OpenChess could not generate this visual. See chat for details.');
  const s=result?.structuredContent,v=s?.visual;const type=v?.type;
  if(s?.kind!=='openchess-visual'||!isObj(v)||!Object.hasOwn(titleFor,type)||!isObj(v.data)||v.title!==undefined&&!text(v.title,100)||v.subtitle!==undefined&&!text(v.subtitle,120)||v.coverage!==undefined&&!text(v.coverage,180))return fail('No valid visual was returned. See the analysis in chat.');
- root.replaceChildren();shareState=null;set(byId('empty'),null);set(byId('title'),v.title??titleFor[type]);set(byId('subtitle'),v.subtitle);set(byId('coverage'),v.coverage);root.hidden=false;
+ clearPendingDownload();root.replaceChildren();shareState=null;set(byId('empty'),null);set(byId('title'),v.title??titleFor[type]);set(byId('subtitle'),v.subtitle);set(byId('coverage'),v.coverage);root.hidden=false;
  let ok=false;try{
   switch(type){case 'rating-history':ok=rating(v.data);break;case 'outcomes':ok=outcomes(v.data);break;case 'move-quality':ok=moveQuality(v.data);break;case 'evaluation':ok=evaluation(v.data);break;case 'skill-profile':ok=skills(v.data);break;case 'comparison':ok=comparison(v.data);break;case 'share-card':ok=shareCard(v.data,v.coverage);break;}
  }catch{ok=false;}
@@ -367,8 +402,12 @@ function size(){const height=Math.ceil(Math.max(byId('shell').scrollHeight||0,by
 window.addEventListener('message',event=>{
  if(window.parent===window||event.source!==window.parent||connected&&event.origin!==origin)return;
  const m=event.data;if(!m||typeof m!=='object'||m.jsonrpc!=='2.0')return;
- if(!connected){if(m.id!==request||!m.result||typeof m.result.protocolVersion!=='string')return;connected=true;origin=event.origin;clearTimeout(wait);theme(m.result.hostContext);send({method:'ui/notifications/initialized'});size();return;}
+ if(!connected){if(m.id!==request||!m.result||typeof m.result.protocolVersion!=='string')return;connected=true;origin=event.origin;hostCanDownload=isObj(m.result.hostCapabilities?.downloadFile);clearTimeout(wait);theme(m.result.hostContext);send({method:'ui/notifications/initialized'});size();return;}
  if(torn)return;
+ if(pendingDownload&&m.id===pendingDownload.id&&m.method===undefined){
+  const {finish}=pendingDownload;clearPendingDownload();
+  finish(!m.error&&isObj(m.result)?'Your chat accepted the PNG download request.':'The chat did not complete the PNG download. Use the preview to save an image.');return;
+ }
  if(m.method==='ui/notifications/tool-result'&&m.id===undefined)show(m.params);
  else if(m.method==='ui/notifications/tool-cancelled'&&m.id===undefined)fail('This visual was cancelled.');
  else if(m.method==='ui/notifications/host-context-changed'&&m.id===undefined)theme(m.params);

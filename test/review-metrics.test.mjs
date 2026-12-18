@@ -79,10 +79,12 @@ test('missed mate-in-one is an evidence flag; a harmless delayed mate is not a m
 test('great and brilliant require uniquely justified choice, independent confirmation and sacrifice evidence', () => {
   const row=review(0,{preferred:true,bestPoints:.75,legalMoveCount:3});
   const verified={alternatives:[line('d2d4',.55),line('g1f3',.54)],
-    alternativesComplete:true,independentConfirmation:true};
+    alternativesComplete:true,independentConfirmation:true,legalMoves:['e2e4','d2d4','g1f3']};
   assert.equal(scoreMoveQuality(row).category,'best');
   for(const options of [{...verified,alternativesComplete:false},{...verified,independentConfirmation:false},
     {...verified,alternatives:[verified.alternatives[0]]},
+    {...verified,legalMoves:['e2e4','d2d4','f2f4']},
+    {...verified,alternatives:[...verified.alternatives,verified.alternatives[0]]},
     {...verified,alternatives:[line('d2d4',.7),line('g1f3',.5)]},
     {...verified,alternatives:[line('d2d4',.8),line('g1f3',.5)]}]){
     assert.equal(scoreMoveQuality(row,options).category,'best');
@@ -95,8 +97,8 @@ test('great and brilliant require uniquely justified choice, independent confirm
   // A deterministic complete legal scan can prove that just one move avoids
   // immediate mate, even without expensive forced-searching every choice.
   const proof={kind:'unique-avoid-mate-in-one',uniqueMove:'e2e4',alternativesCount:2,proof:'Two alternatives permit an immediate legal mate.'};
-  assert.equal(scoreMoveQuality(row,{forcedTacticalProof:proof,independentConfirmation:true}).category,'great');
-  assert.equal(scoreMoveQuality(row,{forcedTacticalProof:{...proof,uniqueMove:'d2d4'},independentConfirmation:true}).category,'best');
+  assert.equal(scoreMoveQuality(row,{forcedTacticalProof:proof,independentConfirmation:true,legalMoves:verified.legalMoves}).category,'great');
+  assert.equal(scoreMoveQuality(row,{forcedTacticalProof:{...proof,uniqueMove:'d2d4'},independentConfirmation:true,legalMoves:verified.legalMoves}).category,'best');
 });
 test('white/black accuracy uses RMS loss and excludes forced/unscorable/unknown/missing decisions', () => {
   const rows=[
@@ -162,5 +164,23 @@ test('one identical returned choice has zero deviation even with bounded or abse
   ]) {
     assert.equal(scoreMoveQuality(corrupt).category,'unclassified');
     assert.equal(scoreMoveQuality(corrupt).expectedScoreLoss,null);
+  }
+});
+
+test('score-loss classes are monotonically ordered on every half-per-mille step, symmetric by mover', () => {
+  const order=['excellent','good','inaccuracy','mistake','blunder'];
+  let previous=-1;
+  for(let units=0;units<=2000;units++){
+    const loss=units/2000;
+    const w=scoreMoveQuality(review(loss,{bestPoints:1}));
+    const b=scoreMoveQuality(review(loss,{bestPoints:1,side:'black'}));
+    const rank=order.indexOf(w.category);
+    assert.ok(rank>=previous,JSON.stringify({units,rank,previous}));
+    assert.equal(w.category,b.category);
+    assert.equal(w.expectedScoreLoss,loss);
+    assert.equal(b.expectedScoreLoss,loss);
+    assert.equal(w.moveAccuracy,b.moveAccuracy);
+    assert.ok(w.moveAccuracy>=0&&w.moveAccuracy<=100);
+    previous=rank;
   }
 });

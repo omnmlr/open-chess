@@ -4,7 +4,7 @@ import {z} from 'zod';
 import {existsSync,mkdirSync,openSync,closeSync,lstatSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {defaultDb,localCareerPage,localCareerSnapshot} from './store.mjs';
-import {archiveStatus,archiveQuery,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase} from './career-tool-contract.mjs';
+import {archiveStatus,archiveQuery,archiveEngineQuery,archiveInvestigation,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase} from './career-tool-contract.mjs';
 import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile} from './player-intelligence.mjs';
 import {normalizeCareerPgns} from './career-history.mjs';
 import {buildCareerReport} from './career.mjs';
@@ -61,7 +61,6 @@ export function localCareerTools({op,withDb,getLearning}){
   async function copyLocalPage(jobToken){
     const a=await get();let state=a.status(jobToken);
     if(state.sourceKind!=='local-store')throw Error('This is not a local-store synchronization.');
-    if(state.status==='complete')state=a.resumeLocal(jobToken);
     const after=state.localCursor;
     // Recompute the committed source high-water on each batch, so subsequent
     // syncs also see new imports. Existing records are deduplicated by the archive.
@@ -70,6 +69,10 @@ export function localCareerTools({op,withDb,getLearning}){
       if(upper<after)throw Error('The source archive was reset. Start a new local analysis.');
       return localCareerPage(db,{player:state.player,complete:true},after,upper,20);
     });
+    // A no-op refresh of an already complete local source must not reset a
+    // completed engine page checkpoint or trigger repeat analysis.
+    if(state.status==='complete'&&page.nextCursor===after)return state;
+    if(state.status==='complete')state=a.resumeLocal(jobToken);
     if(page.nextCursor>after)a.appendGames(jobToken,page.records.map(x=>x.game),{expectedCursor:after,nextCursor:page.nextCursor});
     return page.complete?a.finishLocal(jobToken):a.status(jobToken);
   }
@@ -93,16 +96,17 @@ export function localCareerTools({op,withDb,getLearning}){
     append_pgn_career_archive:tool('Append the next bounded legal PGN batch. Duplicate source games are not counted twice. Finish only when all supplied records have been ingested.',{...archiveStatus,pgn,permitted},async({jobToken,pgn})=>(await get()).appendPgn(jobToken,pgn),localWrite),
     finish_pgn_career_archive:tool('Mark the PGN dataset complete after the user has supplied all records. This does not prove full external provider coverage.',archiveStatus,async({jobToken})=>{const a=await get();if(a.status(jobToken).sourceKind!=='pgn')throw Error('Choose a PGN import.');return a.finishLocal(jobToken);},localWrite),
     analyze_full_chess_history:tool('Return all committed career statistics and Chess Wrapped filtered by period, opening, color, time control, opponent rating or source. Clearly distinguishes incomplete sync and engine-sampled vs statistical evidence.',archiveQuery,async({jobToken,filters})=>reportWithMeasured(await get(),jobToken,filters)),
-    get_full_history_engine_progress:tool('Review accumulated real engine position samples and page-scan progress across the selected career archive.',archiveQuery,async({jobToken,filters})=>(await get()).engineProgress(jobToken,filters)),
-    analyze_full_history_positions:tool('Analyze the next bounded career archive page with the configured local Stockfish engine, persist genuine evidence and continue from the saved checkpoint on the next invocation. Not exhaustive move analysis.',archiveQuery,async({jobToken,filters},{signal}={})=>{
-      const a=await get(),progress=a.engineProgress(jobToken,filters);if(!progress.ready||progress.finishedPageScan||progress.selectedGames===0)return progress;
+    investigate_full_chess_history:tool('Investigate a focused question about all matching archived completed games. Group by time control, month, opening, color or relative opponent strength; compare clock-threshold and measured engine observations with coverage and actionable practice. No chart, new provider request, or engine search is started.',archiveInvestigation,async({jobToken,...options})=>(await get()).investigate(jobToken,options)),
+    get_full_history_engine_progress:tool('Review accumulated real engine position samples and page-scan progress across the selected career archive and optional move phase or clock-band focus.',archiveEngineQuery,async({jobToken,filters,positionFocus})=>(await get()).engineProgress(jobToken,filters,positionFocus)),
+    analyze_full_history_positions:tool('Analyze the next bounded career archive page with the configured local Stockfish engine, persist genuine evidence and continue from the saved checkpoint on the next invocation. Optionally focus on a game phase or observed clock band. Not exhaustive move analysis.',archiveEngineQuery,async({jobToken,filters,positionFocus},{signal}={})=>{
+      const a=await get(),progress=a.engineProgress(jobToken,filters,positionFocus);if(!progress.ready||progress.finishedPageScan||progress.selectedGames===0)return progress;
       const page=a.page(jobToken,{filters,limit:4,cursor:progress.nextCursor});if(!page.entries.length)return progress;
-      const {games}=normalizeCareerEntries(page.entries),receipt=await analyzeCareerGames({games,player:page.player,maxGames:4,maxMoves:12,perGameMoves:3,nodes:4000,timeoutMs:30000,signal});
-      const engineProgress=a.recordEnginePage(jobToken,{filters,page:makeArchiveEnginePage({games,player:page.player,receipt,cursor:progress.nextCursor,nextCursor:page.nextCursor})});
+      const {games}=normalizeCareerEntries(page.entries),receipt=await analyzeCareerGames({games,player:page.player,positionFocus,maxGames:4,maxMoves:12,perGameMoves:3,nodes:4000,timeoutMs:30000,signal});
+      const engineProgress=a.recordEnginePage(jobToken,{filters,positionFocus,page:makeArchiveEnginePage({games,player:page.player,receipt,cursor:progress.nextCursor,nextCursor:page.nextCursor})});
       return {...buildCareerReport({games,player:page.player,engineEvidence:receipt}),engineProgress};
     },localWrite),
     compare_full_chess_history:tool('Compare two filtered cohorts from the same durable archive, including whole-game results and selected game-phase clock observations.',archiveComparison,async({jobToken,left,right,leftLabel,rightLabel,phase})=>{
-      const a=await get(),leftReport=a.report(jobToken,left),rightReport=a.report(jobToken,right);
+      const a=await get(),leftReport=await reportWithMeasured(a,jobToken,left),rightReport=await reportWithMeasured(a,jobToken,right);
       return {...compareCareerReports({leftReport,rightReport,leftLabel,rightLabel,phase}),archiveCoverage:{left:leftReport.archiveCoverage,right:rightReport.archiveCoverage}};
     }),
     get_full_history_skill_profile:tool('Build evidenced skill profile from the complete committed archive and optional service-graded diagnostic continuation, with uncertainty and no arbitrary ability ratings.',{...archiveQuery,learningSession:session.optional()},async({jobToken,filters,learningSession})=>{

@@ -393,3 +393,42 @@ export async function analyzeSelectedMovesBatch({fen,moves,selectedPlies,nodes=8
     wallMs:Math.round(performance.now()-started),processes:1,
     isolation:'single-request lifecycle; ucinewgame/isready before each subsequent search'}};
 }
+
+/** Bounded serial same-root candidate confirmation in one isolated process.
+ * All candidates start from the same verified full game history; each query
+ * resets with ucinewgame/isready. Partial results never imply complete legal
+ * coverage. The caller must compare candidate set with actual legal moves.
+ */
+export async function analyzeRootCandidatesBatch({fen,moves,candidates,nodes=8000,enginePath,signal,timeoutMs=8000,retainExactEvidence=false}={}){
+  const start=performance.now(),deadline=searchDeadline(timeoutMs);
+  throwIfAborted(signal);
+  boundedInteger(nodes,'nodes',1000,50_000);
+  if(!Array.isArray(candidates)||candidates.length<1||candidates.length>48||
+    new Set(candidates).size!==candidates.length||(1+candidates.length)*nodes>300_000)
+    throw new RangeError('Candidate confirmation is limited to 48 distinct moves and 300,000 requested nodes.');
+  const position=checkedPosition(fen,moves);
+  if(position.terminal())throw new Error('Position is already terminal');
+  const verified=candidates.map(move=>{
+    const checked=pushUci(position.board,move);position.board.undo();
+    return {move,san:checked.san};
+  });
+  let selected=[],index=0;
+  const nextSearch=result=>{
+    if(!selected.length&&index===0)selected=verified.filter(x=>x.move!==result.bestMove);
+    else index++;
+    return selected[index]?{position,rootMove:selected[index].move}:null;
+  };
+  const run=await runEngine({executable:executablePath(enginePath),position,nodes,multiPv:1,signal,deadline,nextSearch,retainExactEvidence});
+  throwIfAborted(signal);
+  const best=run.results[0],rows=[];
+  if(best){
+    const forced=new Map(run.results.slice(1).map(r=>[r.engine.rootMove,r]));
+    for(const v of verified){
+      const reusedBest=v.move===best.bestMove,analysis=reusedBest?best:forced.get(v.move);
+      if(analysis)rows.push({...v,reusedBest,analysis,comparison:compare(best,analysis)});
+    }
+  }
+  return {fen:position.board.fen(),best,candidates:rows,complete:!!best&&!run.error&&rows.length===verified.length,
+    resources:{...receipt(run.results,performance.now()-start),processes:1,isolation:'one request; ucinewgame/isready between searches'},
+    stopError:run.error??null};
+}

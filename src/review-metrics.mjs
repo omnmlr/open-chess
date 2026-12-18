@@ -101,6 +101,13 @@ function isProvenTacticalFlag(tactical) {
 
 function uniqueAlternativeEvidence(row, options, legalMoveCount, bestPoints) {
   if (!isLegalCount(legalMoveCount) || legalMoveCount < 2 || bestPoints < 900) return null;
+  // Exact enumerated legal list anchors every candidate to this actual root.
+  // Count alone cannot detect a duplicate/foreign legal-looking UCI.
+  const legal = options.legalMoves;
+  if (!Array.isArray(legal) || legal.length !== legalMoveCount
+      || !legal.every(isUci) || new Set(legal).size !== legalMoveCount
+      || !legal.includes(row.uci)) return null;
+  const legalSet = new Set(legal);
   const tactical = options.forcedTacticalProof;
   if (tactical?.kind === 'unique-avoid-mate-in-one'
       && tactical.uniqueMove === row.uci && tactical.alternativesCount === legalMoveCount - 1
@@ -112,7 +119,10 @@ function uniqueAlternativeEvidence(row, options, legalMoveCount, bestPoints) {
   if (options.alternativesComplete !== true || options.independentConfirmation !== true
       || !Array.isArray(options.alternatives)) return null;
   const candidates = new Map([[row.best.uci, bestPoints]]);
+  const seenAlternatives = new Set();
   for (const line of options.alternatives) {
+    if (!legalSet.has(line?.uci) || seenAlternatives.has(line.uci)) return null;
+    seenAlternatives.add(line.uci);
     const points = exactPoints(line, row.side);
     if (points === null || candidates.has(line.uci)) {
       // A repeated best from a multipv frame is not an extra legal choice.

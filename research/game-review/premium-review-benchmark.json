@@ -1,0 +1,623 @@
+{
+  "schema": 1,
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v24.24.0",
+  "note": "Verified historical scores in teaching catalog; not open-world model calibration or consumer host qualification. Actual native engine, eight-move bounded requests, service recreated each page with same test key; process wall-time on this host only. Special labels have independent bounded rechecks. Child process memory not measured.",
+  "runs": [
+    {
+      "id": "opera-1858",
+      "source": {
+        "title": "The Chess-Players’ Manual",
+        "locator": "Game VII, printed p. 61",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/The_chess-players%27_manual_-_containing_the_laws_of_the_game_according_to_the_revised_code_laid_down_by_the_British_chess_association_in_1862_%28IA_chessplayersmanu00goss%29.pdf#page=74"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 6000,
+      "total": 33,
+      "reviewed": 33,
+      "pages": 5,
+      "maxResultBytes": 45165,
+      "maxContinuationChars": 939,
+      "wallMs": 6220,
+      "medianPageMs": 741,
+      "maxPageMs": 3676,
+      "requestedNodes": 534000,
+      "reportedNodes": 528840,
+      "sides": {
+        "white": {
+          "total": 17,
+          "scored": 17,
+          "exactAbsoluteWdl": 17,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 0,
+          "accuracyRms": 99.66,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 15,
+            "excellent": 2,
+            "good": 0,
+            "inaccuracy": 0,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 0
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 16,
+          "scored": 13,
+          "exactAbsoluteWdl": 13,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 1,
+          "unclassified": 2,
+          "accuracyRms": 95.72,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 7,
+            "excellent": 3,
+            "good": 1,
+            "inaccuracy": 1,
+            "mistake": 1,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 1,
+            "unclassified": 2
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [],
+      "exportedLegalPlies": 33
+    },
+    {
+      "id": "reti-tartakower-1910",
+      "source": {
+        "title": "Chess Strategy",
+        "locator": "Part II, Game No. 35 (contents: Vienna, 1910)",
+        "url": "https://www.gutenberg.org/files/5614/5614-h/5614-h.htm"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 6000,
+      "total": 21,
+      "reviewed": 21,
+      "pages": 3,
+      "maxResultBytes": 35927,
+      "maxContinuationChars": 748,
+      "wallMs": 4606,
+      "medianPageMs": 920,
+      "maxPageMs": 3092,
+      "requestedNodes": 444000,
+      "reportedNodes": 422779,
+      "sides": {
+        "white": {
+          "total": 11,
+          "scored": 11,
+          "exactAbsoluteWdl": 11,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 0,
+          "accuracyRms": 98.14,
+          "categories": {
+            "brilliant": 1,
+            "great": 0,
+            "best": 7,
+            "excellent": 1,
+            "good": 1,
+            "inaccuracy": 1,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 0
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 10,
+          "scored": 9,
+          "exactAbsoluteWdl": 9,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 1,
+          "unclassified": 0,
+          "accuracyRms": 96.41,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 6,
+            "excellent": 1,
+            "good": 1,
+            "inaccuracy": 1,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 1,
+            "unclassified": 0
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [
+        {
+          "ply": 17,
+          "san": "Qd8+",
+          "kind": "brilliant",
+          "category": "brilliant",
+          "expectedScoreLoss": 0
+        }
+      ],
+      "exportedLegalPlies": 21
+    },
+    {
+      "id": "rotlewi-rubinstein-1907",
+      "source": {
+        "title": "Chess Strategy",
+        "locator": "Part II, Game No. 39 (contents: Lodz, 1907)",
+        "url": "https://www.gutenberg.org/files/5614/5614-h/5614-h.htm"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 6000,
+      "total": 50,
+      "reviewed": 50,
+      "pages": 7,
+      "maxResultBytes": 38256,
+      "maxContinuationChars": 1275,
+      "wallMs": 6204,
+      "medianPageMs": 821,
+      "maxPageMs": 1175,
+      "requestedNodes": 432000,
+      "reportedNodes": 432262,
+      "sides": {
+        "white": {
+          "total": 25,
+          "scored": 24,
+          "exactAbsoluteWdl": 24,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 1,
+          "accuracyRms": 90.89,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 12,
+            "excellent": 7,
+            "good": 1,
+            "inaccuracy": 2,
+            "mistake": 0,
+            "blunder": 2,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 1
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 25,
+          "scored": 24,
+          "exactAbsoluteWdl": 23,
+          "sameReturnedNoExactWdl": 1,
+          "forced": 0,
+          "unclassified": 1,
+          "accuracyRms": 99.59,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 16,
+            "excellent": 8,
+            "good": 0,
+            "inaccuracy": 0,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 1
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [
+        {
+          "ply": 47,
+          "san": "Qxd2",
+          "kind": "large-centipawn-loss-lower-bound",
+          "category": "excellent",
+          "expectedScoreLoss": 0
+        }
+      ],
+      "exportedLegalPlies": 50
+    },
+    {
+      "id": "marshall-capablanca-1918",
+      "source": {
+        "title": "Chess Fundamentals",
+        "locator": "Part II, Game 14, printed pp. 238–246",
+        "url": "https://www.gutenberg.org/files/33870/33870-h/33870-h.htm"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 6000,
+      "total": 78,
+      "reviewed": 78,
+      "pages": 10,
+      "maxResultBytes": 38896,
+      "maxContinuationChars": 1695,
+      "wallMs": 11228,
+      "medianPageMs": 1055,
+      "maxPageMs": 1946,
+      "requestedNodes": 750000,
+      "reportedNodes": 750408,
+      "sides": {
+        "white": {
+          "total": 39,
+          "scored": 34,
+          "exactAbsoluteWdl": 34,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 5,
+          "accuracyRms": 88.9,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 18,
+            "excellent": 10,
+            "good": 1,
+            "inaccuracy": 2,
+            "mistake": 0,
+            "blunder": 3,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 5
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 39,
+          "scored": 33,
+          "exactAbsoluteWdl": 32,
+          "sameReturnedNoExactWdl": 1,
+          "forced": 0,
+          "unclassified": 6,
+          "accuracyRms": 98.07,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 22,
+            "excellent": 9,
+            "good": 0,
+            "inaccuracy": 2,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 6
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [
+        {
+          "ply": 73,
+          "san": "Nf5",
+          "kind": "large-centipawn-loss-lower-bound",
+          "category": "unclassified",
+          "expectedScoreLoss": null
+        }
+      ],
+      "exportedLegalPlies": 78
+    },
+    {
+      "id": "opera-1858",
+      "source": {
+        "title": "The Chess-Players’ Manual",
+        "locator": "Game VII, printed p. 61",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/The_chess-players%27_manual_-_containing_the_laws_of_the_game_according_to_the_revised_code_laid_down_by_the_British_chess_association_in_1862_%28IA_chessplayersmanu00goss%29.pdf#page=74"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 12000,
+      "total": 33,
+      "reviewed": 33,
+      "pages": 5,
+      "maxResultBytes": 35248,
+      "maxContinuationChars": 942,
+      "wallMs": 3498,
+      "medianPageMs": 764,
+      "maxPageMs": 872,
+      "requestedNodes": 552000,
+      "reportedNodes": 536856,
+      "sides": {
+        "white": {
+          "total": 17,
+          "scored": 17,
+          "exactAbsoluteWdl": 17,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 0,
+          "accuracyRms": 98.16,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 15,
+            "excellent": 1,
+            "good": 0,
+            "inaccuracy": 1,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 0
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 16,
+          "scored": 12,
+          "exactAbsoluteWdl": 12,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 1,
+          "unclassified": 3,
+          "accuracyRms": 93.73,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 4,
+            "excellent": 5,
+            "good": 1,
+            "inaccuracy": 0,
+            "mistake": 2,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 1,
+            "unclassified": 3
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [],
+      "exportedLegalPlies": 33
+    },
+    {
+      "id": "reti-tartakower-1910",
+      "source": {
+        "title": "Chess Strategy",
+        "locator": "Part II, Game No. 35 (contents: Vienna, 1910)",
+        "url": "https://www.gutenberg.org/files/5614/5614-h/5614-h.htm"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 12000,
+      "total": 21,
+      "reviewed": 21,
+      "pages": 3,
+      "maxResultBytes": 34678,
+      "maxContinuationChars": 743,
+      "wallMs": 2019,
+      "medianPageMs": 634,
+      "maxPageMs": 843,
+      "requestedNodes": 324000,
+      "reportedNodes": 298112,
+      "sides": {
+        "white": {
+          "total": 11,
+          "scored": 11,
+          "exactAbsoluteWdl": 11,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 0,
+          "accuracyRms": 96.72,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 8,
+            "excellent": 1,
+            "good": 1,
+            "inaccuracy": 0,
+            "mistake": 1,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 0
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 10,
+          "scored": 9,
+          "exactAbsoluteWdl": 9,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 1,
+          "unclassified": 0,
+          "accuracyRms": 96.66,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 6,
+            "excellent": 2,
+            "good": 0,
+            "inaccuracy": 1,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 1,
+            "unclassified": 0
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [],
+      "exportedLegalPlies": 21
+    },
+    {
+      "id": "rotlewi-rubinstein-1907",
+      "source": {
+        "title": "Chess Strategy",
+        "locator": "Part II, Game No. 39 (contents: Lodz, 1907)",
+        "url": "https://www.gutenberg.org/files/5614/5614-h/5614-h.htm"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 12000,
+      "total": 50,
+      "reviewed": 50,
+      "pages": 7,
+      "maxResultBytes": 38513,
+      "maxContinuationChars": 1246,
+      "wallMs": 6313,
+      "medianPageMs": 885,
+      "maxPageMs": 1293,
+      "requestedNodes": 888000,
+      "reportedNodes": 888481,
+      "sides": {
+        "white": {
+          "total": 25,
+          "scored": 23,
+          "exactAbsoluteWdl": 23,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 2,
+          "accuracyRms": 93.64,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 10,
+            "excellent": 11,
+            "good": 0,
+            "inaccuracy": 1,
+            "mistake": 0,
+            "blunder": 1,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 2
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 25,
+          "scored": 21,
+          "exactAbsoluteWdl": 20,
+          "sameReturnedNoExactWdl": 1,
+          "forced": 0,
+          "unclassified": 4,
+          "accuracyRms": 99.39,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 16,
+            "excellent": 4,
+            "good": 1,
+            "inaccuracy": 0,
+            "mistake": 0,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 4
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [
+        {
+          "ply": 43,
+          "san": "g3",
+          "kind": "large-centipawn-loss-lower-bound",
+          "category": "excellent",
+          "expectedScoreLoss": 0
+        },
+        {
+          "ply": 45,
+          "san": "gxh4",
+          "kind": "large-centipawn-loss-lower-bound",
+          "category": "excellent",
+          "expectedScoreLoss": 0
+        },
+        {
+          "ply": 47,
+          "san": "Qxd2",
+          "kind": "played-line-allows-mate",
+          "category": "excellent",
+          "expectedScoreLoss": 0
+        }
+      ],
+      "exportedLegalPlies": 50
+    },
+    {
+      "id": "marshall-capablanca-1918",
+      "source": {
+        "title": "Chess Fundamentals",
+        "locator": "Part II, Game 14, printed pp. 238–246",
+        "url": "https://www.gutenberg.org/files/33870/33870-h/33870-h.htm"
+      },
+      "engine": "Stockfish 19",
+      "nodes": 12000,
+      "total": 78,
+      "reviewed": 78,
+      "pages": 10,
+      "maxResultBytes": 39211,
+      "maxContinuationChars": 1674,
+      "wallMs": 13028,
+      "medianPageMs": 1186,
+      "maxPageMs": 2345,
+      "requestedNodes": 1512000,
+      "reportedNodes": 1512062,
+      "sides": {
+        "white": {
+          "total": 39,
+          "scored": 36,
+          "exactAbsoluteWdl": 36,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 3,
+          "accuracyRms": 89.44,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 17,
+            "excellent": 12,
+            "good": 3,
+            "inaccuracy": 2,
+            "mistake": 0,
+            "blunder": 2,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 3
+          },
+          "gameRating": "unavailable"
+        },
+        "black": {
+          "total": 39,
+          "scored": 33,
+          "exactAbsoluteWdl": 33,
+          "sameReturnedNoExactWdl": 0,
+          "forced": 0,
+          "unclassified": 6,
+          "accuracyRms": 95.43,
+          "categories": {
+            "brilliant": 0,
+            "great": 0,
+            "best": 22,
+            "excellent": 6,
+            "good": 1,
+            "inaccuracy": 2,
+            "mistake": 2,
+            "blunder": 0,
+            "miss": 0,
+            "forced": 0,
+            "unclassified": 6
+          },
+          "gameRating": "unavailable"
+        }
+      },
+      "criticalMoments": [
+        {
+          "ply": 73,
+          "san": "Nf5",
+          "kind": "played-line-allows-mate",
+          "category": "excellent",
+          "expectedScoreLoss": 0
+        }
+      ],
+      "exportedLegalPlies": 78
+    }
+  ]
+}

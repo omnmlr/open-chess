@@ -3,7 +3,7 @@ import {learningBank} from './learning-bank.mjs';
 import {planCurriculum} from './curriculum-plan.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {checkedBoard,pushUci,toUci} from './rules.mjs';
-import {verifiedPersonalMates,personalLesson,personalPositionKey,PERSONAL_LEARNING_LIMIT} from './personal-learning.mjs';
+import {verifiedPersonalMates,verifiedReviewPracticeDrills,personalLesson,personalPositionKey,PERSONAL_LEARNING_LIMIT} from './personal-learning.mjs';
 
 export const LEARNING_MODES=Object.freeze(['beginner','diagnostic','practice']);
 export const LEARNING_ACTIONS=Object.freeze(['move','answer','hint','next','skip','resume']);
@@ -471,6 +471,18 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const verified=verifiedPersonalMates({games:input.games,player:input.player,engineEvidence:input.engineEvidence,
       limit:Math.min(input.limit??PERSONAL_LEARNING_LIMIT,Math.floor(minutes/2))});
     if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one or avoidable immediate mate was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
+    return beginPersonal(input,verified,t,minutes,previous,'Measured completed-game positions, not exhaustive career history; prior exposure makes these familiar practice.');
+  }
+  /** Internal only: a verified review capability is never a JSON argument. */
+  function startReviewPractice(input){
+    if(!shape(input,['reviewReceipt','session','minutes','timedSeconds'])||
+      !boundedInt(input.minutes??5,2,LEARNING_MAX_MINUTES)||
+      input.timedSeconds!==undefined&&!boundedInt(input.timedSeconds,10,300))throw invalid();
+    const t=at(),minutes=input.minutes??5,previous=input.session===undefined?null:decode(input.session,t);
+    const verified=verifiedReviewPracticeDrills(input.reviewReceipt);
+    return beginPersonal(input,verified,t,minutes,previous,'Authenticated exact reviewed position, not an independent diagnostic. Prior exposure makes this familiar practice.');
+  }
+  function beginPersonal(input,verified,t,minutes,previous,scope){
     const state={version:VERSION,mode:'practice',focus:input.timedSeconds===undefined?'tactics':'time-pressure',
       minutes,index:0,...carry(previous,t),timedSeconds:input.timedSeconds??null};
     const combined=[...verified.rows,...state.personal.filter(x=>!verified.rows.some(y=>x.id===y.id))];
@@ -490,7 +502,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     state.queue=verified.rows.map(x=>x.id);
     startQuestion(state,t,bankFor(state));
     return {...response(state,t),personalPracticeCoverage:{gradableDrills:state.queue.length,
-      ungradedCandidateComparisons:verified.comparisonOnly,scope:'Measured completed-game positions, not exhaustive career history; prior exposure makes these familiar practice.'}};
+      ungradedCandidateComparisons:verified.comparisonOnly,scope}};
   }
   function act(input){
     if(!shape(input,['session','action','move','answer'])||!oneOf(input.action,LEARNING_ACTIONS)||
@@ -617,5 +629,5 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     return {kind:'learning-library',items,total:filters.length,nextOffset:offset+items.length<filters.length?offset+items.length:null,
       summary:'Start any listed practice exercise by its exerciseId. This public library contains bounded verified positions, not a private or calibrated assessment bank.'};
   }
-  return Object.freeze({start,startPersonal,act,plan,library,getEvidence});
+  return Object.freeze({start,startPersonal,startReviewPractice,act,plan,library,getEvidence});
 }

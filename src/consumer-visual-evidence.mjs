@@ -60,10 +60,37 @@ function comparisonVisuals(r){
   return rows.length?[visual('comparison','Performance comparison',{rows,firstLabel:short(r.left.label,60)||'First cohort',secondLabel:short(r.right.label,60)||'Second cohort'},
     `${r.left.games??0} vs ${r.right.games??0} selected completed games; observed, not causal`)]:[];
 }
+function gameReviewVisuals(r){
+  const sides=r.quality?.sides,c=r.reviewCoverage;if(!sides||!c||!integer(c.reviewedPlies)||!integer(c.totalPlies))return [];
+  const coverage=`${c.reviewedPlies} of ${c.totalPlies} half-moves reviewed`+(c.complete?'':' · partial review');
+  const out=[];
+  if(['white','black'].every(side=>sides[side]?.categories&&integer(sides[side].notAnalyzedPlies))){
+    const labels=side=>Object.entries(sides[side].categories).filter(([,count])=>integer(count)).map(([label,count])=>({label:label[0].toUpperCase()+label.slice(1),count}));
+    out.push(visual('move-quality','Move quality',{white:labels('white'),black:labels('black'),unreviewed:{white:sides.white.notAnalyzedPlies,black:sides.black.notAnalyzedPlies}},coverage+' · OpenChess classifications'));
+  }
+  const points=sample((r.evaluationGraph?.points??[]).filter(x=>integer(x.ply)).map(x=>{
+    const e=x.whiteEvaluation;
+    if(e?.bound==='exact'&&e.kind==='cp'&&finite(e.value))return {ply:x.ply,value:e.value};
+    if(e?.bound==='exact'&&e.kind==='mate'&&Number.isSafeInteger(e.value))return {ply:x.ply,value:null,mate:e.value};
+    return {ply:x.ply,value:null};
+  }),160);
+  if(points.length)out.push(visual('evaluation','Game evaluation',{points,perspective:'White'},coverage+' · OpenChess engine estimates; gaps are unknown'));
+  for(const side of ['white','black']){
+    const q=sides[side];if(!q||!finite(q.accuracyRms)||!integer(q.eligibleScoredPlies)||!q.eligibleScoredPlies)continue;
+    const label=side==='white'?'White':'Black',secondary=[];
+    if(integer(q.categories?.brilliant))secondary.push({label:'Brilliant',value:String(q.categories.brilliant)});
+    if(integer(q.categories?.great))secondary.push({label:'Great',value:String(q.categories.great)});
+    if(integer(q.categories?.blunder))secondary.push({label:'Blunders',value:String(q.categories.blunder)});
+    out.push(visual('share-card',label+' game performance',{headline:'Game performance · '+label,primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':'Independent estimate'} · ${q.eligibleScoredPlies} scored decisions`,layout:'square'},coverage,label+' game performance'));
+  }
+  return out;
+}
 export function projectVisualEvidence(result){
   if(result?.kind==='career-insights')return careerVisuals(result);
   if(result?.kind==='player-skill-profile')return skillVisuals(result);
   if(result?.kind==='career-comparison')return comparisonVisuals(result);
+  if(result?.kind==='premium-game-review-page')return gameReviewVisuals(result);
+  if(result?.kind==='premium-review-job'&&result.review)return gameReviewVisuals(result.review);
   return [];
 }
 export function createVisualEvidence({secret,now=Date.now}={}){

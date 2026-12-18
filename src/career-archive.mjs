@@ -16,6 +16,7 @@ import {identifyOpening} from './openings.mjs';
 import {checkCareerProvider,lichessSyncPage,chesscomArchiveList,chesscomSyncMonth} from './career-sync-provider.mjs';
 import {archiveGameFilter,buildArchiveCareerReport} from './career-archive-report.mjs';
 import {initArchiveEngineProgress,archiveEngineProgress,persistArchiveEnginePage} from './archive-engine-progress.mjs';
+import {investigateArchiveCareer} from './career-investigation.mjs';
 import {historyRetryDelay} from './platforms.mjs';
 
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
@@ -165,16 +166,33 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   function providerReady(platform){const until=retryUntil(platform);if(until!==null)throw new RangeError('Provider rate limited this archive; wait before resuming.');}
   function cover(r){
-    const complete=r.status==='complete';
+    const complete=r.status==='complete',imported=count(r.id),cursor=JSON.parse(r.cursor),retryAfterAt=retryUntil(r.platform);
+    let stage=r.status,work=null;
+    if(r.platform==='lichess'){
+      const traversedThrough=validEpoch(cursor.upper)?cursor.upper:null;
+      stage=complete?'complete':retryAfterAt!==null?'provider-cooldown':r.status==='running'?'fetching-history':r.status;
+      work={unit:'games',totalKnown:false,oldestScannedBoundaryAt:traversedThrough,snapshotAt:r.snapshot_at,
+        lowerBoundAt:cursor.lower,meaning:'Provider does not supply an eligible-game total for this scan; the timestamp is a traversal boundary, not percent complete.'};
+    }else if(r.platform==='chess.com'){
+      const total=Array.isArray(cursor.months)?cursor.months.length:null,processed=total===null?0:Math.min(cursor.index,total);
+      stage=complete?'complete':retryAfterAt!==null?'provider-cooldown':r.status==='running'?(total===null?'fetching-archive-month-index':'fetching-archive-months'):r.status;
+      work={unit:'months',totalKnown:total!==null,completed:processed,total,activeMonth:cursor.months?.[processed]??null,
+        meaning:'Month count is provider work traversal, not a proportion of games; months may have many, few or unavailable games.'};
+    }else work={unit:'local-input',totalKnown:false,committedSourceCursor:r.selection==='local-store'?r.local_cursor:null};
     const statusSummary=complete?'Archive scan finished. All eligible committed records are included.':
       r.status==='running'?'Import is running; committed statistics are available now.':
       r.status==='importing'?'Local import has not been marked finished.':
       r.error||'Import stopped; committed data and resume position are retained.';
-    return {source:r.platform,player:r.player,status:r.status,complete,imported:count(r.id),providerRecordsSeen:r.provider_seen,
+    const progressText=work.unit==='months'&&work.totalKnown&&!complete?` ${work.completed}/${work.total} archive months processed.`:
+      work.unit==='games'&&work.oldestScannedBoundaryAt!==null&&!complete?` History scan boundary: ${new Date(work.oldestScannedBoundaryAt).toISOString().slice(0,10)} (no known eligible-game total).`:'';
+    return {source:r.platform,player:r.player,status:r.status,complete,imported,providerRecordsSeen:r.provider_seen,
       rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,pgnMetadataConflicts:db.prepare('SELECT count(*) n FROM career_archive_games WHERE job=? AND metadata_conflict=1').get(r.id).n,snapshotAt:r.snapshot_at,lastCompletedAt:r.last_completed_at,selection:r.selection,
-      dateBasis:r.platform==='lichess'?'game-created':r.platform==='chess.com'?'game-ended':'PGN headers / source metadata',retryAfterAt:retryUntil(r.platform),
+      dateBasis:r.platform==='lichess'?'game-created':r.platform==='chess.com'?'game-ended':'PGN headers / source metadata',retryAfterAt,
       cachePolicy:r.platform==='pgn'?'Local imports remain until explicitly deleted.':'A successful full rescan removes records no longer returned; incremental scans retain older cached games. A failed or paused rescan does not prune.',
-      localCursor:r.local_cursor,sourceKind:r.platform==='pgn'?(r.selection==='local-store'?'local-store':'pgn'):null,summary:statusSummary,
+      localCursor:r.local_cursor,sourceKind:r.platform==='pgn'?(r.selection==='local-store'?'local-store':'pgn'):null,
+      progress:{stage,work,committedGames:imported,hasPartialStatistics:imported>0,providerRecordsSeen:r.provider_seen,
+        rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,countersScope:'Cumulative record observations, including overlap and refresh; not a provider total.'},
+      summary:`${statusSummary} ${imported} completed games committed; ${r.provider_seen} records encountered, ${r.rejected} rejected observations, ${r.duplicate_records} duplicate observations.${progressText}${retryAfterAt!==null?` Provider cooldown until ${new Date(retryAfterAt).toISOString()}.`:''}`,
       ...(r.selection==='incremental-refresh'&&r.platform==='lichess'?{refreshNote:'Seven-day creation-time overlap; run a full refresh to discover older correspondence games that finished later.'}:{})};
   }
   function status(token){
@@ -206,23 +224,34 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   const clockInsert=db.prepare('INSERT INTO career_archive_clocks(job,gkey,ply,san,phase,elapsed,remaining,trouble,relative_budget,reason) VALUES(?,?,?,?,?,?,?,?,?,?)');
   function admission(r,entry,g){
-    const key=careerGameKey(g),digest=entryDigest(entry),existing=getGame.get(r.id,key);
+    const key=careerGameKey(g),existing=getGame.get(r.id,key);let digest=entryDigest(entry);
     if(existing?.digest===digest&&existing.forcing_moves!==null){markSeen.run(r.scan_generation,r.id,key);return 'duplicate';}
     if(g.source==='pgn'&&existing?.metadata_conflict===1)return 'duplicate';
     // Two anonymous PGNs with matching canonical moves/result but different
     // metadata are not two games, and neither annotation bundle is more
     // authoritative. Abstain on optional reported ratings/clocks/time-control/
     // termination/header-opening fields permanently for this cached record.
-    let conflict=false;
+    let conflict=false,enriched=false;
     if(g.source==='pgn'&&existing&&existing.digest!==digest){
       const priorPgn=db.prepare('SELECT pgn FROM career_archive_games WHERE job=? AND gkey=?').get(r.id,key).pgn;
       const prior=parseFrame(framePgn(priorPgn)[0]);
-      // Ignore harmless differences in event/source annotations and absent
-      // optional metadata. Actual incompatible evidence triggers abstention.
-      const incompatible=(a,b)=>a!==undefined&&b!==undefined&&a!==null&&b!==null&&a!==b;
-      conflict=['WhiteElo','BlackElo','TimeControl','Termination','Opening','ECO'].some(k=>incompatible(prior.headers[k],g.headers[k]))||
+      // A subsequent local PGN may provide formerly absent optional
+      // observations. Merge only complementary metadata on the identical
+      // canonical replay; an actual conflict still permanently abstains.
+      const fields=['WhiteElo','BlackElo','TimeControl','Termination','Opening','ECO'];
+      const present=v=>v!==undefined&&v!==null;
+      const incompatible=(a,b)=>present(a)&&present(b)&&a!==b;
+      conflict=fields.some(k=>incompatible(prior.headers[k],g.headers[k]))||
         prior.plies.some((m,i)=>incompatible(m.clockSeconds,g.plies[i]?.clockSeconds));
-      if(!conflict&&existing.forcing_moves!==null)return 'duplicate';
+      if(!conflict){
+        enriched=fields.some(k=>!present(prior.headers[k])&&present(g.headers[k]))||
+          prior.plies.some((m,i)=>!present(m.clockSeconds)&&present(g.plies[i]?.clockSeconds));
+        if(!enriched&&existing.forcing_moves!==null){markSeen.run(r.scan_generation,r.id,key);return 'duplicate';}
+        const headers={...g.headers};
+        for(const k of fields)if(!present(headers[k])&&present(prior.headers[k]))headers[k]=prior.headers[k];
+        g={...g,headers,plies:g.plies.map((m,i)=>!present(m.clockSeconds)&&present(prior.plies[i]?.clockSeconds)?{...m,clockSeconds:prior.plies[i].clockSeconds}:m)};
+        digest=entryDigest({...entry,pgn:careerRecordPgn(g)});
+      }
     }
     if(conflict){
       g={...g,headers:{...g.headers},plies:g.plies.map(({clockSeconds,...move})=>move)};
@@ -243,7 +272,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       clockInsert.run(r.id,key,c.ply,c.san,c.phase,c.elapsed,c.remainingBefore,c.inTrouble===null?null:Number(c.inTrouble),
         c.relativeBudget===null?null:c.relativeBudget*100,c.reason);
     }
-    return conflict?'conflict':'ok';
+    return conflict?'conflict':enriched?'enriched':'ok';
   }
   /** Atomic provider page or caller-owned local batch. Provider entries never
    * accept client metadata; all source IDs originate from official fetches. */
@@ -263,7 +292,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
           if(result.games.length!==1||result.rejected.length||selectCareerGames({games:result.games,player:r.player}).games.length!==1){rejects++;continue;}
           game=result.games[0];
         }catch{rejects++;continue;}
-        const result=admission(r,e,game);if(result==='duplicate')duplicates++;else if(result==='conflict'){duplicates++;rejects++;}
+        const result=admission(r,e,game);if(['duplicate','enriched'].includes(result))duplicates++;else if(result==='conflict'){duplicates++;rejects++;}
       }
       if(checkpoint&&db.prepare('SELECT local_cursor FROM career_archive_jobs WHERE id=?').get(r.id).local_cursor!==checkpoint.expected)throw new RangeError('Local archive cursor changed; reload status before retry.');
       db.prepare('UPDATE career_archive_jobs SET provider_seen=provider_seen+?,rejected=rejected+?,duplicate_records=duplicate_records+?,touched=?,cursor=coalesce(?,cursor),local_cursor=coalesce(?,local_cursor) WHERE id=?')
@@ -347,8 +376,11 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     const r=row(token);if(r.platform==='pgn'||r.status!=='complete'||typeof full!=='boolean'||active)throw new RangeError('Complete the current scan before refreshing.');
     providerReady(r.platform);
     const snapshot=validNow(),cursor=r.platform==='lichess'?{upper:snapshot,lower:full?0:Math.max(0,(r.snapshot_at??0)-SCAN_OVERLAP_MS),limit:100}:{months:null,index:0};
-    db.prepare('UPDATE career_archive_jobs SET cursor=?,snapshot_at=?,selection=?,touched=?,scan_generation=scan_generation+1 WHERE id=?').run(JSON.stringify(cursor),snapshot,full?'full-public-scan':'incremental-refresh',snapshot,r.id);
-    if(full&&r.platform==='chess.com')db.prepare('DELETE FROM career_archive_months WHERE job=?').run(r.id);
+    tx(db,()=>{
+      db.prepare('UPDATE career_archive_jobs SET cursor=?,snapshot_at=?,selection=?,touched=?,scan_generation=scan_generation+1 WHERE id=?').run(JSON.stringify(cursor),snapshot,full?'full-public-scan':'incremental-refresh',snapshot,r.id);
+      db.prepare('DELETE FROM career_archive_engine_checkpoints WHERE job=?').run(r.id);
+      if(full&&r.platform==='chess.com')db.prepare('DELETE FROM career_archive_months WHERE job=?').run(r.id);
+    });
     launch(r.id);return status(token);
   }
   function cancel(token){
@@ -399,17 +431,25 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   function finishLocal(token){const r=localRow(token);markComplete(r.id);return status(token);}
   function resumeLocal(token){const r=row(token);if(r.platform!=='pgn')throw new TypeError('Choose a local archive.');
-    db.prepare("UPDATE career_archive_jobs SET status='importing',touched=? WHERE id=?").run(validNow(),r.id);return status(token);}
+    tx(db,()=>{
+      if(r.status==='complete')db.prepare('DELETE FROM career_archive_engine_checkpoints WHERE job=?').run(r.id);
+      db.prepare("UPDATE career_archive_jobs SET status='importing',touched=? WHERE id=?").run(validNow(),r.id);
+    });return status(token);}
   function report(token,filters={}){
     const r=row(token);
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     return buildArchiveCareerReport(db,r.id,r.player,filters,cover(r));
   }
-  function engineProgress(token,filters={}){
-    const r=row(token);return archiveEngineProgress(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete');
+  function investigate(token,options={},policy={}){
+    const r=row(token);
+    db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
+    return investigateArchiveCareer(db,r.id,r.player,cover(r),options,policy);
   }
-  function recordEnginePage(token,{filters={},page}={}){
-    const r=row(token);return tx(db,()=>persistArchiveEnginePage(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete',page));
+  function engineProgress(token,filters={},positionFocus){
+    const r=row(token);return archiveEngineProgress(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete',positionFocus);
+  }
+  function recordEnginePage(token,{filters={},page,positionFocus}={}){
+    const r=row(token);return tx(db,()=>persistArchiveEnginePage(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete',page,positionFocus));
   }
   /** Private engine/sample route only. No raw data is returned by status/report.
    * Ordered by latest dates, then key. A bounded page is not a history cap. */
@@ -442,6 +482,6 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     if(active){active.controller.abort();await waitForIdle();}
     closed=true;try{db.close();}finally{if(writerLock){try{writerLock.exec('ROLLBACK');}finally{writerLock.close();}}}
   }
-  return {start,resume,refresh,cancel,status,report,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
+  return {start,resume,refresh,cancel,status,report,investigate,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
     retryUntil,noteProviderDelay,get busy(){return !!active;}};
 }

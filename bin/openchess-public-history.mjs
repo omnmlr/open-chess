@@ -6,6 +6,7 @@ import {createPublicHistoryServer} from '../src/consumer-public-history.mjs';
 import {fetchCareerHistory} from '../src/career-history.mjs';
 import {buildCareerReport} from '../src/career.mjs';
 import {createCareerArchive} from '../src/career-archive.mjs';
+import {resolvePublicGame} from '../src/public-game-resolver.mjs';
 
 const path=process.env.OPENCHESS_PUBLIC_HISTORY_SOCKET;
 if(typeof path!=='string'||!isAbsolute(path)||path.length>100||path.includes('\0')) {
@@ -23,7 +24,7 @@ if(archiveMode!==undefined&&!['0','1'].includes(archiveMode)||archiveMode==='1'&
 let careerArchive;
 try{if(archiveMode==='1')careerArchive=createCareerArchive({path:archiveDb,maxBytes:Number(archiveMib)*1024*1024});}
 catch{process.stderr.write('Full public history database is unavailable.\n');process.exit(1);}
-const server=createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence:engineMode==='1',careerArchive});
+const server=createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence:engineMode==='1',careerArchive,resolvePublicGame});
 server.on('error',()=>{process.stderr.write('OpenChess public history helper failed to start.\n');process.exitCode=1;});
 server.listen(path,()=>{
   chmodSync(path,0o660);

@@ -95,11 +95,27 @@ export function compareMoveEvidence(best,played){
  * otherwise depth below five is not used for derivative move-quality metrics.
  * Final returned PV/score evidence remains unchanged.
  */
-function commonExactScoringFrame(data,best,played){
+export function commonExactScoringFrame(data,best,played,tactical){
   const finalComparison=compareMoveEvidence(best,played);
   if(best.score.bound==='exact'&&played.score.bound==='exact'&&best.wdl&&played.wdl&&
     finalComparison.status!=='unstable-search-order'&&finalComparison.expectedScoreLoss!==null)return null;
   const a=data.best.bestMoveExactFrames??[],b=data.forced.bestMoveExactFrames??[];
+  // Exact rules prove immediate mate, independently of search depth. A
+  // solved mate can make UCI report hundreds of rapidly repeated iterations
+  // and no matching achieved depth. Pair its actual exact WDL receipt with
+  // the deepest retained exact estimate for the other returned root move;
+  // label the distinct achieved depths rather than inventing a common one.
+  const bestMateProven=tactical?.kind==='missed-mate-in-one'&&best.score.kind==='mate'&&best.score.value===1&&
+    best.score.bound==='exact'&&best.wdl&&tactical.legalMates.some(m=>m.uci===best.pv[0]);
+  const playedMateProven=tactical?.kind==='played-move-allows-immediate-mate'&&played.score.kind==='mate'&&played.score.value===-1&&
+    played.score.bound==='exact'&&played.wdl&&tactical.opponentMates.length>0;
+  const exactMatePair=bestMateProven&&b[0]?.depth>=5?[best,b[0]]:
+    playedMateProven&&a[0]?.depth>=5?[a[0],played]:null;
+  if(exactMatePair){
+    const [x,y]=exactMatePair;
+    return {basis:'Immediate mating continuation independently proved by legal enumeration; paired with the other actual returned root move’s deepest retained exact finite-depth estimate. Achieved depths differ.',
+      achievedDepth:null,bestDepth:x.depth,playedDepth:y.depth,best:lineSummary(x),played:lineSummary(y),comparison:compareMoveEvidence(x,y)};
+  }
   const right=new Map(b.map(row=>[row.depth,row]));
   const paired=a.filter(row=>right.has(row.depth)).sort((x,y)=>y.depth-x.depth)[0];
   if(!paired)return null;
@@ -129,7 +145,7 @@ function matingMoves(replay){
   return replay.board.moves({verbose:true}).filter(m=>m.san.endsWith('#'))
     .map(m=>({uci:m.from+m.to+(m.promotion??''),san:m.san}));
 }
-function immediateTactics(fen,prefix,played,bestMove){
+export function immediateTactics(fen,prefix,played,bestMove){
   const root=createReplay(fen);for(const m of prefix)root.play(m);
   const mateAtRoot=matingMoves(root);
   if(mateAtRoot.length&&!mateAtRoot.some(m=>m.uci===played))return {kind:'missed-mate-in-one',legalMates:mateAtRoot,
@@ -245,9 +261,9 @@ export async function reviewCompletedGamePage(input,runtime={}){
     const ply=data.ply,item=game.plies[ply-1];
     const best=data.best.bestMoveEvidence,played=data.forced.bestMoveEvidence;
     const comparison=compareMoveEvidence(best,played);
-    const scoringEvidence=runtime.retainExactEvidence===true?commonExactScoringFrame(data,best,played):null;
     const prefix=moves.slice(0,ply-1);
     const tactical=immediateTactics(game.startFen,prefix,item.uci,data.best.bestMove);
+    const scoringEvidence=runtime.retainExactEvidence===true?commonExactScoringFrame(data,best,played,tactical):null;
     const criticalEvidence=tactical||comparison.critical?criticalLineEvidence(game.startFen,prefix,best,played):null;
     const row={ply,side:item.turn==='w'?'white':'black',turn:item.turn,uci:item.uci,san:item.san,before:item.before,after:item.after,
       best:lineSummary(best),played:lineSummary(played),comparison,tactical,criticalEvidence,resources:data.resources,

@@ -91,7 +91,7 @@ export function reviewMoveMotifs({fen,moves=[],line}={}){
   // every opponent must accept it or that the sacrifice caused the evaluation.
   const captureAccepted=second?.uci.slice(2,4)===first.to&&VALUE[second.captured]!==undefined;
   const offered=captureAccepted?beforeBalance-second.nominalBalanceCp:0;
-  const sacrificeEvidence=legalMoveCount>1&&steps.length>=4&&captureAccepted&&offered>=200&&net<=-200
+  const sacrificeEvidence=legalMoveCount>1&&(steps.length>=4||steps.length>=3&&state.terminal()==='checkmate')&&captureAccepted&&offered>=200&&net<=-200
     ?{voluntary:true,materialOfferedCp:Math.min(offered,-net),opponentAcceptsInVerifiedLine:true,
       reference:`Legal continuation ${steps.map(x=>x.san).join(' ')}; opponent captures the moved piece on ${first.to}; nominal mover material balance changes by ${net}cp across the shown line. Not a forced sacrifice proof.`}
     :null;

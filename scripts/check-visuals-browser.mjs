@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync,readdirSync} from 'node:fs';
 import {resolve,join,dirname} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
 import {spawn} from 'node:child_process';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -37,6 +37,8 @@ const fixtures={
  evaluation:mk('evaluation','Game evaluation',{perspective:'White',points:[{ply:0,value:22},{ply:1,value:50},{ply:2,value:20},{ply:3,value:60},{ply:4,value:-80},{ply:5,value:-25},{ply:6,value:null},{ply:9,value:120},{ply:10,value:240},{ply:11,value:700},{ply:12,value:null,mate:2}]},null,'10 of 13 positions measured'),
  skills:mk('skill-profile','Skill evidence',{items:[{label:'Tactical exercises',value:7,max:10,detail:'Independent, unhinted attempts'},{label:'Endgame exercises',value:5,max:8,detail:'Independent, unhinted attempts'},{label:'Opening knowledge',value:null,detail:'Insufficient evidence'}]},'Observed practice — not an Elo estimate','18 recorded exercises'),
  comparison:mk('comparison','Rapid vs blitz',{firstLabel:'Rapid',secondLabel:'Blitz',rows:[{label:'Games',first:56,second:41},{label:'Win rate',first:53.57,second:36.59,unit:'%'},{label:'Average move time',first:8.3,second:2.4,unit:'s'},{label:'Pressure errors',first:null,second:8}]},'Same player · matched period','Completed games with available clocks'),
+ milestone:mk('share-card','Share a rating milestone',{headline:'Personal record',primary:{value:'1600',label:'Rapid rating'},period:'Illustrative rating milestone',emblem:'trophy',layout:'square'},null,"Sample · not a player's record"),
+ wrapped:mk('share-card','Share a season recap',{headline:'Chess Wrapped',primary:{value:'824',label:'Completed games'},secondary:[{value:'52%',label:'Win rate'},{value:'+143',label:'Recorded rating change'},{value:'134',label:'Endgames'}],period:'Illustrative · Jan–Dec 2026',layout:'square'},null,'Sample · completed games only'),
  share:mk('share-card','Share a game review',{headline:'Game review',primary:{value:'94.2%',label:'OpenChess accuracy'},secondary:[{value:'2',label:'Great moves'},{value:'0',label:'Blunders'},{value:'1–0',label:'Result'}],period:'Rapid · Dec 2026',playerName:'FixturePrivateName',qualification:'Illustrative independent metric',layout:'square'},null,'42 of 44 plies reviewed'),
 };
 const invalids={
@@ -49,9 +51,10 @@ const extras={
  zero:mk('outcomes','Game results',{wins:0,draws:0,losses:0}),
  single:mk('rating-history','Rating history',{pool:'Chess.com · Blitz',points:[{at:dt(6,1),rating:900}]}),
  inert:mk('comparison','Comparison <img src=x onerror=alert(1)>',{firstLabel:'<b>A</b>',secondLabel:'B',rows:[{label:'<script>bad</script>',first:1,second:null}]}),
+ unknownSkills:mk('skill-profile','Skill evidence',{items:Array.from({length:12},(_,i)=>({label:'Unmeasured area '+i,value:null,detail:'Insufficient evidence'}))},'Independent observations','No independent diagnostic attempts'),
  pagination:mk('rating-history','Rating history',{pool:'Rapid',points:Array.from({length:40},(_,i)=>({at:dt(1,1)+i*86400000,rating:900+i}))}),
 };
-function host(payload,width,theme,{allowDownload=false,mode='normal'}={}){
+function host(payload,width,theme,{allowDownload=false,mode='normal',mediated=null,asset=html}={}){
  const probe=`<script>
  const mode=${js(mode)};
  addEventListener('message',ev=>{
@@ -66,9 +69,9 @@ function host(payload,width,theme,{allowDownload=false,mode='normal'}={}){
    if(canvas&&!canvas.hidden){
      const buttons=[...el('visual').querySelectorAll('button')],initial=value(),alt=()=>canvas.getAttribute('aria-label'),name=buttons.find(b=>b.textContent==='Show player name'),show=()=>name?.click();
      out.png=initial.startsWith('data:image/png;base64,');out.initialAlt=alt();out.initialDims=[canvas.width,canvas.height];out.initialNameDOM=text().includes('FixturePrivateName');
-     if(mode==='share-check'){
+     if(mode==='share-check'||mode==='share-layouts'){
       out.layouts={};for(const lab of ['1:1','9:16','16:9']){const b=buttons.find(b=>b.textContent===lab);b.click();const url=value(),header=Uint8Array.from(atob(url.split(',')[1]).slice(0,24),c=>c.charCodeAt(0)),view=new DataView(header.buffer);out.layouts[lab]={dims:[canvas.width,canvas.height],encoded:[view.getUint32(16),view.getUint32(20)],signature:[...header.slice(0,8)].join(','),hidden:canvas.hidden,disabled:buttons.find(x=>x.textContent==='Download PNG').disabled,alt:alt(),png:url.slice(0,22)};}
-      const sq=buttons.find(b=>b.textContent==='1:1');sq.click();show();out.withNameAlt=alt();out.withNamePixels=value()!==initial;show();out.hiddenAgainAlt=alt();out.hiddenAgainPixels=value()===initial;
+      const sq=buttons.find(b=>b.textContent==='1:1');sq.click();if(mode==='share-check'){show();out.withNameAlt=alt();out.withNamePixels=value()!==initial;show();out.hiddenAgainAlt=alt();out.hiddenAgainPixels=value()===initial;}
      }
      out.minTarget=Math.min(...buttons.map(b=>b.getBoundingClientRect().height));out.disabled=buttons.find(b=>b.textContent==='Download PNG').disabled;
      const box=buttons.find(b=>b.textContent==='Download PNG').getBoundingClientRect();out.downloadBox={x:box.left+box.width/2,y:box.top+box.height/2};
@@ -82,14 +85,19 @@ function host(payload,width,theme,{allowDownload=false,mode='normal'}={}){
  return `<!doctype html><html><head><meta charset=utf-8><style>body{margin:0;background:${theme==='dark'?'#000':'#fff'}}iframe{border:0;width:${width}px;height:850px;display:block}</style></head><body><script>
  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts${allowDownload?' allow-downloads':''}');const data=${js(payload)};
  addEventListener('message',e=>{if(e.source!==f.contentWindow)return;const m=e.data;
- if(m?.method==='ui/initialize'){f.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{protocolVersion:'2026-01-26',hostContext:{theme:'${theme}'},hostCapabilities:{}}},'*');}
+ if(m?.method==='ui/initialize'){f.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{protocolVersion:'2026-01-26',hostContext:{theme:'${theme}'},hostCapabilities:${mediated?'{downloadFile:{}}':'{}'}}},'*');}
  if(m?.method==='ui/notifications/initialized'){f.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:data},'*');}
  if(m?.method==='ui/notifications/size-changed'){f.style.height=m.params.height+'px';document.body.dataset.size=m.params.height;}
+ if(m?.method==='ui/download-file'){
+   document.body.dataset.hostDownload=JSON.stringify(m.params);
+   const deny=${js(mediated==='deny')};
+   setTimeout(()=>f.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,...(deny?{error:{code:-32000,message:'Declined in fixture'}}:{result:{}})},'*'),10);
+ }
  if(m?.qa)document.body.dataset.qa=JSON.stringify(m);
  if(m?.focus)document.body.dataset.focus=JSON.stringify(m);
  if(m?.downloadStatus)document.body.dataset.download=JSON.stringify(m);
  });
- f.srcdoc=${js(html.replace('</body>',probe+'</body>'))};document.body.append(f);
+ f.srcdoc=${js(asset.replace('</body>',probe+'</body>'))};document.body.append(f);
  </script></body></html>`;
 }
 async function run(label,payload,width,theme,options={}){
@@ -110,41 +118,108 @@ async function run(label,payload,width,theme,options={}){
   if(label==='skills')assert.ok(qa.text.includes('Not measured')&&qa.text.includes('7 / 10'));
   if(label==='comparison')assert.ok(qa.text.includes('— means not measured'));
   if(label==='share'){assert.ok(qa.png&&!qa.disabled);assert.equal(qa.initialNameDOM,false);assert.ok(!qa.initialAlt.includes('FixturePrivateName'));assert.ok(qa.initialAlt.includes('42 of 44 plies reviewed'));assert.deepEqual(qa.initialDims,[1080,1080]);assert.ok(qa.minTarget>=44);}
-  if(options.mode==='share-check'){
+  if(options.mode==='share-check'||options.mode==='share-layouts'){
    assert.deepEqual(qa.layouts['1:1'].dims,[1080,1080]);assert.deepEqual(qa.layouts['9:16'].dims,[1080,1920]);assert.deepEqual(qa.layouts['16:9'].dims,[1600,900]);
    for(const l of Object.values(qa.layouts))assert.ok(!l.hidden&&!l.disabled&&l.png==='data:image/png;base64,'&&l.signature==='137,80,78,71,13,10,26,10'&&l.dims.every((n,i)=>n===l.encoded[i]),JSON.stringify(qa));
-   assert.ok(qa.withNameAlt.includes('FixturePrivateName')&&qa.withNamePixels);assert.ok(!qa.hiddenAgainAlt.includes('FixturePrivateName')&&qa.hiddenAgainPixels);
+   if(options.mode==='share-check'){assert.ok(qa.withNameAlt.includes('FixturePrivateName')&&qa.withNamePixels);assert.ok(!qa.hiddenAgainAlt.includes('FixturePrivateName')&&qa.hiddenAgainPixels);}
    // A real keyboard Tab enters the sandboxed UI; focus ring must be visible.
    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
    const focus=await read('focus');assert.ok(parseFloat(focus.ring)>=2,JSON.stringify(focus));
    // Genuine user-gesture download; do not mistake an anchor click for a saved file.
    const {x,y}=qa.downloadBox;await cmd('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,x,y});await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,x,y});
-   const status=await read('download');assert.match(status.text,/If your chat allows downloads/);
-   if(options.allowDownload){
+   const status=await read('download');
+   if(options.mediated){
+    assert.match(status.text,options.mediated==='accept'?/accepted the PNG download request/:/did not complete the PNG download/);
+    const request=await read('hostDownload');assert.equal(request.contents.length,1);const c=request.contents[0];assert.equal(c.type,'resource');assert.equal(c.resource.uri,'file:///openchess-square.png');assert.equal(c.resource.mimeType,'image/png');const png=Buffer.from(c.resource.blob,'base64');
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1080);
+    if(screenshotDir&&options.mediated==='accept')writeFileSync(join(screenshotDir,'host-mediated-example.png'),png);
+    await delay(300);assert.equal(readdirSync(downloads).length,0,'Mediated request must never bypass host confirmation with a direct download');
+   }else if(options.allowDownload){
+    assert.match(status.text,/If your chat allows downloads/);
     for(let i=0;i<100&&!readdirSync(downloads).some(x=>x.endsWith('.png'));i++)await delay(50);
     const file=readdirSync(downloads).find(x=>x.endsWith('.png'));assert.ok(file,'PNG download did not reach disk');
     const png=readFileSync(join(downloads,file));assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1080);
-    if(screenshotDir)writeFileSync(join(screenshotDir,'downloaded-example.png'),png);
+    if(screenshotDir)writeFileSync(join(screenshotDir,'downloaded-'+label+'.png'),png);
     rmSync(join(downloads,file));
-   }else{await delay(300);assert.equal(readdirSync(downloads).filter(x=>x.endsWith('.png')).length,0,'Download unexpectedly bypassed sandbox');}
+   }else{assert.match(status.text,/If your chat allows downloads/);await delay(300);assert.equal(readdirSync(downloads).filter(x=>x.endsWith('.png')).length,0,'Download unexpectedly bypassed sandbox');}
   }
+  if(label==='milestone'||label==='wrapped')assert.ok(qa.png&&!qa.disabled&&qa.initialAlt.includes('Sample'))
+  if(label==='unknownSkills')assert.ok(qa.height<=320&&qa.text.includes('Not measured · 12 areas')&&qa.tableRows===12&&qa.detail,JSON.stringify(qa));
   if(label==='zero')assert.match(qa.text,/No completed games/);
   if(label==='single')assert.match(qa.text,/no trend yet/);
   if(label==='inert')assert.ok(qa.text.includes('<script>bad</script>')&&qa.imgCount===0);
   if(label==='pagination')assert.ok(qa.page1.length===16&&qa.page2.length===16&&qa.page3.length===8&&qa.nextDisabled&&qa.pageHeight<1000);
-  if(screenshotDir&&label in fixtures&&[390,800].includes(width)&&!options.mode){
+  if(options.actual){
+   assert.ok(!qa.text.includes('invalid data')&&!qa.text.includes('No valid visual')&&!qa.text.includes('Waiting for OpenChess'),JSON.stringify(qa));
+   const d=payload.structuredContent.visual.data,type=payload.structuredContent.visual.type;
+   if(type==='rating-history')assert.ok(qa.paths.length===1&&qa.text.includes(d.pool)&&qa.text.includes(new Intl.NumberFormat('en-US').format(d.points.at(-1).rating)));
+   if(type==='outcomes')assert.ok(qa.text.includes('Completed games')&&qa.text.includes(String(d.wins+d.draws+d.losses)));
+   if(type==='comparison')assert.ok(qa.text.includes(d.firstLabel)&&qa.text.includes(d.secondLabel)&&qa.tableRows===d.rows.length);
+   if(type==='skill-profile')assert.ok(qa.text.includes('Not measured'));
+   if(type==='share-card'){assert.ok(qa.png&&!qa.disabled);assert.ok(!qa.initialAlt.includes('ReviewStudent'));assert.ok(qa.initialAlt.includes(d.primary.value+' '+d.primary.label));assert.deepEqual(qa.initialDims,[1080,1080]);}
+  }
+  if(screenshotDir&&(label in fixtures||options.actual)&&[390,800].includes(width)&&!options.mode){
    const capture=await cmd('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:Math.min(980,qa.height),scale:1}});
    writeFileSync(join(screenshotDir,`${label}-${width}-${theme}.png`),Buffer.from(capture.data,'base64'));
   }
   console.log(JSON.stringify({label,width,theme,height:qa.height,scrollWidth:qa.sw,mode:options.mode??'normal'}));
  }finally{await send('Target.closeTarget',{targetId});}
 }
+
+async function integratedCheckout(checkout){
+ const r=resolve(checkout),load=p=>import(pathToFileURL(join(r,p)).href);
+ const {Client}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js');
+ const {StreamableHTTPClientTransport}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js');
+ const {createConsumerHttp}=await load('src/consumer-http.mjs');
+ const {createOvernightConsumerExtension}=await load('src/consumer-overnight.mjs');
+ const server=createConsumerHttp({extension:createOvernightConsumerExtension({learningSecret:'fixture-only visual qualification secret 2026 alpha beta'})});
+ const client=new Client({name:'openchess-real-mcp-presentation-fixture',version:'0.1.0'});
+ try{
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp')));
+  const tools=(await client.listTools()).tools,tool=name=>tools.find(x=>x.name===name);
+  const analytical=['analyze_chess_history','compare_chess_performance','get_player_skill_profile','plan_chess_training','review_completed_game','review_completed_game_page','analyze_deep_position','explore_chess_opening'];
+  for(const name of analytical){const t=tool(name);assert.ok(t,name);assert.equal(t._meta?.ui?.resourceUri,undefined,name+' unexpectedly auto-renders');assert.equal(t._meta?.['openai/outputTemplate'],undefined,name+' has legacy auto-render');}
+  const uri='ui://openchess/visuals-v1.html';assert.equal(tool('show_chess_visual')._meta.ui.resourceUri,uri);
+  for(const name of ['show_career_overview','start_learning','advance_learning'])assert.ok(tool(name)?._meta?.ui?.resourceUri,name+' lost its explicit interactive view');
+  const resource=await client.readResource({uri});
+  const asset=resource.contents[0].text;assert.equal(asset,readFileSync(join(r,'assets/consumer/visuals.html'),'utf8'));assert.equal(resource.contents[0].mimeType,'text/html;profile=mcp-app');
+  const pgn=readFileSync(join(r,'test/fixtures/overnight-review/controlled-career.pgn'),'utf8'),player='ReviewStudent';
+  const call=async(name,args)=>{const result=await client.callTool({name,arguments:args});assert.ok(!result.isError,JSON.stringify(result));assert.ok(result.structuredContent,name);return result;};
+  const outcome=await call('analyze_chess_history',{pgn,player,permitted:true});assert.equal(outcome.structuredContent.overall.games,12);assert.deepEqual(['wins','draws','losses'].map(k=>outcome.structuredContent.overall[k]),[5,2,5]);
+  const compare=await call('compare_chess_performance',{pgn,player,permitted:true,left:{label:'Rapid cohort',timeClasses:['rapid']},right:{label:'Blitz cohort',timeClasses:['blitz']}});assert.equal(compare.structuredContent.left.games,6);assert.equal(compare.structuredContent.right.games,6);
+  const skills=await call('get_player_skill_profile',{pgn,player,permitted:true});assert.equal(skills.structuredContent.coverage.careerGames,12);assert.ok(skills.structuredContent.dimensions.every(x=>x.assessment.estimatePct===null),'No independent diagnostic grade should be invented');
+  const returned=[];let serial=0;
+  for(const result of [outcome,compare,skills]){
+   const s=result.structuredContent;assert.equal(typeof s.visualReceipt,'string');assert.ok(Array.isArray(s.visualOptions)&&s.visualOptions.length);
+   for(const option of s.visualOptions){
+    const payload=await call('show_chess_visual',{receipt:s.visualReceipt,index:option.index});
+    assert.equal(payload.structuredContent.kind,'openchess-visual');assert.equal(payload.structuredContent.visual.type,option.type);
+    assert.ok(!JSON.stringify(payload).includes(player),'Presentation default exposed fixture player name');
+    const label='actual-'+option.type+'-'+(++serial);returned.push(option.type);
+    for(const theme of ['light','dark'])for(const width of [320,390,800])await run(label,payload,width,theme,{asset,actual:true});
+   }
+  }
+  for(const type of ['outcomes','rating-history','share-card','skill-profile','comparison'])assert.ok(returned.includes(type),'Missing actual renderer '+type);
+  const rejected=await client.callTool({name:'show_chess_visual',arguments:{receipt:outcome.structuredContent.visualReceipt,index:999}});
+  assert.equal(rejected.isError,true);
+  console.log(JSON.stringify({actualMcp:true,ordinaryAnalyticsWithoutUi:analytical.length,explicitUi:['show_chess_visual','show_career_overview','start_learning','advance_learning'],careerGames:12,wins:5,draws:2,losses:5,returnedTypes:returned,renderedCases:returned.length*6,source:'checked-in synthetic controlled-career PGN; authenticated provider and premium-game-review not tested here'}));
+ }finally{await client.close();await new Promise(resolve=>server.close(resolve));}
+}
 try{
  await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
- for(const [label,payload] of Object.entries(fixtures))for(const width of [320,390,800])for(const theme of ['light','dark'])await run(label,payload,width,theme);
- for(const [label,payload] of Object.entries(invalids))await run(label,payload,320,'dark');
- for(const [label,payload] of Object.entries(extras))await run(label,payload,390,'dark',{mode:label==='pagination'?'pagination':'normal'});
- await run('share',fixtures.share,390,'dark',{mode:'share-check',allowDownload:true});
- await run('share',fixtures.share,390,'dark',{mode:'share-check',allowDownload:false});
- console.log('PASS: 52 real browser scenarios, including PNG saving and blocked-host fallback');
+ if(process.env.OPENCHESS_VISUAL_ACCEPTANCE_ROOT){
+   await integratedCheckout(process.env.OPENCHESS_VISUAL_ACCEPTANCE_ROOT);
+ }else{
+  for(const [label,payload] of Object.entries(fixtures))for(const width of [320,390,800])for(const theme of ['light','dark'])await run(label,payload,width,theme);
+  for(const [label,payload] of Object.entries(invalids))await run(label,payload,320,'dark');
+  for(const [label,payload] of Object.entries(extras))await run(label,payload,390,'dark',{mode:label==='pagination'?'pagination':'normal'});
+  await run('share',fixtures.share,390,'dark',{mode:'share-check',allowDownload:true});
+  await run('share',fixtures.share,390,'dark',{mode:'share-check',allowDownload:false});
+  await run('share',fixtures.share,390,'dark',{mode:'share-check',mediated:'accept'});
+  await run('share',fixtures.share,390,'dark',{mode:'share-check',mediated:'deny'});
+  await run('milestone',fixtures.milestone,390,'dark',{mode:'share-layouts',allowDownload:true});
+  await run('wrapped',fixtures.wrapped,390,'dark',{mode:'share-layouts',allowDownload:true});
+  console.log('PASS: 69 real browser scenarios, including compact missing evidence, exportable card examples, optional host-mediated PNG, direct saving and blocked-host fallback');
+ }
 }finally{browser.kill();await delay(200);rmSync(temp,{recursive:true,force:true});}

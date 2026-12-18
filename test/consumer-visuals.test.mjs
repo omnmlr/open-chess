@@ -56,6 +56,12 @@ test('unmeasured skill not decorated with a progress bar',()=>{
  assert.match(c.nodes.visual.textContent,/0 \/ 5/);assert.match(c.nodes.visual.textContent,/Not measured/);
  assert.equal(tags(c.nodes.visual,'div').filter(n=>n.className==='track').length,1);
 });
+test('large unmeasured skill profiles use one compact summary with complete expandable evidence',()=>{
+ const c=mount();connect(c);show(c,result('skill-profile',{items:Array.from({length:12},(_,i)=>({label:'Skill '+i,value:null,detail:'Insufficient evidence'}))}));
+ assert.match(c.nodes.visual.textContent,/Not measured · 12 areas/);assert.match(c.nodes.visual.textContent,/No measured skill estimates yet/);
+ assert.equal(tags(c.nodes.visual,'details').length,1);assert.equal(tags(c.nodes.visual,'summary')[0].textContent,'Show unmeasured areas');
+ assert.equal(tags(c.nodes.visual,'tbody')[0].children.length,12);assert.equal(tags(c.nodes.visual,'div').filter(n=>n.className==='track').length,0);
+});
 test('closed or cancelled resources clear prior data; host context updates theme only',()=>{
  const c=mount();connect(c);show(c,result('outcomes',{wins:1,draws:2,losses:3}));
  c.receive({method:'ui/notifications/host-context-changed',params:{theme:'light'}});assert.equal(c.document.documentElement.dataset.theme,'light');

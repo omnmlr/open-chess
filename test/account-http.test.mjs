@@ -118,9 +118,11 @@ test('real SDK MCP clients, fixture issuer: private scopes, saved games, cross-c
   assert.ok(list.every(t=>t._meta.securitySchemes[0].type==='oauth2'));
   assert.ok(list.every(t=>t._meta.ui.visibility.length===1&&t._meta.ui.visibility[0]==='model'&&t._meta['openai/widgetAccessible']===false));
   const profileTool=list.find(t=>t.name==='get_player_profile'),careerTool=list.find(t=>t.name==='analyze_saved_career');
-  const insightsUri=profileTool._meta.ui.resourceUri;
+  const insightsUri=list.find(t=>t.name==='show_saved_profile')._meta.ui.resourceUri;
+  assert.equal(profileTool._meta.ui.resourceUri,undefined);
   assert.equal(insightsUri,'ui://openchess/account-insights-v1.html');
-  assert.equal(careerTool._meta.ui.resourceUri,insightsUri);
+  assert.equal(careerTool._meta.ui.resourceUri,undefined);
+  assert.equal(list.find(t=>t.name==='show_saved_career_overview')._meta.ui.resourceUri,insightsUri);
   const resources=(await c1.listResources()).resources;
   assert.deepEqual(resources.map(r=>r.uri),[insightsUri]);
   const insights=(await c1.readResource({uri:insightsUri})).contents[0];
@@ -132,6 +134,7 @@ test('real SDK MCP clients, fixture issuer: private scopes, saved games, cross-c
   assert.ok(!list.some(t=>/token|export|erase|account_id/i.test(t.name)));
   assert.ok(!list.some(t=>JSON.stringify(t.inputSchema).includes('accountId')));
   assert.deepEqual((await call(c1,'get_player_profile')).structuredContent,{kind:'account-profile',readOnly:true,enrolled:false});
+  assert.deepEqual((await call(c1,'show_saved_profile')).structuredContent,{kind:'account-profile',readOnly:true,enrolled:false});
   assert.ok((await call(c1,'create_player_profile',{preferences:{goal:'Practice'},saveConfirmed:false})).isError);
   assert.equal((await call(c1,'create_player_profile',{preferences:{goal:'Practice'},saveConfirmed:true})).structuredContent.version,1);
   const saved=await call(c1,'save_completed_game',{pgn,saveConfirmed:true,completedAndPermitted:true});

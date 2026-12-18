@@ -14,7 +14,7 @@ try{
     const {createOvernightConsumerExtension}=await import('../src/consumer-overnight.mjs');
     const socket=process.env.OPENCHESS_PUBLIC_HISTORY_SOCKET;
     if(archiveFlag==='1'&&!socket)throw Error('Configure an isolated history socket before enabling complete career sync.');
-    const publicHistoryJobs=socket?(await import('../src/consumer-public-history.mjs')).createPublicHistoryJobClient({socketPath:socket,allowArchive:archiveFlag==='1'}):undefined;
+    const publicHistoryJobs=socket?(await import('../src/consumer-public-history.mjs')).createPublicHistoryJobClient({socketPath:socket,allowArchive:archiveFlag==='1',allowGame:true}):undefined;
     extension=createOvernightConsumerExtension({learningSecret:process.env.OPENCHESS_LEARNING_SECRET,publicHistoryJobs,publicHistoryEngine:process.env.OPENCHESS_PUBLIC_HISTORY_ENGINE==='1'});
   }else if(process.env.OPENCHESS_PUBLIC_HISTORY_SOCKET||archiveFlag==='1')throw Error('Enable the candidate extensions before configuring public history.');
   const server=createConsumerHttp({extension,publicOrigin:process.env.OPENCHESS_CONSUMER_ORIGIN,

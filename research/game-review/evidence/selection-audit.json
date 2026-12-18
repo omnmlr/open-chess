@@ -1,0 +1,18 @@
+{
+  "selectionHash": "b99724af9e67b0d5b163f8a73fbdd5bafffed4e1ee9776ceeb1da346cf5d7890",
+  "independentParser": "Python regex on PGN source header block starts, not OpenChess framePgn",
+  "games": 367,
+  "distinctNormalizedPlayers": 734,
+  "gameOverlap": 0,
+  "playerOverlap": 0,
+  "labelAndMonthMatches": 367,
+  "splitPoolCounts": {
+    "train/blitz": 96,
+    "train/rapid": 95,
+    "validation/blitz": 40,
+    "validation/rapid": 40,
+    "test/blitz": 48,
+    "test/rapid": 48
+  },
+  "limitation": "Header identity audit, not proof of stable human identity, fair play, or actual playing strength."
+}

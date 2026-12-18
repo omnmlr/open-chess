@@ -69,6 +69,38 @@ physical storage and backups may retain copies. The hosted archive has a configu
 PGN archives never use provider retrieval and are explicitly erasable; they
 do not expire automatically. The feature is active only when the service advertises the full-history tools; the anonymous position-analysis path does not require a career archive.
 
+### Review and optional visual continuations (development candidate)
+
+When advertised by the service, a requested single public completed-game
+lookup contacts only the chosen provider's documented public API for the
+specified game or player. Its selected validated legal PGN is held in the
+separate helper's bounded memory for up to ten minutes. The temporary lookup
+token permits reviewing that selected game, not logging in or modifying a
+chess account. Cancel the job to erase its retained copy. The service does
+not expose raw provider responses or retrieve ongoing games for coaching.
+
+A premium review continuation is encrypted/authenticated and returned to
+the requesting assistant. It carries the validated canonical moves, clock
+observations and compact measured review results; original names, arbitrary
+comments and untrusted evaluation tags are discarded. Its default expiry is
+seven days. The host may keep this token and the displayed results under its
+own policies. Anyone with a valid token can resume/reconstruct that sanitized
+game with the same service; do not share or log it. Exporting a FEN or PGN
+does not upload it. Opening a third-party analysis link shares the position
+with that site.
+
+If the user requests background review, the service temporarily holds the
+sanitized game and verified results in bounded memory (at most three jobs,
+up to sixty minutes per active run and twenty minutes inactivity for paused
+or finished jobs; older finished/failed results may be reclaimed sooner to admit new requests). Cancelling erases its temporary game/review copy and frees the job slot. Process
+restart loses temporary jobs; a kept valid continuation can rebuild the
+review. The separate on-demand visual receipt is encrypted and expires
+after fifteen minutes; it contains bounded derived chart data and, where
+relevant, the selected public/supplied player name (hidden in share graphics
+by default). Neither visual receipts nor anonymous review continuations
+create a hosted account. Review and graphics are used for the requested
+chess task, not external publication or training.
+
 An additional, separate authenticated account service is in development
 staging. **It is not enabled on the current public pilot.** If a future
 operator activates it, it uses an explicitly configured identity provider

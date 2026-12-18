@@ -261,9 +261,9 @@ export function compareCareerReports({leftReport,rightReport,leftLabel='Group A'
  if(phase!==undefined&&!['opening','middle','endgame'].includes(phase))throw new TypeError('Phase must be opening, middle or endgame.');
  const left=slim(leftReport,leftLabel),right=slim(rightReport,rightLabel);
  const a=leftReport.overall,b=rightReport.overall,ca=a.clock??{},cb=b.clock??{},ea=a.engine??{},eb=b.engine??{},metrics=[];
- function add(id,label,x,y,unit,ln,rn,meaning,leftInterval=null,rightInterval=null){
+ function add(id,label,x,y,unit,ln,rn,meaning,leftInterval=null,rightInterval=null,comparable=true){
   const l=n(x),rr=n(y);if(l===null&&rr===null)return;
-  metrics.push({id,label,left:l,right:rr,unit,leftN:int(ln)?ln:null,rightN:int(rn)?rn:null,delta:l===null||rr===null?null:r(l-rr,2),leftInterval,rightInterval,meaning});
+  metrics.push({id,label,left:l,right:rr,unit,leftN:int(ln)?ln:null,rightN:int(rn)?rn:null,delta:l===null||rr===null||!comparable?null:r(l-rr,2),leftInterval,rightInterval,meaning});
  }
  add('score','Game score',a.scorePercentage,b.scorePercentage,'%',a.games,b.games,'Entire selected completed games.',a.scoreInterval95??null,b.scoreInterval95??null);
  add('wins','Win rate',a.winPercentage??pct(a.wins,a.games),b.winPercentage??pct(b.wins,b.games),'%',a.games,b.games,'Whole-game wins.',a.winInterval95??null,b.winInterval95??null);
@@ -281,9 +281,16 @@ export function compareCareerReports({leftReport,rightReport,leftLabel='Group A'
   add('flag','Time-forfeit loss rate',pct(ca.flaggedLosses,a.games),pct(cb.flaggedLosses,b.games),'%',a.games,b.games,'Only explicit recorded flags.');
  }
  const ex=phase?ea.byPhase?.[phase]:ea,ey=phase?eb.byPhase?.[phase]:eb,en1=phase?ex?.moves:ex?.comparableMoves,en2=phase?ey?.moves:ey?.comparableMoves;
- add('engine-loss','Median measured centipawn loss',ex?.medianCpLoss,ey?.medianCpLoss,'cp',en1,en2,'Sampled exact engine comparisons only.');
- add('large-engine-loss','Large measured loss rate',phase?pct(ex?.largeLosses,en1):ex?.largeLossPercentage,phase?pct(ey?.largeLosses,en2):ey?.largeLossPercentage,'%',en1,en2,'At least 100cp loss among comparable decisions, not human accuracy.');
- if(!phase)add('mate-in-one','First sampled mate-in-one found',ea.mateInOne?.handledPercentage,eb.mateInOne?.handledPercentage,'%',ea.mateInOne?.games,eb.mateInOne?.games,'Verified immediate mates, one selected opportunity per game.');
- return {schemaVersion:1,kind:'career-comparison',left,right,phase:phase??null,metrics,overlappingGames:null,limitations:compareLimitations};
+ // A durable sample may come from different engine versions or search
+ // budgets. Preserve both descriptions, but do not manufacture a comparison.
+ const lp=leftReport.engineProgress,rp=rightReport.engineProgress;
+ const comparableEngine=!lp&&!rp||lp?.groups?.length===1&&rp?.groups?.length===1&&lp.groups[0].engine===rp.groups[0].engine&&lp.groups[0].nodes===rp.groups[0].nodes;
+ const engineScope=comparableEngine?'':' Engine search profiles differ or are missing; no cross-profile difference is calculated.';
+ add('engine-loss','Median measured centipawn loss',ex?.medianCpLoss,ey?.medianCpLoss,'cp',en1,en2,'Sampled exact engine comparisons only.'+engineScope,null,null,comparableEngine);
+ add('large-engine-loss','Large measured loss rate',phase?pct(ex?.largeLosses,en1):ex?.largeLossPercentage,phase?pct(ey?.largeLosses,en2):ey?.largeLossPercentage,'%',en1,en2,'At least 100cp loss among comparable decisions, not human accuracy.'+engineScope,null,null,comparableEngine);
+ if(!phase)add('mate-in-one','First sampled mate-in-one found',ea.mateInOne?.handledPercentage,eb.mateInOne?.handledPercentage,'%',ea.mateInOne?.games,eb.mateInOne?.games,'Verified immediate mates, one selected opportunity per game.'+engineScope,ea.mateInOne?.interval95??null,eb.mateInOne?.interval95??null,comparableEngine);
+ const profiles=p=>(p?.groups??[]).slice(0,4).map(x=>({engine:x.engine,nodes:x.nodes,measuredGames:x.games,measuredMoves:x.moves}));
+ const engineScopeInfo=lp||rp?{compatibleSearchProfiles:comparableEngine,leftProfiles:profiles(lp),rightProfiles:profiles(rp),meaning:'Matching engine/search budgets permit descriptive comparisons, not matched sampling or causal attribution.'}:undefined;
+ return {schemaVersion:1,kind:'career-comparison',left,right,phase:phase??null,metrics,overlappingGames:null,...(engineScopeInfo?{engineScope:engineScopeInfo}:{}),limitations:compareLimitations};
 }
 

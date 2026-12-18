@@ -38,7 +38,7 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
       try{
         const timeout=AbortSignal.timeout(cost==='light'?4_000:cost==='poll'?10_500:12_000);
         const safeSignal=AbortSignal.any([signal,timeout,...(extra?.signal?[extra.signal]:[])]);
-        const result=await run(args,{...context,signal:safeSignal});
+        const result=await run(args,{...context,signal:safeSignal,acquireBackgroundEngine:()=>admit('engine-background')});
         if(safeSignal.aborted)return error('The operation was cancelled or its time budget expired.');
         if(!result||Array.isArray(result)||typeof result!=='object'||Buffer.byteLength(JSON.stringify(result))>RESULT_LIMIT)
           return error('OpenChess could not return bounded evidence for this request. Try a smaller page or input.');

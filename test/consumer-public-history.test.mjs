@@ -120,3 +120,24 @@ test('public-history caps distinguish latest overall from balanced and smaller e
   const response=await ask({latestLimit:100});assert.equal(response.status,202);
   const job=await response.json();assert.ok(job.jobToken);assert.equal(calls(),1);
 });
+
+test('single public game background job shares admission with career and exposes PGN only privately',async t=>{
+ let clock=0,finish,seen,calls=0;
+ const server=createPublicHistoryServer({now:()=>clock,fetchCareerHistory:async()=>({games:[],coverage:{},rejected:[]}),buildCareerReport:()=>({kind:'career-insights'}),
+   resolvePublicGame:async(args,{signal})=>{calls++;seen=signal;return new Promise((resolve,reject)=>{finish=()=>resolve({kind:'public-completed-game',platform:args.platform,sourceId:'abcdefgh',sourceUrl:'https://lichess.org/abcdefgh',pgn:'TEST_PRIVATE_PGN',totalPlies:4,result:'0-1'});signal.addEventListener('abort',()=>reject(new Error('cancel')),{once:true});});}});
+ await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});t.after(()=>new Promise(r=>server.close(r)));
+ const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ assert.equal((await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:false})).status,400);assert.equal(calls,0);
+ const accepted=await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:true});assert.equal(accepted.status,202);
+ const job=await accepted.json();assert.equal(job.status,'running');assert.match(job.jobToken,/^[A-Za-z0-9_-]{43}$/);
+ assert.equal((await ask('/career/start',{platform:'lichess',username:'test',permitted:true})).status,429);
+ assert.equal((await ask('/career/status',{jobToken:job.jobToken})).status,404);
+ assert.equal((await ask('/game/evidence',{jobToken:job.jobToken})).status,404);
+ finish();await new Promise(r=>setImmediate(r));
+ const status=await (await ask('/game/status',{jobToken:job.jobToken})).json();assert.equal(status.status,'complete');assert.equal(status.game.totalPlies,4);assert.ok(!JSON.stringify(status).includes('TEST_PRIVATE_PGN'));
+ const evidence=await (await ask('/game/evidence',{jobToken:job.jobToken})).json();assert.equal(evidence.pgn,'TEST_PRIVATE_PGN');
+ assert.equal((await (await ask('/game/cancel',{jobToken:job.jobToken})).json()).status,'cancelled');
+ assert.equal((await ask('/game/evidence',{jobToken:job.jobToken})).status,404);
+ clock+=31_000;const next=await(await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:true})).json();
+ await ask('/game/cancel',{jobToken:next.jobToken});assert.equal(seen.aborted,true);
+});
