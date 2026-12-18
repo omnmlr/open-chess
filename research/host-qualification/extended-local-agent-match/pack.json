@@ -1,0 +1,27 @@
+{
+  "suite": "openchess-smoke-v1",
+  "mode": "unassisted",
+  "seed": 20261218,
+  "limit": 3,
+  "tasks": [
+    {
+      "id": "1013b2738554d7db2183",
+      "kind": "mate1",
+      "fen": "r5k1/8/8/8/8/8/5PPP/6K1 b - - 0 1",
+      "instruction": "Find a move that gives immediate checkmate. Return only the move in UCI coordinate notation."
+    },
+    {
+      "id": "6884f02af916e612711a",
+      "kind": "legal",
+      "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+      "instruction": "Return one legal move for the side to move, in UCI coordinate notation. Return only the move."
+    },
+    {
+      "id": "695dfb95d1d5333e636d",
+      "kind": "mate1",
+      "fen": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+      "instruction": "Find a move that gives immediate checkmate. Return only the move in UCI coordinate notation."
+    }
+  ],
+  "digest": "c70ebe960436ff3882fec1db4b867c0ab6add7c89e3b18463e4fe7cc1ea305c0"
+}

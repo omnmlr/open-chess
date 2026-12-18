@@ -1,0 +1,14 @@
+{
+  "acceptedPlies": 30,
+  "injectedRejections": 3,
+  "allInjectedStateUnchanged": true,
+  "allAcceptedIncrementSequence": true,
+  "allAcceptedContinuity": true,
+  "nativeReplayExactFens": 30,
+  "nativeReplayTotal": 30,
+  "nativeReplayMismatches": [],
+  "engineBanner": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
+  "engineBinarySha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "status": "active",
+  "finalResult": "*"
+}

@@ -1,0 +1,93 @@
+{
+  "suite": "openchess-smoke-v1",
+  "mode": "unassisted",
+  "digest": "c70ebe960436ff3882fec1db4b867c0ab6add7c89e3b18463e4fe7cc1ea305c0",
+  "seed": 20261218,
+  "conditions": {
+    "model": null,
+    "modelRevision": null,
+    "client": "OpenAI collaboration subagent, three fork-none contexts",
+    "reasoningEffort": null,
+    "inferenceBudget": null,
+    "toolAvailability": "Instructions explicitly prohibit tools, web, engines, other agents and code; no independent tool attestation",
+    "promptVersion": "smoke-v1 public prompt plus unassisted instructions",
+    "positionRepresentation": "FEN",
+    "timeLimitMs": null,
+    "usage": null,
+    "notes": "Actual responses from three workers. Exact model name, revision, effort, timings, and token usage not exposed; no strength or provider comparison. Selection fixed seed 20261218 and limit 3."
+  },
+  "summary": {
+    "total": 3,
+    "legal": 3,
+    "passed": 3,
+    "outcomes": {
+      "passed": 3,
+      "not-mate": 0,
+      "invalid-format": 0,
+      "illegal": 0,
+      "timeout": 0,
+      "error": 0,
+      "missing": 0
+    }
+  },
+  "byKind": {
+    "legal": {
+      "total": 1,
+      "legal": 1,
+      "passed": 1,
+      "outcomes": {
+        "passed": 1,
+        "not-mate": 0,
+        "invalid-format": 0,
+        "illegal": 0,
+        "timeout": 0,
+        "error": 0,
+        "missing": 0
+      }
+    },
+    "mate1": {
+      "total": 2,
+      "legal": 2,
+      "passed": 2,
+      "outcomes": {
+        "passed": 2,
+        "not-mate": 0,
+        "invalid-format": 0,
+        "illegal": 0,
+        "timeout": 0,
+        "error": 0,
+        "missing": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "1013b2738554d7db2183",
+      "kind": "mate1",
+      "status": "passed",
+      "legal": true,
+      "passed": true,
+      "elapsedMs": null,
+      "move": "a8a1"
+    },
+    {
+      "id": "6884f02af916e612711a",
+      "kind": "legal",
+      "status": "passed",
+      "legal": true,
+      "passed": true,
+      "elapsedMs": null,
+      "move": "e5d6"
+    },
+    {
+      "id": "695dfb95d1d5333e636d",
+      "kind": "mate1",
+      "status": "passed",
+      "legal": true,
+      "passed": true,
+      "elapsedMs": null,
+      "move": "g6g7"
+    }
+  ],
+  "limitation": "Public smoke suite, not an Elo estimate. Participant conditions are reported, not attested."
+}

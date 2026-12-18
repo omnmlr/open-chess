@@ -1,0 +1,7 @@
+{
+ "client":"OpenAI collaboration subagent, three fork-none contexts",
+ "toolAvailability":"Instructions explicitly prohibit tools, web, engines, other agents and code; no independent tool attestation",
+ "promptVersion":"smoke-v1 public prompt plus unassisted instructions",
+ "positionRepresentation":"FEN",
+ "notes":"Actual responses from three workers. Exact model name, revision, effort, timings, and token usage not exposed; no strength or provider comparison. Selection fixed seed 20261218 and limit 3."
+}

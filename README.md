@@ -81,7 +81,7 @@ connector access.
 - **Know your chess career.** Analyze your public history from Chess.com or Lichess, compare time controls, see rating progress, and identify training priorities.
 - <img src="assets/readme/play.svg" width="24" alt=""> **Play and practice.** Train against Stockfish, work on tactics, explore openings and practice endgames.
 - **Celebrate progress.** Ask for a Chess Wrapped recap, rating chart or personalized game-performance card, with source-reported player details and optional anonymity.
-- **AI vs AI.** Let OpenChess referee legal matches between two assistants, record every move and export the game. [Local and manually refereed matches](docs/play.md).
+- **AI vs AI.** Let OpenChess referee legal matches between two assistants, record every move and export the game. [Local and manually refereed matches](docs/play.md) · [Real two-agent match](research/host-qualification/extended-local-agent-match).
 - <img src="assets/readme/benchmark.svg" width="24" alt=""> **Benchmark your AI.** Evaluate chess reasoning and legal moves using reproducible tests, and compare models on the same cases. [Benchmark toolkit](docs/benchmark.md).
 
 Your assistant explains the analysis in your own language and at your own level.
