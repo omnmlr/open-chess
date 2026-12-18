@@ -38,6 +38,7 @@ test('Chess.com reports conditional measured month ETA, partial commits and hone
   const path=join(dir,'archive.sqlite'),g=gateFetcher(),time=clock();
   let a=createCareerArchive({path,fetchImpl:g.fetchImpl,now:time.now,monotonicNow:time.monotonicNow});
   const token=a.start({platform:'chess.com',username:'alice',permitted:true}).jobToken;
+  let bodyController;
   try{
     let p=a.status(token).operationProgress;
     assert.equal(p.phase,'active');assert.equal(p.workStep,'fetching archive month index');
@@ -50,7 +51,6 @@ test('Chess.com reports conditional measured month ETA, partial commits and hone
 
     // Response headers arrive, but stream body has not. Work step should tell
     // the user that the provider data is being read/processed, not committed.
-    let bodyController;
     const body=new ReadableStream({start(c){bodyController=c;}});
     first.resolve(new Response(body,{headers:{'content-type':'application/json'}}));
     await until(()=>a.status(token).operationProgress.workStep==='reading and processing archive month');
@@ -111,7 +111,7 @@ test('Chess.com reports conditional measured month ETA, partial commits and hone
     assert.equal(p.lastProgressAt,new Date(time.now()).toISOString());
     const elapsed=p.elapsedSeconds;time.advance(7000);assert.equal(a.status(token).operationProgress.elapsedSeconds,elapsed);
     assert.equal(a.report(token).overall.games,4);
-  }finally{await a.close();}
+  }finally{try{bodyController?.error(new Error('fixture cleanup'));}catch{}await a.close();}
 });
 
 test('Lichess active committed-game rate does not invent eligible total or ETA; complete scope is exact',async()=>{
@@ -145,6 +145,33 @@ test('manual local upload exposes waiting-input and committed evidence without p
     a.finishLocal(token);p=a.status(token).operationProgress;
     assert.equal(p.phase,'complete');assert.equal(p.etaSeconds,0);assert.equal(p.totalUnits,1);
   }finally{await a.close();}
+});
+
+test('streamed month exposes a useful committed batch while its month checkpoint is still incomplete',async()=>{
+  const time=clock(),g=gateFetcher(),a=createCareerArchive({now:time.now,monotonicNow:time.monotonicNow,fetchImpl:g.fetchImpl});
+  const token=a.start({platform:'chess.com',username:'alice',permitted:true}).jobToken;
+  let c;
+  try{
+    (await g.at(0)).resolve(Response.json({archives:[SOURCE+'/2020/01']}));
+    const request=await g.at(1);
+    const records=Array.from({length:101},(_,i)=>({url:'https://www.chess.com/game/live/'+(i+1),rules:'chess',
+      time_class:'blitz',end_time:BASE/1000+i,pgn:game(i+1),rated:true}));
+    const stream=new ReadableStream({start(controller){c=controller;}});
+    request.resolve(new Response(stream,{headers:{'content-type':'application/json'}}));
+    time.advance(2800);
+    c.enqueue(new TextEncoder().encode('{"games":['+records.slice(0,100).map(x=>JSON.stringify(x)).join(',')+','));
+    await until(()=>a.status(token).imported===100);
+    const s=a.status(token),p=s.operationProgress;
+    assert.equal(p.phase,'active');assert.equal(p.completedUnits,0);assert.equal(p.totalUnits,1);
+    assert.equal(p.etaSeconds,null);assert.equal(p.partialResults.committedGames,100);
+    assert.equal(p.partialResults.wins,100);assert.equal(p.lastProgressAt,new Date(time.now()).toISOString());
+    assert.ok(!JSON.stringify(p).includes('[White'));assert.equal(Object.hasOwn(p,'jobToken'),false);
+    assert.equal(a.report(token).overall.games,100);assert.equal(a.report(token).archiveCoverage.complete,false);
+    c.enqueue(new TextEncoder().encode(JSON.stringify(records[100])+']}'));c.close();
+    await a.waitForIdle();
+    assert.equal(a.status(token).operationProgress.completedUnits,1);assert.equal(a.status(token).imported,101);
+    assert.equal(a.status(token).operationProgress.phase,'complete');
+  }finally{try{c?.error(new Error('fixture cleanup'));}catch{}await a.close();}
 });
 
 // Last: provider rate limit is process-shared, so don't run more provider
