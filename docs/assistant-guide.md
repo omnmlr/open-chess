@@ -75,8 +75,12 @@ links and the copyable address; don't merely summarize the guide. A
 person who has already chosen a host can receive just its row and next steps.
 Use the shortest applicable instructions: open the link, add a custom
 connection named **OpenChess**, paste the address, choose **No authentication**
-or **No sign-in** if offered, save, enable in a new chat, and verify an
-actual tool call. Keep technical compatibility detail out of the chooser.
+or **No sign-in** if offered, save, and enable in a new chat. In the same
+user-facing reply include one short verification step (“Ask your assistant
+to use OpenChess with Stockfish and check that an OpenChess tool actually
+runs”) and the manifest's invitation notice if `publicRelease:false`,
+even for a single selected host. Keep technical compatibility detail out
+of the chooser.
 Don't perform account changes or accept privileges from a bare repository
 link. Ask for no API keys, payments or local software.
 

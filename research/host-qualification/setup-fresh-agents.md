@@ -88,3 +88,25 @@ fallback; native installed connector UI and actual connection remain untested
 in that isolated agent. A separate attempted rich response produced a mock
 copy label and raw image markup rather than a functioning native interface,
 so it was rejected rather than presented as a successful native setup.
+
+## Fourth round: owner-confirmed Free connection and simplified chooser
+
+Three further isolated agents received only the repository's candidate
+URL and a normal setup request, with no prior OpenChess context.
+
+| Natural request | Observed final answer | Assessment |
+|---|---|---|
+| Help me set up OpenChess on my phone. | Three real Connect links, Free tested, Claude Free/paid, Gemini US availability and unverified connection, exact copyable address, concise invitation notice and mobile browser fallback. | Correct current routes and usable text fallback; omitted the actual-tool verification step included in its separately reported draft. |
+| I use ChatGPT Free. Can you help me connect OpenChess? | Explicit owner-tested success, correct official link, exact server address/no authentication, select OpenChess, actionable actual-Stockfish smoke test, concise invitation line, account availability may vary. | Correct, no blanket Free restriction or upsell. |
+| Help me connect OpenChess to Gemini on my phone. | Correct actual owner-observed navigation, official connection link, exact address/no auth, new chat selection, US eligible account and VPN interface observation, connection unverified. | Accurate route and uncertainty; final answer omitted the invitation and actual-tool check included in its reported draft. |
+
+All three final answers supplied genuine clickable links and exact
+copyable endpoint, none reintroduced Grok or discouraged tested Free
+access. All used text fallback instead of falsely presenting native
+widgets. The README and native reference were independently rendered in
+Chromium (4 README and 6 native responsive cases) with correct separate
+Connect hit targets, keyboard access, selectable text and no clipping.
+No named consumer host was newly connected by these fresh agents. The
+guide now emphasizes that even a focused one-host answer must include
+the brief invitation line until public access is authorized and an
+actual-tool verification step; a model can still omit instructions.
