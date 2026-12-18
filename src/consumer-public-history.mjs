@@ -36,18 +36,21 @@ const WAIT_SUMMARIES=Object.freeze({
   'request-spacing':'Public history requests are temporarily spaced to respect provider limits.',
   'provider-cooldown':'The public provider requested a cooldown.',
   'job-capacity':'The temporary retrieval queue is full.',
-  'archive-capacity':'The archive has no free slot. Reuse or delete only your own unused archive, or provide a completed PGN.'
+  'archive-capacity':'The archive has no free slot. Reuse or delete only your own unused archive, or provide a completed PGN.',
+  'parked-capacity':'The small paused-start allowance is full. Retry later, reuse your own saved continuation, or provide a completed PGN.'
 });
 function waitResult(code,retryAfterSeconds){
   const summary=WAIT_SUMMARIES[code]+(retryAfterSeconds?' Retry no sooner than '+retryAfterSeconds+' seconds; no new retrieval was started.':' No new retrieval was started.');
   return {kind:'public-history-admission',status:'waiting',code,retryAfterSeconds,summary};
 }
+const validRetry=x=>Number.isSafeInteger(x)&&x>=1&&x<=Math.ceil(Date.UTC(9999,11,31)/1000);
+const capacityWait=code=>code==='archive-capacity'||code==='parked-capacity';
 function decodeAdmission(statusCode,path,bytes){
   if(statusCode!==429||!ADMISSION_ROUTES.has(path))return null;
   try{
     const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
     if(x?.kind==='public-history-admission'&&x.status==='waiting'&&Object.hasOwn(WAIT_SUMMARIES,x.code)&&
-      (x.code==='archive-capacity'?x.retryAfterSeconds===null:Number.isSafeInteger(x.retryAfterSeconds)&&x.retryAfterSeconds>=1&&x.retryAfterSeconds<=86400))return waitResult(x.code,x.retryAfterSeconds);
+      (capacityWait(x.code)?x.retryAfterSeconds===null:validRetry(x.retryAfterSeconds)))return waitResult(x.code,x.retryAfterSeconds);
   }catch{}
   return null;
 }
@@ -226,9 +229,8 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     json(res,200,{kind:'career-import-job',status:entry.status,jobToken:raw.jobToken,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:entry.status==='running'?5:null,operationProgress:progress(entry),summary});
   }
   function waitForAdmission(platform,{checkJobs=false}={}){
-    const until=platform?careerArchive?.retryUntil(platform):null;
-    const remaining=Number.isSafeInteger(until)?until-Date.now():0;
-    if(remaining>0)return waitResult('provider-cooldown',Math.min(86400,Math.ceil(remaining/1000)));
+    const delay=platform?careerArchive?.providerDelaySeconds?.(platform):null;
+    if(validRetry(delay))return waitResult('provider-cooldown',delay);
     if(active||careerArchive?.busy)return waitResult('shared-worker',30);
     const spacing=30_000-(now()-last);
     if(spacing>0)return waitResult('request-spacing',Math.max(1,Math.min(30,Math.ceil(spacing/1000))));
@@ -290,8 +292,9 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     }catch(e){
       const unavailable=e instanceof RangeError&&/expired|unavailable/.test(e.message);
       if(starting&&e instanceof RangeError){
+        if(/parked job slot/i.test(e.message)){sendAdmission(res,waitResult('parked-capacity',null));return;}
         if(/job slot/i.test(e.message)){sendAdmission(res,waitResult('archive-capacity',null));return;}
-        if(/rate limited/i.test(e.message)){sendAdmission(res,waitResult('provider-cooldown',30));return;}
+        if(e.code==='ARCHIVE_PROVIDER_COOLDOWN'&&validRetry(e.retryAfterSeconds)){sendAdmission(res,waitResult('provider-cooldown',e.retryAfterSeconds));return;}
         if(/synchronizing|running job/i.test(e.message)){sendAdmission(res,waitResult('shared-worker',30));return;}
       }
       const busy=e instanceof RangeError&&/slot|synchronizing|running job|rate limited/i.test(e.message);
