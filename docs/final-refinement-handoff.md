@@ -1,7 +1,8 @@
 # OpenChess final refinement — engineering candidate
 
 This development candidate integrates the overnight baseline and the approved
-pure-black design from PR #26. The prior live pilot was not changed, and this
+pure-black design from PR #26. On 18 December 2026 the exact independently
+verified code was promoted to the existing limited anonymous AWS pilot. This
 is not a public launch or production identity configuration.
 
 ## User-facing workflow
@@ -51,21 +52,23 @@ chat app or physical handset.
 
 Methodology: [Full career](full-career-history.md), [player intelligence](player-intelligence.md), [learning](consumer-learning.md), [account staging](account-staging.md), and [consumer integration](consumer-chat.md).
 
+## Native hosted pilot qualification (18 December 2026)
+
+The deployed code is pinned to `3b80cffe0b07e04b50e60dfa27c5a42fd751dec0` (tree `5cdf8048eddf6a22f21cbe04e1bb38fd6cd0a933`). [Both Node 22 and 24 candidate checks](https://github.com/omnmlr/open-chess/actions/runs/50218612768) passed; 444 local tests passed, four skips. The spacing and scrollbar pass independently passed 26 actual Chromium checks. A later change updates the privacy notice only.
+
+- On the existing ARM64 Stockholm pilot, an isolated loopback test ran the real full-history helper via Unix socket: 45 tools, all seven eligible games from the public Lichess test account, actual Stockfish measurements of 12 decisions across four games, complete restart of both processes, preserved archive/engine progress, skill profile, and explicit test-archive deletion. Combined staging peak 400 MiB, at its test ceiling. This does not qualify a live 20,000-game provider scan.
+- After the privacy notice was updated, promoted exact code into a separate release directory, preserving the previous release and base service config for rollback. No new AWS resource or increased recurring allocation: existing t4g.micro and 12 GB encrypted gp3, $15 gross budget and automatic $12 gross / $0.01 actual net instance stop safeguards verified. Credit expiration is still unverified.
+- Separate unprivileged helper, private 0660 Unix socket, 0700 owned state directory, 0600 SQLite file and root-only learning secret. Explicit archive quota 512 MiB, seven-day public inactivity retention, eight stored jobs and one active scan. Backend and helper share a 450 MiB memory cap and one CPU; helper has its own 192 MiB/40% quota, main 384 MiB. Only HTTP/HTTPS are publicly exposed, main binds loopback, no SSH or public health route. Existing certificate renewal timer and egress cap active.
+- Real Caddy TLS loopback acceptance passed: 45 tools, actual lesson, Stockfish 19. Direct public-IP HTTPS request from the instance used normal certificate validation (`verify=0`), and the standard acceptance script passed: known mate 560 ms, concurrent request limited in 49 ms, legal completed review and fresh connection reconstructed four plies. Combined service peak 359,415,808 bytes (~343 MiB), zero cgroup OOM/kill/limit events. This is a bounded acceptance, not an SLA or independent remote client login.
+- Hosted accounts, optional Maia-3 deployment and named consumer sign-ins remain disabled/unqualified where applicable. No official release, package or public announcement.
+
 ## Personal review and release gates
 
-Do not use the current transport pilot as proof that this candidate is deployed.
-The final development source is in draft PR #27; the stable public pilot is
-unchanged. Before promoting the candidate, verify access to the **original**
-isolated AWS account, existing instance, budget actions and TLS renewal. In
-this session the reconnected AWS credential resolved to another account;
-no changes were made there. The management credential must select the account
-that owns the original pilot. The prior stable endpoint is documented in the
-overnight handoff; its current external TLS/health and deployed revision need
-reverification. No new infrastructure is authorized by this documentation.
-
-Upon authorized deployment of the verified candidate, use its exact HTTPS MCP
-endpoint in the supported assistant's custom connector flow, choose the
-connector in chat, and exercise these prompts without technical commands:
+For authorized personal testing, use `https://16.170.51.127/mcp` in a supported
+assistant's custom connector flow, choose the connector in chat, and exercise
+these prompts without technical commands. The managed independent egress proxy
+failed IP certificate-name validation; the direct check ran from the actual
+AWS host. Named external clients are not qualified.
 
 1. “Teach me chess from the start.” Make a legal move or answer, request a hint,
    then continue a guided game.
@@ -79,8 +82,8 @@ connector in chat, and exercise these prompts without technical commands:
 
 Actual Gemini, ChatGPT consumer, Claude and Grok named sign-ins and native app
 rendering remain unqualified. The Gemini custom app flow is account/region
-dependent; directory waitlist is pending. Keep accounts off until an actual
+dependent; directory waitlist is pending. Accounts are off until an actual
 compatible issuer, owned domain, production client registration, privacy and
 retention, protected reverse proxy, and real connector OAuth are verified.
-The existing pilot is the rollback route. No official release, package, or
+The previous service code and configuration remain preserved on the same host for rollback. No official release, package, or
 announcement is authorized merely by passing these private tests.
