@@ -24,6 +24,7 @@ try{
     reviewsPerMinute:budget('OPENCHESS_CONSUMER_REVIEWS_PER_MINUTE'),
     maxConcurrentReviews:budget('OPENCHESS_CONSUMER_MAX_CONCURRENT_REVIEWS'),
     reviewNodes:budget('OPENCHESS_CONSUMER_REVIEW_NODES'),
+    deepNodes:budget('OPENCHESS_CONSUMER_DEEP_NODES'),
     trainingNodes:budget('OPENCHESS_CONSUMER_TRAINING_NODES'),
     positionCacheEntries:budget('OPENCHESS_CONSUMER_POSITION_CACHE_ENTRIES'),
     enginePath:process.env.OPENCHESS_STOCKFISH});
