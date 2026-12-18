@@ -43,6 +43,11 @@ function pgnReport({pgn,player,from,through,timeClasses,filters}){
   const report=buildCareerReport({games,player,from,through,timeClasses});
   return {...report,...(filters?{filters}:{}),importCoverage:{scope:'caller-supplied completed PGN sample; not verified provider account',received:parsed.games.length,rejected:parsed.rejected.length}};
 }
+// Preserve the actual controller's cadence in plain text for hosts that do
+// not expose structuredContent. Don't make the conversation wait for a polling
+// loop or prescribe polls for terminal or paused jobs.
+const jobPollGuidance=r=>Number.isSafeInteger(r.pollAfterSeconds)&&r.pollAfterSeconds>0
+  ?`Check status again in about ${r.pollAfterSeconds} seconds or later when useful. You can discuss other chess questions and available evidence while waiting.`:null;
 function careerText(r){
   const o=r.overall??{};
   const lines=[`${r.coverage?.eligibleGames??o.games??0} eligible completed games; ${o.wins??0} wins, ${o.draws??0} draws, ${o.losses??0} losses.`];
@@ -247,7 +252,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         inputSchema:jobSchema,readOnly:false,idempotent:true,run:publicHistoryJobs.cancel,textResult:r=>r.summary});
     }
     if(publicHistoryJobs&&['archiveStart','archiveStatus','archiveResume','archiveRefresh','archiveCancel','archiveReport','archiveDelete'].every(k=>typeof publicHistoryJobs[k]==='function')){
-      const jobText=r=>[r.summary,r.jobToken?'For the assistant: preserve the opaque archive continuation exactly; do not display it to the user. '+r.jobToken:null].filter(Boolean).join('\n');
+      const jobText=r=>[r.summary,jobPollGuidance(r),r.jobToken?'For the assistant: preserve the opaque archive continuation exactly; do not display it to the user. '+r.jobToken:null].filter(Boolean).join('\n');
       registerTool({name:'start_full_chess_history',title:'Synchronize a complete public chess career',description:'Start a resumable background synchronization of all available completed standard public games for the explicitly chosen Lichess or Chess.com username. This stores bounded local archive data for subsequent reports, not a private account. Provide the exact opaque continuation to status and report tools. Keep reporting partial coverage until complete. No fixed game-count cap.',inputSchema:schema(publicArchiveStart),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.archiveStart,textResult:jobText});
       registerTool({name:'get_full_chess_history_status',title:'Check full career synchronization progress',description:'Check how many games are committed, whether work is running or paused, and whether coverage is complete. Use the exact archive continuation.',inputSchema:schema(archiveStatus),cost:'poll',run:publicHistoryJobs.archiveStatus,textResult:jobText});
       registerTool({name:'resume_full_chess_history',title:'Resume full career synchronization',description:'Continue from durable provider checkpoint after a pause or interruption. Do not create overlapping imports.',inputSchema:schema(archiveStatus),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.archiveResume,textResult:jobText});
@@ -310,7 +315,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
           const careerAnalysisJobToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
           const lane={read:(scope,ctx)=>publicHistoryJobs.archiveEngineProgress(scope,ctx),
             sample:(scope,ctx,options)=>fullArchiveSample(scope,ctx,true,options)};
-          const backgroundText=r=>[r.summary,r.limitation].filter(Boolean).join(' ');
+          const backgroundText=r=>[r.summary,jobPollGuidance(r),r.limitation].filter(Boolean).join(' ');
           registerTool({name:'start_full_history_analysis',title:'Start bounded background engine sampling of a synced chess career',
             description:'Only when the user explicitly asks to run a progressive engine investigation on a completed synchronized archive. Automatically traverses bounded pages using the shared engine admission; no provider fetch. Default up to four pages/16 game slots; choose at most eight pages/32 game slots and a five-minute session. Each page samples moves, not exhaustive game analysis. Resume after pause or explicitly start another bounded sample from the same durable scope when the temporary job ends or the service restarts. Returns actual progress and a private analysis job token; no dashboard.',
             inputSchema:schema({...archiveEngineQuery,permitted,maxPages:z.number().int().min(1).max(CAREER_BACKGROUND_LIMITS.maxPages).optional(),maxGames:z.number().int().min(1).max(CAREER_BACKGROUND_LIMITS.maxGames).optional()}),
@@ -378,7 +383,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       return lines.join('\n');
     };
     const reviewJobToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-    const reviewJobText=r=>[r.summary,r.reviewJobToken?'For the assistant: preserve the exact private review job token; do not display it. '+r.reviewJobToken:null,r.review?premiumText(r.review):null].filter(Boolean).join('\n');
+    const reviewJobText=r=>[r.summary,jobPollGuidance(r),r.review?premiumText(r.review):null].filter(Boolean).join('\n');
     registerTool({name:'start_chess_game_review',title:'Start a full completed-game review in the background',description:'Preferred for reviewing an entire completed game. Choose one supplied completed PGN, exact resolved public game token, or private prior review continuation. The service automatically reviews both players in bounded pages using the same shared engine quota, with foreground work prioritized. Check status for actual progress and partial evidence; do not claim completion until reported. No dashboard or account required.',inputSchema:schema({...premiumSource,pageSize:z.number().int().min(1).max(8).optional(),verifySpecialMoves:z.boolean().optional()}),cost:'light',readOnly:false,idempotent:false,textLimit:24_000,run:async(args,ctx)=>{
       const input=await premiumInput(args,ctx);const {signal,...runtime}=engineRuntime(ctx,16_000);
       return reviewJobs.start(input,runtime,ctx.acquireBackgroundEngine);

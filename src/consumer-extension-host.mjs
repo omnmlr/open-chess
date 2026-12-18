@@ -17,6 +17,8 @@ const privateEvidenceTextBlocks=r=>{
   const blocks=[];
   if(['premium-game-review-page','premium-review-job'].includes(r.kind)&&typeof r.continuation==='string'&&r.continuation.length<=24576)
     blocks.push({type:'text',text:'Assistant only: preserve this exact authenticated review continuation; never display it: '+r.continuation});
+  if(r.kind==='premium-review-job'&&typeof r.reviewJobToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(r.reviewJobToken))
+    blocks.push({type:'text',text:'For the assistant: preserve the exact private review job token; do not display it. '+r.reviewJobToken});
   if(r.kind==='career-analysis-job'&&typeof r.careerAnalysisJobToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(r.careerAnalysisJobToken))
     blocks.push({type:'text',text:'Assistant only: preserve this exact temporary career analysis control token; never display it: '+r.careerAnalysisJobToken});
   if(typeof r.visualReceipt==='string'&&r.visualReceipt.length<=18000&&Array.isArray(r.visualOptions)&&r.visualOptions.length<=31)
@@ -24,7 +26,7 @@ const privateEvidenceTextBlocks=r=>{
   return blocks;
 };
 
-export function registerConsumerExtensions(server,extension,{appMeta,signal,admit,context,existingResources=[]}){
+export function registerConsumerExtensions(server,extension,{appMeta,signal,admit,context,engineAdmissionText=()=> 'OpenChess is at its review limit. Wait one minute and try again.',existingResources=[]}){
   if(!extension||typeof extension.register!=='function')return;
   const resources=new Set(existingResources),tools=new Set();
   const registerResource=({name,uri,title,asset})=>{
@@ -47,7 +49,7 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
     },...(meta?{_meta:meta}:{})},async(args,extra)=>{
       if(signal.aborted||extra?.signal?.aborted)return error('This OpenChess request was cancelled.');
       const acquired=admit(cost);
-      if(!acquired)return error(cost==='engine'?'OpenChess is at its review limit. Wait one minute and try again.':cost==='network'?'Public history retrieval is busy. Retry shortly or provide completed game records.':'OpenChess is at its learning or insights limit. Try again shortly.');
+      if(!acquired)return error(cost==='engine'?engineAdmissionText():cost==='network'?'Public history retrieval is busy. Retry shortly or provide completed game records.':'OpenChess is at its learning or insights limit. Try again shortly.');
       try{
         const timeout=AbortSignal.timeout(cost==='light'?4_000:cost==='poll'?10_500:12_000);
         const safeSignal=AbortSignal.any([signal,timeout,...(extra?.signal?[extra.signal]:[])]);
