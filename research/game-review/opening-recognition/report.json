@@ -1,6 +1,13 @@
 {
   "kind": "opening-recognition-public-prefix-audit-v1",
   "selection": "Up to 48 records per month and rated pool, one per ECO per round; deterministic ordinal SHA-256 ranks; full legal parse then bounded reference recognition. Nonrepresentative diversity sample.",
+  "corpusProvenance": {
+    "publisher": "Lichess public rated standard database",
+    "license": "CC0-1.0",
+    "licenseReference": "https://database.lichess.org/",
+    "archivePattern": "https://database.lichess.org/standard/lichess_db_standard_rated_YYYY-MM.pgn.zst",
+    "scope": "Already-local decompressed partial prefixes; no retrieval performed."
+  },
   "input": [
     {
       "month": "2026-07",
@@ -62,9 +69,9 @@
         "bothAgreement": 521,
         "transposed": 128,
         "latencyMs": {
-          "median": 2.662,
-          "p95": 5.028,
-          "max": 21.689
+          "median": 2.546,
+          "p95": 5.137,
+          "max": 46.361
         }
       },
       "32": {
@@ -74,9 +81,9 @@
         "bothAgreement": 521,
         "transposed": 128,
         "latencyMs": {
-          "median": 2.747,
-          "p95": 5.237,
-          "max": 20.914
+          "median": 2.645,
+          "p95": 5.292,
+          "max": 23.362
         }
       },
       "64": {
@@ -86,9 +93,9 @@
         "bothAgreement": 521,
         "transposed": 128,
         "latencyMs": {
-          "median": 4.938,
-          "p95": 9.208,
-          "max": 16.871
+          "median": 4.714,
+          "p95": 9.723,
+          "max": 39.038
         }
       }
     }
@@ -106,9 +113,9 @@
           "bothAgreement": 172,
           "transposed": 44,
           "latencyMs": {
-            "median": 2.6,
-            "p95": 4.824,
-            "max": 21.689
+            "median": 2.901,
+            "p95": 5.848,
+            "max": 46.361
           }
         },
         "32": {
@@ -118,9 +125,9 @@
           "bothAgreement": 172,
           "transposed": 44,
           "latencyMs": {
-            "median": 2.686,
-            "p95": 4.701,
-            "max": 13.406
+            "median": 3.029,
+            "p95": 5.783,
+            "max": 23.362
           }
         },
         "64": {
@@ -130,9 +137,9 @@
           "bothAgreement": 172,
           "transposed": 44,
           "latencyMs": {
-            "median": 4.811,
-            "p95": 8.14,
-            "max": 11.447
+            "median": 5.12,
+            "p95": 10.947,
+            "max": 39.038
           }
         }
       }
@@ -149,9 +156,9 @@
           "bothAgreement": 182,
           "transposed": 41,
           "latencyMs": {
-            "median": 2.62,
-            "p95": 4.985,
-            "max": 6.745
+            "median": 2.377,
+            "p95": 2.958,
+            "max": 9.661
           }
         },
         "32": {
@@ -161,9 +168,9 @@
           "bothAgreement": 182,
           "transposed": 41,
           "latencyMs": {
-            "median": 2.76,
-            "p95": 5.285,
-            "max": 7.256
+            "median": 2.469,
+            "p95": 3.15,
+            "max": 5.767
           }
         },
         "64": {
@@ -173,9 +180,9 @@
           "bothAgreement": 182,
           "transposed": 41,
           "latencyMs": {
-            "median": 5.072,
-            "p95": 9.531,
-            "max": 15.361
+            "median": 4.428,
+            "p95": 5.61,
+            "max": 11.055
           }
         }
       }
@@ -192,9 +199,9 @@
           "bothAgreement": 167,
           "transposed": 43,
           "latencyMs": {
-            "median": 2.787,
-            "p95": 5.213,
-            "max": 19.689
+            "median": 2.566,
+            "p95": 4.681,
+            "max": 15.776
           }
         },
         "32": {
@@ -204,9 +211,9 @@
           "bothAgreement": 167,
           "transposed": 43,
           "latencyMs": {
-            "median": 2.824,
-            "p95": 5.257,
-            "max": 20.914
+            "median": 2.683,
+            "p95": 4.698,
+            "max": 13.66
           }
         },
         "64": {
@@ -216,9 +223,9 @@
           "bothAgreement": 167,
           "transposed": 43,
           "latencyMs": {
-            "median": 5.055,
-            "p95": 9.268,
-            "max": 16.871
+            "median": 4.718,
+            "p95": 8.259,
+            "max": 19.962
           }
         }
       }
@@ -237,9 +244,9 @@
           "bothAgreement": 141,
           "transposed": 33,
           "latencyMs": {
-            "median": 2.75,
-            "p95": 4.84,
-            "max": 21.689
+            "median": 2.591,
+            "p95": 5.295,
+            "max": 46.361
           }
         },
         "32": {
@@ -249,9 +256,9 @@
           "bothAgreement": 141,
           "transposed": 33,
           "latencyMs": {
-            "median": 2.799,
-            "p95": 5.206,
-            "max": 13.406
+            "median": 2.701,
+            "p95": 5.651,
+            "max": 23.362
           }
         },
         "64": {
@@ -261,9 +268,9 @@
           "bothAgreement": 141,
           "transposed": 33,
           "latencyMs": {
-            "median": 5.308,
-            "p95": 9.19,
-            "max": 15.361
+            "median": 4.905,
+            "p95": 10.482,
+            "max": 39.038
           }
         }
       }
@@ -280,9 +287,9 @@
           "bothAgreement": 144,
           "transposed": 46,
           "latencyMs": {
-            "median": 2.731,
-            "p95": 5.028,
-            "max": 19.689
+            "median": 2.509,
+            "p95": 4.979,
+            "max": 9.441
           }
         },
         "32": {
@@ -292,9 +299,9 @@
           "bothAgreement": 144,
           "transposed": 46,
           "latencyMs": {
-            "median": 2.84,
-            "p95": 5.285,
-            "max": 20.914
+            "median": 2.595,
+            "p95": 5.194,
+            "max": 11.792
           }
         },
         "64": {
@@ -304,9 +311,9 @@
           "bothAgreement": 144,
           "transposed": 46,
           "latencyMs": {
-            "median": 5.079,
-            "p95": 9.642,
-            "max": 16.871
+            "median": 4.708,
+            "p95": 9.08,
+            "max": 30.88
           }
         }
       }
@@ -323,9 +330,9 @@
           "bothAgreement": 46,
           "transposed": 9,
           "latencyMs": {
-            "median": 2.651,
-            "p95": 5.544,
-            "max": 5.947
+            "median": 2.573,
+            "p95": 4.374,
+            "max": 15.776
           }
         },
         "32": {
@@ -335,9 +342,9 @@
           "bothAgreement": 46,
           "transposed": 9,
           "latencyMs": {
-            "median": 2.686,
-            "p95": 4.832,
-            "max": 6.206
+            "median": 2.643,
+            "p95": 3.705,
+            "max": 13.66
           }
         },
         "64": {
@@ -347,9 +354,9 @@
           "bothAgreement": 46,
           "transposed": 9,
           "latencyMs": {
-            "median": 4.61,
-            "p95": 7.56,
-            "max": 10.58
+            "median": 4.139,
+            "p95": 6.772,
+            "max": 19.962
           }
         }
       }
@@ -366,9 +373,9 @@
           "bothAgreement": 139,
           "transposed": 33,
           "latencyMs": {
-            "median": 2.63,
-            "p95": 4.847,
-            "max": 6.745
+            "median": 2.595,
+            "p95": 5.058,
+            "max": 9.661
           }
         },
         "32": {
@@ -378,9 +385,9 @@
           "bothAgreement": 139,
           "transposed": 33,
           "latencyMs": {
-            "median": 2.717,
-            "p95": 4.999,
-            "max": 5.852
+            "median": 2.687,
+            "p95": 5.399,
+            "max": 8.735
           }
         },
         "64": {
@@ -390,9 +397,9 @@
           "bothAgreement": 139,
           "transposed": 33,
           "latencyMs": {
-            "median": 4.677,
-            "p95": 8.587,
-            "max": 11.517
+            "median": 4.714,
+            "p95": 9.732,
+            "max": 13.455
           }
         }
       }
@@ -409,9 +416,9 @@
           "bothAgreement": 51,
           "transposed": 7,
           "latencyMs": {
-            "median": 2.456,
-            "p95": 5.007,
-            "max": 5.561
+            "median": 2.308,
+            "p95": 4.026,
+            "max": 4.331
           }
         },
         "32": {
@@ -421,9 +428,9 @@
           "bothAgreement": 51,
           "transposed": 7,
           "latencyMs": {
-            "median": 2.443,
-            "p95": 5.036,
-            "max": 6.422
+            "median": 2.373,
+            "p95": 4.465,
+            "max": 4.582
           }
         },
         "64": {
@@ -433,9 +440,9 @@
           "bothAgreement": 51,
           "transposed": 7,
           "latencyMs": {
-            "median": 4.345,
-            "p95": 8.008,
-            "max": 9.659
+            "median": 4.057,
+            "p95": 7.646,
+            "max": 8.669
           }
         }
       }
