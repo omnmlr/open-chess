@@ -195,7 +195,9 @@ rendering operations. Prefer them where advertised and appropriate.
 - Answer with a concise game narrative and move-specific examples. Use
   `compare_offline_move` for a legal candidate and alternative at a given root.
   For a completed game, provide the exact start FEN and legal UCI prefix before
-  the candidate from authenticated/exported PGN. Do not reduce a known history
+  the candidate: request the preceding position via export_reviewed_chess_game
+  (atPly = candidate ply minus one) and pass its exact selectedPosition.history.
+  Do not reduce a known history
   to a standalone FEN or guess missing earlier moves. Use
   `analyze_deep_position` for multiple candidates, or other actual evidence
   tools. Explain why a line works and why a competing move fails using

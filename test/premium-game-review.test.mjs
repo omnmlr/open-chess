@@ -30,6 +30,8 @@ test('export starts without engine, validates game result, strips arbitrary head
   const input=parsePgn(pgn).games[0],output=parsePgn(result.pgn).games[0];
   assert.deepEqual(output.plies,input.plies);assert.equal(output.result,input.result);
   assert.equal(result.selectedPosition.fen,input.plies[1].after);
+  assert.equal(result.selectedPosition.history.startFen,input.startFen);
+  assert.deepEqual(result.selectedPosition.history.moves,['f2f3','e7e5']);
   assert.equal(result.selectedPosition.lichessUrl,lichessPositionUrl(input.plies[1].after));
   assert.equal(lichessPositionUrl(DEFAULT_POSITION),'https://lichess.org/analysis/standard/'+DEFAULT_POSITION.replaceAll(' ','_'));
   assert.throws(()=>lichessPositionUrl(DEFAULT_POSITION+'?evil'),/FEN/);

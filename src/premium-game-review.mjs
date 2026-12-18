@@ -621,7 +621,9 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       const selectedFen=at?game.plies[at-1].after:game.startFen;
       return attachReviewPresentation({kind:'premium-game-export',pgn,result:game.result,totalPlies:game.plies.length,
         annotatedPlies:rows.length,completeReview:rows.length===game.plies.length,
-        selectedPosition:{atPly:at,...followUp(selectedFen)},
+        selectedPosition:{atPly:at,...followUp(selectedFen),
+          history:{startFen:game.startFen,moves:game.plies.slice(0,at).map(x=>x.uci),
+            scope:'Exact supplied completed-game prefix to the selected position; history before the recorded starting FEN is unknown.'}},
         lichess:{publicImportUrl:'https://lichess.org/paste',privateStudyUrl:'https://lichess.org/study',
           note:'Nothing has been uploaded. Lichess PGN import creates a public record; use a private study for private games and obtain explicit consent before uploading.'},
         summary:'Reconstructed a legal completed game PGN without original identifying headers. Only authenticated reviewed moves carry annotations.'},presentation);

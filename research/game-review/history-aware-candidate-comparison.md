@@ -32,3 +32,14 @@ termination and permitted-use gate. Focused and existing HTTP tests:
 11/11 passing, no skips, 6.72 seconds; historical MCP case 2.83 seconds.
 Model-driven host should preserve the real supplied game prefix rather than
 guessing or flattening it into a FEN. No source-game identity or private data.
+
+Follow-up integration: export of the preceding completed-game position now
+includes the exact legal starting FEN and chronological UCI prefix,
+`selectedPosition.history`, in structured and text fallback evidence. This
+lets a host compare a hypothetical candidate without guessing UCI from SAN
+or flattening known history. The same actual MCP repetition control now
+obtains its history from the real completed-game export, then invokes
+`compare_offline_move` directly. No additional engine search on export, no
+external upload and no original identifying headers. Targeted candidate/
+premium review tests passed 13/13 at 12.61 s, including real native special
+move verification, both-player review and the historical draw case.
