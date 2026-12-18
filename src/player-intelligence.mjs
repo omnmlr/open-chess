@@ -137,8 +137,9 @@ function nextAssessmentFor(topics,data,focus,assessment){
  const x=eligible[0],selected=x.foci.includes(focus)?focus:(x.foci.find(f=>!['balanced','comprehensive'].includes(f))??x.foci[0]);
  return {status:'available',topic:x.topic,difficulty:x.difficulty,recordedAttemptsInBand:x.attempts,newFamiliesAvailable:x.unseenFamilies,
   focus:selected,canReachMinimumComparableCount:x.canReach,completingComparableSample:x.partiallyComplete,
+  startArguments:{mode:'diagnostic',focus:selected,assessmentBand:{topic:x.topic,difficulty:x.difficulty}},
   reason:x.partiallyComplete?'Complete a small comparable band rather than mixing unlike exercises.':x.attempts>=3?'Collect more distinct observations in this already measured comparable band.':x.canReach?'Begin a comparable band with enough available families to potentially reach the initial three-observation threshold.':'Try the distinct available items; this sparse catalogue band cannot yet reach the initial comparable estimate.',
-  meaning:'The count is a conservative current-continuation availability bound, accounting for older recorded first families where known; older practice exposure after a reset and outside familiarity may still be unknown. The existing diagnostic focus may contain other or familiar items; only fresh unhinted first families count. Difficulty labels are authored, not equated.'};
+  meaning:'The count is a conservative current-continuation availability bound, accounting for older recorded first families where known; older practice exposure after a reset and outside familiarity may still be unknown. The exact assessmentBand in startArguments selects only this authored band and excludes known exposed families in the current continuation; saved profiles also exclude earlier recorded diagnostic families. Outside exposure is unknown. Only unhinted first families count. Difficulty labels are authored, not equated.'};
 }
 function observation(label,value,unit,sampleSize,meaning,interval95=null){
  const v=n(value);return v===null||!int(sampleSize)||!sampleSize?null:{label,value:v,unit,sampleSize,meaning,interval95};

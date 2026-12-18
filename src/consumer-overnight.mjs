@@ -171,9 +171,9 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         return visualEvidence.show({...args,enrichedPresentation:source.presentation});
       },textResult:r=>r.summary});
     }
-    registerTool({name:'start_learning',title:'Start guided chess learning',description:'Teach a new player from scratch, begin a comprehensive or focused independent diagnostic to skip demonstrated topics, or practise tactics, calculation, positional ideas, threats, openings, endgames and time pressure. Invite the user to try each move before giving any answer.',
+    registerTool({name:'start_learning',title:'Start guided chess learning',description:'Teach a new player from scratch, begin a comprehensive or focused independent diagnostic to skip demonstrated topics, or practise tactics, calculation, positional ideas, threats, openings, endgames and time pressure. For a recommended diagnostic band, use the skill profile’s exact startArguments. Invite the user to try each move before giving any answer.',
       inputSchema:schema({mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
-        session:session.optional(),exerciseId:z.string().min(1).max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional()}),
+        session:session.optional(),exerciseId:z.string().min(1).max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),assessmentBand:z.strictObject({topic:z.string().min(1).max(80),difficulty:z.number().int().min(1).max(3)}).optional()}),
       resourceUri:BOARD,idempotent:false,textLimit:24_000,run:args=>learning.start(args),textResult:learningText});
     registerTool({name:'advance_learning',title:'Continue a lesson or verify an attempted move',description:'Advance only after the learner supplies a move or answer, requests a hint, skips, or asks to continue. Do not reveal diagnostic solutions or count assisted answers as independent.',
       inputSchema:schema({session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()}),

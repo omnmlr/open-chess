@@ -13,14 +13,14 @@ import {createConsumerLearning} from '../src/consumer-learning.mjs';
 import {createProtectedAccountServer} from '../src/account-http.mjs';
 import {ACCOUNT_SCOPES,createAccountTokenVerifier} from '../src/account-auth.mjs';
 import {openAccountStore} from '../src/account-store.mjs';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {request as httpRequest} from 'node:http';
 const secret='Independent local QA only synthetic learning secret 32+ bytes';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-async function open(t){
- const service=createConsumerHttp({extension:createOvernightConsumerExtension({learningSecret:secret})});
+async function open(t,{enginePath}={}){
+ const service=createConsumerHttp({...(enginePath?{enginePath}:{}),extension:createOvernightConsumerExtension({learningSecret:secret})});
  await new Promise((r,j)=>{service.once('error',j);service.listen(0,'127.0.0.1',r);});
  const client=new Client({name:'independent-learning-journey-qa',version:'1'});
  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${service.address().port}/mcp`)));
@@ -135,4 +135,41 @@ test('staged saved account text-only weekly plan and current-version timed launc
  const item=p.activities.find(a=>a.practiceTiming.mode==='timed');assert.ok(item);let s=data(await ask('start_saved_learning',{options:{...item.startArguments,timedSeconds:10},saveConfirmed:true}));assert.equal(s.exerciseId,item.exerciseId);assert.equal(s.timing.targetSeconds,10);assert.equal(s.version,1);assert.equal(s.evidence.assessmentFirstAttempts,0);
  const resumed=await ask('resume_saved_learning',{});assert.equal(data(resumed).version,1);assert.doesNotMatch(JSON.stringify(resumed),/fake-training-token|oclearn1\.|synthetic-introspection/);
  for(const day of p.week){assert.ok(txt(r).includes(day.date),`missing saved plan text-only date ${day.date}`);for(const a of day.activities)assert.ok(txt(r).includes(a.exerciseId),`missing saved plan launch option ${a.exerciseId}`);}
+});
+
+test('profile exact comparable band launches only unexposed matched diagnostics after native personal practice',
+ {skip:!existsSync(process.env.OPENCHESS_TEST_STOCKFISH??'/usr/games/stockfish')},async t=>{
+ const enginePath=process.env.OPENCHESS_TEST_STOCKFISH??'/usr/games/stockfish';
+ const {ask,client}=await open(t,{enginePath});
+ const pgn='[White "Fixture Alice"]\n[Black "Fixture Bob"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Nc6 0-1';
+ let s=data(await ask('start_personal_practice',{pgn,player:'Fixture Bob',permitted:true,minutes:5,limit:1}));
+ assert.equal(s.personalPractice.familiar,true);assert.equal(s.personalPracticeCoverage.gradableDrills,1);
+ assert.ok(!JSON.stringify({...s,session:'[sealed]'}).includes('d8h4'));
+ s=data(await answer(ask,s,'d8h4'));
+ assert.equal(s.feedback.correct,true);assert.equal(s.evidence.personalPracticeCompletions,1);assert.equal(s.evidence.assessmentFirstAttempts,0);
+ const pr=await ask('get_player_skill_profile',{learningSession:s.session,pgn,player:'Fixture Bob',permitted:true}),profile=data(pr);
+ const next=profile.dimensions.find(d=>d.id==='calculation').nextAssessment;
+ assert.equal(next.status,'available');assert.equal(next.topic,'calculation');assert.ok(next.newFamiliesAvailable>=3);
+ assert.deepEqual(next.startArguments,{mode:'diagnostic',focus:next.focus,assessmentBand:{topic:next.topic,difficulty:next.difficulty}});
+ assert.ok(profile.assessmentPlan.some(plan=>txt(pr).includes(JSON.stringify(plan.startArguments))),'text-only recommended start arguments missing');
+ assert.ok((await client.listTools()).tools.find(x=>x.name==='start_learning').inputSchema.properties.assessmentBand);
+ assert.ok((await ask('start_learning',{...next.startArguments,mode:'practice',session:s.session})).isError);
+ assert.ok((await ask('start_learning',{...next.startArguments,assessmentBand:{topic:'no-such-topic',difficulty:next.difficulty},session:s.session})).isError);
+ let d=data(await ask('start_learning',{...next.startArguments,session:s.session}));
+ const encountered=new Set(),b=learningBank();
+ while(d.exerciseId){
+  const row=b.all.get(d.exerciseId);assert.equal(row.proof?.withinMoves===2?'calculation':row.topic,next.topic);assert.equal(row.difficulty,next.difficulty);
+  assert.ok(!encountered.has(row.family));encountered.add(row.family);
+  assert.deepEqual(d.assessmentBand,next.startArguments.assessmentBand);
+  assert.equal(d.progress.topic,next.topic);assert.equal(d.evidence.withheld,true);assert.equal(d.interaction.canHint,false);
+  // Synthetic acceptance outcome, not an actual player's ability estimate.
+  d=data(await answer(ask,d,row.solutions[0]));assert.equal(d.feedback.correct,undefined);
+  d=data(await act(ask,d,'next'));
+ }
+ assert.equal(d.interaction.type,'complete');assert.equal(encountered.size,next.newFamiliesAvailable);
+ assert.equal(d.evidence.assessmentFirstAttempts,encountered.size);assert.equal(d.evidence.personalPracticeCompletions,1);
+ assert.ok(d.evidence.assessmentRecords.every(r=>r.topic===next.topic&&r.difficulty===next.difficulty));
+ assert.equal(d.evidence.topics.find(t=>t.topic==='calculation').assessmentFirstAttempts,encountered.size);
+ const nextTry=await ask('start_learning',{...next.startArguments,session:d.session});assert.ok(nextTry.isError);assert.match(txt(nextTry),/no matching assessment families|known exposed/i);
+ const oldStyle=data(await ask('start_learning',{mode:'diagnostic',focus:'calculation'}));assert.ok(oldStyle.exerciseId,'ordinary focus still works');
 });

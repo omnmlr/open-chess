@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {createConsumerLearning} from '../src/consumer-learning.mjs';
+import {learningBank} from '../src/learning-bank.mjs';
 import {openAccountStore,restoreAccountBackup} from '../src/account-store.mjs';
 
 const DAY=86400000,SECRET='fixture-account-only-learning-key'.repeat(2);
@@ -137,4 +138,29 @@ test('deduplicate only stable first diagnostic family receipts across account le
  assert.equal(result.assessmentHistoryTruncated,false);
  assert.deepEqual(mergeAssessmentHistory({topics:[{assessmentFirstAttempts:100}]},null),{});
  assert.throws(()=>mergeAssessmentHistory({assessmentRecords:[{...a,correct:false}]},old),e=>e.code==='learning_unavailable');
+});
+
+test('exact diagnostic band excludes earlier recorded account families across explicit expired reset without affecting another account',t=>{
+ const dir=fixture(t);let now=1_800_000_000_000;
+ const service=createConsumerLearning({secret:SECRET,now:()=>now});
+ const store=openAccountStore(join(dir,'profiles.sqlite'),{learningService:service,now:()=>now});t.after(()=>store.close());
+ const a=makeOwner(store),b=makeOwner(store),bank=learningBank();
+ const options={mode:'diagnostic',focus:'calculation',assessmentBand:{topic:'calculation',difficulty:3}};
+ let s=a.scope.startLearning(options);const families=new Set();
+ while(s.learning.exerciseId){
+   const row=bank.all.get(s.learning.exerciseId);assert.equal(row.proof?.withinMoves===2?'calculation':row.topic,'calculation');assert.equal(row.difficulty,3);
+   assert.ok(!families.has(row.family));families.add(row.family);
+   const action=row.type==='choice'?{action:'answer',answer:row.solutions[0]}:{action:'move',move:row.solutions[0]};
+   s=a.scope.advanceLearning({...action,expectedVersion:s.version});
+   s=a.scope.advanceLearning({action:'next',expectedVersion:s.version});noToken(s);
+ }
+ assert.ok(families.size>=3);assert.equal(s.learning.interaction.type,'complete');
+ const known=a.scope.getLearningEvidence();assert.equal(known.latestEvidence.assessmentHistoryRecords.length,families.size);
+ assert.throws(()=>a.scope.startLearning(options,{expectedVersion:s.version}),e=>e?.code==='learning_input'&&/known exposed/i.test(e.message));
+ now+=32*DAY;
+ const owner=store.authenticateLocal(store.issueLocalSession(a.id).token),other=store.authenticateLocal(store.issueLocalSession(b.id).token);
+ const expired=owner.getLearning();assert.equal(expired.continuationExpired,true);assert.equal(expired.version,s.version);
+ assert.throws(()=>owner.startLearning(options,{expectedVersion:s.version,resetExpired:true}),e=>e?.code==='learning_input'&&/known exposed/i.test(e.message));
+ assert.equal(owner.getLearningEvidence().version,s.version,'failed targeted reset may not mutate saved state');
+ const fresh=other.startLearning(options);assert.equal(fresh.version,1);assert.ok(fresh.learning.exerciseId);noToken(fresh);
 });

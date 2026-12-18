@@ -351,14 +351,29 @@ function referenceMatch(data,rows,coverage){
   const h=Math.ceil(638+(Math.max(1,rows.length)-1)*91.5+38),svg=node('svg',{viewBox:`0 0 899 ${h}`,class:'reference-match-svg',role:'img','aria-label':'OpenChess game review'});
   svg.append(node('rect',{width:899,height:h,fill:'#000'}));referenceLogoSvg(svg,73,23);
   const who=p=>reveal&&p.name?p.name:sideTitle(p.side)+' player';
+  // Keep the approved reference coordinates/type for ordinary names. For long
+  // names reserve the actual center time label width, rather than truncating
+  // by a fixed character count that can collide with wide glyphs.
+  const measure=document.createElement('canvas').getContext?.('2d');
+  const widthOf=(value,fontSize)=>{if(!measure)return Array.from(value).length*fontSize;measure.font=`400 ${fontSize}px ${referenceFont}`;return measure.measureText(value).width;};
+  const fitLabel=(value,fontSize,maxWidth)=>{
+   if(widthOf(value,fontSize)<=maxWidth)return value;
+   const chars=Array.from(value.endsWith('…')?value.slice(0,-1):value);
+   while(chars.length&&widthOf(chars.join('')+'…',fontSize)>maxWidth)chars.pop();
+   return chars.join('')+'…';
+  };
+  const rawTime=game.time?referenceName(game.time,21):null,timeSize=rawTime?.length>14?23:28;
+  const time=rawTime?fitLabel(rawTime,timeSize,250):null,timeWidth=time?widthOf(time,timeSize):0;
   for(const [p,cx] of [[left,227],[right,673]]){
    avatarReferenceSvg(svg,p,cx-60,92,120,reveal);
    const name=who(p),display=referenceName(name,25),fontSize=display.length>18?Math.max(24,34-(display.length-18)*1.35):34;
-   const label=svgText(svg,display,cx,260,fontSize,400);label.setAttribute('aria-label',name);label.append(node('title',{},name));
+   const outerLimit=2*Math.min(cx-52,847-cx),centerLimit=2*(Math.abs(cx-449.5)-timeWidth/2-18);
+   const label=svgText(svg,fitLabel(display,fontSize,Math.min(outerLimit,centerLimit)),cx,260,fontSize,400);
+   label.setAttribute('data-reference-player-name',p.side);label.setAttribute('aria-label',name);label.append(node('title',{},name));
    svgText(svg,sideTitle(p.side)+(p.rating!=null?' · '+String(p.rating):''),cx,322,26.5,400,'#a1a1a1');
   }
   if(game.result)svgText(svg,game.result,449.5,202,50,400);
-  if(game.time){const t=referenceName(game.time,21);svgText(svg,t,449.5,265,t.length>14?23:28,400,'#a1a1a1');}
+  if(time){const label=svgText(svg,time,449.5,265,timeSize,400,'#a1a1a1');label.setAttribute('data-reference-time','');}
   svg.append(node('line',{x1:73,y1:382,x2:826,y2:382,stroke:'#292929','stroke-width':2}));
   metricSvg(svg,accuracyDisplay(left.accuracy),223,489,58);metricSvg(svg,accuracyDisplay(right.accuracy),676,489,58);
   svgText(svg,left.accuracy?.tiny||right.accuracy?.tiny?'Sample accuracy':'Accuracy',449.5,480,28,400,'#a1a1a1');

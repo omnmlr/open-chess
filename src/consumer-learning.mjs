@@ -123,6 +123,8 @@ function onboardSkip(state,bank){
   return new Set(bank.assessment.filter(r=>successes.has(r.id)).flatMap(r=>r.assesses));
 }
 const measuredTopic=row=>row.proof?.withinMoves===2?'calculation':row.topic;
+const validAssessmentBand=b=>shape(b,['topic','difficulty'])&&typeof b.topic==='string'&&b.topic.length>=1&&b.topic.length<=80&&boundedInt(b.difficulty,1,3);
+const matchesAssessmentBand=(row,b)=>measuredTopic(row)===b.topic&&row.difficulty===b.difficulty;
 /** Availability describes this finite, trusted bank, not access to test
  * answers. Do not expose item IDs, boards, solutions or private family keys.
  * Use the same seen/familiarity gate as actual assessment admission. */
@@ -158,7 +160,7 @@ function evidence(state,bank){
   let assessmentFirstAttempts=0,assessmentFirstCorrect=0,practiceFirstAttempts=0,practiceFirstCorrect=0,postPracticeAssessmentAttempts=0,postPracticeAssessmentCorrect=0;
   for(const r of state.history){
     const row=bank.all.get(r.id);
-    const topic=row.topic;
+    const topic=measuredTopic(row);
     if(!perTopic.has(topic))perTopic.set(topic,{topic,samples:0,firstAttemptCorrect:0,
       assessmentFirstAttempts:0,assessmentFirstCorrect:0,practiceFirstAttempts:0,practiceFirstCorrect:0,postPracticeAssessmentAttempts:0,postPracticeAssessmentCorrect:0,
       guidedOrHintedCompletions:0,familiarCompletions:0,skipped:0});
@@ -314,6 +316,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
         !state.reviews||typeof state.reviews!=='object'||Array.isArray(state.reviews)||
         Object.keys(state.reviews).length>bank.library.length||!Object.entries(state.reviews).every(([id,r])=>bank.library.some(x=>x.id===id)&&boundedInt(r.interval,0,INTERVALS.length-1)&&boundedInt(r.credited,0,Number.MAX_SAFE_INTEGER)&&boundedInt(r.dueAt,0,8e15))||
         !Array.isArray(state.seen)||state.seen.length>bank.all.size||new Set(state.seen).size!==state.seen.length||!state.seen.every(id=>bank.all.has(id))||state.stage==='active'&&(!state.question||state.index>=state.queue.length))throw Error();
+      if(state.assessmentBand!==undefined&&(!validAssessmentBand(state.assessmentBand)||state.mode!=='diagnostic'||state.stage==='transition'||state.queue.some(id=>!matchesAssessmentBand(bank.all.get(id),state.assessmentBand))))throw Error();
       return state;
     }catch{throw noToken()}
   }
@@ -462,7 +465,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       canHint:active&&!levelQuestion,canSkip:active,
     };
     const progress={mode:state.mode,completed:Math.min(state.index+(state.stage==='feedback'?1:0),state.queue.length),
-      total:state.queue.length,step:Math.min(state.index+1,state.queue.length),topic:done||isTransition?null:row.topic};
+      total:state.queue.length,step:Math.min(state.index+1,state.queue.length),topic:done||isTransition?null:state.assessmentBand?measuredTopic(row):row.topic};
     if(done||isTransition)progress.completed=state.queue.length;
     const last=state.history.at(-1);
     const timing=state.timedSeconds==null?undefined:{targetSeconds:state.timedSeconds,
@@ -478,6 +481,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       isTransition?('Your diagnostic recorded '+ev.independentFirstCorrect+' correct independent first attempts across '+ev.independentFirstAttempts+' in the saved record. '+skipped.length+' individually demonstrated introductory lessons can be skipped; '+remaining+' lessons remain before the guided game. This is not a mastery test.'):
       feedback?.message??hint?.text??(levelQuestion?'Answer without a hint. ':row.guided?'Scripted teaching game with a deliberately imperfect opponent. ':'')+goal;
     return {kind:'learning-step',session:encode(state,t),exerciseId:done||isTransition?null:row.id,title,goal,
+      ...(state.assessmentBand?{assessmentBand:state.assessmentBand}:{}),
       positions:positions??(hasBoard?rowPositions(row,state.stage==='feedback'?state.acceptedMove:null,mateSequence):[]),
       ...(row.personal&&!done&&!isTransition?{personalPractice:{source:'verified-completed-game',ply:row.sourcePly,familiar:true}}:{}),
       ...(playThrough&&!done&&!isTransition?{challenge:{type:'play-through-mate',step:mateSequence.length>=2?2:1,total:2}}:{}),
@@ -486,7 +490,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       ...(done?{nextSteps:state.mode==='beginner'?['Try open_training_board to play independently.','Ask for a short practice plan.']:['Ask for a short practice plan.','Start a new exercise from the plan.']}:{}),
       summary,sessionNotice:secret===undefined?'Keep the latest continuation. A service restart invalidates anonymous progress.':'Keep the latest continuation. This remains usable until expiry if the service retains its configured secret and compatible curriculum revision.'};
   }
-  function isOnboardDiagnostic(s){return s.mode==='diagnostic'&&['balanced','beginner'].includes(s.focus)}
+  function isOnboardDiagnostic(s){return s.mode==='diagnostic'&&s.assessmentBand===undefined&&['balanced','beginner'].includes(s.focus)}
   function carry(previous,t){
     if(previous?.stage==='active'){
       const bank=bankFor(previous);
@@ -496,23 +500,32 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       personal:previous?.personal??[],personalExposureKeys:previous?.personalExposureKeys??[],
       personalExposureUnknown:previous?.personalExposureUnknown??false,historyTruncated:previous?.historyTruncated??false};
   }
-  function start(input={}){
-    if(!shape(input,['mode','minutes','focus','session','exerciseId','timedSeconds']))throw invalid();
+  function start(input={}, {priorAssessmentRecords=[]}={}){
+    if(!shape(input,['mode','minutes','focus','session','exerciseId','timedSeconds','assessmentBand']))throw invalid();
     const mode=input.mode??'beginner',focus=input.focus??(mode==='beginner'?'beginner':'balanced'),minutes=input.minutes??15;
     if(!oneOf(mode,LEARNING_MODES)||!oneOf(focus,LEARNING_FOCI)||!boundedInt(minutes,1,LEARNING_MAX_MINUTES)||
       input.exerciseId!==undefined&&(!validId(input.exerciseId)||mode!=='practice')||
+      input.assessmentBand!==undefined&&(mode!=='diagnostic'||!validAssessmentBand(input.assessmentBand))||
       input.timedSeconds!==undefined&&(!boundedInt(input.timedSeconds,10,300)||mode!=='practice'))throw invalid();
     const t=at(),previous=input.session===undefined?null:decode(input.session,t);
     const autoTimedPractice=mode==='practice'&&focus==='time-pressure'&&input.timedSeconds===undefined;
     const state={version:VERSION,mode,focus,minutes,index:0,...carry(previous,t),
-      timedSeconds:input.timedSeconds??null,...(autoTimedPractice?{autoTimedPractice:true}:{})};
+      timedSeconds:input.timedSeconds??null,...(autoTimedPractice?{autoTimedPractice:true}:{}),
+      ...(input.assessmentBand?{assessmentBand:{...input.assessmentBand}}:{})};
     const bank=bankFor(state);
     if(mode==='beginner'){state.queue=[...bank.lessons,...bank.games].map(x=>x.id)}
     else if(mode==='diagnostic'){
-      const choices=isOnboardDiagnostic(state)?bank.assessment:focusItems([...bank.assessment,...bank.focusedAssessment],focus);
+      const choices=['balanced','beginner'].includes(focus)?bank.assessment:focusItems([...bank.assessment,...bank.focusedAssessment],focus);
+      const band=state.assessmentBand,matching=band?choices.filter(row=>matchesAssessmentBand(row,band)):choices;
+      if(!matching.length)throw bad('NO_LEARNING_EXERCISE',band?'No assessment items match that authored topic and difficulty in this focus.':'No assessment matches that focus.');
+      const priorFamilies=new Set(priorAssessmentRecords.map(x=>x.family));
+      const priorRows=priorAssessmentRecords.map(x=>bank.all.get(x.itemId)).filter(Boolean);
       const unique=[];
-      for(const row of choices)if(!unique.some(r=>sameFamily(r,row)))unique.push(row);
-      if(!unique.length)throw bad('NO_LEARNING_EXERCISE','No assessment matches that focus.');
+      for(const row of matching){
+        if(band&&(observed(state,row,bank)||priorFamilies.has(row.family)||priorRows.some(x=>sameFamily(x,row))))continue;
+        if(!unique.some(r=>sameFamily(r,row)))unique.push(row);
+      }
+      if(!unique.length)throw bad('NO_UNSEEN_ASSESSMENT','There are no matching assessment families not already known exposed in this record. Practise the topic or choose another available band; familiar retries do not add independent evidence.');
       state.queue=unique.map(x=>x.id);
     }
     else if(input.exerciseId!==undefined){

@@ -4,6 +4,7 @@
  * select implementation, network destinations, commands or arbitrary files.
  */
 import {readFileSync} from 'node:fs';
+import {ConsumerLearningError} from './consumer-learning.mjs';
 
 const MIME='text/html;profile=mcp-app';
 const TEXT_LIMIT=7_000;
@@ -60,6 +61,14 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
         // User inputs, stack traces, provider responses and session tokens must
         // never be echoed from unexpected exceptions.
         const cancelled=signal.aborted||extra?.signal?.aborted||err?.name==='AbortError'||err?.name==='TimeoutError';
+        if(!cancelled&&name==='start_learning'&&err instanceof ConsumerLearningError){
+          const messages={
+            NO_UNSEEN_ASSESSMENT:'There are no matching assessment families not already known exposed in this record. Practise the topic or choose another available band; familiar retries do not add independent evidence.',
+            NO_LEARNING_EXERCISE:'No learning exercise matches those options. Choose a different focus or available assessment band.',
+            INVALID_LEARNING_REQUEST:'Provide a supported learning action or option. Assessment bands are for diagnostic mode only.'
+          };
+          if(Object.hasOwn(messages,err.code))return error(messages[err.code]);
+        }
         return error(cancelled?'The operation was cancelled or timed out.':'OpenChess could not safely complete that operation. Check the input and use a smaller request if needed.');
       }finally{acquired();}
     });

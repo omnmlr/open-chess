@@ -9,7 +9,7 @@ export function playerSkillText(r){
   const game=(d.gameObservations??[]).slice(0,2).map(x=>`${x.label}: ${x.value}${x.unit==='%'?'%':' '+(x.unit??'')} (n=${x.sampleSize??x.observations??'unknown'})`).join('; ');
   return `${d.label}: ${observed}${prediction}.${strata?' Comparable strata: '+strata+'.':''}${game?' Game observations: '+game+'.':''} ${d.nextAction??''}`;
  });
- for(const p of (r.assessmentPlan??[]).slice(0,4))lines.push(`Next diagnostic focus: ${p.focus}, ${p.topic}, authored difficulty ${p.difficulty}; ${p.newFamiliesAvailable} recorded unused assessment families. ${p.canReachMinimumComparableCount?'May reach initial comparable sample count.':'A comparable estimate may remain unavailable.'}`);
+ for(const p of (r.assessmentPlan??[]).slice(0,4))lines.push(`Next diagnostic focus: ${p.focus}, ${p.topic}, authored difficulty ${p.difficulty}; ${p.newFamiliesAvailable} recorded unused assessment families. ${p.canReachMinimumComparableCount?'May reach initial comparable sample count.':'A comparable estimate may remain unavailable.'}${p.startArguments?' Start with '+JSON.stringify(p.startArguments)+' and the latest learning continuation, or these options in saved learning.':''}`);
  lines.push(...(r.recommendations??[]).map(x=>`${x.title}: ${x.reason}`),...(r.limitations??[]));
  return lines.join('\n');
 }

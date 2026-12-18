@@ -72,6 +72,11 @@ function host(payload,width,theme,{allowDownload=false,mode='normal',mediated=nu
    const text=()=>document.body.innerText;
    const art=el('visual').querySelector('.reference-match-svg'),artRect=art?.getBoundingClientRect();
    const out={qa:true,artText:art?.textContent,artAlt:art?.getAttribute('aria-label'),artBox:artRect?{x:artRect.x,y:artRect.y,width:artRect.width,height:artRect.height}:null,vw:innerWidth,sw:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme,bg:getComputedStyle(el('shell')).backgroundColor,text:text(),title:el('title').innerText,height:Math.ceil(el('shell').getBoundingClientRect().bottom+4),scrollAreas:[...document.querySelectorAll('*')].filter(e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight).length,svgs:el('visual').querySelectorAll('svg').length,paths:[...el('visual').querySelectorAll('path.series')].map(p=>p.getAttribute('d')),tableRows:el('visual').querySelectorAll('tbody tr').length,imgCount:document.querySelectorAll('img,image[data-player-photo]').length,visibleImgs:[...document.querySelectorAll('img,image[data-player-photo]')].filter(i=>i.tagName.toLowerCase()==='image'?i.getAttribute('data-loaded')==='true':!i.hidden&&i.naturalWidth>0).length,semanticIcons:[...el('visual').querySelectorAll('svg[data-classification]')].map(i=>i.getAttribute('data-classification')),detail:!!el('visual').querySelector('details'),subtitleHidden:el('subtitle').hidden,canvasHidden:canvas?.hidden,downloadDisabled:el('visual').querySelector('button.primary')?.disabled};
+   if(art){
+    const bbox=e=>{const b=e.getBBox();return {left:b.x,right:b.x+b.width};};
+    out.nameBounds=[...art.querySelectorAll('[data-reference-player-name]')].map(e=>({...bbox(e),full:e.getAttribute('aria-label'),display:e.firstChild?.textContent}));
+    const time=art.querySelector('[data-reference-time]');out.timeBounds=time?bbox(time):null;
+   }
    if(mode==='identity-check'){const toggle=el('visual').querySelector('.match-privacy');const snap=()=>el('visual').querySelector('.reference-match-svg')?.getAttribute('aria-label')??text();out.identityBefore=snap();out.imagesBefore=document.querySelectorAll('img,image[data-player-photo]').length;toggle.click();out.identityHidden=snap();out.imagesHidden=document.querySelectorAll('img,image[data-player-photo]').length;toggle.click();out.identityRestored=snap();out.imagesRestored=document.querySelectorAll('img,image[data-player-photo]').length;}
    if(mode==='pagination'){
      const d=el('visual').querySelector('details');d.open=true;const rows=()=>[...d.querySelectorAll('tbody tr')].map(r=>r.innerText);out.page1=rows();const next=[...d.querySelectorAll('button')].find(b=>b.textContent==='Next');next.click();out.page2=rows();next.click();out.page3=rows();out.nextDisabled=next.disabled;out.pageHeight=el('shell').scrollHeight;
@@ -129,6 +134,12 @@ async function run(label,payload,width,theme,options={}){
   if(label==='outcomes')assert.ok(qa.height<=390&&qa.text.includes('90 of 120'));
   if(label==='quality')assert.ok(qa.artText.includes('Not reviewed')&&qa.tableRows===5&&qa.semanticIcons.length===5);
   if(label==='matchup'){assert.ok(qa.artAlt.includes('FixtureWhite_ReallyLongChessNickname_123456789')&&qa.artAlt.includes('FixtureBlack')&&qa.artText.includes('1428')&&qa.artText.includes('1462')&&qa.artText.includes('Rapid')&&qa.artText.includes('91.5%')&&qa.artAlt.includes('14/15'));assert.equal(qa.semanticIcons.length,11);assert.equal(qa.imgCount,1);assert.equal(qa.visibleImgs,1);if(options.mode==='identity-check'){assert.ok(!qa.identityHidden.includes('FixtureWhite')&&!qa.identityHidden.includes('FixtureBlack'));assert.equal(qa.imagesHidden,0);assert.ok(qa.identityRestored.includes('FixtureWhite')&&qa.identityRestored.includes('FixtureBlack'));assert.equal(qa.imagesRestored,1);}}
+  if(visual.type==='move-quality'&&qa.nameBounds){
+   assert.equal(qa.nameBounds.length,2);const [left,right]=qa.nameBounds;
+   assert.ok(left.left>=51&&right.right<=848&&left.right<=right.left-14,JSON.stringify(qa.nameBounds));
+   if(qa.timeBounds){assert.ok(left.right<=qa.timeBounds.left-14&&right.left>=qa.timeBounds.right+14,JSON.stringify({names:qa.nameBounds,time:qa.timeBounds}));}
+   if(label==='matchup')assert.ok(left.full==='FixtureWhite_ReallyLongChessNickname_123456789'&&left.display.endsWith('…'),'Long names must retain accessible full identity with visual ellipsis.');
+  }
   if(label==='evaluation')assert.ok(qa.paths[0].split('M').length===3&&qa.text.includes('Gaps are not measured'));
   if(label==='skills')assert.ok(qa.text.includes('Not measured')&&qa.text.includes('7 / 10'));
   if(label==='comparison')assert.ok(qa.text.includes('— means not measured'));
@@ -218,6 +229,10 @@ async function premiumAcceptance({client,tools,asset,call,loadRules}){
   const result=await call('show_chess_visual',{receipt:review.visualReceipt,index:option.index}),v=result.structuredContent.visual;
   const label='premium-'+v.type+(v.type==='share-card'?'-'+(v.title.startsWith('White')?'white':'black'):'');
   assert.equal(v.type,option.type);assert.match(v.coverage,/33(?: of |\/)33 half-moves reviewed/);
+  if(v.type==='move-quality'){
+   assert.equal(v.data.match.white.name,'Paul Morphy');
+   assert.equal(v.data.match.black.name,'Duke of Brunswick and Count Isouard (consultation)');
+  }
   if(v.type==='share-card'){
    const q=review.quality.sides[v.title.startsWith('White')?'white':'black'];
    assert.equal(v.data.primary.value,String(q.accuracyRms)+'%');assert.equal(v.data.primary.label,'OpenChess accuracy');assert.ok(!v.data.playerName);

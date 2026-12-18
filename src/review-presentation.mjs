@@ -9,7 +9,7 @@ const TIME_CLASSES=new Set(['ultrabullet','bullet','blitz','rapid','classical','
 const finiteInt=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 function displayName(s,publicName){
  if(typeof s!=='string'||s.length>64||s.trim()!==s||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(s))return null;
- if(publicName?!/^[A-Za-z0-9_-]{1,32}$/.test(s):!/^[\p{L}\p{N} ._'’\-]+$/u.test(s))return null;
+ if(publicName?!/^[A-Za-z0-9_-]{1,32}$/.test(s):!/^[\p{L}\p{N} ._'’()\-]+$/u.test(s))return null;
  return s&&s!=='?'?s:null;
 }
 function inlineAvatar(a){

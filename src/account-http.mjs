@@ -179,7 +179,7 @@ function makeAccountMcp(account,signal,oauth,assets){
   if(account.learningEnabled){
     const focus=z.enum(LEARNING_FOCI);
     const lessonOptions=z.strictObject({mode:z.enum(['beginner','diagnostic','practice']).optional(),focus:focus.optional(),
-      minutes:z.number().int().min(1).max(120).optional(),exerciseId:id.optional(),timedSeconds:z.number().int().min(10).max(300).optional()});
+      minutes:z.number().int().min(1).max(120).optional(),exerciseId:id.optional(),timedSeconds:z.number().int().min(10).max(300).optional(),assessmentBand:z.strictObject({topic:z.string().min(1).max(80),difficulty:z.number().int().min(1).max(3)}).optional()});
     register('resume_saved_learning','Resume my saved chess learning','Retrieve this authenticated profile’s current lesson, board or question without a conversational continuation token.',
       z.strictObject({}),()=>savedLessonView(account.getLearning()),savedLessonText,{resourceUri:ACCOUNT_LEARNING});
     register('start_saved_learning','Begin or switch my saved chess lesson','Start a beginner journey, assessment or practice for the current profile. For an existing session use its latest version; a reset is allowed only for an expired or incompatible continuation after the user requests it.',

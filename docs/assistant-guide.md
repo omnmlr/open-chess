@@ -368,6 +368,13 @@ credentials unless the user expressly chooses that action.
 - If they ask for a hint, progressively explain a useful cue; show the
   checked solution only at the right stage. Keep familiar practice, hinted
   attempts, independent first attempts and delayed recall separate.
+- If the player wants an independent assessment or to strengthen an
+  uncertain skill estimate, use the skill profile’s exact recommended
+  `startArguments` (including `assessmentBand`) with their latest learning
+  continuation, or with their current version of saved learning. A specific
+  band tests only comparable authored topic/difficulty items not already
+  known exposed. If exhausted, practise or choose another band, not familiar
+  retries presented as new evidence.
 - Use `plan_chess_training` for their available time (one day or optional
   weekly plan) and `get_learning_evidence` to measure progress. Select
   evidence-based drills from `search_learning_library` or supported
