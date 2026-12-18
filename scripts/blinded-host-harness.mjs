@@ -77,13 +77,14 @@ function sanitizedText(result){
 try{
  const publicHistoryJobs=archiveMode?await controlledArchive():undefined;
  server=createConsumerHttp({enginePath,reviewNodes:6000,reviewsPerMinute:12,
+  ...(process.env.OPENCHESS_HOST_QA_DEEP_NODES?{deepNodes:Number(process.env.OPENCHESS_HOST_QA_DEEP_NODES)}:{}),
   extension:createOvernightConsumerExtension({learningSecret:randomBytes(32).toString('hex'),...(archiveMode?{publicHistoryJobs,publicHistoryEngine:true}:{})})});
  await listen(server);
  client=new Client({name:'Independent assistant evaluation harness',version:'1'});
  await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp')));
  const tools=(await client.listTools()).tools;
  rl=createInterface({input:process.stdin,crlfDelay:Infinity});
- console.log(JSON.stringify({ready:true,instructions:'Send JSON per line: {"op":"list"}, {"op":"schema","tool":"..."}, {"op":"call","tool":"...","args":{},"save":"resultName"}, {"op":"quit"}. To reuse an opaque value, use {"$ref":"resultName.structuredContent.continuation"} in the next arguments.',...(archiveMode?{initialArchive:{scope:'Operator-seeded complete supplied corpus of authored completed games and clock comments; not a personal or provider history. No external retrieval.',jobToken:{$ref:'initialArchive.structuredContent.jobToken'}}}:{})}));
+ console.log(JSON.stringify({ready:true,serverInstructions:client.getInstructions(),instructions:'Send JSON per line: {"op":"list"}, {"op":"schema","tool":"..."}, {"op":"call","tool":"...","args":{},"save":"resultName"}, {"op":"quit"}. To reuse an opaque value, use {"$ref":"resultName.structuredContent.continuation"} in the next arguments.',...(archiveMode?{initialArchive:{scope:'Operator-seeded complete supplied corpus of authored completed games and clock comments; not a personal or provider history. No external retrieval.',jobToken:{$ref:'initialArchive.structuredContent.jobToken'}}}:{})}));
  for await(const line of rl){
   try{
    const q=JSON.parse(line);if(q.op==='quit')break;
@@ -92,7 +93,11 @@ try{
    else if(q.op==='call'){
     const result=await client.callTool({name:q.tool,arguments:deref(q.args??{})});
     if(q.save){if(!/^[a-zA-Z0-9_-]{1,40}$/.test(q.save)||archiveMode&&q.save==='initialArchive')throw Error('Bad or reserved result name');results.set(q.save,result);}
-    const trace={at:new Date().toISOString(),tool:q.tool,isError:!!result.isError,kind:result.structuredContent?.kind??null,status:result.structuredContent?.status??null,coverage:result.structuredContent?.reviewCoverage??null,uiAdvertised:Boolean(tools.find(t=>t.name===q.tool)?._meta?.ui)};
+    const trace={at:new Date().toISOString(),tool:q.tool,isError:!!result.isError,kind:result.structuredContent?.kind??null,status:result.structuredContent?.status??null,coverage:result.structuredContent?.reviewCoverage??null,operationProgress:result.structuredContent?.operationProgress??null,engine:result.structuredContent?.engine??null,searchProfile:result.structuredContent?.searchProfile??null,attribution:result.structuredContent?.attribution??null,uiAdvertised:Boolean(tools.find(t=>t.name===q.tool)?._meta?.ui)};
+    if(process.env.OPENCHESS_HOST_QA_POSITION_TRACE==='1'){ // Public/authored board fixtures only, never private user games.
+      if(q.tool==='prepare_screenshot_position')trace.validatedFen=result.structuredContent?.fen??null;
+      if(['analyze_offline_position','analyze_deep_position','prove_offline_mate','compare_offline_move','probe_three_piece_endgame'].includes(q.tool))trace.requestedFen=deref(q.args??{}).fen??null;
+    }
     if(tracePath)appendFileSync(tracePath,JSON.stringify(trace)+'\n',{mode:0o600});
     console.log(JSON.stringify({trace,saved:q.save??null,text:sanitizedText(result),structuredContent:redact(result.structuredContent,'structuredContent')}));
    }else throw Error('Invalid operation');

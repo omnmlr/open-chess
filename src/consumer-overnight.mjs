@@ -100,12 +100,16 @@ function jobProgressText(r){
     lines.push(known?`${p.completedUnits} of ${p.totalUnits} ${unit} processed.`:`${p.completedUnits} ${unit} processed; total work is not known.`);
   }
   if(activePhases.has(phase)){
-    // A completion estimate during a queue or a wait is not reliable even
-    // if a worker measured the remaining active processing time.
-    const eta=phase==='active'&&numeric(p.etaSeconds)&&p.etaSeconds>0&&
+    // Normal scheduling between this job's own successful pages can have a
+    // conditional observed wall rate. An unknown provider/shared-engine wait
+    // cannot. Never confuse the processing-only estimate with completion.
+    const basis=typeof p.etaBasis==='string'?p.etaBasis:'';
+    const measuredSelfQueue=basis.startsWith('recent-commit-to-commit-pace-if-it-holds')||basis.startsWith('Conditional estimate from consecutive completed commit intervals during unblocked self-queue');
+    const eta=(phase==='active'||phase==='queued'&&measuredSelfQueue)&&basis.trim()&&numeric(p.etaSeconds)&&p.etaSeconds>0&&
       numeric(p.observedRatePerSecond)&&p.observedRatePerSecond>0&&count(p.totalUnits)&&
       count(p.completedUnits)&&p.totalUnits>p.completedUnits?p.etaSeconds:null;
-    if(eta!==null) lines.push(`Estimated remaining time: about ${duration(eta)} if measured throughput and queue conditions hold; this is not a guarantee.`);
+    const range=Array.isArray(p.etaRangeSeconds)&&p.etaRangeSeconds.length===2&&p.etaRangeSeconds.every(numeric)&&p.etaRangeSeconds[0]>0&&p.etaRangeSeconds[1]>p.etaRangeSeconds[0]&&eta>=p.etaRangeSeconds[0]&&eta<=p.etaRangeSeconds[1]?p.etaRangeSeconds:null;
+    if(eta!==null) lines.push(`Estimated remaining time: about ${duration(eta)} if measured throughput and queue conditions hold; this is not a guarantee.${range?` Recent observed range: ${duration(range[0])} to ${duration(range[1])}.`:''}`);
     else {
       lines.push('Completion time is not reliably estimable yet.');
       if(numeric(p.remainingProcessingSeconds)&&p.remainingProcessingSeconds>0&&numeric(p.observedRatePerSecond)&&p.observedRatePerSecond>0)

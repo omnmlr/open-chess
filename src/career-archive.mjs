@@ -275,7 +275,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     db.prepare('INSERT INTO career_archive_provider_backoff(platform,until_ms) VALUES(?,?) ON CONFLICT(platform) DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)').run(platform,until);
   }
   function providerReady(platform){const until=retryUntil(platform);if(until!==null)throw new RangeError('Provider rate limited this archive; wait before resuming.');}
-  function cover(r){
+  function cover(r,includeOperationProgress=false){
     // Small aggregate of the committed archive only. No additional source
     // request, raw game data, or inferred missing-game total.
     const totals=db.prepare("SELECT count(*) n,coalesce(sum(outcome='win'),0) wins,coalesce(sum(outcome='draw'),0) draws,coalesce(sum(outcome='loss'),0) losses,coalesce(sum(metadata_conflict=1),0) conflicts FROM career_archive_games WHERE job=?").get(r.id);
@@ -319,14 +319,14 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       cachePolicy:r.platform==='pgn'?'Local imports remain until explicitly deleted.':'A successful full rescan removes records no longer returned; incremental scans retain older cached games. A failed or paused rescan does not prune.',
       localCursor:r.local_cursor,sourceKind:r.platform==='pgn'?(r.selection==='local-store'?'local-store':'pgn'):null,
       ...(traversal?{historyTraversal:traversal}:{}),
-      operationProgress,
+      ...(includeOperationProgress?{operationProgress}:{}),
       progress:{stage,work,committedGames:imported,hasPartialStatistics:imported>0,providerRecordsSeen:r.provider_seen,
         rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,countersScope:'Cumulative record observations, including overlap and refresh; not a provider total.'},
-      summary:`${statusSummary} ${imported} completed games committed; ${r.provider_seen} records encountered, ${r.rejected} rejected observations, ${r.duplicate_records} duplicate observations.${progressText}${reconciliationText}${partialText}${stepText}${elapsedText}${lastText}${rateText}${timingText}${!complete&&retryAfterAt!==null?` Provider cooldown until ${new Date(retryAfterAt).toISOString()}. Resume after the cooldown if the archive is stopped.`:''}`,
+      summary:`${statusSummary} ${imported} completed games committed; ${r.provider_seen} records encountered, ${r.rejected} rejected observations, ${r.duplicate_records} duplicate observations.${progressText}${reconciliationText}${includeOperationProgress?partialText+stepText+elapsedText+lastText+rateText+timingText:''}${!complete&&retryAfterAt!==null?` Provider cooldown until ${new Date(retryAfterAt).toISOString()}. Resume after the cooldown if the archive is stopped.`:''}`,
       ...(r.selection==='incremental-refresh'&&r.platform==='lichess'?{refreshNote:'Seven-day creation-time overlap; run a full refresh to discover older correspondence games that finished later.'}:{})};
   }
   function status(token){
-    const r=row(token);return {kind:'career-history-job',jobToken:token,...cover(r),pollAfterSeconds:r.status==='running'?5:null};
+    const r=row(token);return {kind:'career-history-job',jobToken:token,...cover(r,true),pollAfterSeconds:r.status==='running'?5:null};
   }
   function cleanup(){
     db.prepare("DELETE FROM career_archive_jobs WHERE platform!='pgn' AND touched<? AND status!='running'").run(validNow()-ttlMs);

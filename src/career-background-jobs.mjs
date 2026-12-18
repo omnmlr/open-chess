@@ -47,7 +47,7 @@ export function createCareerBackgroundJobs({now=Date.now,pollMs=LIMIT.pollMs}={}
       else if((RUNNABLE.has(j.status)||j.status==='paused')&&at>=j.deadline){j.status='partial';j.reason='The bounded background time window ended. Start another explicitly authorized sample to continue the durable checkpoint.';j.touched=at;}
     }
   }
-  function resetWall(j){j.wallIntervals=0;j.wallMs=0;j.wallGames=0;j.previousCommitAt=null;}
+  function resetWall(j){j.wallIntervals=0;j.wallMs=0;j.wallGames=0;j.wallMaxMs=0;j.previousCommitAt=null;}
   const competing=j=>[...jobs.values()].some(x=>x!==j&&ACTIVE.has(x.status));
   function operation(j,at){
     const p=j.progress,completed=traversalUnits(p),total=p.selectedGames;
@@ -64,11 +64,14 @@ export function createCareerBackgroundJobs({now=Date.now,pollMs=LIMIT.pollMs}={}
     const mayEstimate=current&&rate!==null&&pending>0&&pending<=possibleSlots&&
       ['active','queued','waiting-engine'].includes(phase)&&!j.request;
     const processing=mayEstimate?Math.ceil(pending/rate):null;
-    // Future shared-engine admission time is not observable. Only an already
-    // active final page can receive a conditional remaining wall-clock ETA.
-    const direct=mayEstimate&&j.status==='running'&&pending<=inFlight?processing:null;
-    const wall=mayEstimate&&['active','queued'].includes(phase)&&!competing(j)&&j.wallIntervals>=3&&j.wallMs>0&&j.wallGames>0
-      ?Math.ceil(pending*j.wallMs/(1000*j.wallGames)):null;
+    // Suspend a projected finish after the current work exceeds the observed
+    // pace. A countdown does not advance committed traversal counts.
+    const activeElapsed=j.status==='running'?Math.max(0,at-j.lastRun)/1000:0;
+    const sinceCommit=j.previousCommitAt===null?null:Math.max(0,at-j.previousCommitAt);
+    const direct=mayEstimate&&j.status==='running'&&pending<=inFlight&&processing>activeElapsed?Math.ceil(processing-activeElapsed):null;
+    const wallEstimate=mayEstimate&&['active','queued'].includes(phase)&&!competing(j)&&j.wallIntervals>=3&&j.wallMs>0&&j.wallGames>0&&sinceCommit!==null&&sinceCommit<j.wallMaxMs
+      ?pending*j.wallMs/j.wallGames-sinceCommit:null;
+    const wall=wallEstimate!==null&&wallEstimate>0?Math.ceil(wallEstimate/1000):null;
     const estimate=direct??wall;
     const eta=phase==='complete'&&j.progressCurrent?0:estimate!==null&&estimate<=(j.deadline-at)/1000?estimate:null;
     let etaBasis;
@@ -145,7 +148,7 @@ export function createCareerBackgroundJobs({now=Date.now,pollMs=LIMIT.pollMs}={}
         j.timedGames+=games;j.activePageMs+=activeMs;
         if(!competing(j)&&!j.request){
           const delta=j.previousCommitAt===null?null:committedAt-j.previousCommitAt;
-          if(delta!==null&&delta>0){j.wallIntervals++;j.wallMs+=delta;j.wallGames+=games;}
+          if(delta!==null&&delta>0){j.wallIntervals++;j.wallMs+=delta;j.wallGames+=games;j.wallMaxMs=Math.max(j.wallMaxMs,delta);}
           else if(delta!==null)resetWall(j);
           j.previousCommitAt=committedAt;
         }else resetWall(j);
@@ -185,7 +188,7 @@ export function createCareerBackgroundJobs({now=Date.now,pollMs=LIMIT.pollMs}={}
       maxGames:j.maxGames,gameSlotsReserved:j.gameSlotsReserved,checkpointPagesAdvancedSinceStart:j.progressCurrent&&int(j.progress.completedPages)?j.progress.completedPages-j.initialPages:null,
       deadlineAt:j.deadline,remainingSeconds:Math.max(0,Math.ceil((j.deadline-now())/1000))};
     const summary=[`Career analysis ${j.status}: ${p.measuredGames} of ${p.selectedGames} selected games with at least one stored engine observation, ${p.uniqueMeasuredDecisions} distinct measured moves. ${p.completedScannedGames??'Unknown'} games traversed; ${p.matchingGamesSeen??'unknown'} had matching decisions, ${p.sampledDecisionsInScan??'unknown'} of ${p.matchingDecisionsSeen??'unknown'} encountered decisions sampled. ${budget.attemptedPages}/${budget.maxPages} page attempts; up to ${budget.gameSlotsReserved}/${budget.maxGames} game slots reserved.`,
-      op.etaSeconds!==null&&op.phase!=='complete'?'Estimated '+op.etaSeconds+' seconds of remaining active analysis; timing may vary.':op.remainingProcessingSeconds!==undefined?'Estimated '+op.remainingProcessingSeconds+' seconds of remaining processing; shared-engine wait is unknown.':null,
+      op.etaSeconds!==null&&op.phase!=='complete'?'Conditional estimate: roughly '+op.etaSeconds+' seconds remaining if the observed pace holds.':op.remainingProcessingSeconds!==undefined?'Estimated '+op.remainingProcessingSeconds+' seconds of remaining processing; shared-engine wait is unknown.':null,
       j.reason,!j.progressCurrent?'Counts refer to the last verified archive checkpoint, not a current verified status.':null].filter(Boolean).join(' ');
     return {kind:'career-analysis-job',status:j.status,careerAnalysisJobToken,scope:{filters:j.scope.filters??{},positionFocus:j.progress.positionFocus??j.scope.positionFocus??null},
       progress:p,operationProgress:op,progressVerifiedAt:j.verifiedAt,progressCurrent:j.progressCurrent,budget,canResume:j.status==='paused'&&j.progressCurrent&&!exhausted(j),
@@ -213,7 +216,7 @@ export function createCareerBackgroundJobs({now=Date.now,pollMs=LIMIT.pollMs}={}
       const careerAnalysisJobToken=randomBytes(32).toString('base64url'),at=now();
       jobs.set(hash(careerAnalysisJobToken),{archiveKey,scope,read,sample,acquire:ctx.acquireBackgroundEngine,runtime:{enginePath:ctx.enginePath},progress,verifiedAt:at,progressCurrent:true,
         startedAt:at,lastProgressMs:null,timedGames:0,activePageMs:0,inFlightSlots:0,partialPhase:null,
-        wallIntervals:0,wallMs:0,wallGames:0,previousCommitAt:null,
+        wallIntervals:0,wallMs:0,wallGames:0,wallMaxMs:0,previousCommitAt:null,
         initialPages:progress.completedPages,maxPages,maxGames,attemptedPages:0,gameSlotsReserved:0,deadline:at+LIMIT.runtimeMs,lastRun:-Infinity,touched:at,status:'queued',reason:null,request:null,controller:null,commitDispatched:false});
       schedule();return status({careerAnalysisJobToken});
     }finally{starting.delete(archiveKey);}

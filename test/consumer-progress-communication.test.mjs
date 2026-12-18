@@ -7,12 +7,12 @@ import {createOvernightConsumerExtension} from '../src/consumer-overnight.mjs';
 
 test('real MCP initialize and status calls communicate measured progress without inventing ETA',async t=>{
   const archiveToken='A'.repeat(43);
-  let phase='active',status='running',completedUnits=2,totalUnits=10,etaSeconds=96,observedRatePerSecond=8/96;
+  let phase='active',status='running',completedUnits=2,totalUnits=10,etaSeconds=96,observedRatePerSecond=8/96,etaBasis='measured completed-month throughput';
   const snapshot=()=>({kind:'career-history-job',jobToken:archiveToken,status,
     summary:'4 completed games committed. Partial statistics are available.',
     pollAfterSeconds:5,
     operationProgress:{phase,completedUnits,totalUnits,unit:'months',observedRatePerSecond,etaSeconds,
-      etaBasis:'measured completed-month throughput',lastProgressAt:null,elapsedSeconds:24}});
+      etaBasis,lastProgressAt:null,elapsedSeconds:24}});
   const forbidden=()=>{throw Error('No external providers or engines in this formatting fixture.');};
   const jobs={start:forbidden,status:forbidden,cancel:forbidden,archiveStart:forbidden,archiveStatus:snapshot,
     archiveResume:forbidden,archiveRefresh:forbidden,archiveCancel:forbidden,archiveReport:forbidden,archiveDelete:forbidden};
@@ -52,7 +52,11 @@ test('real MCP initialize and status calls communicate measured progress without
   assert.match(text,/Waiting for shared engine capacity/);
   assert.doesNotMatch(text,/Estimated remaining time:/);
   phase='waiting-provider';text=await read();assert.match(text,/Waiting for the data provider/);
-  phase='queued';text=await read();assert.match(text,/not necessarily processing yet/);
+  phase='queued';text=await read();assert.match(text,/not necessarily processing yet/);assert.doesNotMatch(text,/Estimated remaining time:/);
+  etaBasis='Conditional estimate from consecutive completed commit intervals during unblocked self-queue; new competing work may change it.';
+  text=await read();assert.match(text,/Estimated remaining time:/);assert.doesNotMatch(text,/not reliably estimable/);
+  etaBasis='recent-commit-to-commit-pace-if-it-holds; empirical range, not guaranteed';
+  text=await read();assert.match(text,/Estimated remaining time:/);
   phase='paused';status='paused';
   text=await read();
   assert.match(text,/Paused; not processing/);assert.doesNotMatch(text,/Check status again|Estimated remaining time:/);

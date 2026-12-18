@@ -93,7 +93,9 @@ test('actual MCP default summary/full parity, exact optional rating and Wrapped 
   parity(summary,full);assert.deepEqual(omitReceipt(c.structuredContent),omitReceipt(summary));
   // Full is exactly the existing trusted report plus ordinary generated visuals.
   const source=attachArchiveEngineObservations(archive.report(jobToken),archive.engineProgress(jobToken));
-  const {visualReceipt,visualOptions,...fullPayload}=full;assert.deepEqual(fullPayload,JSON.parse(JSON.stringify(source)));
+  const {visualReceipt,visualOptions,attribution,...fullPayload}=full;
+  assert.deepEqual(attribution,{label:'Analyzed with OpenChess',url:'https://github.com/omnmlr/open-chess'});
+  assert.deepEqual(fullPayload,JSON.parse(JSON.stringify(source)));
   assert.match(a.content[0].text,/Omitted fields/);assert.match(a.content[0].text,/detail:"full"/);
   assert.ok(a.content.some(x=>x.type==='text'&&x.text.includes(summary.visualReceipt)));
   for(const option of summary.visualOptions.filter(x=>x.type==='rating-history'||x.title==='Chess Wrapped')){

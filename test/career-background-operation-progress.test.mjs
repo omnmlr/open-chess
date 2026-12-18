@@ -56,12 +56,16 @@ test('career operation measures committed active page throughput, excludes queue
     assert.equal(active.operationProgress.phase,'active');
     assert.equal(active.operationProgress.etaSeconds,4);
     assert.equal(active.operationProgress.observedRatePerSecond,1);
+    clock+=12000;
+    const stale=q.status(key).operationProgress;
+    assert.equal(stale.etaSeconds,null);assert.equal(stale.completedUnits,4);
+    assert.equal(stale.lastProgressAt,waiting.operationProgress.lastProgressAt);
     releaseSecond();
     const complete=await until(()=>q.status(key),x=>x.status==='complete');
     assert.equal(complete.operationProgress.completedUnits,8);
     assert.equal(complete.operationProgress.etaSeconds,0);
-    assert.equal(complete.operationProgress.observedRatePerSecond,1);
-    assert.equal(complete.operationProgress.elapsedSeconds,78);
+    assert.equal(complete.operationProgress.observedRatePerSecond,0.4);
+    assert.equal(complete.operationProgress.elapsedSeconds,90);
   }finally{releaseFirst?.();releaseSecond?.();q.close();}
 });
 test('legacy count and uncertain progress never fabricate ETA/rate; reconciled commit may update last progress but not measured rate',async()=>{
