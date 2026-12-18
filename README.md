@@ -10,9 +10,9 @@ Free. Open source. No software installation required for supported hosted connec
 learn together and shape friendly challenges and tournaments.
 [Share an idea](https://github.com/omnmlr/open-chess/issues) · [Star OpenChess](https://github.com/omnmlr/open-chess)
 
-[![Watch the OpenChess launch film](assets/readme/launch-preview.jpg)](assets/readme/launch-film.mp4)
+[![Watch the OpenChess launch film](assets/readme/launch-preview.jpg)](https://htmlpreview.github.io/?https://github.com/omnmlr/open-chess/blob/d5cd508d03cb03415d2a0dd5256f0fac32669b42/assets/readme/watch.html)
 
-**[Watch the launch film](assets/readme/launch-film.mp4)** · [Download MP4](https://raw.githubusercontent.com/omnmlr/open-chess/main/assets/readme/launch-film.mp4) · 56 seconds · 1080p
+**[Watch the launch film](https://htmlpreview.github.io/?https://github.com/omnmlr/open-chess/blob/d5cd508d03cb03415d2a0dd5256f0fac32669b42/assets/readme/watch.html)** · [Download MP4](https://raw.githubusercontent.com/omnmlr/open-chess/main/assets/readme/launch-film.mp4) · 56 seconds · 1080p
 
 ---
 
