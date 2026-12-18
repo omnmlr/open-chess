@@ -11,7 +11,7 @@ Chess first, interface second. A quiet editorial layout that belongs inside an A
 ## Rules
 - Start with the one thing the user asked for: board, rating trend, insight, or next lesson. Put supporting metrics underneath.
 - Use typography and spacing rather than repeated cards. Headings 22–29px, primary numbers 34–50px, body 14px, supporting labels 12px. System font and tabular numbers. No tiny technical labels as the primary text.
-- Light and dark colors are host-aware. Use the same tokens in both views; no remote font or asset requests.
+- Light and dark colors are host-aware. Use the same tokens in both views; no remote font or asset requests. Dark mode uses pure black (`#000000`) for the main canvas, `#121212` for secondary surfaces and selected controls, `#222222` for subtle separators, `#FFFFFF` for primary typography, `#A1A1AA` for secondary text, and `#719BC1` for analytical chart accents. Do not substitute charcoal or obsidian backgrounds. Keep white light-mode surfaces, the knight mark, and clear chessboard contrast. Use accessible focus outlines independently of subtle separators.
 - A single scroll boundary for long embeds. Never stack multiple vertical scrolling panels. Preserve bounded embed sizing; keep important controls visible.
 - Keep the board large, square and responsive. Clock controls must not compete with the board. Preserve legal moves, promotion, focus, replay, engine output, orientation, and all host action contracts.
 - Show a rating pool selector when multiple pools exist. Never combine unrelated pools or make fictional all-career claims. A comparison tab may contain only currently supported comparisons; do not imply arbitrary filters work until backend support exists.
