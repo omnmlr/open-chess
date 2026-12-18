@@ -70,18 +70,25 @@ def calibration(rows,pred):
         bins.append(item)
     return bins
 
-def cluster_mse_improvement(rows,raw,selected):
+def cluster_mse_improvement(rows,raw,selected,cluster_of=None):
     _,y,w=arrays(rows)
-    groups=defaultdict(float)
+    groups=defaultdict(float);weights=defaultdict(float)
     for r,d,weight in zip(rows,(raw-y)**2-(selected-y)**2,w):
-        groups[r["key"]]+=float(d)*float(weight)
+        k=r["key"] if cluster_of is None else cluster_of[r["key"]]
+        groups[k]+=float(d)*float(weight);weights[k]+=float(weight)
     values=np.array([groups[k] for k in sorted(groups)],dtype=float)
     if not len(values):return None
     rng=np.random.default_rng(20261218)
-    samples=values[rng.integers(len(values),size=(1000,len(values)))].mean(axis=1)
+    picks=rng.integers(len(values),size=(1000,len(values)))
+    if cluster_of is None:
+        # Original pilot exact behavior: each game's aggregate weight is one.
+        samples=values[picks].mean(axis=1)
+    else:
+        counts=np.array([weights[k] for k in sorted(groups)],dtype=float)
+        samples=values[picks].sum(axis=1)/counts[picks].sum(axis=1)
     return [num(np.quantile(samples,.025)),num(np.quantile(samples,.975))]
 
-def fit_pool(rows,pool):
+def fit_pool(rows,pool,window_of=None):
     train=[r for r in rows if r["pool"]==pool and r["split"]=="train"]
     val=[r for r in rows if r["pool"]==pool and r["split"]=="validation"]
     test=[r for r in rows if r["pool"]==pool and r["split"]=="test"]
@@ -110,11 +117,15 @@ def fit_pool(rows,pool):
     }.items():
         sub=[test[i] for i in ix]
         subgroups[name]={"stockfish":score(sub,p_raw[ix]),"selected":score(sub,p_model[ix])}
-    return {"pool":pool,"training":len(train),"validation":len(val),"heldOut":len(test),
+    result={"pool":pool,"training":len(train),"validation":len(val),"heldOut":len(test),
       "validationCandidates":val_metrics,"selected":chosen,"heldOutMetrics":test_metrics,
       "stockfishCalibrationBins":calibration(test,p_raw),"selectedCalibrationBins":calibration(test,p_model),
       "sampledGameClusterBootstrapSquaredErrorImprovement95":cluster_mse_improvement(test,p_raw,p_model),
       "heldOutSubgroups":subgroups}
+    if window_of:
+        result["sampledWindowClusterCount"]=len({window_of[r["key"]] for r in test})
+        result["sampledWindowClusterBootstrapSquaredErrorImprovement95"]=cluster_mse_improvement(test,p_raw,p_model,window_of)
+    return result
 
 def main():
     root=Path(sys.argv[1])
@@ -126,9 +137,10 @@ def main():
     if any(g["selectionHash"]!=m["selectionHash"] or g["scoringSourceSha"]!=m["scoringSourceSha"] for g in games):
         raise ValueError("Scoring source mismatch")
     rows=rows_from(games,labels["results"])
+    window_of={s["key"]:s["source"]["path"]+":"+str(s["source"]["group"]) for s in m["selection"] if "source" in s}
     out={"selectionHash":m["selectionHash"],"metric":m["metric"],
       "interpretation":"Observed human final score from actual played positions, not unplayed counterfactuals. WDL is a self-play reference. Game-level weights and distinct temporal pools; no product human odds claim.",
-      "observations":len(rows),"pools":[fit_pool(rows,p) for p in m.get("pools",["blitz","rapid"])]}
+      "observations":len(rows),"pools":[fit_pool(rows,p,window_of) for p in m.get("pools",["blitz","rapid"])]}
     (root/"outcome-evaluation.json").write_text(json.dumps(out,indent=2,ensure_ascii=False,allow_nan=False)+"\n")
     print(json.dumps({"n":len(rows),"pools":[{k:v for k,v in p.items() if k in ("pool","selected","heldOutMetrics")} for p in out["pools"]]},indent=2))
 if __name__=="__main__":main()

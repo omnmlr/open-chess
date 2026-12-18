@@ -146,12 +146,14 @@ def intervals(rows,pred,q):
         "individualCoverage":fnum(np.mean(cover)),
         "jointGameCoverage":fnum(np.mean([all(v) for v in groups.values()]))}
 
-def clustered_delta_bootstrap(rows,pred,base):
+def clustered_delta_bootstrap(rows,pred,base,cluster_of=None):
     """Within-test sampled-game bootstrap, not a population confidence claim."""
     if len(rows)<2:return None
     by=defaultdict(list)
     delta=np.abs(base-labels(rows))-np.abs(pred-labels(rows))
-    for row,val in zip(rows,delta):by[row["key"]].append(float(val))
+    for row,val in zip(rows,delta):
+        k=row["key"] if cluster_of is None else cluster_of[row["key"]]
+        by[k].append(float(val))
     groups=[by[k] for k in sorted(by)]
     sums=np.array([sum(x) for x in groups]); lengths=np.array([len(x) for x in groups])
     rng=np.random.default_rng(SEED)
@@ -233,6 +235,14 @@ def evaluate_pool(pool,all_rows,selection):
                 "interval":intervals(subset,predictions[ix],q)
             }
         summary["testSubgroups"][key]=group
+    # More conservative source-window clustering for the separately
+    # predeclared multi-window Parquet study. It supplements the per-game
+    # bootstrap and is not used in model selection or rating gates.
+    window_of={s["key"]:s["source"]["path"]+":"+str(s["source"]["group"])
+               for s in selection if "source" in s}
+    if window_of:
+        summary["sampledWindowClusterCount"]=len({window_of[r["key"]] for r in test})
+        summary["sampledWindowClusterBootstrapMaEImprovement95"]=clustered_delta_bootstrap(test,predictions,base,window_of)
     ints=summary["interval"]
     g={
       "testMAEatMost200":test_metric["mae"]<=200,

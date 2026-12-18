@@ -138,3 +138,44 @@ long-game latency observation, not a public release, named assistant test
 or throughput guarantee. The temporary checkpoint file and helper state
 were removed after the acceptance run, and no existing profile or data
 was modified.
+
+## Actual ARM native public avatar enrichment, no additional review
+
+On Dec 18, 2026 the existing isolated pilot hosted a temporary private stage
+of exact candidate `dd449650cc39f0286e0bf3391f0bb306f4ab7eb8`
+(tree `f5789d73cb4611418501219b185dfe48e6f7f907`). The new pinned
+`jpeg-js` package installed through the checked-in npm lockfile with lifecycle
+scripts disabled; no new cloud resource was created. Native helper and consumer
+were separate unprivileged services with a private mode-0660 Unix socket,
+combined cgroup 400 MiB/60% CPU, helper 192 MiB/40% CPU/24 tasks, main
+384 MiB and one engine slot. The ordinary pilot services remained active.
+
+`scripts/qualify-personalized-public-review.mjs` performed one ordinary
+retrieval of the documented public daily game `daily/28103371`, four actual
+Stockfish 19 reviewed half-moves, then the requested on-demand matchup
+visual. After the configured provider cooldown, the same-game explicit
+avatar lookup returned a real current public 48×48 black-player JPEG
+thumbnail (1,497 bytes) while the white player's photo was unavailable.
+The source identities, 1,306/2,061 **post-game** ratings, 0–1 result and
+3 days/move were verified. The existing visual receipt plus matching public
+game token added the photo without repeating engine analysis. Explicit
+anonymization removed names and photo; named share mode and default local
+anonymous behavior passed.
+
+| Observation | Measured |
+| --- | --- |
+| Ordinary public lookup | 3.323 s |
+| Explicit photo lookup (after cooldown) | 3.075 s |
+| Reviewed plies | 4/178, intentionally partial |
+| Main memory peak | 378,257,408 bytes |
+| Helper memory peak | 76,365,824 bytes |
+| Combined memory peak | 419,250,176 bytes |
+| Memory max-bound events, OOM, kills | All zero in this single run |
+| Temporary runtime | 56.890 s main service; private helper and state removed |
+
+These results verify actual authorized public provider and native ARM JPEG
+processing under existing resource limits. They are not a guarantee of
+provider availability, broad concurrency, image rights for public
+redistribution, or named consumer-host rendering. No raw photo was committed
+or public endpoint changed. The independent browser evidence separately
+covers named/anonymous PNGs and full/partial review scope.

@@ -87,7 +87,10 @@ metrics and release gates from `mathematics.md`, now separately for
 Bullet, Blitz and Rapid. No tuning on the earlier held-out data or these
 new held-out games. Report pool-median and contextual opponent-rating
 baselines, error distributions, calibration, abstention/coverage, rating
-and length subgroups, and game-cluster bootstrap. Preserve exact source
+and length subgroups, and game-cluster bootstrap. Also report a source
+row-group-window cluster bootstrap as a sensitivity to within-window
+dependence (few clusters, no formal population coverage). It will not be
+used to select a model or tune thresholds. Preserve exact source
 receipts, selection manifest and anonymized output.
 
 Optional cross-study comparison of aggregate results is descriptive
