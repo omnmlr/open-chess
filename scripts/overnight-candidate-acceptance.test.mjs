@@ -281,7 +281,7 @@ test('MCP consumer: anonymous integrated capability discovery and real natural-t
     const by=n=>listed.find(x=>x.name===n);
     assert.match(by('start_learning').description,/teach|new player/i);
     assert.match(by('analyze_chess_history').title+' '+by('analyze_chess_history').description,/rapid.*blitz/i);
-    const insightsUri=by('analyze_chess_history')._meta.ui.resourceUri;
+    const insightsUri=by('show_career_overview')._meta.ui.resourceUri;
     for(const tool of [by('start_learning'),by('analyze_chess_history')]){
       const result=await client.readResource({uri:tool._meta.ui.resourceUri});
       assert.equal(result.contents[0].mimeType,'text/html;profile=mcp-app');assert.deepEqual(result.contents[0]._meta.ui.csp.connectDomains,[]);

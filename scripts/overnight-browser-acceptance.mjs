@@ -93,7 +93,7 @@ try{
   const start=await call('start_learning',{mode:'beginner'});assert.ok(!start.isError,JSON.stringify(start));
   const actionArgs={name:'advance_learning',session:start.structuredContent.session,action:'answer',answer:'0'};
   const actionResult=await call('advance_learning',{session:actionArgs.session,action:'answer',answer:'0'});assert.ok(!actionResult.isError,JSON.stringify(actionResult));
-  const insightHtml=await resource('analyze_chess_history'),boardHtml=await resource('start_learning');
+  const insightHtml=await resource('show_career_overview'),boardHtml=await resource('start_learning');
   for(const width of [320,390,800])for(const theme of ['light','dark']){
     const out=await launch(hostProgram({asset:insightHtml,tool:history,width,theme,probe:insightsProbe}),width,theme,'insights');
     assert.equal(out.viewport,width);assert.ok(out.maxWidth<=width,JSON.stringify(out));assert.equal(out.theme,theme);
