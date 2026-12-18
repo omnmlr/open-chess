@@ -10,6 +10,7 @@ import {readReviewPracticeReceipt} from './premium-game-review.mjs';
 import {proveCheckingKnightForks} from './review-tactical-geometry.mjs';
 
 export const PERSONAL_LEARNING_LIMIT=6;
+const PERSONAL_FORK_PROOF_LIMIT=12;
 const ID=/^[0-9a-f]{32}$/;
 const UCI=/^[a-h][1-8][a-h][1-8][qrbn]?$/;
 export function personalPositionKey(fen){
@@ -75,6 +76,38 @@ export function verifiedPersonalMates({games,player,engineEvidence,limit=PERSONA
       if(!solutions.length)continue;
       seen.add(id);rows.push({id,fen,ply:decision.ply,solutions,kind:'defend-mate-one'});
       if(rows.length>=limit)break;
+    }
+  }
+  // The measured better candidate and its verified geometry only select roots
+  // for the same exact all-reply proof used by individual reviewed games.
+  // Keep established mate/defense priority and bound additional proof work.
+  let forkCandidates=0;
+  forkSearch: for(const game of games){
+    if(rows.length>=limit)break;
+    for(const d of measured.get(careerGameKey(game))??[]){
+      if(d.finalPosition||!(d.cpLoss>=100||d.expectedScoreLoss>=0.1)||
+        !d.motifCandidates?.includes('fork-geometry')||typeof d.bestUci!=='string'||!UCI.test(d.bestUci)||
+        !/^N.*\+$/.test(d.bestSan??'')||d.legalMoves<2||d.legalMoves>80||
+        !Number.isSafeInteger(d.ply)||d.ply<1||d.ply>game.plies.length)continue;
+      const played=game.plies[d.ply-1];
+      if(!played||played.ply!==d.ply||played.before!==d.fen||played.uci===d.bestUci)continue;
+      const fen=checkedBoard(d.fen).fen(),positionKey=personalPositionKey(fen);
+      if(seen.has(positionKey))continue;
+      if(forkCandidates>=PERSONAL_FORK_PROOF_LIMIT)break forkSearch;
+      forkCandidates++;
+      try{
+        // Cheap standalone gate first; ordinary or capturable geometry never
+        // needs a second replay. The full actual historical root is essential
+        // because a valid-looking standalone fork could instead draw by repetition.
+        const standalone=proveCheckingKnightForks({fen}),keys=p=>p.solutions.map(x=>x.uci).sort();
+        const solutions=keys(standalone);
+        if(standalone.status!=='exact-enumeration'||!solutions.length||solutions.length>32||
+          !solutions.includes(d.bestUci)||solutions.includes(played.uci))continue;
+        const history=proveCheckingKnightForks({fen:game.startFen,moves:game.plies.slice(0,d.ply-1).map(x=>x.uci)});
+        if(history.status!=='exact-enumeration'||JSON.stringify(keys(history))!==JSON.stringify(solutions))continue;
+        seen.add(positionKey);rows.push({id:personalDrillKey(fen,'checking-knight-fork'),fen,ply:d.ply,solutions,kind:'checking-knight-fork'});
+        if(rows.length>=limit)break forkSearch;
+      }catch{/* Unproved or incompletely replayable candidate remains comparison evidence. */}
     }
   }
   return {rows,comparisonOnly:extracted.filter(x=>x.kind==='candidate-comparison'&&!seen.has(personalPositionKey(x.fen))).length};

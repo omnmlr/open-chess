@@ -86,7 +86,7 @@ export function overnightLocalTools({op,withDb}){
       focus:z.enum(LEARNING_FOCI).optional(),difficulty:z.enum(['beginner','intermediate','advanced']).optional(),query:z.string().max(80).optional(),
       limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(500).optional()
     },x=>getLearning().library(x)),
-    start_personal_practice:tool('Practice exactly proven missed immediate checkmates or failures to defend against mate in one from your completed games. The returned exercise is familiar practice, not a fresh independent assessment.',{
+    start_personal_practice:tool('Practice exactly proven missed immediate checkmates, failures to defend against mate in one or qualifying missed checking knight forks from your completed games. The returned exercise is familiar practice, not a fresh independent assessment.',{
       pgn:z.string().min(1).max(2*1024*1024),player:name,session:session.optional(),minutes:z.number().int().min(2).max(120).optional(),limit:z.number().int().min(1).max(6).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),permitted,...engineScope
     },async({pgn,player,permitted,engineSample,maxGames,maxMoves,nodes,...opts},{signal}={})=>{
       const {games}=normalizeCareerPgns(pgn);
