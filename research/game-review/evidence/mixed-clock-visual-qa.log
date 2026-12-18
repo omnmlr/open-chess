@@ -1,0 +1,7 @@
+{"view":"Performance comparison","scope":"4 vs 4 selected games · observed, not causal · Pooled clock values unadjusted · Trouble: pre-clock ≤ max(10s, min(60s, 10% initial))","rows":[["Game score",50,50,"%",4,4],["Win rate",0,0,"%",4,4],["Unadjusted pooled median move time",10,30,"s",4,4],["Unadjusted pooled median estimated budget consumed per move",5.56,5,"%",4,4],["Unadjusted pooled games reaching relative clock trouble",25,75,"%",4,4],["Time-forfeit loss rate",0,0,"%",4,4]]}
+{"label":"april-may-performance","width":390,"theme":"dark","height":546,"scrollWidth":390,"mode":"normal"}
+{"label":"april-may-performance","width":800,"theme":"dark","height":535,"scrollWidth":800,"mode":"normal"}
+{"view":"Time management","scope":"4 vs 4 selected games · observed, not causal · Pooled clock values unadjusted · Trouble: pre-clock ≤ max(10s, min(60s, 10% initial))","rows":[["Unadjusted pooled median move time",10,30,"s",4,4],["Unadjusted pooled median estimated budget consumed per move",5.56,5,"%",4,4],["Unadjusted pooled games reaching relative clock trouble",25,75,"%",4,4],["Time-forfeit loss rate",0,0,"%",4,4]]}
+{"label":"april-may-clock","width":390,"theme":"dark","height":437,"scrollWidth":390,"mode":"normal"}
+{"label":"april-may-clock","width":800,"theme":"dark","height":425,"scrollWidth":800,"mode":"normal"}
+PASS: actual local MCP archive comparison on controlled eight-game April/May mixed-pool fixture; four dark browser cases; no clipping or nested scrolling

@@ -19,3 +19,18 @@ Run `OPENCHESS_TEST_STOCKFISH=/absolute/path/to/stockfish node --test test/trans
 2. Integrated actual resolver `a15202b` accepted one synthetic provider object with Alice/Bob as the participants (reported ratings 1200/1400) and its exact selected public ID `live/1001`, but a contradictory PGN listed Charlie/Diana with ratings 2999/501. It output Alice rated 2999, Bob rated 501, both labelled PGN-header. This is a real metadata ownership correctness failure on inconsistent provider data, not an allegation about either chess provider’s real records. Escalated to the resolver owner to reject known cross-side/name contradictions and use PGN-derived ratings only when the associated participant can be established. Resolver owner fixed this in `6c16af6ab32222c1aef80c70f2f44b5eae57311a`. Independent retest of the exact original contradictory case and swapped sides rejected with `invalid_provider_data`; matching case-insensitive sides preserved correct PGN provenance and ambiguous/missing names did not retain PGN Elo. The four independent native MCP tests and thirteen resolver/presentation tests passed **17/17** on the fixed candidate (no skips). The test suite includes Lichess identity conflict, existing canonical replay, opt-in photo and failure paths. The independent isolated test tree was `d1f19dccc8e58f6d21c5903fcba7a67ac5602deb` (fix plus QA artifacts).
 
 Name/image hiding in the visual presentation is not deanonymization-proof, public profile thumbnails are current rather than historical, and source-reported ratings are not estimates of current ability. The actual provider and engine access already established by other lanes is separate evidence. No actual host rendered this QA harness.
+
+## Post-correction mixed timing chart
+
+On source checkpoint `a8099ce`, an independent reviewer used actual localhost
+MCP `compare_full_chess_history` with a controlled eight-game archive and
+selected both Performance comparison and Time management using the returned
+visual receipts. Real Chromium desktop/mobile fixture hosting rendered four
+dark cases (390 and 800 CSS pixels). Width matched the viewport throughout;
+no nested scrollbars, clipped table cells or horizontal overflow. Clock-only
+heights were 437/425 px, full comparison 546/535 px. The new scope labels
+wrapped legibly, preserved the pure-black base, and disclosed the relative
+threshold and the unadjusted 10 versus 30-second pooled values. Exact approved
+game card artwork was untouched. The [observed log](evidence/mixed-clock-visual-qa.log)
+contains rendered dimensions and selected content; this is not a commercial
+client rendering qualification.
