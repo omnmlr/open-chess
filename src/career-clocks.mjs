@@ -14,6 +14,7 @@ export function careerPhase(ply,fen) {
   return ply<=20?'opening':'middle';
 }
 export const careerTroubleSeconds=({base})=>Math.max(10,Math.min(60,base*0.1));
+export const CAREER_TROUBLE_RULE='Observed pre-move clock <= max(10s, min(60s, 10% of initial time)); relative heuristic, not a fixed below-60s threshold.';
 
 /** Conservative per-color move clock accounting. PGN `%clk` is time remaining
  * AFTER the corresponding move. Use adjacent observations for the *same player*.

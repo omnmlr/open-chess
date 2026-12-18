@@ -44,6 +44,16 @@ SQLite. There is no fixed total game-count cap.
   measured clock/engine observations, not a fictitious phase assignment to
   entire games. Opening lists and trend charts show bounded display rows;
   filtered totals and underlying archive are not truncated.
+- For timing comparisons, the observed relative clock-trouble indicator means
+  at least one pre-move clock at or below max(10 seconds, min(60 seconds, 10%
+  of the initial time)). A 180-second game therefore uses 18 seconds; a
+  600-second game uses 60 seconds. This is distinct from questioning which
+  moves had a strictly below-60-second clock. Games without observed pre-move
+  clocks are excluded from the trouble-rate denominator. A mixed-pool cohort
+  retains its unadjusted median clock consumption and trouble rate, but the
+  clock difference is withheld and each side's broad pool observations are
+  reported separately. Even like broad pools can contain different exact
+  controls; use an explicit decision-time investigation for matched contexts.
 - A separate private evidence page is capped at 100 records or 2 MiB and
   paginates by timestamp and source key for optional later engine measurement.
   Engine search stays in the existing shared admission budget. Full basic

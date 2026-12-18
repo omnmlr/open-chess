@@ -105,7 +105,26 @@ function investigationText(r){
   lines.push(...(r.limitations??[]).slice(0,4));
   return lines.join('\n');
 }
-const comparisonText=r=>r.kind!=='career-comparison'?r.summary:[`${r.left.label}: ${r.left.games} games (${r.left.scorePercentage??'unknown'}% score). ${r.right.label}: ${r.right.games} games (${r.right.scorePercentage??'unknown'}% score).`,...r.metrics.slice(0,12).map(x=>`${x.label}: ${x.left??'unavailable'} vs ${x.right??'unavailable'} ${x.unit??''}. ${x.meaning??''}`),...r.limitations].join('\n');
+function comparisonText(r){
+ if(r.kind!=='career-comparison')return r.summary;
+ const clockMetricIds=new Set(['move-time','budget-share','time-trouble']);
+ const sampleUnit=x=>['move-time','budget-share','engine-loss','large-engine-loss'].includes(x.id)?'moves':'games';
+ const lines=[`${r.left.label}: ${r.left.games} games (${r.left.scorePercentage??'unknown'}% score).`,`${r.right.label}: ${r.right.games} games (${r.right.scorePercentage??'unknown'}% score).`];
+ if(r.metrics.some(x=>clockMetricIds.has(x.id))&&r.clockScope)lines.push(r.clockScope.meaning);
+ for(const x of r.metrics.slice(0,12))lines.push(`${x.label}: ${x.left??'unavailable'} vs ${x.right??'unavailable'} ${x.unit??''}. Evidence: ${x.leftN??'unknown'} vs ${x.rightN??'unknown'} ${sampleUnit(x)}. ${x.meaning??''}`);
+ if(r.metrics.some(x=>clockMetricIds.has(x.id))&&r.clockScope){
+  for(const side of [r.left,r.right]){
+   for(const p of side.pools.slice(0,6)){
+    const c=p.clock;
+    if(!c)continue;
+    lines.push(`${side.label} · ${p.source} ${p.timeClass} (${p.rated===true?'rated':p.rated===false?'unrated':'rating status unknown'}): ${p.games} games; observed ${r.phase?r.phase+' ':''}median ${c.medianSeconds??'unavailable'}s (${c.elapsedMoves??'unknown'} elapsed intervals).${r.phase?'':` Relative clock trouble: ${c.troubleGames??'unknown'}/${c.observedPreClockGames??'unknown'} games with pre-move clock evidence.`}`);
+   }
+   if(side.pools.length>6)lines.push(`${side.label}: ${side.pools.length-6} additional broad pools in structured evidence; narrow the period or pool for details.`);
+  }
+ }
+ lines.push(...r.limitations);
+ return lines.join('\n');
+}
 const skillText=playerSkillText;
 const engineRuntime=(ctx,nodes=8_000)=>({enginePath:ctx.enginePath,nodes:Math.max(1000,Math.min(nodes,ctx.reviewNodes??nodes)),timeoutMs:9_000,signal:ctx.signal});
 const learningText=r=>learningStepText(r,{includeContinuation:true});

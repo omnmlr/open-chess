@@ -2,7 +2,7 @@
  * and no raw collection is loaded into JS. Chart lists are bounded, not the
  * underlying population. Only local/trusted SQLite callers use this module. */
 import {wilson95} from './evidence-model.mjs';
-import {CAREER_TIME_CLASSES} from './career-clocks.mjs';
+import {CAREER_TIME_CLASSES,CAREER_TROUBLE_RULE} from './career-clocks.mjs';
 const validTime=x=>Number.isSafeInteger(x)&&x>=0&&x<=Date.UTC(9999,11,31);
 const round=(n,p=1)=>Number.isFinite(n)?Math.round(n*10**p)/10**p:null;
 const pct=(a,b)=>b?round(100*a/b):null;
@@ -74,14 +74,14 @@ function sqlSummary(db,where,args,{compact=false,complete}={}){
   const tci=wilson95(clockRaw.trouble_games,clockRaw.before_games);
   const clock={games:clockRaw.clock_games,moves:clockRaw.moves,playerMoves:raw.moves,medianSeconds:sqlMedian(db,clockBase,'elapsed',clockRaw.moves,args),
     openingMedianSeconds:phases.opening.medianSeconds,middleMedianSeconds:phases.middle.medianSeconds,endgameMedianSeconds:phases.endgame.medianSeconds,phases,
-    estimatedThinkingSeconds:round(clockRaw.seconds,2),medianBudgetPercent:round(sqlMedian(db,clockBase,'relative_budget',clockRaw.budget_n,args),3),
+    estimatedThinkingSeconds:round(clockRaw.seconds,2),medianBudgetPercent:round(sqlMedian(db,clockBase,'relative_budget',clockRaw.budget_n,args),3),budgetObservedMoves:clockRaw.budget_n,
     timeTroubleMoves:clockRaw.trouble_n,observedRemainingMoves:clockRaw.remaining_n,timeTroubleMovePercentage:pct(clockRaw.trouble_n,clockRaw.remaining_n),
     observedClockGames:clockRaw.before_games,timeTroubleGames:clockRaw.trouble_games,timeTroubleGamePercentage:pct(clockRaw.trouble_games,clockRaw.before_games),
     timeTroubleGameInterval95:tci?[round(tci.lower*100),round(tci.upper*100)]:null,flaggedLosses:raw.flagged,missingElapsedMoves:raw.moves-clockRaw.moves,
     longestObservedMoves:all('SELECT c.gkey gameId,ply,san,phase,elapsed,remaining remainingBefore,relative_budget budgetPercent'+clockBase+' AND elapsed IS NOT NULL ORDER BY elapsed DESC,c.gkey,ply LIMIT 3'),
     clockExclusions:{adjustedMoves:clockRaw.adjusted,missingOrImpossibleClockMoves:clockRaw.impossible,noAdjacentSameColorClockMoves:clockRaw.gaps,unsupportedControlMoves:raw.moves-clockRaw.accounted},
     method:'Adjacent same-color post-move clocks and Fischer increment; first/missing/adjusted values excluded.',
-    timeTroubleRule:'Before move <= max(10s,min(60s,10% initial time)); heuristic.'};
+    timeTroubleRule:CAREER_TROUBLE_RULE};
   const colors=Object.fromEntries(['white','black'].map(c=>[c,rec(get('SELECT '+GAME_AGG+base+' AND color=?',c))]));
   const openings=all('SELECT opening_name name,eco,'+GAME_AGG+base+' AND opening_name IS NOT NULL GROUP BY opening_name,eco ORDER BY games DESC,name,eco LIMIT 12').map(x=>({name:x.name,eco:x.eco,...rec(x)}));
   const trendLimit=compact?12:24;

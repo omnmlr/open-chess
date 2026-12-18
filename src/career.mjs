@@ -2,7 +2,7 @@ import {archivePlayedTime} from './archive-index.mjs';
 import {filteredGames} from './store.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {CAREER_HISTORY_LIMITS,careerGameKey,selectCareerGames} from './career-history.mjs';
-import {careerClockRows,careerTimeClass,careerPhase,CAREER_TIME_CLASSES} from './career-clocks.mjs';
+import {careerClockRows,careerTimeClass,careerPhase,CAREER_TIME_CLASSES,CAREER_TROUBLE_RULE} from './career-clocks.mjs';
 import {extractCareerDrills,readCareerEngineEvidence} from './career-engine.mjs';
 import {identifyOpening} from './openings.mjs';
 
@@ -77,7 +77,7 @@ function clockSummary(rows){
   return {games,moves:elapsed.length,playerMoves:rows.reduce((n,x)=>n+x.moves,0),medianSeconds:median(elapsed.map(r=>r.elapsed)),
     openingMedianSeconds:phases.opening.medianSeconds,middleMedianSeconds:phases.middle.medianSeconds,endgameMedianSeconds:phases.endgame.medianSeconds,
     phases,estimatedThinkingSeconds:elapsed.length?round(elapsed.reduce((s,x)=>s+x.elapsed,0),2):null,
-    medianBudgetPercent:elapsed.length?round(median(elapsed.map(r=>r.relativeBudget*100)),3):null,
+    medianBudgetPercent:elapsed.length?round(median(elapsed.map(r=>r.relativeBudget*100)),3):null,budgetObservedMoves:elapsed.length,
     timeTroubleMoves:trouble.length,observedRemainingMoves:before.length,timeTroubleMovePercentage:pct(trouble.length,before.length),
     observedClockGames,timeTroubleGames:troubleGames,timeTroubleGamePercentage:pct(troubleGames,observedClockGames),
     timeTroubleGameInterval95:interval95(troubleGames,observedClockGames),
@@ -86,7 +86,7 @@ function clockSummary(rows){
     longestObservedMoves:rows.flatMap(x=>x.clocks.filter(c=>validNumber(c.elapsed)).map(c=>({gameId:x.id,ply:c.ply,san:c.san,phase:c.phase,elapsed:round(c.elapsed,2),remainingBefore:c.remainingBefore,budgetPercent:round(c.relativeBudget*100,2)}))).sort((a,b)=>b.elapsed-a.elapsed).slice(0,3),
     clockExclusions:{adjustedMoves:clocks.filter(r=>r.reason==='clock-adjustment').length,missingOrImpossibleClockMoves:clocks.filter(r=>r.reason==='missing-or-impossible-clock').length,noAdjacentSameColorClockMoves:clocks.filter(r=>r.reason==='no-adjacent-same-color-clock').length,unsupportedControlMoves:rows.reduce((n,x)=>n+(x.clocks.length?0:x.moves),0)},
     method:'adjacent same-color post-move clocks + Fischer increment; first move and missing/adjusted clocks excluded',
-    timeTroubleRule:'before move <= max(10s,min(60s,10% initial time)); includes increment users, heuristic only'};
+    timeTroubleRule:CAREER_TROUBLE_RULE};
 }
 function streaks(rows){
   let longestWin=0,longestLoss=0,win=0,loss=0;
@@ -199,7 +199,7 @@ function observations(a,b){
   add('Score',a.scorePercentage,b.scorePercentage,'%','Win = 1, draw = 0.5; descriptive sample, not rating-pool equivalence.');
   add('Median move time',a.clock.medianSeconds,b.clock.medianSeconds,'s','Only adjacent observed post-move clocks. Faster time controls are expected to take fewer seconds.');
   if(a.clock.moves&&b.clock.moves)add('Median share of estimated clock budget per move',a.clock.medianBudgetPercent,b.clock.medianBudgetPercent,'%','Per move relative to initial time plus 40 increments; a normalization heuristic.');
-  add('Games reaching time trouble',a.clock.timeTroubleGamePercentage,b.clock.timeTroubleGamePercentage,'%','Among games with observed pre-move remaining clocks; thresholds are time-control-relative.');
+  add('Games reaching time trouble',a.clock.timeTroubleGamePercentage,b.clock.timeTroubleGamePercentage,'%','Among games with observed pre-move remaining clocks. '+CAREER_TROUBLE_RULE);
   for(const [key,label] of [['openingMedianSeconds','Opening move time'],['middleMedianSeconds','Middlegame move time'],['endgameMedianSeconds','Endgame move time']])add(label,a.clock[key],b.clock[key],'s','Phase from ply count and non-pawn material; descriptive medians.');
   add('Flagged losses',a.clock.flaggedLosses,b.clock.flaggedLosses,'games','Explicit PGN time-forfeit evidence only; no inference from low clock alone.');
   if(a.engine.comparableMoves&&b.engine.comparableMoves){

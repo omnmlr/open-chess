@@ -1,6 +1,6 @@
 import {buildCareerReport,careerCohortFacts} from './career.mjs';
 import {careerGameKey,selectCareerGames} from './career-history.mjs';
-import {CAREER_TIME_CLASSES} from './career-clocks.mjs';
+import {CAREER_TIME_CLASSES,CAREER_TROUBLE_RULE} from './career-clocks.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {assessmentBandKey,groupAssessmentBands,rankObservedMissBands} from './assessment-strata.mjs';
 
@@ -154,7 +154,7 @@ function gamesFor(id,g){
   case 'advantage-conversion':return obs(observation('Wins after measured advantage',win.winPercentage,'%',e.winningPositionGames,'Sampled +200cp or positive mate estimate; not a guaranteed win.',win.winInterval95));
   case 'decision-quality':return obs(observation('Large measured losses',e.largeLossPercentage,'%',e.comparableMoves,'Among comparable sampled decisions; >=100cp loss, not human accuracy.'),observation('Median measured loss',e.medianCpLoss,'cp',e.comparableMoves,'Exact bounded engine searches.'));
   case 'pressure-performance':return obs(observation('Large losses in time trouble',e.underTimeTrouble?.largeLossPercentage,'%',e.underTimeTrouble?.moves,'Engine and clock measured decisions; position and time selection confound results.'),observation('Large losses outside time trouble',e.outsideTimeTrouble?.largeLossPercentage,'%',e.outsideTimeTrouble?.moves,'Measured decisions outside the clock-trouble threshold.'));
-  case 'time-management':return obs(observation('Games reaching recorded time trouble',c.timeTroubleGamePercentage,'%',c.observedClockGames,'Only games with observed clocks; lower is not intrinsically better.',c.timeTroubleGameInterval95),observation('Median observed move time',c.medianSeconds,'s',c.moves,'Adjacent annotated intervals.'),observation('Explicit time-forfeit losses',c.flaggedLosses,'games',g.games,'Recorded termination labels; no inference from an empty clock.'));
+  case 'time-management':return obs(observation('Games reaching recorded time trouble',c.timeTroubleGamePercentage,'%',c.observedClockGames,'Only games with observed pre-move clocks; lower is not intrinsically better. '+CAREER_TROUBLE_RULE,c.timeTroubleGameInterval95),observation('Median observed move time',c.medianSeconds,'s',c.moves,'Adjacent annotated intervals. Mixing time controls changes the unadjusted median; not a measure of thinking ability.'),observation('Explicit time-forfeit losses',c.flaggedLosses,'games',g.games,'Recorded termination labels; no inference from an empty clock.'));
   case 'opening-knowledge':return obs(observation('Median opening move time',c.openingMedianSeconds,'s',c.phases?.opening?.moves,'Clock evidence, not opening knowledge.'),observation('Median measured opening loss',phase.opening?.medianCpLoss,'cp',phase.opening?.moves,'Sampled engine decisions, not repertoire mastery.'));
   default:return [];
  }
@@ -334,16 +334,24 @@ const compareLimitations=[
  'Scores are win=1/draw=½/loss=0. Raw ratings from different source/time-control pools are not interchangeable.',
  'Differences are descriptive, not causal. Opposition, selection, clock annotations, opening difficulty, period and overlapping games may change conclusions.',
  'A phase selects observed move-level clock/engine measurements; game totals and outcomes describe whole games.',
- 'Missing measurements remain null, not zero. Engine estimates require comparable sampled conditions, and repeated moves within a game are dependent.'];
-function slim(report,label){
+ 'Missing measurements remain null, not zero. Engine estimates require comparable sampled conditions, and repeated moves within a game are dependent.',
+ 'Clock time is observed elapsed consumption, not pure thinking time. The median is not adjusted for source/control mix; even the same broad time class can include different initial times and increments.'];
+function slim(report,label,phase){
  if(report?.kind!=='career-insights'||!report.overall||!int(report.overall.games))throw new TypeError('Expected trusted internal career cohort report.');
  const x=report.overall;
+ const poolClock=p=>{
+   const c=p.clock??{},observed=phase?c.phases?.[phase]:c;
+   const count=v=>int(v)?v:null;
+   return {elapsedMoves:count(observed?.moves),medianSeconds:n(observed?.medianSeconds),
+     ...(!phase?{budgetObservedMoves:count(c.budgetObservedMoves),medianBudgetPercent:n(c.medianBudgetPercent),
+      observedPreClockGames:count(c.observedClockGames),troubleGames:count(c.timeTroubleGames),troubleGamePercentage:n(c.timeTroubleGamePercentage)}:{})};
+ };
  return {label:text(label,120)||'Group',games:x.games,wins:x.wins,draws:x.draws,losses:x.losses,scorePercentage:x.scorePercentage??null,scoreInterval95:x.scoreInterval95??null,
-  pools:(report.pools??[]).map(p=>({source:p.source,timeClass:p.timeClass,rated:p.rated,games:p.games,scorePercentage:p.scorePercentage,latestRating:p.ratingSummary?.latest?.rating??null,ratingBaseline:p.ratingBaseline??null}))};
+  pools:(report.pools??[]).map(p=>({source:p.source,timeClass:p.timeClass,rated:p.rated,games:p.games,scorePercentage:p.scorePercentage,latestRating:p.ratingSummary?.latest?.rating??null,ratingBaseline:p.ratingBaseline??null,clock:poolClock(p)}))};
 }
 export function compareCareerReports({leftReport,rightReport,leftLabel='Group A',rightLabel='Group B',phase}={}){
  if(phase!==undefined&&!['opening','middle','endgame'].includes(phase))throw new TypeError('Phase must be opening, middle or endgame.');
- const left=slim(leftReport,leftLabel),right=slim(rightReport,rightLabel);
+ const left=slim(leftReport,leftLabel,phase),right=slim(rightReport,rightLabel,phase);
  const a=leftReport.overall,b=rightReport.overall,ca=a.clock??{},cb=b.clock??{},ea=a.engine??{},eb=b.engine??{},metrics=[];
  function add(id,label,x,y,unit,ln,rn,meaning,leftInterval=null,rightInterval=null,comparable=true){
   const l=n(x),rr=n(y);if(l===null&&rr===null)return;
@@ -357,12 +365,20 @@ export function compareCareerReports({leftReport,rightReport,leftLabel='Group A'
     const p=left.pools[0],q=right.pools[0],same=p.source===q.source&&p.timeClass===q.timeClass&&p.rated===true&&q.rated===true;
     if(same&&p.ratingBaseline&&q.ratingBaseline)add('rating-baseline','Score above rating baseline',p.ratingBaseline.differencePoints,q.ratingBaseline.differencePoints,'pp',p.ratingBaseline.games,q.ratingBaseline.games,'Within the same rated provider pool; observed score minus logistic expected score. Model and sample dependent.');
   }
+ const mixedPools=left.pools.length>1||right.pools.length>1,singlePools=left.pools.length===1&&right.pools.length===1;
+ const sameBroadPool=singlePools&&['source','timeClass','rated'].every(k=>left.pools[0][k]===right.pools[0][k]);
+ const canShowRawClockDelta=singlePools;
+ const clockScope={mixedPools,sameBroadPool,compositionAdjusted:false,clockDeltaShownForSinglePoolsOnly:true,
+   leftPoolCount:left.pools.length,rightPoolCount:right.pools.length,phase:phase??null,relativeTroubleRule:CAREER_TROUBLE_RULE,
+   meaning:mixedPools?'At least one cohort mixes broad source/time-class/rating-status pools. Pooled clock medians and relative trouble rates are unadjusted descriptions of each selection; no pooled difference is shown. Inspect each side’s pool clock evidence. The pool mixture itself can change these values.':'Clock metrics describe each selection; a displayed raw difference is descriptive only. Even the same broad pool can combine different base times and increments. No exact-control, position or opponent matching is implied.'};
+ const clockMeaning=' Seconds reflect observed clock consumption, not pure thinking time. Exact controls may differ even within a broad pool.'+(mixedPools?' Unadjusted pooled values; no pooled delta.':'');
  const ap=phase?ca.phases?.[phase]:ca,bp=phase?cb.phases?.[phase]:cb;
- add('move-time',phase?'Median '+phase+' move time':'Median move time',ap?.medianSeconds,bp?.medianSeconds,'s',ap?.moves,bp?.moves,'Valid adjacent post-move clock observations.');
+ const clockLabel=label=>mixedPools?'Unadjusted pooled '+label:label[0].toUpperCase()+label.slice(1);
+ add('move-time',clockLabel(phase?'median '+phase+' move time':'median move time'),ap?.medianSeconds,bp?.medianSeconds,'s',ap?.moves,bp?.moves,'Valid adjacent same-color post-move clock observations.'+clockMeaning,null,null,canShowRawClockDelta);
  if(!phase){
-  add('budget-share','Median estimated budget consumed per move',ca.medianBudgetPercent,cb.medianBudgetPercent,'%',ca.moves,cb.moves,'Initial time plus forty increments; normalization heuristic.');
-  add('time-trouble','Games reaching clock trouble',ca.timeTroubleGamePercentage,cb.timeTroubleGamePercentage,'%',ca.observedClockGames,cb.observedClockGames,'Observed pre-move remaining-time threshold.',ca.timeTroubleGameInterval95??null,cb.timeTroubleGameInterval95??null);
-  add('flag','Time-forfeit loss rate',pct(ca.flaggedLosses,a.games),pct(cb.flaggedLosses,b.games),'%',a.games,b.games,'Only explicit recorded flags.');
+  add('budget-share',clockLabel('median estimated budget consumed per move'),ca.medianBudgetPercent,cb.medianBudgetPercent,'%',ca.budgetObservedMoves,cb.budgetObservedMoves,'Initial time plus forty increments; normalization heuristic, not exact game budget.'+(mixedPools?' Unadjusted pooled values; no pooled delta.':''),null,null,canShowRawClockDelta);
+  add('time-trouble',clockLabel('games reaching relative clock trouble'),ca.timeTroubleGamePercentage,cb.timeTroubleGamePercentage,'%',ca.observedClockGames,cb.observedClockGames,'Only games with observed pre-move clocks. '+CAREER_TROUBLE_RULE+' Example: 180s initial => <=18s; 600s initial => <=60s.'+(mixedPools?' Unadjusted pooled rates; no pooled delta.':''),ca.timeTroubleGameInterval95??null,cb.timeTroubleGameInterval95??null,canShowRawClockDelta);
+  add('flag','Time-forfeit loss rate',pct(ca.flaggedLosses,a.games),pct(cb.flaggedLosses,b.games),'%',a.games,b.games,'Only explicit recorded flags; whole selected games, not a clock-threshold rate.');
  }
  const ex=phase?ea.byPhase?.[phase]:ea,ey=phase?eb.byPhase?.[phase]:eb,en1=phase?ex?.moves:ex?.comparableMoves,en2=phase?ey?.moves:ey?.comparableMoves;
  // A durable sample may come from different engine versions or search
@@ -375,6 +391,6 @@ export function compareCareerReports({leftReport,rightReport,leftLabel='Group A'
  if(!phase)add('mate-in-one','First sampled mate-in-one found',ea.mateInOne?.handledPercentage,eb.mateInOne?.handledPercentage,'%',ea.mateInOne?.games,eb.mateInOne?.games,'Verified immediate mates, one selected opportunity per game.'+engineScope,ea.mateInOne?.interval95??null,eb.mateInOne?.interval95??null,comparableEngine);
  const profiles=p=>(p?.groups??[]).slice(0,4).map(x=>({engine:x.engine,nodes:x.nodes,measuredGames:x.games,measuredMoves:x.moves}));
  const engineScopeInfo=lp||rp?{compatibleSearchProfiles:comparableEngine,leftProfiles:profiles(lp),rightProfiles:profiles(rp),meaning:'Matching engine/search budgets permit descriptive comparisons, not matched sampling or causal attribution.'}:undefined;
- return {schemaVersion:1,kind:'career-comparison',left,right,phase:phase??null,metrics,overlappingGames:null,...(engineScopeInfo?{engineScope:engineScopeInfo}:{}),limitations:compareLimitations};
+ return {schemaVersion:1,kind:'career-comparison',left,right,phase:phase??null,metrics,clockScope,overlappingGames:null,...(engineScopeInfo?{engineScope:engineScopeInfo}:{}),limitations:compareLimitations};
 }
 

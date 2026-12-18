@@ -85,11 +85,13 @@ function comparisonVisuals(r){
     ...(Object.hasOwn(sampleUnits,m.id)?{sampleUnit:sampleUnits[m.id],firstN:integer(m.leftN)?m.leftN:null,secondN:integer(m.rightN)?m.rightN:null}:{}),
     ...(m.unit==='%'?{max:100}:{})}));
   const data=ms=>({rows:rows(ms),firstLabel:short(r.left.label,60)||'First cohort',secondLabel:short(r.right.label,60)||'Second cohort'});
-  const coverage=`${r.left.games??0} vs ${r.right.games??0} selected completed games; observed, not causal`;
+  const clock=metrics.filter(m=>CLOCK_IDS.has(m.id));
+  const coverage=`${r.left.games??0} vs ${r.right.games??0} selected games · observed, not causal`+
+    (r.clockScope?.mixedPools&&clock.some(m=>m.id!=='flag')?' · Pooled clock values unadjusted':'')+
+    (clock.some(m=>m.id==='time-trouble')?' · Trouble: pre-clock ≤ max(10s, min(60s, 10% initial))':'');
   if(!metrics.length)return [];
   const out=[visual('comparison','Performance comparison',data(metrics),coverage)];
-  const clock=metrics.filter(m=>CLOCK_IDS.has(m.id));
-  if(clock.length&&clock.length<metrics.length)out.push(visual('comparison','Time management',data(clock),coverage+' · measured clock samples shown by metric'));
+  if(clock.length&&clock.length<metrics.length)out.push(visual('comparison','Time management',data(clock),coverage));
   return out;
 }
 function learningVisuals(r){
