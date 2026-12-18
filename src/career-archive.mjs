@@ -326,7 +326,8 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       ...(r.selection==='incremental-refresh'&&r.platform==='lichess'?{refreshNote:'Seven-day creation-time overlap; run a full refresh to discover older correspondence games that finished later.'}:{})};
   }
   function status(token){
-    const r=row(token);return {kind:'career-history-job',jobToken:token,...cover(r,true),pollAfterSeconds:r.status==='running'?5:null};
+    const r=row(token);return {kind:'career-history-job',jobToken:token,...cover(r,true),pollAfterSeconds:r.status==='running'?5:null,
+      ...(r.platform!=='pgn'&&['paused','failed'].includes(r.status)?{canResume:true}:{})};
   }
   function cleanup(){
     db.prepare("DELETE FROM career_archive_jobs WHERE platform!='pgn' AND touched<? AND status!='running'").run(validNow()-ttlMs);
@@ -519,12 +520,17 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     t.activeMs=0;t.samples=0;t.cacheHits=0;t.baselineImported=count(id);t.step=null;t.activityMono=mono();
     active={id,controller,promise:null};const work=run(id,controller);if(active?.id===id)active.promise=work;
   }
-  function start({platform,username,permitted}={}){
-    if(permitted!==true)throw new TypeError('Explicit public completed-history permission is required.');
-    const player=checkCareerProvider(platform,username);providerReady(platform);
-    if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
+  function start({platform,username,permitted}={}, {defer=false}={}){
+    if(permitted!==true||typeof defer!=='boolean')throw new TypeError('Explicit public completed-history permission is required.');
+    const player=checkCareerProvider(platform,username);
+    if(!defer){
+      providerReady(platform);
+      if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
+    }
     const snapshot=validNow(),cursor=platform==='lichess'?lichessCursor(snapshot):{months:null,index:0};
-    const token=create(platform,player,cursor,'full-public-scan','paused');launch(row(token).id);return status(token);
+    const token=create(platform,player,cursor,'full-public-scan','paused');
+    if(!defer)launch(row(token).id);
+    return status(token);
   }
   function resume(token){
     const r=row(token);if(r.platform==='pgn')throw new TypeError('Use local append.');
