@@ -184,7 +184,13 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     if(String(error?.code).startsWith('ERR_SQLITE')&&/locked|busy/i.test(error.message))throw new RangeError('Full history database already has an active writer; close that process first.');
     throw error;
   }
-  let active=null,closed=false;
+  let active=null,closed=false,closing=false,boundaryYield=null;
+  // Operator wiring only. This callback may be invoked only after a
+  // provider stream has settled and its page/month checkpoint is committed.
+  function setBoundaryYield(callback){
+    if(boundaryYield||typeof callback!=='function'||active||closing)throw new TypeError('Invalid archive boundary worker.');
+    boundaryYield=callback;
+  }
   const validNow=()=>{const n=now();if(!validEpoch(n))throw new Error('Invalid clock.');return n;};
   // Volatile timing only. Cursor, generation, accepted records and completion
   // remain the existing durable evidence. Never estimate rate from timestamps
@@ -461,7 +467,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     noteCommit(id,generation,completedAt);
   }
   async function run(id,controller){
-    const signal=controller.signal;
+    const signal=controller.signal;let completed=false;
     try{
       for(;;){
         signal.throwIfAborted();
@@ -470,12 +476,12 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
           if(!currentLichessCursor(cursor,r.snapshot_at))throw Error('Unverified archive cursor');
           // A crash after the final page's transaction but before the final
           // reconciliation transaction needs no repeat provider fetch.
-          if(cursor.terminal){markComplete(id);break;}
+          if(cursor.terminal){markComplete(id);completed=true;break;}
           providerReady(r.platform);
           const started=mono();setStep(id,'fetching history page');
           const page=await lichessSyncPage({username:r.player,upper:cursor.upper,lower:cursor.lower,limit:cursor.limit,fetchImpl,signal,onPhase:()=>setStep(id,'reading and processing history page')});
           signal.throwIfAborted();setStep(id,'committing history page');
-          if(page.complete){consume(r,page,{...cursor,terminal:true});finishSample(id,started);setStep(id,'finalizing archive');markComplete(id);break;}
+          if(page.complete){consume(r,page,{...cursor,terminal:true});finishSample(id,started);setStep(id,'finalizing archive');markComplete(id);completed=true;break;}
           if(page.oldest===null||page.oldest>cursor.upper)throw new Error('No progress');
           if(page.oldest===cursor.upper&&cursor.limit===200){
             consume(r,page);
@@ -497,7 +503,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
             noteCommit(id,r.scan_generation,indexAt);
             continue;
           }
-          if(cursor.index>=cursor.months.length){setStep(id,'finalizing archive');markComplete(id);break;}
+          if(cursor.index>=cursor.months.length){setStep(id,'finalizing archive');markComplete(id);completed=true;break;}
           const month=cursor.months[cursor.index],prior=db.prepare('SELECT etag,modified FROM career_archive_months WHERE job=? AND month=?').get(id,month);
           const started=mono();setStep(id,'fetching archive month');
           const result=await chesscomSyncMonth({username:r.player,month,etag:prior?.etag,modified:prior?.modified,fetchImpl,signal,
@@ -512,6 +518,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
           });
           noteCommit(id,r.scan_generation,monthAt);finishSample(id,started,{notModified:result.notModified===true});
         }
+        if(boundaryYield&&!closing&&!signal.aborted)await boundaryYield(true);
         await immediate();
       }
     }catch(e){
@@ -523,7 +530,13 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
         db.prepare("UPDATE career_archive_jobs SET status=?,error=?,touched=? WHERE id=? AND status='running'").run(signal.aborted?'paused':'failed',
           signal.aborted?'Synchronization paused; resume from the committed cursor.':String(e?.message)==='Timestamp page saturated'?'A provider timestamp exceeded the bounded overlapping page. Full coverage cannot be verified; committed data remains available.':errorReason(e),validNow(),id);
       }catch{/* A full filesystem may prevent writing the error row itself. row() reports interrupted instead of stranded running; cursor was transactional. */}
-    }finally{if(active?.id===id)active=null;}
+    }finally{
+      // Only a successful archive completion can dispatch from here. A
+      // timeout or failed provider stream is not a qualified handoff.
+      // Retain logical ownership until an admitted short actually settles.
+      try{if(boundaryYield&&!closing)await boundaryYield(completed&&!signal.aborted);}
+      finally{if(active?.id===id)active=null;}
+    }
   }
   function launch(id){
     if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
@@ -673,10 +686,10 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   async function waitForIdle(){while(active?.promise)await active.promise;}
   async function close(){
-    if(closed)return;clearInterval(sweep);
+    if(closed||closing)return;closing=true;clearInterval(sweep);
     if(active){active.controller.abort();await waitForIdle();}
     closed=true;try{db.close();}finally{if(writerLock){try{writerLock.exec('ROLLBACK');}finally{writerLock.close();}}}
   }
   return {start,resume,refresh,cancel,status,report,investigate,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
-    retryUntil,providerDelaySeconds,noteProviderDelay,get busy(){return !!active;}};
+    retryUntil,providerDelaySeconds,noteProviderDelay,setBoundaryYield,get busy(){return !!active;}};
 }
