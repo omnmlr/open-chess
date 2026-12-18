@@ -4,12 +4,13 @@ Start with: **“Set up OpenChess from https://github.com/omnmlr/open-chess and
 review one of my completed games. Ask me before changing your settings or
 sending my data to another service.”**
 
-The easiest route is a terminal-enabled assistant on the same machine as the
-checkout. Use the repository's installation instructions, then run
-`openchess doctor`. If an assistant can't start local processes, it can't run
-the local toolkit just from reading a link. You can still ask it for general
-coaching, or move the workflow to an environment with execution and file access.
-Don't commit a private game export to obtain access from a cloud environment.
+For ordinary hosted chat, use the [hosted connector instructions](../INSTALL.md)
+and the [assistant guide](assistant-guide.md) first. A supported hosted connection
+does not require local software. If a user explicitly chooses local history,
+self-hosting, or their terminal-enabled coding agent, use the instructions below
+and run `openchess doctor`. A repository link alone neither configures tools nor
+proves that the current chat can use them. Don't commit a private game export to
+obtain access from a cloud environment.
 
 ## Local MCP setup (optional)
 

@@ -7,7 +7,7 @@ const PREFIX='ocv1.';
 const AAD=Buffer.from('OpenChess visual evidence v1');
 const TTL=15*60_000;
 const MAX_BYTES=13_000;
-const short=(value,max=100)=>typeof value==='string'?value.replace(/[\x00-\x1f\x7f]/g,'').slice(0,max):'';
+const short=(value,max=100)=>typeof value==='string'?value.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,max):'';
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const integer=x=>Number.isSafeInteger(x)&&x>=0;
 const sample=(a,max)=>a.length<=max?a:Array.from({length:max},(_,i)=>a[Math.round(i*(a.length-1)/(max-1))]);
@@ -28,7 +28,7 @@ function careerVisuals(r){
     out.push(visual('outcomes','Game outcomes',{wins:o.wins,draws:o.draws,losses:o.losses},coverage));
   for(const pool of (w.ratingSeries??[]).slice(0,8)){
     const times=new Map();
-    for(const p of pool.points??[])if(finite(p.at)&&finite(p.rating)&&p.rating>=0&&Number.isFinite(new Date(p.at).getTime())){
+    for(const p of pool.points??[])if(Number.isSafeInteger(p.at)&&p.at>=0&&finite(p.rating)&&p.rating>=0&&p.rating<=10000&&Number.isFinite(new Date(p.at).getTime())){
       if(!times.has(p.at))times.set(p.at,p.rating);else if(times.get(p.at)!==p.rating)times.set(p.at,null);
     }
     const points=sample([...times].filter(([,rating])=>rating!==null).sort((a,b)=>a[0]-b[0]).map(([at,rating])=>({at,rating})),24);
@@ -41,23 +41,23 @@ function careerVisuals(r){
   if(integer(w.wins))secondary.push({value:String(w.wins),label:'Wins'});
   if(integer(w.streaks?.longestWin))secondary.push({value:String(w.streaks.longestWin),label:'Longest win streak'});
   out.push(visual('share-card','Chess Wrapped',{headline:'Your chess, in review.',primary:{value:String(o.games),label:'Completed games'},
-    secondary:secondary.slice(0,3),period:period(w.period),playerName:short(r.player?.name,80),
+    secondary:secondary.slice(0,3),period:period(w.period),...(short(r.player?.name,80)?{playerName:short(r.player?.name,80)}:{}),
     qualification:r.archiveCoverage?.complete===true?'Completed selected archive':'Selected games only',layout:'square'},coverage));
   return out;
 }
 function skillVisuals(r){
-  const items=(r.dimensions??[]).slice(0,16).map(d=>{
+  const items=(r.dimensions??[]).slice(0,12).map(d=>{
     const a=d.assessment??{},v=finite(a.estimatePct)&&a.estimatePct>=0&&a.estimatePct<=100?a.estimatePct:null;
-    return {label:short(d.label,60),value:v,...(v===null?{}:{max:100,unit:'%'}),detail:integer(a.attempts)&&a.attempts>0?`${a.correct}/${a.attempts} independent items`:'Insufficient independent evidence'};
+    return {label:short(d.label,60),value:v,...(v===null?{}:{max:100,unit:'%'}),detail:integer(a.attempts)&&a.attempts>0&&integer(a.correct)&&a.correct<=a.attempts?`${a.correct}/${a.attempts} independent items`:'Insufficient independent evidence'};
   }).filter(i=>i.label);
   return items.length?[visual('skill-profile','Skill evidence',{items},'Comparable-item estimates, not Elo or population skill ratings')]:[];
 }
 function comparisonVisuals(r){
   if(!r.left||!r.right)return [];
   const rows=(r.metrics??[]).slice(0,12).filter(m=>finite(m.left)||finite(m.right)).map(m=>({
-    label:short(m.label,70),first:finite(m.left)?m.left:null,second:finite(m.right)?m.right:null,unit:short(m.unit,30),
+    label:short(m.label,70),first:finite(m.left)?m.left:null,second:finite(m.right)?m.right:null,...(short(m.unit,20)?{unit:short(m.unit,20)}:{}),
     ...(m.unit==='%'?{max:100}:{})}));
-  return rows.length?[visual('comparison','Performance comparison',{rows,firstLabel:short(r.left.label,60),secondLabel:short(r.right.label,60)},
+  return rows.length?[visual('comparison','Performance comparison',{rows,firstLabel:short(r.left.label,60)||'First cohort',secondLabel:short(r.right.label,60)||'Second cohort'},
     `${r.left.games??0} vs ${r.right.games??0} selected completed games; observed, not causal`)]:[];
 }
 export function projectVisualEvidence(result){

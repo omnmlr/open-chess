@@ -1,0 +1,157 @@
+# OpenChess: conversation-first visuals
+
+**Conversation first. Graphics on demand. Interactive interfaces when interaction is necessary.**
+
+The new single-purpose resource is `ui://openchess/visuals-v1.html`
+(`assets/consumer/visuals.html`). Only a presentation tool should associate
+this resource. Analytical calls should give the host normal text and structured
+evidence, without attaching a UI resource. Keep the existing replay, board,
+lesson and full overview resources available for explicit requests, not as
+automatic results of analytical questions.
+
+## Reference principles
+
+The design draws selectively on documented interaction patterns, not copied
+UI implementation or proprietary algorithms:
+
+- [Chess.com Game Review, mobile help](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app)
+  separates the game evaluation graph, move classifications and move navigation.
+  We preserve those useful concepts as distinct assistant-selected views, and
+  do not force a coach avatar, overlay or replay panel into an ordinary chat.
+  OpenChess classifications and accuracy are independently calculated; the
+  reference is for communication, not metric equivalence.
+- [Apple Human Interface Guidelines: Charts](https://developer.apple.com/design/human-interface-guidelines/charts)
+  discusses chart density, visual hierarchy and accessibility. The practical
+  result is one short chart, restrained axes, a natural-language summary and
+  a keyboard-accessible table instead of multiple competing widgets.
+- [Lichess analysis board](https://lichess.org/analysis) is a distinct destination
+  for interactive chess exploration. OpenChess keeps the board and replay
+  functional but separate from ordinary answers.
+- The existing [OpenChess design skill](SKILL.md) is authoritative for the
+  actual knight, #000000 canvas, steel-blue analytical accent and quiet
+  typography. Neither an exported image nor an illustration is evidence of
+  consumer host support. The user's reference screenshots were not supplied
+  in the assigned worker context; the design follows their explicit textual
+  direction and established OpenChess visual identity rather than inventing
+  a comparison to an image we could not inspect.
+
+## Normalized payload
+
+A server-selected presentation tool should return:
+
+```json
+{
+  "kind": "openchess-visual",
+  "visual": {
+    "type": "rating-history",
+    "title": "Rating history",
+    "subtitle": "Recorded pre-game ratings",
+    "coverage": "Three displayed observations",
+    "data": {
+      "pool": "Lichess · Rapid",
+      "points": [
+        {"at": 1791763200000, "rating": 1390},
+        {"at": 1794441600000, "rating": 1450},
+        {"at": 1797552000000, "rating": 1514}
+      ]
+    }
+  }
+}
+```
+
+This is an illustrative fixture, not a player's verified history. The server is
+responsible for selecting, validating and normalizing actual results; do not
+offer a generic tool that accepts arbitrary model-invented statistics as if
+they were verified. UI validation is a second defensive boundary, not proof
+that a value is true.
+
+All views accept an optional compact `title` (max 100), `subtitle`
+(max 120) and `coverage` (max 180). Coverage must describe the scope when the
+input is partial or sampled. Strings are inert text and reject control /
+direction override characters. Tools should use headings and data labels
+rather than arbitrary user-generated prose.
+
+| `visual.type` | `data` | Rendering / constraints |
+|---|---|---|
+| `rating-history` | `pool:string`, `points:[{at:epochMs,rating:number}]` | Up to 160 strictly chronological unique observations in a single pool. Axis dates UTC; headline latest recorded rating and first-to-last displayed change. A single point is one observation, not a trend. No crossing rating systems. |
+| `outcomes` | `wins,draws,losses:number` | Counts nonnegative integers, bounded. The visual computes only literal percentages of the supplied total. Zero games has no bar. |
+| `move-quality` | `white,black:[{label,count}]`, optional `unreviewed:{white?,black?}` | Up to 16 distinct labels per side. Missing counts are not fabricated as zero; use a real zero when measured. Incomplete review coverage explicit. |
+| `evaluation` | `perspective:"White"`, `points:[{ply,value:number|null,mate?:signedInteger}]` | `value` is centipawns, not pawns or WDL. Up to 160 strictly ascending plies. Positive favors White; non-consecutive plies and null observations create chart gaps. Triangles mark mate or scores larger than display cap ±600cp. Exact scores available in data table. |
+| `skill-profile` | `items:[{label,value:number|null,max?:number,unit?:string,detail?:string}]` | Up to 12 observed dimensions; no invented ratings. Bars only with explicit positive maximum, value within [0,max]. `null` is Not measured. Include denominator and method in detail/coverage where relevant. |
+| `comparison` | `firstLabel,secondLabel,rows:[{label,first:number|null,second:number|null,unit?:string}]` | Up to 12 comparable rows, supplied unit retained, no mixed-unit common chart axis. Null distinct from zero. |
+| `share-card` | `headline,primary:{value:string,label:string},secondary?:[{value,label}],period?,playerName?,qualification?,layout?` | One primary metric, up to three supporting metrics. `layout`: square, portrait, landscape. Essential scope/qualification printed into PNG itself. Name hidden by default. |
+
+The resource neither estimates ratings nor derives tactical classification from
+a graph; it only communicates the results of independent analysis. A
+`move-quality` count reflects reviewed positions, not a judgement about an
+unreviewed move. A `skill-profile` should never label a narrow observation as
+global skill or Elo. When multiple observations are reduced to 160 points, the
+server needs to retain scope and specify sampling. The chart data table is
+collapsed by default and locally paged in groups of 16; there is one outer
+scroll surface and no nested panel.
+
+## Share cards
+
+The same local Canvas bitmap is displayed and exported. It does not use remote
+fonts, assets, a screenshot service, clipboard exfiltration, or a browser
+network call. The knight path matches the checked-in logo. Export layouts:
+
+- Square **1080 × 1080**.
+- Portrait **1080 × 1920**.
+- Landscape **1600 × 900**.
+
+The render is intentionally short: one focal metric, at most three supporting
+metrics, time/rating pool if applicable, the OpenChess mark, and essential
+qualifiers. Useful scenarios include an independently calculated individual
+game review, rating milestone, winning streak, annual recap or validated
+opening result. The player name must appear only in `data.playerName`, never
+hidden in a title, metric, period or qualification. It is not rendered in
+pixels or in the accessible canvas description unless the user presses
+**Show player name**. New payloads reset the toggle.
+
+Use short values/labels (primary value max 32, primary label max 52, secondary
+value max 24, secondary label max 38), headline max 76, period max 70, player
+name max 80, qualification max 140. The joined qualification and coverage has
+a 180-character limit. If a layout cannot accommodate the supplied essential
+text legibly it disables export, does not silently clip, and offers switching
+layouts or asking the assistant for a shorter verified summary.
+
+**Download PNG** is a user-gesture, local data URL download. The resource
+truthfully says a file should open or save only if the host permits downloads.
+If blocked, the preview remains available for a screenshot. **Copy image**
+appears only where the browser exposes the API; its success depends on host
+permissions and it catches rejection. Never claim a saved/downloaded file
+merely from button invocation. These controls do not transmit account data.
+Native file delivery on ChatGPT, Gemini, Claude and Grok remains host-dependent
+and must be separately qualified.
+
+## Verification
+
+`node --test test/consumer-visuals.test.mjs` exercises the actual resource's
+message handling and inert text, scope, malformed data, no-network boundary,
+null-versus-zero distinction, graph gaps, close/cancel, and legacy host bridge.
+
+For actual Chromium fixture acceptance:
+
+```bash
+OPENCHESS_TEST_CHROME=/absolute/path/to/chromium \
+OPENCHESS_VISUAL_SCREENSHOT_DIR=/absolute/path/to/screens \
+node scripts/check-visuals-browser.mjs
+```
+
+Only an isolated container may expressly set
+`OPENCHESS_TEST_TRUST_SANDBOX=containerized-fixture-only` if the Chromium
+sandbox is unavailable. The script uses a genuine browser with an
+opaque-origin iframe and real local MCP Apps-style message exchange, but
+synthetic display fixtures. It does not contact external hosts or represent an
+actual consumer app login. It checks all seven visual types at 320, 390 and
+800 CSS px in light and dark; the actual Canvas bitmap; default-name privacy
+and reversible toggling; all three layouts; accessible keyboard targets/focus;
+the PNG signature and exact size from a real user-gesture download on an
+allow-downloads host; and the absence of a written file when that permission
+is blocked. It additionally checks invalid evidence, chronology, missing
+entries, inert HTML-looking labels, rating single-point behavior and local
+data pagination. The operator's actual server must separately verify that
+each visualization tool is normalized from authoritative evidence rather
+than model-fabricated chart data and only intentional presentation operations
+attach the resource.

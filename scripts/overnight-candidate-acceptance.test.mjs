@@ -282,11 +282,13 @@ test('MCP consumer: anonymous integrated capability discovery and real natural-t
     assert.match(by('start_learning').description,/teach|new player/i);
     assert.match(by('analyze_chess_history').title+' '+by('analyze_chess_history').description,/rapid.*blitz/i);
     const insightsUri=by('show_career_overview')._meta.ui.resourceUri;
-    for(const tool of [by('start_learning'),by('analyze_chess_history')]){
+    for(const tool of [by('start_learning'),by('show_career_overview'),by('show_chess_visual')]){
       const result=await client.readResource({uri:tool._meta.ui.resourceUri});
       assert.equal(result.contents[0].mimeType,'text/html;profile=mcp-app');assert.deepEqual(result.contents[0]._meta.ui.csp.connectDomains,[]);
     }
     assert.match(insightsUri,/insights/);
+    for(const name of ['analyze_chess_history','compare_chess_performance','get_player_skill_profile','plan_chess_training','review_completed_game_page','analyze_deep_position','explore_chess_opening'])assert.equal(by(name)._meta?.ui?.resourceUri,undefined,name+' must not automatically display graphics');
+
     let lesson=data(await call(client,'start_learning',{mode:'beginner'}));
     lesson=data(await call(client,'advance_learning',{session:lesson.session,action:'hint'}));assert.ok(lesson.hint.text);
     lesson=data(await call(client,'advance_learning',{session:lesson.session,action:'answer',answer:'0'}));assert.equal(lesson.feedback.correct,true);
@@ -294,6 +296,15 @@ test('MCP consumer: anonymous integrated capability discovery and real natural-t
     assert.ok((await call(client,'analyze_chess_history',{pgn:fixture('controlled-career'),player:'ReviewStudent',permitted:false})).isError);
     const reportResult=await call(client,'analyze_chess_history',{pgn:fixture('controlled-career'),player:'ReviewStudent',permitted:true});
     const report=data(reportResult);assert.equal(report.wrapped.games,12);assert.match(reportResult.content[0].text,/rapid|blitz/i);assert.ok(report.trainingPlan.length);
+    assert.ok(report.visualReceipt&&report.visualOptions.length>=2,'actual analytical evidence must offer optional visual receipt');
+    const option=report.visualOptions.find(v=>v.type==='outcomes');assert.ok(option);
+    const visual=data(await call(client,'show_chess_visual',{receipt:report.visualReceipt,index:option.index}));
+    assert.deepEqual(visual.visual.data,{wins:5,draws:2,losses:5});
+    assert.ok((await call(client,'show_chess_visual',{receipt:'ocv1.invalid',index:option.index})).isError);
+    const overview=data(await call(client,'show_career_overview',{pgn:fixture('controlled-career'),player:'ReviewStudent',permitted:true}));
+    assert.equal(overview.wrapped.games,12);
+    const filtered=data(await call(client,'show_career_overview',{pgn:fixture('controlled-career'),player:'ReviewStudent',filters:{timeClasses:['rapid']},permitted:true}));assert.equal(filtered.wrapped.games,6);
+    const filteredEvidence=data(await call(client,'analyze_chess_history',{pgn:fixture('controlled-career'),player:'ReviewStudent',filters:{timeClasses:['rapid']},permitted:true}));assert.equal(filteredEvidence.wrapped.games,6);
     const cohort=data(await call(client,'compare_chess_performance',{pgn:fixture('controlled-career'),player:'ReviewStudent',left:{timeClasses:['rapid']},right:{timeClasses:['blitz']},phase:'opening',permitted:true}));
     assert.equal(cohort.kind,'career-comparison');assert.equal(cohort.left.games,6);assert.equal(cohort.right.games,6);
     const skills=data(await call(client,'get_player_skill_profile',{pgn:fixture('controlled-career'),player:'ReviewStudent',permitted:true}));assert.equal(skills.coverage.careerGames,12);assert.ok(skills.dimensions.every(x=>x.assessment.estimatePct===null));

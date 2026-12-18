@@ -89,6 +89,26 @@ export function compareMoveEvidence(best,played){
     cpLoss,cpLossLowerBound:possibleLowerBound,expectedScoreLoss,mateTransition,lostAdvantage,critical,
     interpretation:'Heuristic flag from limited same-root engine searches; deeper verification may change it.'};
 }
+/** Select the deepest common retained exact rank-one frame for the actual
+ * returned root moves. Do not select a shallower frame because its ordering
+ * happens to be favorable. A checkmate search may resolve at shallow depth;
+ * otherwise depth below five is not used for derivative move-quality metrics.
+ * Final returned PV/score evidence remains unchanged.
+ */
+function commonExactScoringFrame(data,best,played){
+  const finalComparison=compareMoveEvidence(best,played);
+  if(best.score.bound==='exact'&&played.score.bound==='exact'&&best.wdl&&played.wdl&&
+    finalComparison.status!=='unstable-search-order'&&finalComparison.expectedScoreLoss!==null)return null;
+  const a=data.best.bestMoveExactFrames??[],b=data.forced.bestMoveExactFrames??[];
+  const right=new Map(b.map(row=>[row.depth,row]));
+  const paired=a.filter(row=>right.has(row.depth)).sort((x,y)=>y.depth-x.depth)[0];
+  if(!paired)return null;
+  const candidate=data.best===data.forced?paired:right.get(paired.depth);
+  if(paired.depth<5&&paired.score.kind!=='mate'&&candidate.score.kind!=='mate')return null;
+  return {basis:'Deepest common achieved exact primary frame for the actual returned root moves; final reported bounds remain separate. No hypothetical human outcome or deeper optimality claim.',
+    achievedDepth:paired.depth,best:lineSummary(paired),played:lineSummary(candidate),comparison:compareMoveEvidence(paired,candidate)};
+}
+
 function parseCompleted(pgn){
   if(typeof pgn!=='string'||!pgn.trim()||Buffer.byteLength(pgn)>ADVANCED_LIMITS.pgnBytes)
     throw fail('invalid_pgn','Provide a PGN of exactly one completed standard game, up to 64 KiB.');
@@ -215,7 +235,7 @@ export async function reviewCompletedGamePage(input,runtime={}){
     const remaining=Math.floor(deadline-performance.now());
     if(remaining<1||wall.aborted)throw Error('timed out');
     batch=await analyzePlayedPageBatch({fen:game.startFen,moves,fromPly,throughPly:target,nodes,
-      enginePath:runtime.enginePath,signal,timeoutMs:remaining});
+      enginePath:runtime.enginePath,signal,timeoutMs:remaining,retainExactEvidence:runtime.retainExactEvidence===true});
     cancellation(runtime.signal);
     if(batch.stopError)stopReason=status(batch.stopError,wall,runtime.signal);
     else if(wall.aborted)stopReason='timeout';
@@ -225,11 +245,13 @@ export async function reviewCompletedGamePage(input,runtime={}){
     const ply=data.ply,item=game.plies[ply-1];
     const best=data.best.bestMoveEvidence,played=data.forced.bestMoveEvidence;
     const comparison=compareMoveEvidence(best,played);
+    const scoringEvidence=runtime.retainExactEvidence===true?commonExactScoringFrame(data,best,played):null;
     const prefix=moves.slice(0,ply-1);
     const tactical=immediateTactics(game.startFen,prefix,item.uci,data.best.bestMove);
     const criticalEvidence=tactical||comparison.critical?criticalLineEvidence(game.startFen,prefix,best,played):null;
     const row={ply,side:item.turn==='w'?'white':'black',turn:item.turn,uci:item.uci,san:item.san,before:item.before,after:item.after,
-      best:lineSummary(best),played:lineSummary(played),comparison,tactical,criticalEvidence,resources:data.resources};
+      best:lineSummary(best),played:lineSummary(played),comparison,tactical,criticalEvidence,resources:data.resources,
+      ...(scoringEvidence?{scoringEvidence}:{})};
     moveEvidence.push(row);
     const position=positions.at(-1);
     position.evaluation=scoreForSide(best.score,'white');position.variation=row.best.sanLine;

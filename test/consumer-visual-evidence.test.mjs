@@ -11,7 +11,7 @@ test('visual receipts derive only actual report fields, no stored data, private 
   const card=service.show({receipt:result.visualReceipt,index:2});
   assert.equal(card.visual.data.primary.value,'3');assert.equal(card.visual.data.playerName,undefined);
   assert.equal(service.show({receipt:result.visualReceipt,index:2,showName:true}).visual.data.playerName,'Private player');
-  assert.throws(()=>service.show({receipt:result.visualReceipt.slice(0,-1)+'x',index:0}));
+  assert.throws(()=>service.show({receipt:result.visualReceipt.slice(0,5)+(result.visualReceipt[5]==='A'?'B':'A')+result.visualReceipt.slice(6),index:0}));
   assert.throws(()=>service.show({receipt:result.visualReceipt,index:9}));
   now=16*60_000;assert.throws(()=>service.show({receipt:result.visualReceipt}));
 });

@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>OpenChess visual</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17181b;--sub:#62666e;--rule:#e1e3e8;--soft:#f3f4f6;--blue:#416c9b;--focus:#315b91;--win:#33734d;--draw:#a1a1aa;--loss:#ac4c50;--gain:#276d48;--warn:#a56a20;--negative:#a63e45}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#fff;--sub:#a1a1aa;--rule:#222;--soft:#121212;--blue:#719bc1;--focus:#a7caf1;--win:#69a482;--draw:#71717a;--loss:#b96c70;--gain:#83bd94;--warn:#d9aa71;--negative:#e49297}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--ink:#fff;--sub:#a1a1aa;--rule:#222;--soft:#121212;--blue:#719bc1;--focus:#a7caf1;--win:#69a482;--draw:#71717a;--loss:#b96c70;--gain:#83bd94;--warn:#d9aa71;--negative:#e49297}}
+*{box-sizing:border-box}
+html,body{margin:0;min-width:0;background:transparent;color:var(--ink);font:14px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html{scrollbar-width:none}html::-webkit-scrollbar{width:0;height:0}
+body{padding:2px}
+[hidden]{display:none!important}
+main{max-width:560px;margin:auto;padding:clamp(14px,3.3vw,24px);border:1px solid var(--rule);border-radius:15px;background:var(--bg)}
+h1,h2,p,figure{margin:0;overflow-wrap:anywhere}
+.brand{display:flex;align-items:center;gap:7px;color:var(--sub);font-size:12px;font-weight:600;letter-spacing:.01em}
+.mark{width:21px;height:21px;display:block;flex:none}
+h1{margin-top:10px;font-size:clamp(22px,5vw,27px);letter-spacing:-.04em;font-weight:680;line-height:1.15}
+.subtitle,.coverage{font-size:12px;color:var(--sub);line-height:1.5}
+.subtitle{margin-top:5px}
+#visual{margin-top:13px;min-width:0}
+.coverage{margin-top:7px}
+.datum{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.metric{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:4px}
+.metric .big{font-size:clamp(33px,9vw,44px);letter-spacing:-.06em;font-variant-numeric:tabular-nums;line-height:1.1;font-weight:720}
+.metric .delta{font-size:14px;font-variant-numeric:tabular-nums;font-weight:650}
+.positive{color:var(--gain)}
+.negative{color:var(--negative)}
+.muted{color:var(--sub)}
+.plot{display:block;width:100%;height:auto;min-width:0;max-width:448px;max-height:190px;margin-top:7px;overflow:visible}
+.plot text{font-family:inherit;fill:var(--sub);font-size:11.5px}
+.plot .rule{stroke:var(--rule);stroke-width:1;vector-effect:non-scaling-stroke}
+.plot .zero{stroke:var(--sub);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.plot .series{stroke:var(--blue);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.plot .point{fill:var(--blue);stroke:var(--bg);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.plot .cap{fill:var(--ink)}
+.results-bar{height:12px;border-radius:4px;display:flex;overflow:hidden;margin:14px 0 16px;background:var(--soft)}
+.results-bar>span{height:100%;min-width:0}
+.win{background:var(--win)}.draw{background:var(--draw)}.loss{background:var(--loss)}
+.outcomes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.outcomes .value{font-size:clamp(21px,6.2vw,29px);letter-spacing:-.045em;font-weight:670;font-variant-numeric:tabular-nums;line-height:1.2}
+.outcomes .pct{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.legend{display:flex;align-items:center;gap:5px;color:var(--sub);font-size:12px;margin-top:3px}
+.dot{width:8px;height:8px;border-radius:2px;flex:none}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-weight:600;color:var(--sub);font-size:12px}
+td{font-weight:500}
+th:first-child{width:52%}
+th:not(:first-child),td:not(:first-child){text-align:right;padding-left:7px}
+tr:last-child td,tr:last-child th{border-bottom:0}
+tbody th{font-size:13px;font-weight:520;color:var(--ink)}
+.qual{color:var(--sub);margin-left:6px;font-weight:650;white-space:nowrap}
+.qual.gain{color:var(--gain)}.qual.warn{color:var(--warn)}.qual.bad{color:var(--negative)}
+.skill{padding:9px 0;border-bottom:1px solid var(--rule)}
+.skill:last-child{border-bottom:0}
+.skillhead{display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+.skillhead strong{text-align:right;font-weight:650;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.skillhead h2{font-size:14px;font-weight:550;min-width:0}
+.track{height:5px;border-radius:3px;background:var(--soft);margin:7px 0 3px;overflow:hidden}
+.fill{height:100%;background:var(--blue);border-radius:3px}
+details{margin-top:4px;color:var(--sub);font-size:12px}
+summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:12px}
+details table td{color:var(--ink)}
+details table th:first-child{width:50%}
+.data-page{display:flex;align-items:center;gap:10px;justify-content:space-between;padding-top:8px}.data-page button{min-width:44px}
+button{font:inherit;font-size:13px;font-weight:650;min-height:44px;padding:8px 11px;border:1px solid var(--rule);border-radius:8px;background:var(--soft);color:var(--ink);cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.controls .layout{padding-inline:11px;min-width:44px}
+.controls .layout[aria-pressed=true]{border-color:var(--blue);background:var(--bg)}
+.canvas-preview{display:block;width:auto;max-width:min(100%,420px);height:auto;max-height:520px;margin:0 auto;border:1px solid #383838;border-radius:10px;background:#000}
+#share-alt{margin:9px 0 1px}
+.status{color:var(--sub);font-size:12px;margin-top:8px}
+.empty{color:var(--sub);font-size:14px;padding:12px 0;line-height:1.55}
+.small{font-size:12px;color:var(--sub)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:335px){main{padding:12px}.metric .big{font-size:33px}.outcomes .value{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="shell">
+ <header>
+  <div class="brand">
+   <svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><rect x="1" y="1" width="94" height="94" rx="23" fill="#F5F5F5"/><path fill="#0B0B0D" d="M29 75h38a3 3 0 0 1 0 6H29a3 3 0 0 1 0-6Zm3-5 2-9c2-9 9-15 16-21-5 1-8 4-11 7l-7 1-4-4 2-7 13-13 1-8 8 6c9-1 15 3 18 10 3 7 1 14-3 22-2 5-2 9-1 16H32Z"/><circle cx="54" cy="31" r="2.8" fill="#F5F5F5"/></svg>
+   OpenChess
+  </div>
+  <h1 id="title">Chess visual</h1>
+  <p class="subtitle" id="subtitle" hidden></p>
+ </header>
+ <p id="empty" class="empty" role="status">Waiting for OpenChess…</p>
+ <div id="visual" hidden></div>
+ <p class="coverage" id="coverage" hidden></p>
+</main>
+<script>
+(()=>{
+'use strict';
+const byId=id=>document.getElementById(id);
+const root=byId('visual');
+const SVG='http://www.w3.org/2000/svg';
+const nf=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const sf=new Intl.NumberFormat('en-US',{maximumFractionDigits:2,signDisplay:'always'});
+const df=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+const shortDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const number=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e12;
+const count=x=>Number.isSafeInteger(x)&&x>=0&&x<=1e9;
+const date=x=>Number.isSafeInteger(x)&&Number.isFinite(new Date(x).getTime());
+const list=(v,max)=>Array.isArray(v)&&v.length<=max?v:null;
+const text=(x,max=160)=>typeof x==='string'&&x.trim().length>0&&x.length<=max&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(x)?x.trim():null;
+const titleFor={'rating-history':'Rating history',outcomes:'Game results','move-quality':'Move quality',evaluation:'Game evaluation','skill-profile':'Skill profile',comparison:'Performance comparison','share-card':'Shareable card'};
+const fmt=x=>nf.format(x);
+const sign=x=>sf.format(x);
+const dateFmt=x=>df.format(new Date(x));
+function el(tag,content,cls){
+ const e=document.createElement(tag);if(content!==undefined)e.textContent=content;if(cls)e.className=cls;return e;
+}
+function node(tag,attrs={},content){
+ const n=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(content!==undefined)n.textContent=content;return n;
+}
+function wrapper(cls,...children){const n=el('div',undefined,cls);n.append(...children);return n;}
+function set(el,value){el.hidden=!value;el.textContent=value||'';}
+function fail(message){root.replaceChildren();root.hidden=true;shareState=null;set(byId('title'),'Chess visual');set(byId('subtitle'),null);set(byId('coverage'),null);set(byId('empty'),message);size();}
+function empty(message){root.append(el('p',message,'empty'));}
+function metric(value,label,delta){
+ const m=wrapper('metric',el('strong',value,'big'));if(number(delta)){const change=el('span',sign(delta),'delta '+(delta>0?'positive':delta<0?'negative':'muted'));change.setAttribute('aria-label','Change from first to last displayed rating: '+sign(delta));m.append(change);}
+ root.append(m);if(label)root.append(el('p',label,'datum'));
+}
+function table(headers,rows){
+ const t=el('table');const head=el('thead'),hrow=el('tr');for(const header of headers){const h=el('th',header);h.setAttribute('scope','col');hrow.append(h);}head.append(hrow);t.append(head);
+ const body=el('tbody');for(const row of rows){const tr=el('tr');row.forEach((x,i)=>{const cell=i===0?el('th'):el('td');if(i===0)cell.setAttribute('scope','row');if(typeof x==='string')cell.textContent=x;else cell.append(x);tr.append(cell);});body.append(tr);}t.append(body);return t;
+}
+function dataDetails(headers,rows,label='Chart data'){
+ if(!rows.length)return;
+ const d=el('details'),body=wrapper('');d.append(el('summary',label),body);
+ // Keep even an explicitly opened data table compact without a second scroll area.
+ const pageSize=16,pages=Math.ceil(rows.length/pageSize);let page=0;
+ const previous=el('button','Previous'),next=el('button','Next'),indicator=el('span',undefined,'small');
+ previous.type='button';next.type='button';indicator.setAttribute('aria-live','polite');
+ const pager=wrapper('data-page',previous,indicator,next);
+ function render(){body.replaceChildren(table(headers,rows.slice(page*pageSize,(page+1)*pageSize)));if(pages>1){previous.disabled=page===0;next.disabled=page===pages-1;indicator.textContent=(page+1)+' / '+pages;body.append(pager);}size();}
+ previous.addEventListener('click',()=>{if(page>0){page--;render();if(previous.disabled)next.focus();else previous.focus();}});
+ next.addEventListener('click',()=>{if(page+1<pages){page++;render();if(next.disabled)previous.focus();else next.focus();}});
+ render();d.addEventListener('toggle',size);root.append(d);
+}
+function lineChart({points,xValue,yValue,xLabel,yTicks,formatY,label,capValue,split=false}){
+ const W=328,H=152,L=40,R=9,T=12,B=25;
+ const plot=node('svg',{viewBox:`0 0 ${W} ${H}`,class:'plot',role:'img','aria-label':label});
+ const xMin=xValue(points[0]),xMax=xValue(points.at(-1)),yMin=yTicks.at(-1),yMax=yTicks[0];
+ const px=v=>xMin===xMax?(L+W-R)/2:L+(W-L-R)*(v-xMin)/(xMax-xMin);
+ const py=v=>T+(H-T-B)*(yMax-v)/(yMax-yMin||1);
+ for(const tick of yTicks){const at=py(tick);plot.append(node('line',{x1:L,x2:W-R,y1:at,y2:at,class:split&&tick===0?'zero':'rule'}),node('text',{x:L-6,y:at+3,'text-anchor':'end'},formatY(tick)));}
+ const labels=xMin===xMax?[{p:points[0],align:'middle'}]:[{p:points[0],align:'start'},{p:points.at(-1),align:'end'}];
+ for(const {p,align} of labels)plot.append(node('text',{x:px(xValue(p)),y:H-6,'text-anchor':align},xLabel(p)));
+ // Never connect absent samples; chart caps are explicit and do not change tabulated scores.
+ let d='',pen=false,previous=null;
+ for(const p of points){const y=yValue(p),x=xValue(p);if(!number(y)){pen=false;previous=null;continue;}
+  if(split&&previous!==null&&x-previous!==1)pen=false;
+  const cx=px(x),cy=py(Math.min(yMax,Math.max(yMin,y)));d+=(pen?' L':' M')+cx.toFixed(2)+' '+cy.toFixed(2);pen=true;previous=x;}
+ if(d)plot.append(node('path',{d:d.trim(),class:'series'}));
+ for(const p of points){const v=yValue(p);if(!number(v))continue;const cx=px(xValue(p)),cy=py(Math.min(yMax,Math.max(yMin,v)));
+  if(capValue&&capValue(p)){const direction=v>=0?1:-1;const atr=`${cx},${cy-direction*4} ${cx-3.8},${cy+direction*3} ${cx+3.8},${cy+direction*3}`;plot.append(node('polygon',{points:atr,class:'cap'}));}
+  else if(points.length<35||p===points.at(-1))plot.append(node('circle',{cx,cy,r:p===points.at(-1)?3.2:2.5,class:'point'}));
+ }
+ root.append(plot);
+}
+function rating(d){
+ const points=list(d.points,160),pool=text(d.pool,100);
+ if(!pool||!points||points.some(p=>!isObj(p)||!date(p.at)||!number(p.rating)||p.rating<0||p.rating>10000))return false;
+ if(points.some((x,i)=>i&&x.at<=points[i-1].at))return false;
+ if(!points.length){empty('No recorded rating history in this selection.');return true;}
+ const last=points.at(-1),first=points[0];
+ metric(fmt(last.rating),pool+' · '+dateFmt(last.at),points.length>1?last.rating-first.rating:undefined);
+ if(points.length===1){root.append(el('p','One recorded rating, no trend yet.','small'));return true;}
+ const low=Math.min(...points.map(p=>p.rating)),high=Math.max(...points.map(p=>p.rating));
+ const start=Math.floor(low/10)*10,step=Math.max(10,Math.ceil((high-start)/20)*10);
+ const ticks=[start+step*2,start+step,start];
+ lineChart({points,xValue:p=>p.at,yValue:p=>p.rating,xLabel:p=>new Date(first.at).getUTCFullYear()===new Date(last.at).getUTCFullYear()?shortDate.format(new Date(p.at)):dateFmt(p.at),yTicks:ticks,formatY:fmt,label:'Rating history for '+pool+', '+points.length+' recorded points.'});
+ dataDetails(['Date (UTC)','Rating'],points.map(p=>[dateFmt(p.at),fmt(p.rating)]));
+ return true;
+}
+function outcomes(d){
+ if(![d.wins,d.draws,d.losses].every(count))return false;
+ const total=d.wins+d.draws+d.losses;
+ metric(fmt(total),'Completed games');
+ if(!total){empty('No completed games in this selection.');return true;}
+ const records=[['Wins',d.wins,'win'],['Draws',d.draws,'draw'],['Losses',d.losses,'loss']];
+ const bar=wrapper('results-bar');bar.setAttribute('aria-hidden','true');const body=wrapper('outcomes');
+ for(const [name,n,color] of records){
+  const seg=el('span',undefined,color);seg.style.width=(n/total*100)+'%';bar.append(seg);
+  body.append(wrapper('',el('strong',fmt(n),'value'),wrapper('legend',el('span',undefined,'dot '+color),el('span',name)),el('p',fmt(n/total*100)+'%','pct')));
+ }
+ root.append(bar,body);return true;
+}
+const classifications={
+ 'brilliant':['!!','gain'],'great':['!','gain'],'best':['★','gain'],'excellent':['✓','gain'],'good':['','gain'],'book':['',''],'forced':['',''],
+ 'tricky':['','warn'],'inaccuracy':['?!','warn'],'mistake':['?','bad'],'miss':['?','bad'],'blunder':['??','bad'],'unclassified':['',''],'unknown':['','']
+};
+function moveQuality(d){
+ const white=list(d.white,16),black=list(d.black,16);
+ if(!white||!black||!white.length&&!black.length)return false;
+ const get=items=>{const m=new Map();for(const i of items){const l=text(i?.label,50);if(!l||!count(i.count))return null;const k=l.toLowerCase();if(m.has(k))return null;m.set(k,{name:l,n:i.count});}return m;};
+ const w=get(white),b=get(black);if(!w||!b)return false;
+ let labels=[...new Set([...w.keys(),...b.keys()])];
+ labels.sort((a,b)=>{const i=Object.keys(classifications).indexOf(a),j=Object.keys(classifications).indexOf(b);return (i<0?999:i)-(j<0?999:j)||a.localeCompare(b);});
+ function labelOf(k){const label=el('span',w.get(k)?.name||b.get(k)?.name);const [symbol,color]=classifications[k]||[];if(symbol)label.append(el('span',symbol,'qual '+color));return label;}
+ const rows=labels.map(k=>[labelOf(k),w.has(k)?fmt(w.get(k).n):'—',b.has(k)?fmt(b.get(k).n):'—']);
+ const un=d.unreviewed;
+ if(un!==undefined){if(!isObj(un)||![un.white,un.black].every(x=>x===undefined||count(x)))return false;if(un.white!==undefined||un.black!==undefined)rows.push(['Not reviewed',un.white===undefined?'—':fmt(un.white),un.black===undefined?'—':fmt(un.black)]);}
+ root.append(table(['Classification','White','Black'],rows));
+ if(labels.some(k=>!w.has(k)||!b.has(k)))root.append(el('p','— means no count was supplied.','small'));
+ return true;
+}
+function evaluation(d){
+ const points=list(d.points,160);
+ if(d.perspective!=='White'||!points||points.some(p=>!isObj(p)||!count(p.ply)||p.value!==null&&!number(p.value)||p.mate!==undefined&&(!Number.isSafeInteger(p.mate)||!p.mate||Math.abs(p.mate)>1000)))return false;
+ if(points.some((p,i)=>i&&p.ply<=points[i-1].ply))return false;
+ if(!points.length||points.every(p=>p.value===null&&p.mate===undefined)){empty('No measured evaluations are available yet.');return true;}
+ // The display coordinate is clamped at 6 pawns, never presented as an exact score.
+ const score=p=>p.mate!==undefined?Math.sign(p.mate)*600:p.value;
+ const scoreText=p=>p.mate!==undefined?'Mate '+(p.mate>0?'+':'')+p.mate:p.value===null?'Not measured':p.value===0?'0.00':(p.value>0?'+':'')+(p.value/100).toFixed(2);
+ const last=[...points].reverse().find(p=>score(p)!==null);
+ metric(scoreText(last),'White perspective · '+(last.ply===0?'Start':`Ply ${last.ply}`));
+ lineChart({points,xValue:p=>p.ply,yValue:score,xLabel:p=>p.ply===0?'Start':'Ply '+p.ply,yTicks:[600,300,0,-300,-600],formatY:v=>v===0?'0':sign(v/100),label:'Measured evaluations, positive favors White, negative favors Black. Empty sections mean no consecutive measurements.',capValue:p=>p.mate!==undefined||number(p.value)&&Math.abs(p.value)>600,split:true});
+ root.append(el('p','White + · Black −. Display capped at ±6 pawns; triangles mark mate or larger scores. Gaps are not measured.','small'));
+ dataDetails(['Position','White evaluation'],points.map(p=>[p.ply===0?'Start':'Ply '+p.ply,scoreText(p)]));
+ return true;
+}
+function skills(d){
+ const items=list(d.items,12);
+ if(!items||items.some(p=>!isObj(p)||!text(p.label,80)||p.value!==null&&!number(p.value)||p.max!==undefined&&(!number(p.max)||p.max<=0||number(p.value)&&(p.value<0||p.value>p.max))||p.detail!==undefined&&!text(p.detail,100)||p.unit!==undefined&&!text(p.unit,20)))return false;
+ if(!items.length){empty('No measured skill evidence is available.');return true;}
+ for(const i of items){
+  const v=i.value===null?'Not measured':fmt(i.value)+(i.unit?' '+i.unit:i.max!==undefined?' / '+fmt(i.max):'');
+  const row=wrapper('skill',wrapper('skillhead',el('h2',i.label),el('strong',v,i.value===null?'muted':'')));
+  if(i.value!==null&&i.max!==undefined){const bar=wrapper('track');bar.setAttribute('aria-hidden','true');const fill=el('div',undefined,'fill');fill.style.width=(i.value/i.max*100)+'%';bar.append(fill);row.append(bar);}
+  if(i.detail)row.append(el('p',i.detail,'small'));root.append(row);
+ }
+ return true;
+}
+function comparison(d){
+ const rows=list(d.rows,12),first=text(d.firstLabel,70),second=text(d.secondLabel,70);
+ if(!first||!second||!rows||rows.some(p=>!text(p?.label,85)||![p.first,p.second].every(v=>v===null||number(v))||p.unit!==undefined&&!text(p.unit,20)))return false;
+ if(!rows.length){empty('No comparable evidence in these selections.');return true;}
+ const val=(x,u)=>x===null?'—':fmt(x)+(u==='%'?'%':u?' '+u:'');
+ root.append(table(['Metric',first,second],rows.map(r=>[r.label,val(r.first,r.unit),val(r.second,r.unit)])));
+ if(rows.some(r=>r.first===null||r.second===null))root.append(el('p','— means not measured.','small'));
+ return true;
+}
+// Render an exportable graphic and its preview from the same local bitmap.
+// No player name is visible or included in image pixels until explicitly enabled.
+let shareState=null;
+const dimensions={square:[1080,1080],portrait:[1080,1920],landscape:[1600,900]};
+const knight='M29 75h38a3 3 0 0 1 0 6H29a3 3 0 0 1 0-6Zm3-5 2-9c2-9 9-15 16-21-5 1-8 4-11 7l-7 1-4-4 2-7 13-13 1-8 8 6c9-1 15 3 18 10 3 7 1 14-3 22-2 5-2 9-1 16H32Z';
+const cardText=(x,max)=>text(x,max);
+function fit(ctx,value,maxWidth,size,min=22,weight=650){
+ for(let s=size;s>=min;s-=2){ctx.font=`${weight} ${s}px system-ui,Arial,sans-serif`;if(ctx.measureText(value).width<=maxWidth)return s;}
+ ctx.font=`${weight} ${min}px system-ui,Arial,sans-serif`;return min;
+}
+function breakLines(ctx,value,maxWidth){
+ const words=value.split(/\s+/u),lines=[];let line='';
+ for(const word of words){
+  const chars=Array.from(word);
+  if(ctx.measureText(word).width>maxWidth){if(line){lines.push(line);line='';}let chunk='';for(const c of chars){if(chunk&&ctx.measureText(chunk+c).width>maxWidth){lines.push(chunk);chunk=c;}else chunk+=c;}line=chunk;continue;}
+  if(line&&ctx.measureText(line+' '+word).width>maxWidth){lines.push(line);line=word;}else line+=(line?' ':'')+word;
+ }
+ if(line)lines.push(line);return lines;
+}
+function paintWrapped(ctx,value,x,y,w,size,weight,color,maxLines,leading=1.18,min=24){
+ for(let s=size;s>=min;s-=2){
+  ctx.font=`${weight} ${s}px system-ui,Arial,sans-serif`;const lines=breakLines(ctx,value,w);
+  if(lines.length<=maxLines){ctx.fillStyle=color;lines.forEach((l,i)=>ctx.fillText(l,x,y+i*s*leading));return y+lines.length*s*leading;}
+ }
+ return null; // never silently truncate or shrink to unreadable content
+}
+function paintLogo(ctx,x,y,size){
+ ctx.save();ctx.translate(x,y);ctx.scale(size/96,size/96);ctx.fillStyle='#f5f5f5';ctx.beginPath();ctx.roundRect(1,1,94,94,23);ctx.fill();ctx.fillStyle='#0b0b0d';ctx.fill(new Path2D(knight));ctx.fillStyle='#f5f5f5';ctx.beginPath();ctx.arc(54,31,2.8,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function redrawShare(){
+ const st=shareState;if(!st)return false;
+ const [w,h]=dimensions[st.layout],canvas=st.canvas;canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
+ if(!ctx)return false;
+ const x=64,inner=w-2*x;
+ ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.textBaseline='top';
+ const color='#a1a1aa',white='#f5f5f5',blue='#9fbfdd';
+ const top=st.layout==='portrait'?140:66;
+ paintLogo(ctx,x,top,73);
+ ctx.font='650 29px system-ui,Arial,sans-serif';ctx.fillStyle=white;ctx.fillText('OpenChess',x+90,top+22);
+ let y=top+130;
+ if(st.data.period){const next=paintWrapped(ctx,st.data.period,x,y,inner,33,520,color,2);if(next===null)return false;y=next+21;}
+ if(st.includeName&&st.data.playerName){const next=paintWrapped(ctx,st.data.playerName,x,y,inner,33,600,color,2);if(next===null)return false;y=next+18;}
+ let next=paintWrapped(ctx,st.data.headline,x,y,inner,64,690,white,2,1.12,38);if(next===null)return false;y=next+32;
+ if(st.layout==='portrait')y=Math.max(y,Math.round(h*.35));
+ const s=fit(ctx,st.data.primary.value,inner,st.layout==='landscape'?124:158,45,730);
+ next=paintWrapped(ctx,st.data.primary.value,x,y,inner,s,730,blue,2,1.02,38);if(next===null)return false;y=next+13;
+ next=paintWrapped(ctx,st.data.primary.label,x,y,inner,39,530,white,2,1.1,30);if(next===null)return false;y=next+38;
+ if(st.layout==='portrait')y+=35;
+ ctx.fillStyle='#303033';ctx.fillRect(x,y,inner,2);y+=27;
+ if(st.data.secondary.length){
+  const columns=st.data.secondary.length,cell=(inner-(columns-1)*25)/columns;let bottom=y;
+  for(let i=0;i<columns;i++){const m=st.data.secondary[i],lx=x+i*(cell+25),size=fit(ctx,m.value,cell,76,26,690);
+   let n=paintWrapped(ctx,m.value,lx,y,cell,size,690,white,2,1.05,26);if(n===null)return false;n+=9;
+   n=paintWrapped(ctx,m.label,lx,n,cell,31,500,color,2,1.15,22);if(n===null)return false;bottom=Math.max(bottom,n);
+  }
+  y=bottom+29;
+ }
+ const foot=st.data.qualification;
+ if(foot){const fSize=st.layout==='landscape'?24:28;ctx.font=`500 ${fSize}px system-ui,Arial,sans-serif`;const lines=breakLines(ctx,foot,inner);if(lines.length>3)return false;
+  const fy=Math.max(y,h-x-lines.length*fSize*1.2);
+  if(fy+lines.length*fSize*1.2>h-20)return false;
+  ctx.fillStyle=color;lines.forEach((l,i)=>ctx.fillText(l,x,fy+i*fSize*1.2));
+ }else if(y>h-20)return false;
+ const parts=[st.data.headline,st.data.period,st.includeName?st.data.playerName:null,st.data.primary.value+' '+st.data.primary.label,...st.data.secondary.map(s=>s.value+' '+s.label),foot].filter(Boolean);
+ const summary=parts.join(' · ');
+ canvas.setAttribute('aria-label',summary);st.alt.textContent=summary;return true;
+}
+function shareCard(d,qualification){
+ const primary=d.primary,second=d.secondary??[];
+ if(!cardText(d.headline,76)||!isObj(primary)||!cardText(primary.value,32)||!cardText(primary.label,52)||!list(second,3)||second.some(s=>!isObj(s)||!cardText(s.value,24)||!cardText(s.label,38))||d.period!==undefined&&!cardText(d.period,70)||d.playerName!==undefined&&!cardText(d.playerName,80)||d.qualification!==undefined&&!cardText(d.qualification,140)||d.layout!==undefined&&!Object.hasOwn(dimensions,d.layout))return false;
+ // Coverage is printed inside the image, not only outside it. If both are
+ // supplied, preserve both unless they are identical; reject rather than clip.
+ const qual=[d.qualification,qualification].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
+ if(qual.length>180)return false;
+ const canvas=el('canvas',undefined,'canvas-preview');canvas.setAttribute('role','img');
+ const alt=el('p',undefined,'sr-only');alt.id='share-alt';
+ const layout=wrapper('controls');layout.setAttribute('role','group');layout.setAttribute('aria-label','Card aspect ratio');
+ const status=el('p',undefined,'status');status.setAttribute('role','status');
+ const st={data:{headline:d.headline,primary,secondary:second,period:d.period,playerName:d.playerName,qualification:qual},layout:d.layout??'square',includeName:false,canvas,alt,status,buttons:[],drawOK:false};
+ shareState=st;
+ const refresh=()=>{if(shareState!==st)return;st.drawOK=redrawShare();st.download.disabled=!st.drawOK;if(st.copy)st.copy.disabled=!st.drawOK;canvas.hidden=!st.drawOK;if(!st.drawOK){alt.textContent=st.data.qualification||'';status.textContent='This layout cannot fit the supplied card details safely. Try another layout or ask for a shorter, verified summary.';}else status.textContent='';size();};
+ for(const [name,label,accessible] of [['square','1:1','Square 1:1'],['portrait','9:16','Portrait 9:16'],['landscape','16:9','Landscape 16:9']]){
+  const b=el('button',label,'layout');b.type='button';b.setAttribute('aria-label',accessible);b.setAttribute('aria-pressed',String(st.layout===name));
+  b.addEventListener('click',()=>{if(shareState!==st)return;st.layout=name;st.buttons.forEach(([n,btn])=>btn.setAttribute('aria-pressed',String(name===n)));refresh();});st.buttons.push([name,b]);layout.append(b);
+ }
+ const actions=wrapper('controls');
+ if(d.playerName){const toggle=el('button','Show player name');toggle.type='button';toggle.setAttribute('aria-pressed','false');toggle.addEventListener('click',()=>{if(shareState!==st)return;st.includeName=!st.includeName;toggle.textContent=st.includeName?'Hide player name':'Show player name';toggle.setAttribute('aria-pressed',String(st.includeName));refresh();});actions.append(toggle);}
+ const download=el('button','Download PNG','primary');download.type='button';st.download=download;
+ download.addEventListener('click',()=>{if(shareState!==st||!st.drawOK)return;try{const image=canvas.toDataURL('image/png'),a=el('a');a.href=image;a.download='openchess-'+st.layout+'.png';a.hidden=true;document.body.append(a);try{a.click();}finally{a.remove();}status.textContent='If your chat allows downloads, the PNG should open or save. If not, use the preview to save an image.';}catch{status.textContent='This chat did not allow PNG export. Use the preview to save an image.';}size();});actions.append(download);
+ if(typeof navigator!=='undefined'&&navigator.clipboard?.write&&typeof ClipboardItem==='function'){
+  const copy=el('button','Copy image');copy.type='button';st.copy=copy;
+  copy.addEventListener('click',async()=>{if(shareState!==st||!st.drawOK)return;try{const blobPromise=new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('No image data')),'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blobPromise})]);if(shareState===st)status.textContent='Image copied.';}catch{if(shareState===st)status.textContent='This chat did not allow image copying. Try downloading the PNG or save the preview.';}size();});actions.append(copy);
+ }
+ root.append(canvas,alt,layout,actions,status);refresh();return true;
+}
+function show(result){
+ if(result?.isError)return fail('OpenChess could not generate this visual. See chat for details.');
+ const s=result?.structuredContent,v=s?.visual;const type=v?.type;
+ if(s?.kind!=='openchess-visual'||!isObj(v)||!Object.hasOwn(titleFor,type)||!isObj(v.data)||v.title!==undefined&&!text(v.title,100)||v.subtitle!==undefined&&!text(v.subtitle,120)||v.coverage!==undefined&&!text(v.coverage,180))return fail('No valid visual was returned. See the analysis in chat.');
+ root.replaceChildren();shareState=null;set(byId('empty'),null);set(byId('title'),v.title??titleFor[type]);set(byId('subtitle'),v.subtitle);set(byId('coverage'),v.coverage);root.hidden=false;
+ let ok=false;try{
+  switch(type){case 'rating-history':ok=rating(v.data);break;case 'outcomes':ok=outcomes(v.data);break;case 'move-quality':ok=moveQuality(v.data);break;case 'evaluation':ok=evaluation(v.data);break;case 'skill-profile':ok=skills(v.data);break;case 'comparison':ok=comparison(v.data);break;case 'share-card':ok=shareCard(v.data,v.coverage);break;}
+ }catch{ok=false;}
+ if(!ok)return fail('This visual contained incomplete or invalid data. See the analysis in chat.');
+ size();
+}
+let connected=false,origin=null,torn=false,lastHeight=0,observer,wait,legacySnapshot;
+const request='openchess-visual-init';
+function send(msg){if(window.parent!==window)window.parent.postMessage({jsonrpc:'2.0',...msg},origin&&origin!=='null'?origin:'*');}
+function theme(context){if(context?.theme==='light'||context?.theme==='dark')document.documentElement.dataset.theme=context.theme;}
+function size(){const height=Math.ceil(Math.max(byId('shell').scrollHeight||0,byId('shell').getBoundingClientRect().bottom)+6);if(!connected||torn||height===lastHeight||height<0||height>6000)return;lastHeight=height;send({method:'ui/notifications/size-changed',params:{height}});}
+window.addEventListener('message',event=>{
+ if(window.parent===window||event.source!==window.parent||connected&&event.origin!==origin)return;
+ const m=event.data;if(!m||typeof m!=='object'||m.jsonrpc!=='2.0')return;
+ if(!connected){if(m.id!==request||!m.result||typeof m.result.protocolVersion!=='string')return;connected=true;origin=event.origin;clearTimeout(wait);theme(m.result.hostContext);send({method:'ui/notifications/initialized'});size();return;}
+ if(torn)return;
+ if(m.method==='ui/notifications/tool-result'&&m.id===undefined)show(m.params);
+ else if(m.method==='ui/notifications/tool-cancelled'&&m.id===undefined)fail('This visual was cancelled.');
+ else if(m.method==='ui/notifications/host-context-changed'&&m.id===undefined)theme(m.params);
+ else if(m.method==='ping'&&m.id!==undefined)send({id:m.id,result:{}});
+ else if(m.method==='ui/resource-teardown'&&m.id!==undefined){torn=true;observer?.disconnect();legacySnapshot=undefined;fail('This visual is closed.');send({id:m.id,result:{}});}
+});
+function legacy(){const output=window.openai?.toolOutput;if(connected||torn||!output||output===legacySnapshot)return;legacySnapshot=output;theme({theme:window.openai.theme});show({structuredContent:output});}
+window.addEventListener('openai:set_globals',legacy);
+if(typeof ResizeObserver==='function'){observer=new ResizeObserver(size);observer.observe(byId('shell'));}
+if(window.parent!==window){legacy();wait=setTimeout(()=>{if(!connected&&!legacySnapshot)fail('This chat did not connect the OpenChess visual.');},10000);send({id:request,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'OpenChess visual',version:'0.1.0'},appCapabilities:{availableDisplayModes:['inline']}}});}
+else fail('Open this visual with OpenChess in a compatible chat.');
+})();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
  * means Stockfish self-play (win/draw/loss per mille), NOT a calibrated human
  * outcome probability or official Chess.com/Lichess accuracy.
  */
-export const REVIEW_METRICS_VERSION = 'openchess-wdl-rms-v1';
+export const REVIEW_METRICS_VERSION = 'openchess-wdl-rms-v1.1';
 export const MOVE_QUALITY_CATEGORIES = Object.freeze([
   'brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake',
   'blunder', 'miss', 'forced', 'unclassified'
@@ -22,9 +22,38 @@ const nonempty = s => typeof s === 'string' && s.trim().length > 0;
 const isLegalCount = n => Number.isSafeInteger(n) && n >= 1 && n <= 256;
 const isLoss = n => Number.isFinite(n) && n >= 0 && n <= 1;
 
-function validExactScore(score, side) {
-  return score != null && score.bound === 'exact' && score.perspective === side &&
-    ['cp', 'mate'].includes(score.kind) && Number.isSafeInteger(score.value);
+function validScore(score, side) {
+  return score != null && ['exact', 'lowerbound', 'upperbound'].includes(score.bound)
+    && score.perspective === side && ['cp', 'mate'].includes(score.kind)
+    && Number.isSafeInteger(score.value);
+}
+const validExactScore = (score, side) => validScore(score, side) && score.bound === 'exact';
+
+function validWdl(wdl, side) {
+  if (!wdl || wdl.perspective !== side || wdl.units !== 'per-mille') return false;
+  const {win, draw, loss} = wdl;
+  return [win, draw, loss].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 1000)
+    && win + draw + loss === 1000;
+}
+
+// Only an authenticated, single-returned-choice receipt may establish zero
+// relative loss without an exact absolute WDL. An independently forced
+// search of the same UCI is not the same receipt. Compare fields explicitly;
+// malformed non-null WDL is not silently treated as absent.
+function sameReturnedChoice(row) {
+  const a = row.best, b = row.played;
+  if (row.comparison?.status !== 'same-returned-move' || a?.uci !== row.uci || b?.uci !== row.uci
+      || !validScore(a.score, row.side) || !validScore(b.score, row.side)) return false;
+  if (!['kind','value','bound','perspective'].every(k => a.score[k] === b.score[k])) return false;
+  if (a.depth != null || b.depth != null) {
+    if (!Number.isSafeInteger(a.depth) || a.depth !== b.depth) return false;
+  }
+  if (a.nodes != null || b.nodes != null) {
+    if (!Number.isSafeInteger(a.nodes) || a.nodes !== b.nodes) return false;
+  }
+  if (a.wdl == null && b.wdl == null) return true;
+  return validWdl(a.wdl, row.side) && validWdl(b.wdl, row.side)
+    && ['win','draw','loss','units','perspective'].every(k => a.wdl[k] === b.wdl[k]);
 }
 
 /** Twice the expected points in integer per-mille WDL units (0..2000).
@@ -33,11 +62,8 @@ function validExactScore(score, side) {
 function exactPoints(line, side) {
   if (!line || !isUci(line.uci) || !validExactScore(line.score, side)) return null;
   const {wdl} = line;
-  if (!wdl || wdl.perspective !== side || wdl.units !== 'per-mille') return null;
-  const {win, draw, loss} = wdl;
-  if (![win, draw, loss].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 1000)
-      || win + draw + loss !== 1000) return null;
-  return 2 * win + draw;
+  if (!validWdl(wdl, side)) return null;
+  return 2 * wdl.win + wdl.draw;
 }
 
 function invalid(reason, flags = [], legalMoveCount = null) {
@@ -116,7 +142,9 @@ export function scoreMoveQuality(row, options = {}) {
   if (!row || !SIDES.includes(row.side) || !isUci(row.uci)) return invalid('invalid-receipt');
   const count = options.legalMoveCount ?? row.legalMoveCount;
   const legalMoveCount = isLegalCount(count) ? count : null;
-  const proven = isProvenTacticalFlag(row.tactical);
+  const proven = row.tactical?.kind === 'missed-mate-in-one' && Array.isArray(row.tactical.legalMates)
+    && row.tactical.legalMates.some(x => x?.uci === row.uci)
+    ? null : isProvenTacticalFlag(row.tactical);
   const flags = proven ? [proven] : [];
   if (legalMoveCount === 1) {
     return {category: 'forced', status: 'one-legal-move', expectedScoreLoss: null,
@@ -127,9 +155,20 @@ export function scoreMoveQuality(row, options = {}) {
   if (!COMPARABLE.has(row.comparison?.status)) return invalid('unresolved-search', flags, legalMoveCount);
   const bestPoints = exactPoints(row.best, row.side);
   const playedPoints = exactPoints(row.played, row.side);
-  if (bestPoints === null || playedPoints === null || row.played.uci !== row.uci) {
+  if (row.comparison.status === 'same-returned-move' && !sameReturnedChoice(row)) {
+    return invalid('mismatched-same-returned-receipt', flags, legalMoveCount);
+  }
+  if (bestPoints === null || playedPoints === null) {
+    if (sameReturnedChoice(row)) {
+      return {category: 'best', status: 'same-returned-choice-no-exact-wdl',
+        expectedScoreLoss: 0, expectedScore: {best:null, played:null}, moveAccuracy: 100,
+        accuracyEligible: legalMoveCount !== null, legalMoveCount,
+        basis: 'The played move is the identical returned engine choice: zero relative deviation, without a point estimate of absolute expected score or proof of optimal play.',
+        flags: [...flags,'absolute-wdl-unavailable'], evidence: null};
+    }
     return invalid('missing-exact-wdl', flags, legalMoveCount);
   }
+  if (row.played.uci !== row.uci) return invalid('missing-exact-wdl', flags, legalMoveCount);
   const preferred = row.best.uci === row.uci;
   if (row.comparison.status === 'same-returned-move' && !preferred
       || preferred && bestPoints !== playedPoints
@@ -194,7 +233,8 @@ export function summarizeMoveQuality(rows, {totalPlies, startTurn = 'white'} = {
   const counters = Object.fromEntries(SIDES.map(side => {
     const total = side === startTurn ? Math.ceil(totalPlies / 2) : Math.floor(totalPlies / 2);
     return [side, {totalPlies: total, analyzedPlies: 0, classifiedPlies: 0,
-      eligibleScoredPlies: 0, forcedPlies: 0, unclassifiedPlies: 0,
+      eligibleScoredPlies: 0, exactAbsoluteWdlScoredPlies: 0,
+      sameReturnedChoiceWithoutExactWdlPlies: 0, forcedPlies: 0, unclassifiedPlies: 0,
       categories: Object.fromEntries(MOVE_QUALITY_CATEGORIES.map(c => [c, 0])),
       sum: 0, squares: 0}];
   }));
@@ -208,7 +248,11 @@ export function summarizeMoveQuality(rows, {totalPlies, startTurn = 'white'} = {
       || side !== expectedSide || !CATEGORY_SET.has(q?.category)
       || typeof q.accuracyEligible !== 'boolean'
       || !(q.expectedScoreLoss === null || isLoss(q.expectedScoreLoss))
-      || (q.accuracyEligible && (!isLoss(q.expectedScoreLoss) || ['forced', 'unclassified'].includes(q.category)))) {
+      || (q.accuracyEligible && (!isLoss(q.expectedScoreLoss) || ['forced', 'unclassified'].includes(q.category)
+          || !['classified','same-returned-choice-no-exact-wdl'].includes(q.status)))
+      || (['forced', 'unclassified'].includes(q.category) && q.expectedScoreLoss !== null)
+      || (['best','great','brilliant'].includes(q.category) && q.expectedScoreLoss !== 0)
+      || (q.status === 'same-returned-choice-no-exact-wdl' && (q.category !== 'best' || q.expectedScoreLoss !== 0))) {
       throw new TypeError('Invalid, repeated, or wrong-side review receipt.');
     }
     seen.add(ply);
@@ -220,6 +264,8 @@ export function summarizeMoveQuality(rows, {totalPlies, startTurn = 'white'} = {
     else c.classifiedPlies++;
     if (q.accuracyEligible) {
       c.eligibleScoredPlies++;
+      if (q.status === 'same-returned-choice-no-exact-wdl') c.sameReturnedChoiceWithoutExactWdlPlies++;
+      else c.exactAbsoluteWdlScoredPlies++;
       c.sum += q.expectedScoreLoss;
       c.squares += q.expectedScoreLoss ** 2;
     }
@@ -248,5 +294,5 @@ export function summarizeMoveQuality(rows, {totalPlies, startTurn = 'white'} = {
   return {metric: REVIEW_METRICS_VERSION, sides,
     coverage: {totalPlies, analyzedPlies: seen.size, missingPlies: totalPlies - seen.size,
       complete: seen.size === totalPlies},
-    interpretation: 'Accuracy is 100 × (1 − RMS absolute expected-point loss) across scored nonforced decisions; the linear preservation figure is also reported. Lower penalties for already decided positions are intentional. This is a bounded engine estimate, not Chess.com/Lichess accuracy, human playing strength, or a cheating assessment.'};
+    interpretation: 'Accuracy is 100 × (1 − RMS absolute expected-point loss) across scored nonforced decisions; the linear preservation figure is also reported. Lower penalties for already decided positions are intentional. A verified identical returned choice has zero relative loss without claiming an absolute WDL point. This is a bounded engine estimate, not Chess.com/Lichess accuracy, human playing strength, or a cheating assessment.'};
 }

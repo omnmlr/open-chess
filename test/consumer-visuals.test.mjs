@@ -1,0 +1,75 @@
+/** Contract/security smoke tests. Actual visual + PNG tests live in
+ * scripts/check-visuals-browser.mjs and run separately in Chromium.
+ */
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {runInNewContext} from 'node:vm';
+const html=readFileSync(new URL('../assets/consumer/visuals.html',import.meta.url),'utf8');
+const js=html.split('<script>')[1].split('</script>')[0];
+const expectedIds=['shell','title','subtitle','empty','visual','coverage'];
+
+function mount(openai){
+ const node=(tag='div')=>({tag,children:[],attrs:{},style:{},dataset:{},listeners:{},hidden:false,_text:'',get textContent(){return this._text+this.children.map(n=>n.textContent).join('');},set textContent(s){this._text=String(s);this.children=[];},append(...children){this.children.push(...children);},replaceChildren(...children){this._text='';this.children=[...children];},setAttribute(k,v){this.attrs[k]=String(v);},addEventListener(k,fn){this.listeners[k]=fn;},getBoundingClientRect(){return{bottom:300};}});
+ const nodes=Object.fromEntries(expectedIds.map(id=>[id,node()]));
+ const document={documentElement:node('html'),getElementById:id=>nodes[id],createElement:node,createElementNS:(_,tag)=>node(tag)};
+ const sent=[],parent={postMessage:(m,target)=>sent.push({m,target})},window={parent,openai,addEventListener:(e,h)=>{window[e]=h;}};
+ runInNewContext(js,{window,document,setTimeout:()=>1,clearTimeout:()=>{},ResizeObserver:null});
+ const receive=(m,origin='https://widget-host.invalid',source=parent)=>window.message({source,origin,data:{jsonrpc:'2.0',...m}});
+ return {nodes,sent,parent,window,document,receive};
+}
+function connect(c){assert.equal(c.sent[0].m.method,'ui/initialize');c.receive({id:c.sent[0].m.id,result:{protocolVersion:'2026-01-26',hostContext:{theme:'dark'}}});assert.ok(c.sent.some(x=>x.m.method==='ui/notifications/initialized'));assert.equal(c.document.documentElement.dataset.theme,'dark');}
+const result=(type,data,more={})=>({structuredContent:{kind:'openchess-visual',visual:{type,title:'A visual',data,...more}}});
+const show=(c,r,origin,source)=>c.receive({method:'ui/notifications/tool-result',params:r},origin,source);
+const tags=(node,tag)=>[...(node.tag===tag?[node]:[]),...node.children.flatMap(n=>tags(n,tag))];
+
+test('one visual contract; no data or rendering before parent handshake, origin pinned after connect',()=>{
+ const c=mount(),r=result('outcomes',{wins:4,draws:1,losses:5});show(c,r);assert.equal(c.nodes.visual.children.length,0);
+ connect(c);show(c,r,'https://wrong-origin.invalid');assert.equal(c.nodes.visual.children.length,0);
+ show(c,r,undefined,{});assert.equal(c.nodes.visual.children.length,0);
+ show(c,r);assert.equal(c.nodes.title.textContent,'A visual');assert.equal(c.nodes.visual.hidden,false);assert.match(c.nodes.visual.textContent,/Completed games/);assert.match(c.nodes.visual.textContent,/Wins/);
+ c.receive({id:44,method:'ping'});assert.ok(c.sent.some(x=>x.m.id===44&&x.m.result));assert.ok(c.sent.every(x=>x.target==='*'||x.target==='https://widget-host.invalid'));
+ assert.ok(!c.sent.some(x=>x.m.method==='tools/call'));
+});
+test('safe text in the actual widget; unknown values distinct from zero and partial scope retained',()=>{
+ const c=mount();connect(c);show(c,result('comparison',{firstLabel:'<img src=x onerror=alert(1)>',secondLabel:'B',rows:[{label:'<script>bad</script>',first:0,second:null}]},{coverage:'Partial history · 1 of 2 games'}));
+ assert.equal(c.nodes.visual.hidden,false);assert.equal(tags(c.nodes.visual,'img').length,0);assert.equal(tags(c.nodes.visual,'script').length,0);
+ assert.match(c.nodes.visual.textContent,/<script>bad<\/script>/);assert.match(c.nodes.visual.textContent,/— means not measured/);assert.match(c.nodes.visual.textContent,/0/);assert.equal(c.nodes.coverage.textContent,'Partial history · 1 of 2 games');
+});
+test('rating chronology enforced, a single point does not become a trend, malformed report clears earlier view',()=>{
+ const c=mount();connect(c);const t=Date.UTC(2026,0,1);
+ show(c,result('rating-history',{pool:'Rapid',points:[{at:t,rating:1200}]}));assert.match(c.nodes.visual.textContent,/no trend yet/);assert.equal(tags(c.nodes.visual,'svg').length,0);
+ show(c,result('rating-history',{pool:'Rapid',points:[{at:t+1000,rating:1250},{at:t,rating:1200}]}));assert.equal(c.nodes.visual.hidden,true);assert.match(c.nodes.empty.textContent,/invalid data/);
+ show(c,result('outcomes',{wins:0,draws:0,losses:0}));assert.match(c.nodes.visual.textContent,/No completed games/);
+});
+test('classification rows and missing counts are literal, not invented',()=>{
+ const c=mount();connect(c);show(c,result('move-quality',{white:[{label:'Best',count:5}],black:[{label:'Good',count:2}],unreviewed:{white:2}}));
+ assert.match(c.nodes.visual.textContent,/Best/);assert.match(c.nodes.visual.textContent,/Good/);assert.match(c.nodes.visual.textContent,/Not reviewed/);assert.match(c.nodes.visual.textContent,/no count was supplied/);
+});
+test('evaluation only plots White perspective; measured points never bridged across gaps',()=>{
+ const c=mount();connect(c);show(c,result('evaluation',{perspective:'White',points:[{ply:0,value:12},{ply:1,value:null},{ply:3,value:-50},{ply:4,value:null,mate:-2}]}));
+ const p=tags(c.nodes.visual,'path').find(n=>n.attrs.class==='series');assert.ok(p);assert.equal(p.attrs.d.split('M').length,3);assert.match(c.nodes.visual.textContent,/Mate -2/);assert.match(c.nodes.visual.textContent,/Gaps are not measured/);
+ show(c,result('evaluation',{perspective:'Black',points:[{ply:1,value:0}]}));assert.equal(c.nodes.visual.hidden,true);
+});
+test('unmeasured skill not decorated with a progress bar',()=>{
+ const c=mount();connect(c);show(c,result('skill-profile',{items:[{label:'Tactical puzzles',value:0,max:5},{label:'Endgame',value:null}]}));
+ assert.match(c.nodes.visual.textContent,/0 \/ 5/);assert.match(c.nodes.visual.textContent,/Not measured/);
+ assert.equal(tags(c.nodes.visual,'div').filter(n=>n.className==='track').length,1);
+});
+test('closed or cancelled resources clear prior data; host context updates theme only',()=>{
+ const c=mount();connect(c);show(c,result('outcomes',{wins:1,draws:2,losses:3}));
+ c.receive({method:'ui/notifications/host-context-changed',params:{theme:'light'}});assert.equal(c.document.documentElement.dataset.theme,'light');
+ c.receive({method:'ui/notifications/tool-cancelled'});assert.equal(c.nodes.visual.hidden,true);assert.equal(c.nodes.visual.children.length,0);
+ show(c,result('outcomes',{wins:3,draws:2,losses:1}));c.receive({method:'ui/resource-teardown',id:7});assert.match(c.nodes.empty.textContent,/closed/);
+ show(c,result('outcomes',{wins:1,draws:1,losses:1}));assert.equal(c.nodes.visual.hidden,true);assert.ok(c.sent.some(x=>x.m.id===7&&x.m.result));
+});
+test('legacy OpenAI tool output fallback renders only canonical visual payloads',()=>{
+ const r=result('outcomes',{wins:3,draws:1,losses:1}),c=mount({toolOutput:r.structuredContent,theme:'dark'});
+ assert.equal(c.nodes.visual.hidden,false);assert.match(c.nodes.visual.textContent,/Completed games/);
+ c.window.openai.toolOutput={kind:'career-insights'};c.window['openai:set_globals']();assert.equal(c.nodes.visual.hidden,true);assert.match(c.nodes.empty.textContent,/No valid visual/);
+});
+test('resource has no network/form capabilities or untrusted HTML interpretation',()=>{
+ assert.match(html,/default-src 'none'/);assert.match(html,/connect-src 'none'/);assert.match(html,/form-action 'none'/);
+ assert.ok(!/\b(?:innerHTML|outerHTML|insertAdjacentHTML|fetch|XMLHttpRequest|WebSocket|eval)\b/.test(js));
+ assert.ok(!/<script\s+src=|<link\s+rel=.stylesheet|<iframe\b/.test(html));
+});

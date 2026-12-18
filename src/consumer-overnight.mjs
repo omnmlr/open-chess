@@ -13,7 +13,7 @@ import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
 import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
 import {listTeachingGames,getTeachingGame,TEACHING_GAME_THEMES,TEACHING_GAME_DIFFICULTIES} from './teaching-games.mjs';
 import {archiveQuery,archiveStatus,archiveComparison,publicArchiveStart,comparisonFilter,phase} from './career-tool-contract.mjs';
-import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile} from './player-intelligence.mjs';
+import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile,selectCareerCohort} from './player-intelligence.mjs';
 import {makeArchiveEnginePage,attachArchiveEngineObservations} from './archive-engine-progress.mjs';
 
 const BOARD='ui://openchess/game-review-v1.html',INSIGHTS='ui://openchess/insights-v1.html',VISUALS='ui://openchess/visuals-v1.html';
@@ -25,10 +25,17 @@ const epoch=z.number().int().min(0).max(Date.UTC(9999,11,31));
 const session=z.string().min(1).max(LEARNING_TOKEN_LIMIT).describe('Opaque continuation returned by the previous learning tool; preserve exactly, never reconstruct or ask the user to type it.');
 const schema=(object)=>z.strictObject(object);
 
-function pgnReport({pgn,player,from,through,timeClasses}){
+function pgnReport({pgn,player,from,through,timeClasses,filters}){
   const parsed=normalizeCareerPgns(pgn);
-  const report=buildCareerReport({games:parsed.games,player,from,through,timeClasses});
-  return {...report,importCoverage:{scope:'caller-supplied completed PGN sample; not verified provider account',received:parsed.games.length,rejected:parsed.rejected.length}};
+  let games=parsed.games;
+  if(filters){
+    if(from!==undefined||through!==undefined||timeClasses!==undefined)throw TypeError('Choose one filter form');
+    const {relativeOpponentRatingMin,relativeOpponentRatingMax,...rest}=filters;
+    const cohort={...rest,...(relativeOpponentRatingMin!==undefined?{relativeRatingMin:relativeOpponentRatingMin}:{}),...(relativeOpponentRatingMax!==undefined?{relativeRatingMax:relativeOpponentRatingMax}:{})};
+    games=selectCareerCohort({games,player,filters:cohort});
+  }
+  const report=buildCareerReport({games,player,from,through,timeClasses});
+  return {...report,...(filters?{filters}:{}),importCoverage:{scope:'caller-supplied completed PGN sample; not verified provider account',received:parsed.games.length,rejected:parsed.rejected.length}};
 }
 function careerText(r){
   const o=r.overall??{};
@@ -54,16 +61,16 @@ const skillText=r=>[...r.dimensions.map(d=>{
 }),...r.recommendations.map(x=>`${x.title}: ${x.reason}`),...r.limitations].join('\n');
 const engineRuntime=(ctx,nodes=8_000)=>({enginePath:ctx.enginePath,nodes:Math.max(1000,Math.min(nodes,ctx.reviewNodes??nodes)),timeoutMs:9_000,signal:ctx.signal});
 const learningText=r=>[r.summary,r.goal,r.feedback?.text,r.session?'For the assistant only: preserve this opaque learning continuation exactly for the next tool call; do not display it to the learner.\n'+r.session:null].filter(x=>typeof x==='string').join('\n')||r.title;
-export function createOvernightConsumerExtension({learningSecret,publicHistoryJobs,publicHistoryEngine=false,enablePurposeVisuals=false}={}){
+export function createOvernightConsumerExtension({learningSecret,publicHistoryJobs,publicHistoryEngine=false,enablePurposeVisuals=true}={}){
   const learning=createConsumerLearning({secret:learningSecret});
   const visualEvidence=createVisualEvidence({secret:learningSecret});
   if(publicHistoryJobs!==undefined&&!['start','status','cancel'].every(k=>typeof publicHistoryJobs?.[k]==='function'))throw new TypeError('Invalid configured public history job transport.');
   return {hasDurablePublicArchive:typeof publicHistoryJobs?.archiveStart==='function',register({registerResource,registerTool:registerRawTool}){
     const registerTool=spec=>registerRawTool({...spec,run:async(args,ctx)=>{const r=await spec.run(args,ctx);return enablePurposeVisuals&&!spec.resourceUri?visualEvidence.issue(r):r;},textResult:spec.textResult? r=>[spec.textResult(r),...(r.visualReceipt?['Optional visual evidence is available if requested; use show_chess_visual with the exact private receipt and selected visual index.']:[])].join('\n'):undefined});
     registerResource({name:'OpenChess player insights',uri:INSIGHTS,title:'Career insights, skill evidence and retrospective',asset:'insights.html'});
-    registerTool({name:'show_career_overview',title:'Display the complete career overview',description:'Only when the user explicitly wants a comprehensive interactive overview. Use the supplied completed PGN, or select a synchronized career using its exact private continuation. Does not repeat engine analysis.',inputSchema:schema({pgn:z.string().min(1).max(24_000).optional(),player:z.string().min(1).max(160).optional(),jobToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),filters:comparisonFilter.optional(),permitted}),resourceUri:INSIGHTS,cost:'poll',run:async(args,ctx)=>{
+    registerTool({name:'show_career_overview',title:'Display the complete career overview',description:'Only when the user explicitly wants a comprehensive interactive overview. Use the supplied completed PGN, or select a synchronized career using its exact private continuation. Does not repeat engine analysis.',inputSchema:schema({pgn:z.string().min(1).max(24_000).optional(),player:z.string().min(1).max(160).optional(),jobToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),filters:archiveQuery.filters,permitted}),resourceUri:INSIGHTS,cost:'poll',run:async(args,ctx)=>{
       if(args.jobToken&&!args.pgn&&typeof publicHistoryJobs?.archiveReport==='function')return publicHistoryJobs.archiveReport({jobToken:args.jobToken,filters:args.filters},ctx);
-      if(args.pgn&&args.player&&!args.jobToken&&!args.filters)return pgnReport(args);
+      if(args.pgn&&args.player&&!args.jobToken)return pgnReport(args);
       throw TypeError('Choose a completed PGN sample or an existing synchronized career.');
     },textResult:careerText});
 
@@ -88,7 +95,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       inputSchema:schema({session}),run:args=>({kind:'learning-evidence',...learning.getEvidence(args)}),
       textResult:r=>r.withheld?r.limitation:[`Independent first attempts: ${r.independentFirstCorrect}/${r.independentFirstAttempts}. Diagnostic/assessment: ${r.assessmentFirstCorrect}/${r.assessmentFirstAttempts}. Guided completions: ${r.guidedCompletions}.`,r.limitation].filter(Boolean).join('\n')});
     registerTool({name:'analyze_chess_history',title:'Analyze your completed chess games',description:'Build a player insights and Chess Wrapped report from explicitly supplied completed game PGNs. Compare clock patterns, results, openings, ratings within pools and training priorities, including pools such as rapid and blitz. Player name only selects game rows, not an identity or account. For arbitrary cohort comparisons use compare_chess_performance; for a full public career use start_full_chess_history when available.',
-      inputSchema:schema({pgn:z.string().min(1).max(24_000),player:z.string().min(1).max(160),from:epoch.optional(),through:epoch.optional(),timeClasses:z.array(timeClass).min(1).max(8).optional(),learningSession:session.optional(),permitted}),
+      inputSchema:schema({pgn:z.string().min(1).max(24_000),player:z.string().min(1).max(160),from:epoch.optional(),through:epoch.optional(),timeClasses:z.array(timeClass).min(1).max(8).optional(),filters:archiveQuery.filters,learningSession:session.optional(),permitted}),
       run:args=>{
         const report=pgnReport(args);
         if(args.learningSession&&typeof learning.getEvidence==='function')report.learningEvidence={provenance:'User-provided anonymous learning continuation; not proof of player identity; not combined into game-derived metrics.',...learning.getEvidence({session:args.learningSession})};

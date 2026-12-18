@@ -519,7 +519,7 @@
   }
   function normalize(s){
     if(s?.kind==='learning-step')return normalizeLearning(s);
-    if(!s||!Array.isArray(s.positions)||!s.positions.length||s.positions.length>257) return null;
+    if(!s||!Array.isArray(s.positions)||!s.positions.length||s.positions.length>401) return null;
     const practice=Object.hasOwn(s,'exerciseId');
     const tablebase=s.kind==='adaptive-training-turn'&&s.mode==='stateless-offline-human-v-tablebase';
     const adaptive=s.kind==='adaptive-training-turn'&&(s.mode==='stateless-offline-human-v-stockfish'||tablebase);
@@ -529,6 +529,7 @@
     const difficulty=adaptive&&['gentle','balanced','strong'].includes(s.difficulty)?s.difficulty:null;
     const opening=s.mode==='opening-reference';
     const reviewPage=s.kind==='completed-game-review-page',deep=s.kind==='deep-position',teaching=s.kind==='teaching-game';
+    const legalReplay=s.coverage?.method==='legal-replay-only';
     const comparison=s.coverage?.method==='same-root-bounded-candidate-comparison'&&!practice&&!training&&!opening;
     const listMoves=items=>Array.isArray(items)?items.slice(0,16).map(v=>cleanText(v,18)).filter(Boolean):[];
     const openingName=opening?cleanText(s.opening?.name,120):'';
@@ -613,7 +614,7 @@
       Number.isSafeInteger(s.game?.year)&&s.game.year>=1400&&s.game.year<=2200?String(s.game.year):cleanText(s.game?.date,80),
       cleanText(typeof s.source==='string'?s.source:s.source?.title??s.source?.name,160),
       cleanText(s.source?.author,120),cleanText(s.source?.edition,100),cleanText(s.source?.locator,160),cleanText(s.source?.url,220)].filter(Boolean).join(' · '):'';
-    return {rows,mainRows:rows,branches,practice,training,opening,deep,reviewPage,teaching,lessonMoments,gameName,teachingSource,openingName,openingEco,openingMoves,comparison,candidate,phase,movePhase,humanColor,adaptive,tablebase,difficulty,startFen:adaptive?s.startFen:null,moves,exerciseId:practice?s.exerciseId:null,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
+    return {rows,mainRows:rows,branches,practice,training,opening,deep,reviewPage,teaching,legalReplay,lessonMoments,gameName,teachingSource,openingName,openingEco,openingMoves,comparison,candidate,phase,movePhase,humanColor,adaptive,tablebase,difficulty,startFen:adaptive?s.startFen:null,moves,exerciseId:practice?s.exerciseId:null,goal:practice?(goals.get(s.goal)||'Find your move.'):'',
       page:!practice&&!training&&!opening&&Number.isInteger(s.totalPlies)&&Number.isInteger(s.positionStartPly)&&Number.isInteger(s.positionEndPly)&&s.positionStartPly===rows[0].ply&&s.positionEndPly===rows.at(-1).ply&&s.totalPlies>=s.positionEndPly?{start:s.positionStartPly,end:s.positionEndPly,total:s.totalPlies,next:Number.isInteger(s.nextPly)?s.nextPly:null}:null,
       engine:practice?'':cleanText(adaptive?s.engine?.name:s.engine,100),
       trainingFeedback:tablebase?cleanText(s.trainingFeedback?.message,600):'',
@@ -1193,10 +1194,10 @@
     byId('controls').setAttribute('aria-label',s.learning?'Board orientation':s.practice?'Board orientation':'Replay controls');
     byId('controls').dataset.practice=String(s.practice||s.learning);
     for(const id of ['first','previous','next','last','timeline','timelineLabel'])byId(id).hidden=Boolean(s.practice||s.learning);
-    const src=byId('source');src.textContent=s.learning?'Guided lesson · Learn by doing':s.practice?'':s.training?'You play '+(s.humanColor||'White')+' · Opponent: '+(s.engine||(s.tablebase?'Local tablebase':'Stockfish'))+(s.adaptive&&!s.tablebase?' · '+s.difficulty:''):s.teaching?'Classic game · '+(s.gameName||'Teaching replay'):s.opening?'Lichess opening reference'+(s.openingEco?' · '+s.openingEco:''):s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
+    const src=byId('source');src.textContent=s.learning?'Guided lesson · Learn by doing':s.practice?'':s.training?'You play '+(s.humanColor||'White')+' · Opponent: '+(s.engine||(s.tablebase?'Local tablebase':'Stockfish'))+(s.adaptive&&!s.tablebase?' · '+s.difficulty:''):s.teaching?'Classic game · '+(s.gameName||'Teaching replay'):s.opening?'Lichess opening reference'+(s.openingEco?' · '+s.openingEco:''):s.legalReplay?'Legal replay · No engine search':s.engine?'Analysis by '+s.engine:'Engine review';src.hidden=s.practice;
     const summary=byId('summary');summary.textContent=s.page?[s.summary,`Showing plies ${s.page.start}–${s.page.end} of ${s.page.total}.`,s.page.next!==null?`Ask your assistant to continue review at ply ${s.page.next}.`:''].filter(Boolean).join(' '):s.learning&&s.next?.length?[s.summary,...s.next].filter(Boolean).join(' '):s.summary;summary.hidden=!(s.summary||s.page||s.learning&&s.next?.length);
     if(s.learning&&s.interaction.type!=='complete'&&s.exerciseId!==null){const redundant=s.summary===s.goal||s.summary===s.hint?.text||s.summary===s.feedback?.message||s.diagnostic;if(redundant)summary.hidden=true;}
-    byId('timelineLabel').textContent=s.training?'Move history':s.opening?'Opening line':s.comparison?'Replay Stockfish alternative':s.teaching?'Game moves':'Reviewed positions';
+    byId('timelineLabel').textContent=s.training?'Move history':s.opening?'Opening line':s.comparison?'Replay Stockfish alternative':s.teaching||s.legalReplay?'Game moves':'Reviewed positions';
     buildTimeline();
     render();size();
   }

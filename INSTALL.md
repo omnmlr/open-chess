@@ -1,87 +1,167 @@
-# Install OpenChess
+# Connect to OpenChess
 
-Ask your assistant: “Help me set up [OpenChess](https://github.com/omnmlr/open-chess)
-in this app. Use a sample position to check Stockfish, then ask before sharing
-any of my games.”
+If you use a regular AI chat, start here. You do not need to install Node.js,
+Stockfish or the source code for a supported hosted connection. Your assistant's
+own plan, account, region and workspace may determine whether you can add one.
 
 ## Connect from a hosted chat
 
-You don't need a terminal or a public directory listing to add a direct connector
-if your account supports one. You do need the **exact HTTPS MCP URL** supplied
-by a trusted OpenChess operator. Use the URL including its `/mcp` path; the
-GitHub link is not a connector URL. For authorized preview testers, the current operator-supplied URL is
-`https://16.170.51.127/mcp`. This is a limited pre-launch service, not a
-public directory listing. Use the full URL and normal HTTPS validation. If a
-client cannot connect to this IP-based certificate, do not bypass validation.
-If no verified URL is supplied, use the
-[local route](#install-locally) or ask the operator about
-[self-hosting](docs/consumer-chat.md#phase-1-run-privately).
+OpenChess is currently in a limited pre-launch pilot. The current operator-supplied
+server address is for authorized preview testing, not a public release address:
 
-| Your chat app | Open its settings on the web | What to look for |
-| --- | --- | --- |
-| ChatGPT | [Plugins](https://chatgpt.com/plugins) | Open **+ → Add custom MCP server**, select an HTTPS connection, and enter the URL. Some eligible accounts use the older **Settings → Apps → Create** flow. [Official setup](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). |
-| Claude | [Connectors](https://claude.ai/customize/connectors) | Choose **Add → Add custom connector** (or your workspace's **Custom → Web**), then enable it in the conversation. [Official setup](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) documents one custom connector on Free. Leave existing connectors intact unless the user wants a change. |
-| Grok | [Connectors](https://grok.com/connectors) | Choose **New Connector → Custom**, then enter the URL. [Official setup](https://docs.grok.com/grok/connectors). Check tool invocation on web first; don't assume a mobile board. |
-| Gemini | [Connected Apps](https://gemini.google.com/apps) | Find **Custom apps** on web. The [personal route](https://support.google.com/gemini/answer/17209137) is documented for eligible US users with a personal Google account, age 18+, English and History on. If an authentication screen cannot accept the operator's documented settings, stop; do not invent credentials. |
+```text
+https://16.170.51.127/mcp
+```
 
-In ChatGPT, look for the custom-add control in **the account and workspace you
-are testing**. If you previously connected another service, check where it was
-added and whether the same control is present now. OpenAI documents the current
-custom MCP creation route on eligible Business, Enterprise and Edu workspaces.
-The [developer guide](https://developers.openai.com/api/docs/guides/custom-mcp-server)
-also describes where a resulting personal plugin appears; it does not establish
-which personal accounts have the custom-add control. Check the actual UI. Setup is documented on
-web; run the mobile test separately after connecting. Finding a connector or
-seeing the Add button is not proof that tools work.
+Use the full HTTPS address including `/mcp`. The anonymous pilot requires **no
+OpenChess authentication**; if asked, select `No authentication` or `No sign-in`
+rather than inventing credentials. A verified stable domain and separate public
+release approval are still required before wider distribution. An HTTPS IP
+certificate passed normal validation from its own AWS host; not every client
+or network accepts it. Do not switch to HTTP or bypass certificate validation.
 
-Follow only the trusted operator's documented sign-in settings. For the
-unauthenticated OpenChess consumer preview, choose no authentication **if the
-client offers that setting**. Don't enter a fake key, install an unfamiliar
-connector, upgrade a plan just to test, or publish a private connector. If
-the custom option is missing, OpenChess can't enable it for that account.
+Choose the assistant you actually use:
 
-**Privacy:** The hosted preview receives tool inputs, which can include board
-positions, completed games or public player handles. Explicit full-career
-requests create a bounded public archive that expires after seven days of
-inactivity and can be deleted using its private continuation. Basic anonymous
-analysis saves no player profile. Hosted accounts are not enabled. Your chat
-provider also receives the arguments and results; see the [privacy policy](PRIVACY.md).
-For on-device history use the local route, and check what your assistant sends
-to its model before granting file access.
+### Claude
+
+1. Open [Claude Connectors](https://claude.ai/customize/connectors) in a browser.
+2. Add a custom connector and enter the server address exactly as supplied.
+   Use the name **OpenChess** and choose no sign-in if that option appears.
+3. Enable OpenChess for your conversation under the composer’s connector menu.
+4. [Verify the engine](#verify-with-stockfish).
+
+Custom remote connectors are [documented by Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+for personal Free and paid plans. Free has a one-custom-connector limit; do
+not remove an unrelated connector unless the user wants to. Team and Enterprise
+may require an administrator to add it first. The project owner successfully
+connected on Claude Free and displayed OpenChess analytical UI; this is an
+actual owner-reported test, not independent certification of all clients and
+regions. Anthropic's connection service requires public HTTPS on port 443.
+
+### ChatGPT
+
+1. Open [ChatGPT Plugins](https://chatgpt.com/plugins) in your browser.
+2. If available, click **+**, choose **Add custom MCP server**, set the name
+   **OpenChess** and enter the full HTTPS server address for the connection.
+3. Choose **No authentication** for the anonymous pilot. Review the connection
+   warning yourself, then create the plugin and check the discovered tools.
+4. Install or select the resulting OpenChess plugin in a new chat (the
+   `@` menu may appear). [Verify the engine](#verify-with-stockfish).
+
+Some accounts use a legacy **Settings → Apps → Create** flow. Follow the
+controls on your actual account, not screenshots of a different account.
+[OpenAI's help article](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+documents eligible Business and Enterprise/Edu workspaces for full custom MCP
+support on web; permissions can be workspace-controlled. The
+[developer guide](https://developers.openai.com/api/docs/guides/custom-mcp-server)
+documents personal plugin placement, streaming HTTP and no authentication as
+supported configuration, not universal personal-account eligibility. The
+project owner reports OpenChess previously worked on their main ChatGPT
+account. On a Free account the owner reached the creation interface but the
+server connection failed. Seeing that screen does not prove the account can
+use the tools. The failure's cause, including possible IP-certificate handling,
+remains unverified. Do not tell a Free user success is guaranteed or assume
+a paid upgrade fixes it.
+
+### Gemini
+
+1. Open [Gemini Connected Apps](https://gemini.google.com/apps) on the web.
+2. Look for Custom apps, then the option to add one. If Connected Apps is
+   missing, consult the current settings under Personal Intelligence.
+3. Enter the trusted server address and follow the actual setup prompts.
+   Do not invent OAuth credentials.
+4. If added, select OpenChess with `@` in a new chat and verify an actual call.
+
+[Google's personal custom app documentation](https://support.google.com/gemini/answer/17209137)
+currently specifies a personal Google account, English, US location, age 18+
+and History enabled; creation uses the web app. Google describes subsequent
+availability on mobile and web. Do not change History, account type or region
+merely to test. The user has seen the custom connection interface, but actual
+OpenChess connection and rendering are still unqualified.
+
+### Grok
+
+Open [Grok Connectors](https://grok.com/connectors) on web, look for
+**New Connector → Custom**, supply the server URL and complete only the
+authentication that the service actually requires. Select the connector and
+verify a call. [Grok's connector documentation](https://docs.grok.com/grok/connectors)
+describes this public-server workflow; real OpenChess consumer usage and
+mobile UI support remain unqualified.
+
+### Mobile setup
+
+Use the host's official web settings for creating a connection. If tapping
+the settings URL repeatedly opens the native app, copy that same URL into an
+Incognito (Private) browser tab as an optional workaround, sign in yourself
+if necessary, and confirm you are using the desired account. On returning to
+the ordinary app, explicitly verify connector access in a new chat. Private
+browsing does not grant entitlement or overcome a network or TLS error.
 
 ## Verify with Stockfish
 
-After adding the connector, select OpenChess in a new chat and try:
+After adding and enabling the connector in the same account and chat, ask:
 
 > Use OpenChess to analyze this offline position with Stockfish:
-> `7k/5K2/6Q1/8/8/8/8/8 w - - 0 1`.
-> Report OpenChess's engine result and show a board if supported.
+> `7k/5K2/6Q1/8/8/8/8/8 w - - 0 1`. Report the engine result, then
+> show a board only if I ask for one.
 
-Check that the chat actually invoked `analyze_offline_position`, returned a
-legal mate in one (for example, `Qh5#`), and identified Stockfish in its
-evidence. Correct-looking chat text without a tool call doesn't verify setup.
-If a board appears, try it on the phone as a separate check. Only then try your
-own completed game. Never ask for help in live play where it is forbidden.
+Check that the chat actually invoked a suitable OpenChess analysis tool,
+returned a legal mate in one (for example, `Qh5#`), and identified Stockfish
+in its evidence. The current pilot tool is `analyze_offline_position`.
+Correct-looking chat text without a tool call does not verify setup. A successful
+tool call and successful interactive board rendering are different tests.
+If you want, ask for a board afterward, or continue chatting by text.
+
+## If something doesn't work
+
+| What you see | What to do |
+| --- | --- |
+| No custom connection option | Confirm the intended account and web settings. Check the official eligibility source above. OpenChess cannot enable features on your assistant account. |
+| The settings page redirects to the app | Try the mobile browser workaround above. |
+| Server unreachable, could not scan tools, or HTTPS error | Check the precise endpoint, including `/mcp`, and normal HTTPS validation. Keep the actual error message; ask the OpenChess maintainer to check the operator-side endpoint and your client requirements. Do not relax security or use an unverified alternate URL. |
+| Login, OAuth or API key required | This differs from anonymous pilot configuration. Check the documented endpoint, stop if no anonymous option is possible, and report the blocker. Never paste a real secret into a chat. |
+| Connected but engine not called | Check that OpenChess is enabled in this conversation; explicitly request its tool using the smoke test. |
+| Text works, board or chart absent | Continue with text evidence or supported host-native rendering. The chess engine does not depend on custom UI. |
+| Old tools after an authorized upgrade | Follow the host's own refresh/discovery flow if available. Avoid removing connectors or changing settings without the user's approval. |
+| Import/analysis still in progress | Ask the assistant to check the same job and report measured coverage. Don't create overlapping imports or invent a completed result. |
+
+A failed connection is not reason to buy a subscription or install a local
+runtime on a phone. If the hosted route is unavailable, an eligible remote
+assistant remains a possible option; the local route is for people choosing it.
+
+**Privacy:** The hosted pilot receives only what its tools are given, including
+positions, completed games or explicitly selected public handles. A requested
+full-career archive is a bounded stored dataset with seven-day inactivity
+expiry and a private continuation for deletion. Basic anonymous analysis saves
+no player account; hosted private accounts are disabled. Your chat provider
+also sees tool arguments and results. Ask before transmitting private PGNs.
+See the [privacy policy](PRIVACY.md) for scope, retention and deletion.
 
 ## Install locally
 
-Use Git and Node.js **22.16 or newer**. Install
-[Stockfish](https://stockfishchess.org/download/) separately for engine analysis;
-use a trusted binary. If needed, configure `OPENCHESS_STOCKFISH` with its
-absolute path.
+For a local coding agent or self-hosted setup, use Git and Node.js
+**22.16 or newer**, and install a trusted [Stockfish](https://stockfishchess.org/download/)
+binary separately for engine analysis. If needed, set `OPENCHESS_STOCKFISH`
+to its absolute path.
 
 ```sh
 git clone https://github.com/omnmlr/open-chess.git
 cd open-chess
 npm ci --ignore-scripts
 node bin/openchess.mjs doctor
-node bin/openchess.mjs import games.pgn
 ```
 
-Replace `games.pgn` with a completed game export. Only that import step needs
-your file. See [client configuration](docs/compatibility.md) for Codex, Claude
-Code, OpenCode, Gemini CLI and other hosts, and
-[assistant instructions](AGENTS.md) for agent-assisted setup.
+Authorization to examine a specific repository or PGN does not give an
+assistant permission to change global client settings. Show the target location,
+keep unrelated entries, use the pinned lockfile, and obtain consent before
+sending data outside the device. Before the candidate is merged, authorized
+testers may check out the actual release-candidate branch explicitly, not assume
+that the default branch contains it.
 
-If OpenChess helps, an optional [GitHub star](https://github.com/omnmlr/open-chess)
-helps others discover it.
+[Local and coding-agent configuration](docs/compatibility.md) ·
+[Self-hosting](docs/consumer-chat.md#phase-1-run-privately) ·
+[AI assistant guide](docs/assistant-guide.md)
+
+Platform setup documentation checked 18 December 2026. These links are to the
+providers' own instructions; client changes and account-dependent eligibility
+still require checking the actual UI.

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {request as httpRequest} from 'node:http';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -152,4 +153,13 @@ test('consumer compares a poorer legal move and replays the actual Stockfish alt
   assert.notEqual(data.candidate.evaluation.label,'Mate +1');
   assert.equal(data.positions[1].san,'Qh4#');
   assert.equal(data.coverage.searches,2);
+});
+
+test('explicit secondary HTTPS host can preserve the installed pilot without opening other hosts',async t=>{
+  assert.throws(()=>createConsumerHttp({alternatePublicOrigins:['https://16.170.51.127']}));
+  assert.throws(()=>createConsumerHttp({publicOrigin:'https://openchess.example',alternatePublicOrigins:['http://bad.example']}));
+  const url=await open(t,{publicOrigin:'https://openchess.example',alternatePublicOrigins:['https://16.170.51.127']});
+  const status=host=>new Promise((resolve,reject)=>{const req=httpRequest(url,{headers:{host}},res=>{res.resume();resolve(res.statusCode);});req.on('error',reject);req.end();});
+  for(const host of ['openchess.example','16.170.51.127'])assert.equal(await status(host),405);
+  assert.equal(await status('unrelated.example'),403);
 });

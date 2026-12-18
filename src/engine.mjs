@@ -73,7 +73,7 @@ function throwIfAborted(signal) {
 }
 
 let active = 0;
-function runEngine({ executable, position, nodes, multiPv, rootMove, signal, deadline, nextSearch }) {
+function runEngine({ executable, position, nodes, multiPv, rootMove, signal, deadline, nextSearch, retainExactEvidence=false }) {
   throwIfAborted(signal);
   let wallLimitMs = Math.min(8000,Math.floor(deadline-performance.now()));
   if(wallLimitMs<1) throw new Error('Stockfish timed out within its hard wall-clock limit');
@@ -104,6 +104,11 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
     let snapshot=[];
     let frame=[];
     const primary = new Map();
+    // Optional, operator-selected exact rank-one frames for the *actual*
+    // returned moves. Keep final reported bounds separate. At most sixteen
+    // distinct achieved depths per root move survive (raw UCI receipt size
+    // is independently limited); the engine is never told to forge exactness.
+    const exactPrimary = new Map();
     const options = new Set();
     const onAbort=()=>fail(new EngineAbortError());
     const timedOut=()=>new Error('Stockfish timed out within its hard wall-clock limit');
@@ -143,6 +148,12 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
       if(row.rank===1) {
         const firstMove=row.pv[0];
         primary.set(firstMove,row);
+        if(retainExactEvidence&&row.score.bound==='exact'&&row.wdl){
+          let byDepth=exactPrimary.get(firstMove);
+          if(!byDepth){byDepth=new Map();exactPrimary.set(firstMove,byDepth);}
+          byDepth.set(row.depth,row);
+          if(byDepth.size>16)byDepth.delete(Math.min(...byDepth.keys()));
+        }
         frame=[row];
       } else if(frame.length===row.rank-1 && frame[0].depth===row.depth && row.rank<=multiPv) {
         frame.push(row);
@@ -196,6 +207,8 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
           final = {
             fen: position.board.fen(), bestMove: bestmove, bestSan: best.san, lines,
             bestMoveEvidence,
+            ...(retainExactEvidence?{bestMoveExactFrames:[...(exactPrimary.get(bestmove)?.values()??[])]
+              .sort((a,b)=>b.depth-a.depth).map(row=>verifiedLine(row,position))}:{}),
             ranking:{ depth:lines[0]?.depth??null, count:lines.length, complete:lines.length===multiPv,
               rootMove:lines[0]?.pv[0]??null, hasBounds:lines.some(row=>row.score.bound!=='exact') },
             engine: { name: engineName, limit: { nodes }, threads: 1, hashMiB: 16, multiPv, rootMove: rootMove ?? null,
@@ -212,7 +225,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
               // ucinewgame clears hash/search state (not a warmed TT).
               clearTimeout(timer);
               position=next.position;rootMove=next.rootMove;
-              snapshot=[];frame=[];primary.clear();actualNodes=0;final=null;
+              snapshot=[];frame=[];primary.clear();exactPrimary.clear();actualNodes=0;final=null;
               throwIfAborted(signal);
               searchStartedAt=performance.now();
               wallLimitMs=Math.min(8000,Math.floor(deadline-searchStartedAt));
@@ -335,16 +348,16 @@ export async function analyzePlayed({ fen, moves, played, nodes = 50000, engineP
  * lifetime ends before the engine slot is returned. No shared warm state or
  * cross-user cache. Results are contiguous completed comparisons, never a
  * half-finished candidate pair. */
-export async function analyzePlayedPageBatch({fen,moves,fromPly=1,throughPly,nodes=8000,enginePath,signal,timeoutMs=8000}={}){
+export async function analyzePlayedPageBatch({fen,moves,fromPly=1,throughPly,nodes=8000,enginePath,signal,timeoutMs=8000,retainExactEvidence=false}={}){
   boundedInteger(fromPly,'fromPly',1,1024);
   boundedInteger(throughPly,'throughPly',fromPly,Math.min(1024,fromPly+7));
   return analyzeSelectedMovesBatch({fen,moves,selectedPlies:Array.from({length:throughPly-fromPly+1},(_,i)=>fromPly+i),
-    nodes,enginePath,signal,timeoutMs});
+    nodes,enginePath,signal,timeoutMs,retainExactEvidence});
 }
 
 /** Sparse same-game sampling for local career analysis. Selection must be
  * strictly increasing; no skipped ply counts as analyzed or compared. */
-export async function analyzeSelectedMovesBatch({fen,moves,selectedPlies,nodes=8000,enginePath,signal,timeoutMs=8000}={}){
+export async function analyzeSelectedMovesBatch({fen,moves,selectedPlies,nodes=8000,enginePath,signal,timeoutMs=8000,retainExactEvidence=false}={}){
   const started=performance.now(),deadline=searchDeadline(timeoutMs);
   throwIfAborted(signal);
   boundedInteger(nodes,'nodes',1000,50_000);
@@ -365,7 +378,7 @@ export async function analyzeSelectedMovesBatch({fen,moves,selectedPlies,nodes=8
     index++;forced=false;
     return tasks[index]?{position:tasks[index].position,rootMove:undefined}:null;
   };
-  const run=await runEngine({executable:executablePath(enginePath),position:tasks[0].position,nodes,multiPv:1,signal,deadline,nextSearch});
+  const run=await runEngine({executable:executablePath(enginePath),position:tasks[0].position,nodes,multiPv:1,signal,deadline,nextSearch,retainExactEvidence});
   let cursor=0;const comparisons=[];
   for(const task of tasks){
     const best=run.results[cursor++];if(!best)break;

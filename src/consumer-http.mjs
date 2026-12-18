@@ -60,10 +60,12 @@ async function requestBody(req){
 
 // No player store, remote game imports, filesystem arguments or writable tools.
 // A public origin only accepts the matching Host; use an approved TLS reverse proxy.
-export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
+export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allowedOrigins=[],enginePath,
   requestsPerMinute=180,reviewsPerMinute=12,maxConcurrentReviews=1,now=()=>performance.now(),
   reviewNodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch,trainingNodes=8000,positionCacheEntries=0,extension=null}={}){
   const domain=domainOf(publicOrigin);
+  if(!Array.isArray(alternatePublicOrigins)||alternatePublicOrigins.length>3||alternatePublicOrigins.some(x=>!domainOf(x))||!domain&&alternatePublicOrigins.length)throw new TypeError('Alternate HTTPS hosts require an approved primary public origin.');
+  const publicHosts=new Set([domain?.host,...alternatePublicOrigins.map(x=>domainOf(x).host)].filter(Boolean));
   if(enginePath!==undefined&&!isAbsolute(enginePath))throw new TypeError('Engine path must be operator-controlled and absolute.');
   if(![requestsPerMinute,reviewsPerMinute,maxConcurrentReviews].every(n=>Number.isSafeInteger(n)&&n>0&&n<=1000)||
     maxConcurrentReviews>2||![reviewNodes,trainingNodes].every(n=>Number.isSafeInteger(n)&&n>=4000&&n<=CONSUMER_SEARCH_NODES_MAX)||!Array.isArray(allowedOrigins)||allowedOrigins.some(x=>!domainOf(x)))
@@ -285,7 +287,7 @@ export function createConsumerHttp({publicOrigin,allowedOrigins=[],enginePath,
         res.setHeader('x-content-type-options','nosniff');
         const host=req.headers.host, origin=req.headers.origin;
         const localHost='127.0.0.1:'+req.socket.localPort;
-        if((host!==localHost&&(!domain||host!==domain.host))||(origin!==undefined&&!origins.has(origin)))
+        if((host!==localHost&&!publicHosts.has(host))||(origin!==undefined&&!origins.has(origin)))
           return block(res,403,'Invalid origin or host.');
         if(req.method==='GET'&&req.url==='/healthz'){
           res.writeHead(200,{'content-type':'application/json'});return res.end('{"ok":true}');

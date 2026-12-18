@@ -6,10 +6,12 @@ description: Design and review OpenChess consumer chessboards, insights, trainin
 # OpenChess consumer design
 
 ## Direction
-Chess first, interface second. A quiet editorial layout that belongs inside an AI conversation, not a standalone admin dashboard. Keep the existing knight mark, black/silver/white identity, and a restrained steel-blue data accent. Use semantic green/red only for genuine positive/negative outcomes; distinguish with text as well as color.
+Conversation first. Graphics on demand. Interactive interfaces when interaction is necessary. An OpenChess visual is a quiet, single-purpose editorial inset in an AI conversation, not a standalone application or admin dashboard. The assistant interprets evidence, explains the game, and offers an optional visual when useful. Keep the existing knight mark, black/silver/white identity, and a restrained steel-blue data accent. Use semantic green/red only for genuine positive/negative outcomes; distinguish with text as well as color.
 
 ## Rules
-- Start with the one thing the user asked for: board, rating trend, insight, or next lesson. Put supporting metrics underneath.
+- Return analytical evidence as text/structured results without activating custom rendering. Only explicit chart, card, replay, board or practice requests select a corresponding presentation tool.
+- Start with the one thing the user asked for: rating trend, results, move quality, game evaluation, a specific comparison, or an interactive activity. A rating trend must not include a training plan, tabs, unrelated statistics, or essays. If the host offers a suitable native chart, the assistant can use it. Keep a comprehensive dashboard as an explicit choice, never a default.
+- Put supporting metadata underneath; print compact coverage and limitations where they change interpretation. A graph must distinguish missing samples from observed zeros. Use exact labels, units, data pool, date/phase/perspective as appropriate. Provide an accessible, locally paged fallback for dense chart data.
 - Use typography and spacing rather than repeated cards. Headings 22–29px, primary numbers 34–50px, body 14px, supporting labels 12px. System font and tabular numbers. No tiny technical labels as the primary text.
 - Light and dark colors are host-aware. Use the same tokens in both views; no remote font or asset requests. Dark mode uses pure black (`#000000`) for the main canvas, `#121212` for secondary surfaces and selected controls, `#222222` for subtle separators, `#FFFFFF` for primary typography, `#A1A1AA` for secondary text, and `#719BC1` for analytical chart accents. Do not substitute charcoal or obsidian backgrounds. Keep white light-mode surfaces, the knight mark, and clear chessboard contrast. Use accessible focus outlines independently of subtle separators.
 - A single scroll boundary for long embeds. Never stack multiple vertical scrolling panels. Preserve bounded embed sizing; keep important controls visible.
@@ -17,11 +19,12 @@ Chess first, interface second. A quiet editorial layout that belongs inside an A
 - Show a rating pool selector when multiple pools exist. Never combine unrelated pools or make fictional all-career claims. A comparison tab may contain only currently supported comparisons; do not imply arbitrary filters work until backend support exists.
 - Skill indicators are observed measures or calibrated estimates, not decorative ratings. Missing evidence is unscored. Separate adverse rates from mastery, and user data from preview fixtures.
 - Retain material limitations and data coverage; place extended methodology and source metadata behind progressive disclosure. No raw technical copy as a substitute for helpful guidance.
-- Wrapped is editorial and shareable, not an administrative dashboard. Respect the user's choice to hide their name and make limitations clear.
+- Share cards are standalone graphics, not screenshots of dashboards. One clear headline, one focal metric, at most three supporting metrics, essential scope/qualification and the actual knight mark. No coaching paragraphs on the image. Hide player identity by default, including in exported pixels; show only after a local explicit toggle. Include evidence qualifiers in the image, not only chat. Support square, portrait and landscape PNGs where feasible. Verify actual saved files and give an honest fallback when the host's sandbox blocks downloads.
+- See [Visual resource contract and browser acceptance](VISUALS.md) for payload shapes and export limits.
 - Keep layouts usable at 320, 390, and 800 CSS px and in both themes; maintain keyboard access, focus, reduced motion and 44px touch targets outside board squares.
 
 ## Implementation boundary
-The host AI remains responsible for explanation and presentation selection. These HTML resources provide stable, interactive components when requested. Preserve MCP initialization, resource identifiers, tool payloads, and local/remote fallback behavior. The design branch does not change analytics, accounts, provider limits, hosting, or the release candidate itself.
+The host AI remains responsible for explanation and presentation selection. These HTML resources provide stable, interactive components when requested. Preserve MCP initialization, resource identifiers, tool payloads, and local/remote fallback behavior. The purpose-specific visual resource accepts only normalized evidence-selected structured payloads; it is not a calculator, chess engine, or proof of provenance. No remote assets, data transmission, untrusted HTML, or direct analytical calls inside the view. The design branch does not change analytics, accounts, provider limits, hosting, or the release candidate itself.
 
 ## Review workflow
 1. Inspect the reference screens and establish a visual hierarchy before writing CSS.

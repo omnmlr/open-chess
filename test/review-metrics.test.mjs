@@ -137,3 +137,30 @@ test('aggregation rejects duplicate, wrong-side, impossible and malformed receip
   assert.equal(out.sides.white.totalPlies,0);
   assert.equal(out.sides.white.accuracyRms,null);
 });
+
+test('one identical returned choice has zero deviation even with bounded or absent absolute WDL', () => {
+  const row=review(0,{preferred:true});
+  row.best.score.bound='lowerbound';row.played.score={...row.best.score};
+  const q=scoreMoveQuality(row);
+  assert.equal(q.category,'best');
+  assert.equal(q.status,'same-returned-choice-no-exact-wdl');
+  assert.equal(q.expectedScoreLoss,0);
+  assert.deepEqual(q.expectedScore,{best:null,played:null});
+  assert.equal(q.accuracyEligible,true);
+  const report=summarizeMoveQuality([{ply:1,side:'white',quality:q}],{totalPlies:1});
+  assert.equal(report.sides.white.accuracyRms,100);
+  assert.equal(report.sides.white.exactAbsoluteWdlScoredPlies,0);
+  assert.equal(report.sides.white.sameReturnedChoiceWithoutExactWdlPlies,1);
+  const noWdl={...row,best:{...row.best,wdl:null},played:{...row.played,wdl:null}};
+  assert.equal(scoreMoveQuality(noWdl).category,'best');
+  for(const corrupt of [
+    {...row,played:{...row.played,score:{...row.played.score,value:row.played.score.value+1}}},
+    {...row,played:{...row.played,wdl:{...row.played.wdl,draw:-1}}},
+    {...row,played:{...row.played,wdl:null}},
+    {...row,comparison:{status:'bounded'}},
+    {...row,best:{...row.best,depth:8},played:{...row.played,depth:7}}
+  ]) {
+    assert.equal(scoreMoveQuality(corrupt).category,'unclassified');
+    assert.equal(scoreMoveQuality(corrupt).expectedScoreLoss,null);
+  }
+});

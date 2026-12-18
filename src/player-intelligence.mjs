@@ -233,6 +233,10 @@ function matches(x,f){
   (f.opponentRatingMin===undefined||x.opponentRating!==null&&x.opponentRating>=f.opponentRatingMin)&&(f.opponentRatingMax===undefined||x.opponentRating!==null&&x.opponentRating<=f.opponentRatingMax)&&
   (f.relativeRatingMin===undefined||x.relativeRating!==null&&x.relativeRating>=f.relativeRatingMin)&&(f.relativeRatingMax===undefined||x.relativeRating!==null&&x.relativeRating<=f.relativeRatingMax);
 }
+export function selectCareerCohort({games,player,filters={}}={}){
+ const f=validateCareerCohort(filters);
+ return selectCareerGames({games,player}).games.filter(game=>matches(careerCohortFacts(game,player),f));
+}
 export function compareCareerGames({games,player,left={},right={},phase,engineEvidence}={}){
  if(phase!==undefined&&!['opening','middle','endgame'].includes(phase))throw new TypeError('Phase must be opening, middle or endgame.');
  const a=validateCareerCohort(left),b=validateCareerCohort(right);

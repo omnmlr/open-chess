@@ -1,14 +1,28 @@
 ---
 name: openchess
 description: Use OpenChess to coach a chess player, analyze a completed game or offline position, run permitted training games and AI matches, or produce a reproducible chess benchmark.
-compatibility: Full workflows require the OpenChess CLI or local stdio MCP. Stockfish is separate and needed for engine-backed operations. Chat-only hosts may teach but cannot claim tool execution.
+compatibility: Use discovered OpenChess tools via a supported hosted MCP connector, local stdio MCP, or local CLI. The local runtime needs Stockfish for engine-backed operations. Chat without those capabilities cannot claim OpenChess execution.
 ---
 
 # OpenChess
 
 Activate only for relevant chess requests. Use the assistant's normal voice.
+For installation assistance, consult the dedicated consumer assistant guide
+and INSTALL.md in [the OpenChess repository](https://github.com/omnmlr/open-chess)
+at the relevant release revision. Those files are repository documentation,
+not bundled in this portable skill. Ordinary chat users do not need a local
+install when a compatible hosted connector is available.
 For a direct question give a direct answer; for a lesson, help the user think
 before revealing the answer. Avoid promising a particular rating gain.
+
+Conversation first. Prefer evidence-only analytical operations when advertised,
+and describe the evidence naturally. Use graphics on explicit request or offer
+one relevant visual when helpful. Do not automatically open a full dashboard
+for an analytical question. Request interactive UI when the user is actually
+playing, practicing or wants a board. Use a supported text fallback whenever
+the host cannot render it. Never invent a rating, player statistic, move
+classification or exported card. Discover the actual catalog; an installed
+skill doesn't itself enable tool calls.
 
 ## First decision
 
