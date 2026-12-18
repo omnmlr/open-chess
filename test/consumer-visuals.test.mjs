@@ -52,6 +52,12 @@ test('classification rows and missing counts are literal, not invented',()=>{
  const c=mount();connect(c);show(c,result('move-quality',{white:[{label:'Best',count:5}],black:[{label:'Good',count:2}],unreviewed:{white:2}}));
  assert.match(c.nodes.visual.textContent,/Best/);assert.match(c.nodes.visual.textContent,/Good/);assert.match(c.nodes.visual.textContent,/Not reviewed/);assert.match(c.nodes.visual.textContent,/no count was supplied/);
 });
+test('matchup uses original semantic badges, exact counts, source-labeled identity and local anonymization',()=>{
+ const c=mount();connect(c);show(c,result('move-quality',{white:[{label:'Best',count:2},{label:'Brilliant',count:0}],black:[{label:'Best',count:1},{label:'Brilliant',count:1}],match:{white:{name:'ExactWhite',rating:1428,ratingBasis:'pre-game',avatar:'https://invalid.example/avatar.png',accuracy:{value:98,scored:2,eligible:2}},black:{name:'ExactBlack',rating:1462,ratingBasis:'post-game',accuracy:{value:91,scored:1,eligible:2,sampleBased:true}},result:'1-0',timeClass:'Rapid',timeControl:'10+5'}}));
+ assert.match(c.nodes.visual.textContent,/ExactWhite/);assert.match(c.nodes.visual.textContent,/1,428 pre-game/);assert.match(c.nodes.visual.textContent,/1,462 after game/);assert.match(c.nodes.visual.textContent,/1 – 0/);assert.match(c.nodes.visual.textContent,/Sample · 1\/2 choices/);assert.match(c.nodes.visual.textContent,/98%/);
+ assert.equal(tags(c.nodes.visual,'img').length,0);assert.equal(tags(c.nodes.visual,'svg').filter(n=>n.attrs['data-classification']).length,2);
+ const privacy=tags(c.nodes.visual,'button').find(x=>x.textContent==='Hide names & photos');assert.ok(privacy);privacy.listeners.click();assert.doesNotMatch(c.nodes.visual.textContent,/ExactWhite|ExactBlack/);assert.match(c.nodes.visual.textContent,/White player/);privacy.listeners.click();assert.match(c.nodes.visual.textContent,/ExactWhite/);
+});
 test('evaluation only plots White perspective; measured points never bridged across gaps',()=>{
  const c=mount();connect(c);show(c,result('evaluation',{perspective:'White',points:[{ply:0,value:12},{ply:1,value:null},{ply:3,value:-50},{ply:4,value:null,mate:-2}]}));
  const p=tags(c.nodes.visual,'path').find(n=>n.attrs.class==='series');assert.ok(p);assert.equal(p.attrs.d.split('M').length,3);assert.match(c.nodes.visual.textContent,/Mate -2/);assert.match(c.nodes.visual.textContent,/Gaps are not measured/);

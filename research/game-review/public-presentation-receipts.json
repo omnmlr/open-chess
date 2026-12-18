@@ -1,0 +1,87 @@
+[
+  {
+    "selection": {
+      "kind": "exact-public-id"
+    },
+    "source": "https://lichess.org/EwHRkfas",
+    "result": "0-1",
+    "totalPlies": 30,
+    "pgnSha256": "b3972fd6439411a7b817e4485f0dc5ec08658d6369c1630a0ab190d3b34d1f9c",
+    "presentation": {
+      "source": "public-provider",
+      "public": true,
+      "platform": "lichess",
+      "sourceId": "EwHRkfas",
+      "result": "0-1",
+      "timeControl": {
+        "label": "3+0",
+        "initialSeconds": 180,
+        "incrementSeconds": 0
+      },
+      "white": {
+        "name": "Polisay",
+        "rating": 2323,
+        "ratingBasis": "pre-game"
+      },
+      "black": {
+        "name": "akakiy",
+        "rating": 2313,
+        "ratingBasis": "pre-game"
+      }
+    },
+    "fetches": 1,
+    "wallMs": 9029,
+    "avatarRequested": false,
+    "timeClassEvidence": {
+      "source": "exact captured outer provider-game metadata",
+      "value": "blitz",
+      "projectionAddedAfterCapture": true
+    }
+  },
+  {
+    "selection": {
+      "kind": "exact-public-id",
+      "archiveMonth": "2009-10",
+      "archiveMonthsScanned": 1
+    },
+    "source": "https://www.chess.com/game/daily/28103371",
+    "result": "0-1",
+    "totalPlies": 178,
+    "pgnSha256": "e9ce1b7f933ca549d3cb05ef65ffac830e64ee44bcdd87911985744c7605b27d",
+    "presentation": {
+      "source": "public-provider",
+      "public": true,
+      "platform": "chess.com",
+      "sourceId": "daily/28103371",
+      "result": "0-1",
+      "timeControl": {
+        "label": "3 days/move",
+        "secondsPerMove": 259200
+      },
+      "white": {
+        "name": "jsssuperstar",
+        "rating": 1306,
+        "ratingBasis": "post-game"
+      },
+      "black": {
+        "name": "erik",
+        "rating": 2061,
+        "ratingBasis": "post-game",
+        "avatar": {
+          "source": "chess.com-public-profile",
+          "observedAt": 1797580160567,
+          "bytes": 1497,
+          "sha256": "53f182759dabc7ac0c5555f8d8833312ab80546354ad594628852ce00690e0c2"
+        }
+      }
+    },
+    "fetches": 4,
+    "wallMs": 24172,
+    "avatarRequested": true,
+    "timeClassEvidence": {
+      "source": "exact captured outer provider-game metadata",
+      "value": "daily",
+      "projectionAddedAfterCapture": true
+    }
+  }
+]

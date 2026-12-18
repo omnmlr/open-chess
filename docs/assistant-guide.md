@@ -132,7 +132,12 @@ only verified values derived from the actual analysis or its continuation.
 Do not fabricate a score simply to populate a visual; omit unknown data
 and keep essential coverage. Never turn a provisional estimate into a
 definite rating on a graphic. For share cards use only requested essential
-stats and respect optional name visibility. Do not expose opponents'
+stats and respect optional name visibility. A source-reported rating is not
+a calculated game rating: preserve its pre-game/post-game/PGN provenance.
+For an explicitly requested same-game public photo, use the public locator
+with includeAvatars:true only when advertised, then its exact selected-game
+token with show_chess_visual; reuse verified review evidence rather than
+reanalyzing the game. Never invent a username, photo, time control or rating. Do not expose opponents'
 identifying details or private game metadata. A rendered card is not a
 successfully exported PNG until export actually works.
 

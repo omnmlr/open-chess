@@ -170,8 +170,11 @@ performed by this research worker.
    notes the address itself can be a charged resource. Do not allocate a new
    address unless explicitly covered by existing authorization and budget.
 2. Confirm ownership, DNS control, current A/AAAA/CNAME records, existing
-   parent-domain cookie isolation and unused `openchess.spiderzai.com` label
-   through the authorized DNS operator. Follow the existing domain runbook;
+   parent-domain cookie isolation and unused label under the owner's separate
+   developer domain, only after ownership is confirmed. **Do not configure
+   SpiderzAI DNS.** The preferred future hostname is
+   `openchess.omnmlr.me` if secured; it is not currently an available endpoint.
+   Follow the [hostname migration plan](hostname-migration.md);
    no public resolver result alone establishes that a label is safe to edit.
    Only after authorization compare the DNS record with the actual pilot
    public address. Keep the old approved IP route during transition if safe
@@ -201,8 +204,8 @@ performed by this research worker.
    reachability. See command below. Preserve only sanitized status codes,
    tool counts/hashes and timings. If an eligible account's connection still
    fails, retry once after confirming endpoint/config, and correlate the UTC
-   time and HTTP operation/status via existing OpenChess-specific edge logs or
-   available scoped health telemetry. Do not log payloads, bearer tokens,
+   time and HTTP operation/status via available scoped health telemetry. Existing preview intentionally has no
+   access logs; do not enable new logs silently. Do not log payloads, bearer tokens,
    private player identifiers, IPs or other request metadata that is not
    necessary; do not use raw full-log export. If the relay never reaches the
    edge, diagnose provider access/network with support rather than guessing

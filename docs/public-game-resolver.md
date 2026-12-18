@@ -36,7 +36,7 @@ const game = await resolvePublicGame({
 }, {signal}); // Optional caller AbortSignal.
 // kind, platform, sourceId, sourceUrl, pgn, result, totalPlies,
 // createdAt, lastMoveAt, completedAt, rated, timeClass,
-// selection, providerFreshness
+// selection, providerFreshness, presentation
 ```
 
 Only the egress-limited public data helper should call this module. The caller
@@ -47,6 +47,18 @@ private player URLs, arbitrary URL retrieval, redirects, ongoing games,
 nonstandard variants or speculative live-game status are supported. Requests
 are fixed-origin HTTPS GETs to documented JSON/NDJSON endpoints, with zero
 credentials. Provider identity, player, result and archive dates must agree.
+Known provider-side handles must agree with valid PGN-side handles after
+case-insensitive comparison. Contradictory or swapped sides are rejected before
+any optional profile retrieval. If a PGN side's identity cannot be established
+(missing, anonymous or non-handle player label), omit that side's PGN Elo rather
+than attributing it to a named provider participant.
+
+The optional `includeAvatars: true` flag explicitly requests a current public
+Chess.com participant profile thumbnail, when available. No public profile
+requests are made by default or for Lichess. See the [source-verified game
+presentation contract](public-game-presentation.md) for rating semantics,
+photo limits and privacy. Standard names, rating provenance, result and
+time control remain available without avatar retrieval.
 
 The normalized PGN is a reconstruction of legal standard-chess moves and
 unambiguous numeric clock tags. Prose comments, alternative lines, proprietary

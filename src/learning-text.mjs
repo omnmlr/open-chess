@@ -28,8 +28,25 @@ export function learningStepText(r,{includeContinuation=false}={}){
  else if(interaction?.type==='next')lines.push('Advance with action:next only when the learner is ready.');
  if(interaction?.canHint)lines.push('A hint may be requested using action:hint; do not expose an answer.');
  if(interaction?.canSkip)lines.push('The learner may skip using action:skip.');
+ if(r.timing)lines.push(`Practice target ${r.timing.targetSeconds}s; service-observed elapsed ${r.timing.elapsedSeconds}s${r.timing.expired?' (target elapsed)':''}. ${r.timing.interpretation??'Includes tool/network time; not a player-speed measure.'} Late correct answers remain legal and graded by the same rules.`);
  if(r.evidence?.withheld)lines.push('Do not reveal grading or give unsolicited hints during this diagnostic.');
  if(interaction?.type==='complete')lines.push(...(r.nextSteps??[]));
  if(includeContinuation&&r.session)lines.push('For the assistant only: preserve this opaque learning continuation exactly for the next tool call; do not display it to the learner.\n'+r.session);
  return [...new Set(lines.filter(Boolean))].join('\n');
+}
+
+export function trainingPlanText(r){
+ const out=[r.summary];
+ const activity=a=>[a.title+': '+a.plannedMinutes+' min. '+a.reason,
+  a.practiceTiming?.mode==='timed'?`Starter target ${a.practiceTiming.targetSeconds}s; reserve ${a.practiceTiming.reviewSeconds}s for review. Adjust within the suggested slot; no calibrated player-speed claim.`:
+    a.practiceTiming?.mode==='untimed'?'Guided activity: untimed.':null,
+  a.startArguments?'Start options: '+JSON.stringify(a.startArguments)+'. Reuse the current valid learning continuation or saved-session version where applicable.':null].filter(Boolean).join(' ');
+ for(const a of r.activities??[])out.push(activity(a));
+ if(r.timePressureSummary)out.push('Timing allocations: '+JSON.stringify(r.timePressureSummary)+'.');
+ for(const day of r.week??[]){
+  out.push(`${day.date}: ${day.plannedMinutes} minutes planned; ${day.unfilledMinutes??0} minutes unfilled.`);
+  for(const a of day.activities??[])out.push(activity(a));
+ }
+ out.push(r.limitations);
+ return out.filter(Boolean).join('\n');
 }

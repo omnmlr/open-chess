@@ -41,3 +41,39 @@ Reproduce in a permitted isolated environment with native Stockfish and a
 different evaluator that receives only the user scenarios. The JSON-line
 harness uses real localhost MCP; the synthetic exercise/game is disclosed and
 the server is never publicly exposed.
+
+## Independent career follow-up
+
+A second model-driven conversation used the authored legal 12-game fixture
+[`examples/qualification/synthetic-career.pgn`](../../examples/qualification/synthetic-career.pgn)
+and the live tool catalog, not personal account data. The evaluator selected
+`compare_chess_performance` (two arbitrary time-control cohorts),
+`analyze_history_with_stockfish`, `plan_chess_training`, then the optional
+`show_chess_visual` only on the user's request. It subsequently chose the
+generic comparison tool with two date ranges, without time-class filters.
+
+| Evidence | Rapid | Blitz |
+| --- | ---: | ---: |
+| Completed games | 6 | 6 |
+| Wins-draws-losses | 4-1-1 | 2-0-4 |
+| Score | 75% | 33.3% |
+| Observed median adjacent move time | 19 s | 39.5 s |
+| Observed clock-trouble moves | 0 | 2 |
+| Explicit time-forfeit losses | 0 | 2 |
+
+The native engine sampled ten moves across four selected games; only three
+provided comparable exact estimates. The evaluator explicitly said the sample
+could not establish poorer blitz decision quality generally, causation or
+player psychology. It identified the three recorded Fool's Mate losses and
+suggested a real 14-minute defense/mate/threat practice plan, noting one
+unfilled minute and the absence of an explicit timed target. That is an
+actionable product improvement, not proof of player learning.
+
+It reused an existing verified comparison receipt rather than invoking another
+analysis or guessing a chart. The first six dates and the last six dates had
+the same results as rapid/blitz because they deliberately coincide in this
+authored sample; the evaluator explained why this cannot establish a separate
+historical deterioration. No dashboard, invented skill score or private identity
+was exposed. The [actual sanitized trace](blinded-career-trace.jsonl) records
+the five calls. This remains a controlled real-model local MCP test, not
+qualification of a named commercial host or a real human's development.

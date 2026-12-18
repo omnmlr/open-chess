@@ -44,14 +44,16 @@ export function createAccountTokenVerifier({issuer,resource,introspectionEndpoin
   if(endpoint.origin!==new URL(issuer).origin)
     throw new TypeError('The introspection endpoint must be on the operator-pinned issuer origin.');
   if(!allowedText(clientId,256)||!allowedText(clientSecret,1024)||
-      managementClientId!==undefined&&!allowedText(managementClientId,512)||
+      managementClientId!==undefined&&(!allowedText(managementClientId,512)||managementClientId===clientId)||
       !Number.isSafeInteger(timeoutMs)||timeoutMs<100||timeoutMs>10000||typeof fetcher!=='function')
     throw new TypeError('Configure an authenticated introspection client and a bounded timeout.');
   if(resourceUrl.pathname==='/'||resourceUrl.href!==resource)throw new TypeError('Use an exact path-qualified MCP resource URL.');
   const metadataUrl=resourceUrl.origin+'/.well-known/oauth-protected-resource'+resourceUrl.pathname;
   const metadata=Object.freeze({
     resource,authorization_servers:Object.freeze([issuer]),
-    scopes_supported:Object.freeze(Object.values(ACCOUNT_SCOPES)),
+    // Human-only management is not a discoverable MCP scope. The initial
+    // challenge requests read; a write action can ask for read + write.
+    scopes_supported:Object.freeze([ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]),
     bearer_methods_supported:Object.freeze(['header']),
   });
   const auth='Basic '+Buffer.from(formEncode(clientId)+':'+formEncode(clientSecret)).toString('base64');
@@ -97,10 +99,11 @@ export function createAccountTokenVerifier({issuer,resource,introspectionEndpoin
       !/^[\x21\x23-\x5b\x5d-\x7e]+(?: [\x21\x23-\x5b\x5d-\x7e]+)*$/.test(data.scope))
       return invalidToken();
     const all=new Set(data.scope.split(' '));
-    // Reserve management for a single operator-registered client when configured.
-    // DCR and assistant clients cannot inherit management from an overbroad grant.
-    const scopes=Object.values(ACCOUNT_SCOPES).filter(scope=>all.has(scope)&&
-      (managementClientId===undefined||(data.client_id===managementClientId)===(scope===ACCOUNT_SCOPES.manage)));
+    // Management is denied unless a separately registered human client is
+    // explicitly configured. Neither missing configuration nor overbroad
+    // introspection grants can pass management to an assistant client.
+    const human=managementClientId!==undefined&&data.client_id===managementClientId;
+    const scopes=(human?[ACCOUNT_SCOPES.manage]:[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]).filter(scope=>all.has(scope));
     // The operator's AS must issue these scopes only to human-delegated grants.
     // Introspection profile deliberately requires issuer, subject, client ID,
     // bearer type, exact resource, expiry and scopes, even though RFC 7662 lists some as optional.

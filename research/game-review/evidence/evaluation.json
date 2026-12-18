@@ -10,7 +10,7 @@
       0.8
     ],
     "modelSelection": "Validation-selection MAE, tie-break simpler model; no test tuning.",
-    "calibration": "Chronological validation calibration half (disjoint games), 90% empirical joint-game absolute-residual interval. Temporal exchangeability is not assumed, no formal coverage claim.",
+    "calibration": "Hash-selected calibration half of the chronological validation cohort (disjoint games), 90% empirical joint-game absolute-residual interval. Temporal exchangeability is not assumed, no formal coverage claim.",
     "numericalGate": "Pilot gates: held-out MAE <=200, >=20% improvement vs pool-median baseline, absolute subgroup MAE <=300 where n>=10, median interval width <=600 and empirical individual coverage >=85%. Even a passing pilot does not qualify this sampling frame or proxy label for release.",
     "abstention": "Insufficient engine evidence, forced choices, fewer than 8 scored decisions, low selected-coverage, or fewer than 3 informative exact WDL observations."
   },

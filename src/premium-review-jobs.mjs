@@ -1,3 +1,4 @@
+import {attachReviewPresentation,reviewPresentationOf} from './review-presentation.mjs';
 /** Bounded in-memory background game review over the existing shared engine
  * admission gate. No extra engine process, no storage of game archives. The
  * authenticated page continuation remains the restart/recovery mechanism.
@@ -93,7 +94,7 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,pollMs=3000}={}){
     running=true;j.status='running';j.lastRun=now();j.reason=null;
     const controller=new AbortController();j.controller=controller;
     try{
-      const input=j.continuation?{continuation:j.continuation,permitted:true,pageSize:j.currentPageSize}:{pgn:j.pgn,permitted:true,pageSize:j.currentPageSize,verifySpecialMoves:j.verifySpecialMoves};
+      const input=j.continuation?{continuation:j.continuation,permitted:true,pageSize:j.currentPageSize}:{pgn:j.pgn,permitted:true,pageSize:j.currentPageSize,verifySpecialMoves:j.verifySpecialMoves,presentation:j.presentation};
       const next=await reviewer.reviewPage(input,{...j.runtime,backgroundPage:true,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(11_000)])});
       if(closed||j.status!=='running'||controller.signal.aborted)return;
       verifyNextPage(j,next);
@@ -122,7 +123,7 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,pollMs=3000}={}){
     const pausedExpiresAt=j.status==='paused'?new Date(j.pausedAt+IDLE_TTL).toISOString():null;
     const summary=[`Review ${j.status}: ${coverage.reviewedPlies} of ${coverage.totalPlies} half-moves reviewed. Current page size: ${j.currentPageSize} half-moves.`,j.reason,
       pausedExpiresAt?`Paused job expires at ${pausedExpiresAt}.`:null].filter(Boolean).join(' ');
-    const last=j.last?(({continuation,resources,...rest})=>({...rest,moveEvidence:(rest.moveEvidence??[]).slice(0,2)}))(j.last):null;
+    const last=j.last?(({continuation,resources,...rest})=>attachReviewPresentation({...rest,moveEvidence:(rest.moveEvidence??[]).slice(0,2)},reviewPresentationOf(j.last)))(j.last):null;
     return {kind:'premium-review-job',status:j.status,reviewJobToken,reviewCoverage:coverage,
       reason:j.reason??null,requestedPageSize:j.requestedPageSize,currentPageSize:j.currentPageSize,
       recovery:{pageSizeReductions:j.pageSizeReductions,totalPageFailures:j.totalPageFailures,consecutiveFailures:j.consecutiveFailures,
@@ -132,7 +133,7 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,pollMs=3000}={}){
       pollAfterSeconds:['queued','running','waiting-engine'].includes(j.status)?5:null,summary,
       ...(j.continuation?{continuation:j.continuation}:{}),...(last?{review:last}:{}),retainedMoveDetails:j.details.size};
   }
-  function start({pgn,continuation,verifySpecialMoves=true,pageSize=DEFAULT_PAGE_SIZE,permitted},runtime,acquire){
+  function start({pgn,continuation,presentation,verifySpecialMoves=true,pageSize=DEFAULT_PAGE_SIZE,permitted},runtime,acquire){
     if(closed||permitted!==true||typeof acquire!=='function'||Boolean(pgn)===Boolean(continuation))return failed('Choose exactly one completed game or review continuation.');
     if(!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>MAX_PAGE_SIZE||typeof verifySpecialMoves!=='boolean')return failed('Choose a page size of one to eight half-moves and a valid review setting.');
     clean();
@@ -145,11 +146,11 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,pollMs=3000}={}){
     if(jobs.size>=MAX_JOBS)return failed('Review queue is full of active or paused jobs. Cancel an unused review or wait for expiry.');
     // Verify/canonicalize the legal game before allocating engine work. In
     // particular, an arbitrary played-game FEN is not a completed PGN.
-    const checked=reviewer.exportGame({pgn,continuation,permitted:true});
+    const checked=reviewer.exportGame({pgn,continuation,presentation,permitted:true});
     const initialReviewedPlies=checked.annotatedPlies??0;
     if(!Number.isSafeInteger(checked.totalPlies)||checked.totalPlies<1||!Number.isSafeInteger(initialReviewedPlies)||initialReviewedPlies<0||initialReviewedPlies>checked.totalPlies)throw permanentPageError();
     const reviewJobToken=randomBytes(32).toString('base64url');
-    jobs.set(hash(reviewJobToken),{pgn:continuation?null:checked.pgn,continuation,verifySpecialMoves,requestedPageSize:pageSize,currentPageSize:pageSize,totalPlies:checked.totalPlies,initialReviewedPlies,
+    jobs.set(hash(reviewJobToken),{pgn:continuation?null:checked.pgn,continuation,presentation:reviewPresentationOf(checked),verifySpecialMoves,requestedPageSize:pageSize,currentPageSize:pageSize,totalPlies:checked.totalPlies,initialReviewedPlies,
       runtime:Object.freeze({...runtime}),acquire,created:now(),touched:now(),lastRun:-Infinity,status:'queued',last:null,details:new Map(),bytes:0,
       consecutiveFailures:0,minimumPageFailures:0,pageSizeReductions:0,totalPageFailures:0,lastReduction:null,resumeAllowed:true,pausedAt:null,controller:null});
     schedule();return status({reviewJobToken});
@@ -159,7 +160,7 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,pollMs=3000}={}){
     if(action==='pause'&&['queued','running','waiting-engine'].includes(j.status)){j.status='paused';j.pausedAt=now();j.reason=j.continuation?'Paused by request; the last verified checkpoint is retained until the paused job expires.':'Paused before the first verified checkpoint; the original input is retained only until the paused job expires.';j.controller?.abort();}
     else if(action==='resume'&&j.resumeAllowed&&['paused','failed'].includes(j.status)){j.status='queued';j.pausedAt=null;j.reason=null;j.consecutiveFailures=0;j.minimumPageFailures=0;j.created=now();schedule();}
     else if(action==='cancel'){
-      j.status='cancelled';j.reason='Cancelled. Temporary move evidence and input removed.';j.controller?.abort();j.details.clear();j.bytes=0;j.last=null;j.continuation=null;j.pgn=null;
+      j.status='cancelled';j.reason='Cancelled. Temporary move evidence and input removed.';j.controller?.abort();j.details.clear();j.bytes=0;j.last=null;j.continuation=null;j.pgn=null;j.presentation=null;
       jobs.delete(hash(reviewJobToken));
       return {kind:'premium-review-job',status:'cancelled',summary:j.reason,reason:j.reason,requestedPageSize:j.requestedPageSize,currentPageSize:j.currentPageSize,reviewCoverage:{reviewedPlies:0,totalPlies:j.totalPlies,complete:false},pollAfterSeconds:null};
     }

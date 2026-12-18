@@ -76,11 +76,11 @@ rather than arbitrary user-generated prose.
 |---|---|---|
 | `rating-history` | `pool:string`, `points:[{at:epochMs,rating:number}]` | Up to 160 strictly chronological unique observations in a single pool. Axis dates UTC; headline latest recorded rating and first-to-last displayed change. A single point is one observation, not a trend. No crossing rating systems. |
 | `outcomes` | `wins,draws,losses:number` | Counts nonnegative integers, bounded. The visual computes only literal percentages of the supplied total. Zero games has no bar. |
-| `move-quality` | `white,black:[{label,count}]`, optional `unreviewed:{white?,black?}` | Up to 16 distinct labels per side. Missing counts are not fabricated as zero; use a real zero when measured. Incomplete review coverage explicit. |
+| `move-quality` | `white,black:[{label,count}]`, optional `unreviewed:{white?,black?}`, `match?` | Up to 16 distinct labels per side. Missing counts are not fabricated as zero; use a real zero when measured. Incomplete review coverage explicit. |
 | `evaluation` | `perspective:"White"`, `points:[{ply,value:number|null,mate?:signedInteger}]` | `value` is centipawns, not pawns or WDL. Up to 160 strictly ascending plies. Positive favors White; non-consecutive plies and null observations create chart gaps. Triangles mark mate or scores larger than display cap ±600cp. Exact scores available in data table. |
 | `skill-profile` | `items:[{label,value:number|null,max?:number,unit?:string,detail?:string}]` | Up to 12 observed dimensions; no invented ratings. Bars only with explicit positive maximum, value within [0,max]. `null` is Not measured. Show at most six measured areas initially; collapse additional measured dimensions or more than two unmeasured dimensions into expandable tables. Include denominator and method in detail/coverage where relevant. |
 | `comparison` | `firstLabel,secondLabel,rows:[{label,first:number|null,second:number|null,unit?:string}]` | Up to 12 comparable rows, supplied unit retained, no mixed-unit common chart axis. Null distinct from zero. |
-| `share-card` | `headline,primary:{value:string,label:string},secondary?:[{value,label}],period?,playerName?,qualification?,layout?,emblem?` | One primary metric, up to three supporting metrics. `layout`: square, portrait, landscape. Essential scope/qualification printed into PNG itself. Name hidden by default. `emblem:'trophy'` is optional, only for actual verified records, never inferred by the renderer. |
+| `share-card` | `headline,primary:{value:string,label:string},secondary?:[{value,label}],period?,playerName?,qualification?,layout?,emblem?,player?,game?` | One primary metric, up to three supporting metrics. `layout`: square, portrait, landscape. Essential scope/qualification printed into PNG itself. Name hidden by default. `emblem:'trophy'` is optional, only for actual verified records, never inferred by the renderer. |
 
 The resource neither estimates ratings nor derives tactical classification from
 a graph; it only communicates the results of independent analysis. A
@@ -280,3 +280,57 @@ renderer or generated for this appearance check. These are independently
 calculated, bounded scores for a sourced historic game, not official ratings
 or consumer platform screenshots. The 69 existing synthetic browser cases
 and separate unfit-scope refusal case passed, alongside 11 widget tests.
+
+## Personal game review design
+
+The later owner-provided references call for an expressive classification
+comparison and a shareable, personal game card rather than a generic technical
+diagnostic. The reference screenshots contain illustrative identities and
+metrics, not real source data. We also reviewed the publicly documented
+[Chess.com Game Review](https://support.chess.com/en/articles/8584089-how-does-game-review-work)
+and [mobile presentation](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app)
+for the general design principle that shape, color, score and label jointly
+communicate move quality. No proprietary artwork, source code, or grading
+rules were copied.
+
+`scripts/sync-classification-icons.mjs` defines original 32×32 OpenChess
+rounded badges with vibrant colored fills, strongly contrasting vector
+glyphs, distinct star/check/double-check/punctuation/arrow/book shapes and
+semantic text labels. It generates standalone SVGs under
+`assets/classifications/` and embeds the same path data in both MCP resources.
+Canvas shares use those exact paths. `--check` verifies the assets and both
+resources agree. A board review renders a badge only if a validated supplied
+move classification is present; an engine loss flag by itself is not a grade.
+
+`move-quality.data.match` may supply:
+
+- `white`, `black`: optional `name` (source-reported), `rating`,
+  `ratingBasis` (`pre-game`, `post-game`, `pgn-header`), `avatar` (safe inline
+  raster only), `accuracy:{value,scored,eligible?,sampleBased?,tiny?}`. Values
+  are calculated upstream and never reconstructed in the renderer.
+- `result`: `1-0`, `0-1`, or `1/2-1/2`; `timeClass`, `timeControl` (label or
+  object containing `label`), `anonymous`. Unknown fields are omitted.
+
+Player colors remain secondary labels. Ratings show their source basis,
+including post-game ratings rather than implying historical pre-game values.
+Zero counts are subdued but visible; missing counts use a dash. The matchup
+can hide names and photos together and restore only what was provided; this
+does not guarantee anonymity from remaining ratings, results and game data.
+Long names show two visible lines with ellipsis when needed, retaining exact
+source text for accessibility.
+
+`share-card.data.player` may contain the same identity fields and mandatory
+`side`; `data.game` supplies actual result/time; secondary metrics may include
+canonical `category` keys. The card is centered around one player, sampled
+OpenChess accuracy, and up to three measured colorful badges. It starts with
+side-aware neutral portrait and color label, even when a name/photo was
+provided: an explicit Show identity action reveals both available identity
+fields in pixels and accessible text; Hide restores the initial anonymous
+image. Legacy non-game cards preserve their prior user-name toggle. No
+duplicate host-side branding or coverage text is displayed around a valid
+self-contained card. The exact essential qualification remains in the PNG in
+readable native type. If text cannot safely fit, export is disabled. Avatar
+input accepts only bounded inline PNG/JPEG/WebP with checked binary magic;
+images outside the supported decoded dimension limit fail to a neutral
+portrait. No remote image or font request, no fabricated photo, no third-
+party account access, and no avatar cache outside the view.

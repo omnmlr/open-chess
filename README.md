@@ -57,10 +57,10 @@ connector access.
 ## What you can do
 
 - <img src="assets/readme/coach.svg" width="24" alt=""> **Learn chess.** Start from zero, work through real positions, get hints and build a personal training routine.
-- <img src="assets/readme/analyze.svg" width="24" alt=""> **Understand your games.** Review completed games with Stockfish, find turning points, explore better moves and practice your mistakes.
+- <img src="assets/readme/analyze.svg" width="24" alt=""> **Understand your games.** Review both sides of a completed game with Stockfish, see move quality and critical moments, discuss alternatives and practise your mistakes.
 - **Know your chess career.** Analyze your public history from Chess.com or Lichess, compare time controls, see rating progress, and identify training priorities.
 - <img src="assets/readme/play.svg" width="24" alt=""> **Play and practice.** Train against Stockfish, work on tactics, explore openings and practice endgames.
-- **Celebrate progress.** Ask for a Chess Wrapped recap, rating chart or shareable graphic when supported.
+- **Celebrate progress.** Ask for a Chess Wrapped recap, rating chart or personalized game-performance card, with source-reported player details and optional anonymity.
 
 Your assistant explains the analysis in your own language and at your own level.
 You can stay in the conversation, ask about a move, or request a board, graph or
@@ -76,6 +76,8 @@ anonymous use.
 > Compare my rapid and blitz results on Lichess, then give me a 15-minute training plan.
 
 > I'm struggling with endgames. Give me a position to practise and recommend a lesson if you can verify one.
+
+> Make a shareable game-review card for my completed match.
 
 > Give me a Chess Wrapped recap of my public games this month.
 

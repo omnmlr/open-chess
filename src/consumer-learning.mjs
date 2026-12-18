@@ -1,7 +1,8 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto';
 import {learningBank} from './learning-bank.mjs';
-import {planCurriculum} from './curriculum-plan.mjs';
+import {planCurriculum,timePressurePracticeTiming} from './curriculum-plan.mjs';
 import {wilson95} from './evidence-model.mjs';
+import {assessmentBandKey,rankObservedMissBands} from './assessment-strata.mjs';
 import {checkedBoard,pushUci,toUci} from './rules.mjs';
 import {verifiedPersonalMates,verifiedReviewPracticeDrills,personalLesson,personalPositionKey,PERSONAL_LEARNING_LIMIT} from './personal-learning.mjs';
 
@@ -111,6 +112,28 @@ function onboardSkip(state,bank){
   }
   return new Set(bank.assessment.filter(r=>successes.has(r.id)).flatMap(r=>r.assesses));
 }
+const measuredTopic=row=>row.proof?.withinMoves===2?'calculation':row.topic;
+/** Availability describes this finite, trusted bank, not access to test
+ * answers. Do not expose item IDs, boards, solutions or private family keys.
+ * Use the same seen/familiarity gate as actual assessment admission. */
+function assessmentAvailability(state,bank){
+  const all=[...bank.assessment,...bank.focusedAssessment],unique=[],groups=new Map(),recorded=[];
+  for(const r of state.history)if(r.mode==='diagnostic'&&r.firstIndependent){
+    const row=bank.all.get(r.id);if(!recorded.some(x=>sameFamily(x,row)))recorded.push(row);
+  }
+  for(const row of all)if(!unique.some(x=>sameFamily(x,row)))unique.push(row);
+  for(const row of unique){
+    const topic=measuredTopic(row),key=assessmentBandKey(topic,row.difficulty),b=groups.get(key)??{topic,difficulty:row.difficulty,totalFamilies:0,unseenFamilies:0,currentRecordedFamilies:0,foci:new Set()};
+    b.totalFamilies++;if(!observed(state,row,bank))b.unseenFamilies++;
+    if(recorded.some(x=>sameFamily(x,row)))b.currentRecordedFamilies++;
+    for(const f of LEARNING_FOCI){
+      if(['balanced','beginner'].includes(f)?bank.assessment.some(x=>sameFamily(x,row)):focusItems([row],f).length>0)b.foci.add(f);
+    }
+    groups.set(key,b);
+  }
+  return {bands:[...groups.values()].map(b=>({...b,foci:[...b.foci]})),noveltyStatus:'not-known-exposed',...(state.personalExposureUnknown?{personalBoardExposureUnknown:true}:{}),
+    meaning:'Finite authored diagnostic family availability within this continuation. Board rows with uncertain personal exposure are conservatively familiar; outside exposure and item equivalence are not established.'};
+}
 function assessmentObservation(correct,count){
   const interval=wilson95(correct,count);
   const percent=x=>Math.round(x*1000)/10;
@@ -151,9 +174,10 @@ function evidence(state,bank){
     delayedRecallSuccesses:Object.values(state.reviews).reduce((sum,r)=>sum+r.credited,0),
     guidedCompletions,assistedCompletions,familiarCompletions,personalPracticeCompletions,skipped,
     assessmentRecords:state.history.filter(r=>r.mode==='diagnostic'&&r.firstIndependent).map(r=>{
-      const row=bank.all.get(r.id);return {itemId:r.id,family:row.family,topic:row.proof?.withinMoves===2?'calculation':row.topic,difficulty:row.difficulty,
+      const row=bank.all.get(r.id);return {itemId:r.id,family:row.family,topic:measuredTopic(row),difficulty:row.difficulty,
         occurredAt:r.at,correct:r.first==='correct',afterRelatedPractice:r.afterRelatedPractice};
     }),
+    assessmentAvailability:assessmentAvailability(state,bank),
     topics:[...perTopic.values()].map(x=>({...x,assessmentObservation:assessmentObservation(x.assessmentFirstCorrect,x.assessmentFirstAttempts),
       interpretation:x.assessmentFirstAttempts===0?'no independent diagnostic observations':x.assessmentFirstAttempts<3?'insufficient assessment evidence':
         'Observed performance on selected diagnostic items; not a chess-skill rating'})),
@@ -309,12 +333,22 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     });
     const activities=[];
     let remaining=minutes;
-    const used=new Set();
+    const used=new Set(),selectedRows=[];
     function add(row,activity,reason,extra={}){
-      if(used.has(row.id)||row.minutes>remaining||activities.length>=6)return;
-      used.add(row.id);remaining-=row.minutes;
-      activities.push({exerciseId:row.id,title:row.title,topic:row.topic,activity,plannedMinutes:row.minutes,
-        difficulty:row.difficulty,reason,...extra});
+      if(used.has(row.id)||selectedRows.some(x=>sameFamily(x,row))||row.minutes>remaining||activities.length>=6)return;
+      used.add(row.id);selectedRows.push(row);remaining-=row.minutes;
+      const item={exerciseId:row.id,title:row.title,topic:row.topic,activity,plannedMinutes:row.minutes,difficulty:row.difficulty,reason,...extra};
+      if(focus==='time-pressure'){
+        const practiceTiming=timePressurePracticeTiming({difficulty:row.difficulty,minutes:row.minutes,kind:row.kind,
+          multiMove:row.proof?.status==='exhaustive-forced-mate'&&row.proof.withinMoves===2});
+        item.practiceTiming=practiceTiming;
+        // These are exactly the existing start_learning fields. For an
+        // actual guided lesson omit timedSeconds AND avoid the time-pressure
+        // default timer. Keep the latest session separately.
+        item.startArguments={mode:'practice',focus:practiceTiming.mode==='timed'?'time-pressure':'balanced',exerciseId:row.id,minutes:row.minutes,
+          ...(practiceTiming.mode==='timed'?{timedSeconds:practiceTiming.targetSeconds}:{})};
+      }
+      activities.push(item);
     }
     // Due reviews come first; a learner who struggled gets targeted guided
     // remediation, then a new family when the budget permits.
@@ -326,56 +360,75 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     // Route recent independent assessment misses to a distinct practical
     // example of comparable or easier difficulty, before filling the rest of
     // the budget. Do not infer ability in a domain we have not tested.
-    const diagnosticTopics=new Map();
+    // Rank each authored topic/difficulty separately. A one-off missed
+    // exercise can justify exploratory remediation, but raw volume from a
+    // much larger unrelated or easier band must not dominate the priority.
     const topicKey=topic=>topic==='legal-move'?'special':topic==='king-safety'?'defense':topic;
-    for(const rec of state.history.filter(r=>r.mode==='diagnostic'&&r.firstIndependent).slice(-30)){
-      const row=bank.all.get(rec.id),key=topicKey(row.topic);
-      const prior=diagnosticTopics.get(key)??{topic:key,attempts:0,misses:0,hardestMiss:0,lastMiss:0};
-      prior.attempts++;
-      if(rec.first==='incorrect'){prior.misses++;prior.hardestMiss=Math.max(prior.hardestMiss,row.difficulty);prior.lastMiss=rec.at;}
-      diagnosticTopics.set(key,prior);
+    const diagnosticRecords=state.history.filter(r=>r.mode==='diagnostic'&&r.firstIndependent).slice(-30).map(rec=>{
+      const row=bank.all.get(rec.id);return {topic:measuredTopic(row),difficulty:row.difficulty,correct:rec.first==='correct',occurredAt:rec.at};
+    });
+    for(const signal of rankObservedMissBands(diagnosticRecords).slice(0,3)){
+      const matching=suitable.filter(x=>topicKey(measuredTopic(x))===topicKey(signal.topic)&&x.difficulty<=signal.difficulty&&!latestById.has(x.id)&&!state.reviews[x.id]&&!used.has(x.id)&&
+        !selectedRows.some(r=>sameFamily(r,x))&&!observed(state,x,bank)&&x.minutes<=remaining);
+      const easier=signal.repeated&&signal.misses>=signal.correct?matching.filter(x=>x.difficulty<signal.difficulty):[];
+      const choices=easier.length?easier:matching;
+      choices.sort((a,b)=>b.difficulty-a.difficulty||a.minutes-b.minutes||a.id.localeCompare(b.id,'en'));
+      if(choices.length)add(choices[0],'targeted-practice',`Recent independent ${signal.topic} assessment, authored difficulty ${signal.difficulty}: ${signal.misses} misses in ${signal.attempts} observed first attempts. `+
+        (signal.repeated?'Use a distinct exercise for repeated comparable misses.':'Use a distinct exercise to practise this specific missed goal; no generalized weakness inferred.'));
     }
-    const weak=[...diagnosticTopics.values()].filter(x=>x.misses).sort((a,b)=>b.misses-a.misses||b.lastMiss-a.lastMiss||a.topic.localeCompare(b.topic,'en'));
-    for(const signal of weak.slice(0,3)){
-      const matching=suitable.filter(x=>topicKey(x.topic)===signal.topic&&x.difficulty<=signal.hardestMiss&&!latestById.has(x.id)&&!state.reviews[x.id]&&!used.has(x.id)&&!observed(state,x,bank)&&x.minutes<=remaining);
-      matching.sort((a,b)=>b.difficulty-a.difficulty||a.minutes-b.minutes||a.id.localeCompare(b.id,'en'));
-      if(matching.length)add(matching[0],'targeted-practice','Recent independent assessment: '+signal.misses+' misses in '+signal.attempts+' related observations. Try a distinct example; this is a practice recommendation, not a skill rating.');
+    // Supply trusted historical catalogue descriptors, not candidate-only
+    // rows, to the planner. This preserves diagnostic and guided observations
+    // without accidentally scheduling a private assessment as a practice item.
+    const historyRows=[...bank.all.values()],parents=historyRows.map((_,i)=>i);
+    const find=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i];}return i;};
+    for(let i=0;i<historyRows.length;i++)for(let j=0;j<i;j++)if(sameFamily(historyRows[i],historyRows[j]))parents[find(i)]=find(j);
+    const familyById=new Map(historyRows.map((r,i)=>[r.id,historyRows[find(i)].family]));
+    const descriptor=x=>({id:x.id,skill:measuredTopic(x),family:familyById.get(x.id)??x.family,kind:x.kind,difficulty:x.difficulty,minutes:x.minutes,prerequisites:[],evidenceSkills:[]});
+    const historicalItems=historyRows.map(descriptor);
+    const attempts=state.history.filter(r=>r.first!==null).map(r=>({
+      itemId:r.id,occurredAt:r.at,result:r.first,hintsUsed:r.firstIndependent?0:r.hints,
+      laterHintsUsed:r.firstIndependent?r.hints:0,
+      evidence:r.firstIndependent?(r.mode==='diagnostic'?'unseen-assessment':'uncued-practice'):r.condition==='hinted'?'assisted-practice':r.condition==='guided'?'guided-practice':'familiar-practice'
+    }));
+    const exposures=state.history.filter(r=>!r.firstIndependent&&(r.hints>0||r.outcome==='abandoned')).map(r=>({itemId:r.id,occurredAt:r.at,cueSeen:true}));
+    // Known prior exposure with no retained attempt must still prevent a
+    // repeat family from being promoted as new. Record a conservative cue
+    // at planning time without modifying the stored learner session.
+    const recordedFamilies=new Set(state.history.map(r=>familyById.get(r.id)));
+    for(const row of historyRows)if(!recordedFamilies.has(familyById.get(row.id))&&observed(state,row,bank)){
+      exposures.push({itemId:row.id,occurredAt:t,cueSeen:true});recordedFamilies.add(familyById.get(row.id));
     }
-    const attempts=state.history.filter(r=>bank.library.some(x=>x.id===r.id)&&r.first!==null).map(r=>({
-      itemId:r.id,occurredAt:r.at,result:r.first,hintsUsed:r.firstIndependent?0:Math.max(1,r.hints),
-      evidence:r.firstIndependent?'uncued-practice':'guided-practice'
-    }));
-    const exposures=state.history.filter(r=>bank.library.some(x=>x.id===r.id)&&(r.hints>0||r.outcome==='abandoned')).map(r=>({
-      itemId:r.id,occurredAt:r.at,cueSeen:true
-    }));
-    const normalized=suitable.filter(x=>!state.reviews[x.id]||state.reviews[x.id].dueAt<=t).map(x=>({
-      id:x.id,skill:x.skill??x.topic,family:x.family,
-      kind:x.kind,difficulty:x.difficulty,minutes:x.minutes,
-      // Consumer practice contains guided legal-move exercises; its learner
-      // prerequisite is actual lesson progress rather than an authenticated
-      // game-evidence ledger. Existing local planner remains unchanged.
-      prerequisites:[],evidenceSkills:[]
-    }));
+    const normalized=suitable.filter(x=>!used.has(x.id)&&!selectedRows.some(r=>sameFamily(r,x))&&(!state.reviews[x.id]||state.reviews[x.id].dueAt<=t)).map(descriptor);
     if(normalized.length&&remaining>0){
-      const focusSkillSet=new Set(focusItems([...bank.library,...bank.focusedAssessment,...bank.assessment],focus).map(row=>row.topic));
-      const independent=state.history.filter(r=>r.firstIndependent&&focusSkillSet.has(bank.all.get(r.id).topic));
-      const recent=independent.slice(-4),n=recent.length,failures=recent.filter(r=>r.first==='incorrect').length;
-      const level=n>=3&&failures===0?'advanced':n>=2&&failures>=2?'novice':state.mode==='beginner'?'novice':'intermediate';
-      const rec=planCurriculum({items:normalized,attempts,exposures,goal:'balanced',minutes:remaining,
+      const focusSkillSet=new Set(focusItems([...bank.library,...bank.focusedAssessment,...bank.assessment],focus).map(measuredTopic));
+      const independent=state.history.filter(r=>r.firstIndependent&&focusSkillSet.has(measuredTopic(bank.all.get(r.id))));
+      // Start from an explicit coaching category; comparable per-skill
+      // evidence inside the planner may shift it one category. Do not
+      // elevate unrelated skills from mixed last-four success.
+      const level=state.mode==='beginner'||focus==='beginner'?'novice':'intermediate';
+      const rec=planCurriculum({items:normalized,historicalItems,attempts,exposures,goal:'balanced',minutes:remaining,
         level,now:t,dueByItem:new Map(due.map(x=>[x.id,true]))});
       for(const c of rec.activities){
         const row=bank.all.get(c.itemId);
-        const matching=independent.filter(r=>bank.all.get(r.id).topic===row.topic);
+        const matching=independent.filter(r=>measuredTopic(bank.all.get(r.id))===measuredTopic(row)&&bank.all.get(r.id).difficulty===row.difficulty);
         const missed=matching.filter(r=>r.first==='incorrect').length;
-        const rationale=missed?(' Recorded '+missed+' first-attempt misses across '+matching.length+' related exercise or assessment observations; this sample is not a skill rating.'): '';
-        add(row,c.activity,c.reason+rationale);
+        const rationale=missed?(' Recorded '+missed+' first-attempt misses across '+matching.length+' same-topic, same-authored-difficulty exercise or assessment observations; this sample is not a skill rating.'): '';
+        add(row,c.activity,c.reason+rationale,{practiceDifficultyBasis:c.practiceDifficultyBasis});
       }
     }
     const nextReviews=suitable.map(x=>({row:x,last:state.reviews[x.id]})).filter(x=>x.last?.dueAt>t)
       .sort((a,b)=>a.last.dueAt-b.last.dueAt).slice(0,6).map(({row,last})=>({exerciseId:row.id,title:row.title,dueAt:ISO(last.dueAt)}));
+    const timePressureSummary=focus==='time-pressure'?activities.reduce((totals,a)=>{
+      const p=a.practiceTiming;
+      if(p.mode==='timed'){totals.timedActivities++;totals.attemptTargetSeconds+=p.targetSeconds;totals.reservedReviewSeconds+=p.reviewSeconds;}
+      else totals.untimedInstructionAndReviewSeconds+=p.untimedSeconds;
+      return totals;
+    },{timedActivities:0,attemptTargetSeconds:0,reservedReviewSeconds:0,untimedInstructionAndReviewSeconds:0,
+      plannedSeconds:(minutes-remaining)*60,unallocatedSeconds:remaining*60,
+      howToStart:'Start each selected exercise with its startArguments, reusing the latest learning continuation if present. For saved learning, use the same options and the current saved-session version. Review before beginning the next challenge; targets are adjustable, not a hard stop.'}):null;
     return {kind:'learning-plan',budgetMinutes:minutes,plannedMinutes:minutes-remaining,unfilledMinutes:remaining,
-      focus,activities,nextReviews,evidence:evidence(state,bank),
-      summary:activities.length?'Choose a recommended exercise, or keep working through the guided lessons.':'No suitable new or due exercise fits this plan. Try another focus, time budget, or return when a review is due.',
+      focus,activities,nextReviews,evidence:evidence(state,bank),...(timePressureSummary?{timePressureSummary}:{}),
+      summary:activities.length?(timePressureSummary?'Start a suggested challenge with its individual target; leave the reserved time to review. Guided activities are untimed.':'Choose a recommended exercise, or keep working through the guided lessons.'):'No suitable new or due exercise fits this plan. Try another focus, time budget, or return when a review is due.',
       limitations:'Review intervals (1, 3, 7, 14, 30 days) and difficulty selection are coaching heuristics; no claim of personal rating, mastery, or empirically optimized chess learning.'};
   }
   function response(state,t,{feedback,hint,positions,receipt}={}){
@@ -595,7 +648,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       const day=offset===0?today:planState(s,minutes,t+offset*DAY,focus,used);
       for(const item of day.activities)used.add(item.exerciseId);
       week.push({date:ISO(t+offset*DAY).slice(0,10),offsetDays:offset,plannedMinutes:day.plannedMinutes,
-        unfilledMinutes:day.unfilledMinutes,activities:day.activities});
+        unfilledMinutes:day.unfilledMinutes,activities:day.activities,...(day.timePressureSummary?{timePressureSummary:day.timePressureSummary}:{})});
     }
     return {...today,week,weekTotalPlannedMinutes:week.reduce((sum,day)=>sum+day.plannedMinutes,0),
       weekNotice:'A provisional seven-day plan using the current evidence and existing due dates. Re-plan after each actual session; future success, new due reviews, and learning progress are not assumed.'};

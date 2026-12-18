@@ -28,6 +28,22 @@ test('game accuracy share cards disclose incomplete scored choices even when the
   const quality=(n,potential,reliability)=>({accuracyRms:95.1,eligibleScoredPlies:n,accuracyCoverage:{potentiallyEligibleChoices:potential},sampleBased:n!==potential,reliability,categories:{brilliant:0,great:0,blunder:1},notAnalyzedPlies:0});
   const r=s.issue({kind:'premium-game-review-page',reviewCoverage:{totalPlies:33,reviewedPlies:33,complete:true},quality:{sides:{white:quality(17,17,'descriptive-engine-estimate'),black:quality(14,15,'descriptive-engine-estimate')}}});
   const get=title=>s.show({receipt:r.visualReceipt,index:r.visualOptions.find(v=>v.title===title).index}).visual.data.qualification;
-  assert.equal(get('White game performance'),'Independent estimate · 17 of 17 potential choices');
-  assert.equal(get('Black game performance'),'Sample-based estimate · 14 of 15 potential choices');
+  assert.equal(get('White game performance'),'Independent estimate · 17/17 potential choices');
+  assert.equal(get('Black game performance'),'Sample-based estimate · 14/15 potential choices');
+});
+test('same-public-game authenticated avatar refresh does not allow reassignment to another game or private source',async()=>{
+ const {attachReviewPresentation}=await import('../src/review-presentation.mjs');
+ const q={accuracyRms:91,eligibleScoredPlies:6,accuracyCoverage:{potentiallyEligibleChoices:7},sampleBased:true,categories:{best:5,blunder:1},notAnalyzedPlies:0};
+ const p={source:'public-provider',public:true,platform:'chess.com',sourceId:'daily/123',result:'1-0',white:{name:'PlayerOne',rating:1400,ratingBasis:'post-game'},black:{name:'PlayerTwo'}};
+ const r=attachReviewPresentation({kind:'premium-game-review-page',result:'1-0',reviewCoverage:{totalPlies:14,reviewedPlies:14,complete:true},quality:{sides:{white:q,black:q}}},p);
+ const s=createVisualEvidence(),issued=s.issue(r),index=issued.visualOptions.find(x=>x.type==='move-quality').index;
+ // Synthetic JPEG envelope tests the projection boundary only; the public
+ // helper independently decodes/reencodes real bounded provider JPEG bytes.
+ const bytes=Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(24,1),Buffer.from([255,217])]);
+ const avatar={source:'chess.com-public-profile',dataUri:'data:image/jpeg;base64,'+bytes.toString('base64')};
+ const same={...p,white:{...p.white,avatar}};
+ assert.equal(s.show({receipt:issued.visualReceipt,index,enrichedPresentation:same}).visual.data.match.white.avatar,avatar.dataUri);
+ assert.throws(()=>s.show({receipt:issued.visualReceipt,index,enrichedPresentation:{...same,sourceId:'daily/124'}}));
+ assert.equal(s.show({receipt:issued.visualReceipt,index,enrichedPresentation:{...same,white:{name:'Impostor',avatar}}}).visual.data.match.white.avatar,undefined);
+ assert.equal(s.show({receipt:issued.visualReceipt,index,enrichedPresentation:same,showName:false}).visual.data.match.white.avatar,undefined);
 });

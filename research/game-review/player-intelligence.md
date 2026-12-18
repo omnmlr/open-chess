@@ -369,3 +369,172 @@ PGN metadata, usernames, game IDs and arbitrary private text. Controlled
 tests verified a malicious private-string header and a false Sicilian
 label both use the generic fallback, while the correct Italian Game
 replay obtains the pinned canonical name.
+
+### Assessment estimates and meaningful next practice
+
+Independent check of the integrated consumer assessment bank: 44 authored
+rows (15 introductory, 29 focused) correspond to **43 distinct replay-family
+groups over 23 known topic/difficulty bands**. Only six bands have at least
+three distinct families: rules/special at difficulty 1 (3), endgame at
+difficulty 2 (3), calculation at difficulty 3 (3), endgame at difficulty 3
+(6), positional at difficulty 2 (5), and opening at difficulty 2 (4).
+The other 17 bands have only one or two families. Therefore even completing
+the current catalogue cannot establish a prospective estimate for many
+individual skills. This is a real assessment-bank gap, not an excuse to
+assign synthetic ratings.
+
+The profile now separates:
+
+1. Aggregate observed correct/attempt counts (possibly a heterogeneous
+   diagnostic item mix). No pooled prospective prediction or Wilson interval
+   if topic or difficulty is mixed, unknown, or only legacy totals exist.
+2. First distinct independent attempts within the same exact authored
+   topic/difficulty band. A nominal Jeffreys-smoothed Bernoulli next-item
+   estimate, \\( (k+1/2)/(n+1) \\), is output after at least three observations
+   in that band. A Wilson interval describes the **observed** success
+   proportion under simplifying assumptions; it is not a predictive
+   interval or uncertainty about latent chess strength. Authored difficulty
+   labels are not empirically equated. Three is a conservative software
+   threshold, not population calibration.
+3. Related-practice and no-recorded-related-practice observations within the
+   band, separate descriptive counts; no assumption that practicing caused
+   a difference. Unknown-difficulty historical progression has no
+   comparable-band prediction or interval.
+4. The actual unencountered known catalogue families for the current
+   continuation, without revealing question IDs, answer keys, private
+   families or boards. An assistant can recommend an available diagnostic
+   focus to gather genuinely useful comparable observations, preferably
+   completing a sparse band before combining multiple different kinds of
+   exercises. Existing focused diagnostics may include familiar and other
+   difficulty items; honest guidance does not promise exact item selection.
+   Account merges conservatively subtract older retained first-family
+   observations from continuation-local availability. Earlier practice
+   familiarity and outside help remain uncertain, particularly across
+   account session resets. Unproven novelty is never described as guaranteed.
+   Real fresh-continuation availability metadata was 3,778 bytes, and the
+   ordinary 15-minute opening plan scheduled 12 minutes.
+
+Coaching practice prioritizes repeated exact-band misses using the lower
+Wilson miss bound rather than raw mistake volume. A single observed miss can
+justify exploratory practice of that concrete goal but not a generalized
+weakness. The practice difficulty strategy preserves the explicitly chosen
+starting authored category until comparable **same skill / same category**
+receipts support an adjacent change: recent six first distinct unhinted
+attempts, repeated misses or repeated actual hint needs suggest scaffolding;
+at least three attempts with >=80% observed success may justify a one-step
+challenge unless the adjacent band demonstrably needs support. When the
+anchor is sparse, direct adjacent-band evidence permits only a one-step
+change; easy wins or hard misses alone do not elevate/demote untested skills.
+These thresholds are coaching heuristics. Hints after a genuine uncued
+first attempt are kept as assistance signals, not a replacement assessment
+grade. Trusted diagnostic historical catalogue descriptors influence the
+plan but are not selectable private practice content. Due reviews and
+beginner lessons remain prioritized; planned items are distinct families
+and no future outcomes are written.
+
+#### Synthetic methods comparison, not human calibration
+
+Reproduce with `node scripts/benchmark-assessment-strata.mjs`; the full
+result is `research/game-review/evidence/assessment-strata-simulation.json`
+(seed 20261218, held-out synthetic seed after initial exploratory design).
+There were 1,200 generated learners per scenario (363,600 generated
+outcomes total). Chronological prediction uses earlier distinct known
+topic/difficulty observations only; same-time receipts do not train each
+other. All Brier comparisons below use the **same** eligible outcome set,
+rather than comparing selectively predicted outcomes with all outcomes.
+
+| Synthetic response regime | Comparable prediction coverage | Exact-band Jeffreys Brier | Pooled dimension Brier | Pooled topic Brier |
+| --- | ---: | ---: | ---: | ---: |
+| Homogeneous | 62.68% | 0.241163 | 0.215820 | 0.224614 |
+| Heterogeneous | 62.68% | 0.185208 | 0.233273 | 0.211353 |
+| Curriculum mix shift | 67.53% | 0.169948 | 0.227824 | 0.210896 |
+| Sparse bands | 6.03% | 0.183712 | 0.218009 | 0.194022 |
+| Ability drift | 62.64% | 0.188370 | 0.219417 | 0.203670 |
+
+Smaller Brier is better. The homogeneous negative result is important:
+pooling genuinely exchangeable observations borrows information, but our
+authored bank does not establish exchangeability across bands. Sparse
+stratification abstains for most selected cases; an attractive score on
+its small eligible subset is not blanket calibration. No real learner
+ability or population outcome was measured.
+
+A second simulation generated 5,000 fixed first-attempt histories per
+scenario (20,000 total). All policies choose from the same three synthetic
+practice categories; default category 2. Compare absolute distance from
+a synthetic target success probability 0.70, and fraction within the
+arbitrary [0.55, 0.85] band. This is a test of scheduling behavior under
+known simulated probabilities, **not an educational optimization proof**.
+
+| History regime | Same-band policy distance | Previous mixed last-four distance | Same-band acceptable share | Previous acceptable share |
+| --- | ---: | ---: | ---: | ---: |
+| Balanced mixed history | 0.131613 | 0.145250 | 63.36% | 56.58% |
+| Adversarial recent mix | 0.134260 | 0.141686 | 61.54% | 56.44% |
+| Sparse | 0.181235 | 0.145793 | 45.60% | 55.78% |
+| Nonmonotone labels | 0.151947 | 0.168034 | 50.90% | 48.48% |
+
+The script also measures an explicit fixed policy and a posterior-risk
+alternative; the latter overfits sparse bands and is not the chosen
+policy. The previous mixed heuristic is better by these synthetic
+criteria in sparse histories. We deliberately prefer an honest default
+category and gathering comparable evidence over interpreting unrelated
+difficulty responses as a skill level. These results do not establish
+learning transfer, real difficulty, or that the new policy is universally
+better.
+
+Real application-path verification:
+- Actual mixed-band opening diagnostic withheld grading during its
+  interactive questions. Controlled correct difficulty-1 and incorrect
+  higher-band answers produced the expected recorded strata, no pooled
+  forecast, and no remaining independently claimable family in that
+  exhausted opening diagnostic catalogue. The practice plan selected a
+  distinct relevant exercise after observed higher-band errors and did not
+  leak or schedule private assessment questions.
+- Actual 28-step complete beginner lesson/game, consumer guided/hinted/
+  repeat/spacing behavior, private account learning and account HTTP
+  isolation and restart, career regression, and native position-pattern
+  tests ran together: 70/70 passed. Focused controls verify easy successes
+  do not promote an untested harder band, hard mistakes do not demote an
+  untested easier/intermediate band, and later hints preserve the earlier
+  independent first observation while enabling guidance.
+- No new public model ratings, calibration claims, paid inference, or
+  deployment. The encrypted learner session format and existing diagnostic
+  and beginner queues are unchanged.
+
+### Actionable time-pressure practice
+
+The actual consumer time-pressure plan now supplies a distinct soft timer
+and reserved review interval for each suitable practice activity. It uses
+the authored exercise category, not a measured player-speed estimate:
+45s beginner, 60s intermediate, 90s advanced; a verified play-through
+mate-in-two adds 30s to the starter. The timer is bounded by the 10–300s
+supported interface, the selected exercise slot and its minimum review
+reserve (30–60s). The remainder of that slot is reserved for reviewing
+the observed legal decision and opponent threats, not extra puzzle
+activity. These are adjustable coaching defaults, not empirically
+calibrated speed or guaranteed completion times. A late answer is still
+gradable; service-observed elapsed time includes interaction/network
+latency, so it cannot estimate actual human thinking speed.
+
+Guided/ worked exercises retain their untimed learning role rather than
+being forced against the clock. The plan includes exact existing
+`start_learning` arguments for each chosen item, using the time-pressure
+focus with its explicit timer or a balanced, untimed focus for a guided
+item. Reuse the latest learning continuation separately. A saved-learning
+client can use the same options with its current saved-session version.
+The existing batch-start default timer and assessment/lesson queues remain
+unchanged; individual recommendations should be executed individually
+to receive their specific timer.
+
+Actual prepublication service acceptance at the current candidate:
+a 15-minute fresh plan chose five activities totalling 14 minutes:
+four 60s decisions and one 90s play-through challenge (330s target time,
+510s review time, 60s unallocated). Tests called the real learning
+start/action interface using the emitted arguments with a controlled
+service clock. A late legal mate remained correct and did not count as
+assessment; repeat of the familiar item with an adjusted 10s target
+remained familiar. A guided remediation item started without the default
+time-pressure timer. The two-move exercise kept the same timer across
+the defender's legal reply and the final mate. The complete consumer,
+curriculum, account learning/HTTP and player-intelligence test selection
+passed 60/60. No human reaction-time or learning-effect benchmark is
+claimed.

@@ -1,3 +1,4 @@
+import {reviewPresentationOf,withoutPresentationAvatars,normalizeReviewPresentation} from './review-presentation.mjs';
 /** Conversation-first, local, stateless visual receipts.
  * Only server-produced, bounded projections are sealed. An assistant never
  * supplies numerical values to the renderer. A receipt is not identity.
@@ -48,7 +49,7 @@ function careerVisuals(r){
 function skillVisuals(r){
   const items=(r.dimensions??[]).slice(0,12).map(d=>{
     const a=d.assessment??{},v=finite(a.estimatePct)&&a.estimatePct>=0&&a.estimatePct<=100?a.estimatePct:null;
-    return {label:short(d.label,60),value:v,...(v===null?{}:{max:100,unit:'%'}),detail:integer(a.attempts)&&a.attempts>0&&integer(a.correct)&&a.correct<=a.attempts?`${a.correct}/${a.attempts} independent items`:'Insufficient independent evidence'};
+    return {label:short(d.label,60),value:v,...(v===null?{}:{max:100,unit:'%'}),detail:integer(a.attempts)&&a.attempts>0&&integer(a.correct)&&a.correct<=a.attempts?`${a.correct}/${a.attempts} independent items${a.predictionStatus==='mixed-strata'?' · mixed items, no single estimate':v===null?' · no comparable estimate':''}`:'Insufficient independent evidence'};
   }).filter(i=>i.label);
   return items.length?[visual('skill-profile','Skill evidence',{items},'Comparable-item estimates, not Elo or population skill ratings')]:[];
 }
@@ -66,7 +67,8 @@ function gameReviewVisuals(r){
   const out=[];
   if(['white','black'].every(side=>sides[side]?.categories&&integer(sides[side].notAnalyzedPlies))){
     const labels=side=>Object.entries(sides[side].categories).filter(([,count])=>integer(count)).map(([label,count])=>({label:label[0].toUpperCase()+label.slice(1),count}));
-    out.push(visual('move-quality','Move quality',{white:labels('white'),black:labels('black'),unreviewed:{white:sides.white.notAnalyzedPlies,black:sides.black.notAnalyzedPlies}},coverage+' · OpenChess classifications'));
+    const accuracy=q=>({value:finite(q.accuracyRms)?q.accuracyRms:null,scored:q.eligibleScoredPlies??0,eligible:q.accuracyCoverage?.potentiallyEligibleChoices??null,sampleBased:q.sampleBased===true,tiny:q.reliability==='very-few-scored-decisions'});
+    out.push(visual('move-quality','Move quality',{white:labels('white'),black:labels('black'),unreviewed:{white:sides.white.notAnalyzedPlies,black:sides.black.notAnalyzedPlies},match:{white:{accuracy:accuracy(sides.white)},black:{accuracy:accuracy(sides.black)},result:r.result}},coverage+' · OpenChess classifications'));
   }
   const points=sample((r.evaluationGraph?.points??[]).filter(x=>integer(x.ply)).map(x=>{
     const e=x.whiteEvaluation;
@@ -78,10 +80,13 @@ function gameReviewVisuals(r){
   for(const side of ['white','black']){
     const q=sides[side];if(!q||!finite(q.accuracyRms)||!integer(q.eligibleScoredPlies)||!q.eligibleScoredPlies)continue;
     const label=side==='white'?'White':'Black',secondary=[];
-    for(const [key,label] of [['brilliant','Brilliant'],['great','Great'],['blunder','Blunders'],['miss','Misses'],['best','Best moves'],['excellent','Excellent'],['good','Good'],['mistake','Mistakes'],['inaccuracy','Inaccuracies']]){
-      const count=q.categories?.[key];if(integer(count)&&count>0)secondary.push({label,value:String(count)});
-    }
-    out.push(visual('share-card',label+' game performance',{headline:'Game performance · '+label,primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':q.sampleBased?'Sample-based estimate':'Independent estimate'} · ${q.eligibleScoredPlies}${integer(q.accuracyCoverage?.potentiallyEligibleChoices)?' of '+q.accuracyCoverage.potentiallyEligibleChoices+' potential choices':' scored decisions'}`,layout:'square'},coverage,label+' game performance'));
+    const highlights=keys=>keys.map(([category,label])=>({category,label,count:q.categories?.[category]})).filter(x=>integer(x.count)&&x.count>0).map(x=>({category:x.category,label:x.label,value:String(x.count)}));
+    const positive=highlights([['brilliant','Brilliant'],['great','Great'],['best','Best moves'],['excellent','Excellent'],['good','Good']]);
+    const errors=highlights([['blunder','Blunders'],['miss','Misses'],['mistake','Mistakes'],['inaccuracy','Inaccuracies']]);
+    // Lead with meaningful accomplishments, but reserve a visible mistake
+    // category when there is one; the complete breakdown remains available.
+    secondary.push(...(errors.length&&positive.length?[...positive.slice(0,2),...errors,...positive.slice(2)]:[...positive,...errors]));
+    out.push(visual('share-card',label+' game performance',{headline:'Game performance',player:{side},game:{result:r.result},accuracyScope:{scored:q.eligibleScoredPlies,eligible:integer(q.accuracyCoverage?.potentiallyEligibleChoices)?q.accuracyCoverage.potentiallyEligibleChoices:null,sampleBased:q.sampleBased===true,tiny:q.reliability==='very-few-scored-decisions',partial:!c.complete},primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':q.sampleBased?'Sample-based estimate':'Independent estimate'} · ${q.eligibleScoredPlies}${integer(q.accuracyCoverage?.potentiallyEligibleChoices)?'/'+q.accuracyCoverage.potentiallyEligibleChoices+' potential choices':' scored decisions'}`,layout:'square'},`${c.reviewedPlies}/${c.totalPlies} half-moves reviewed${c.complete?'':' · partial review'}`,label+' game performance'));
   }
   return out;
 }
@@ -98,9 +103,14 @@ export function createVisualEvidence({secret,now=Date.now}={}){
   function issue(result){
     let views=projectVisualEvidence(result);
     if(!views.length)return result;
-    while(views.length&&Buffer.byteLength(JSON.stringify({exp:now()+TTL,views}))>MAX_BYTES)views.splice(-1);
+    let presentation=reviewPresentationOf(result.review??result);
+    const payload=()=>({exp:now()+TTL,views,...(presentation?{presentation}:{})});
+    // Keep one copy of private identity/avatar data, rather than duplicating it
+    // in each card. Drop photos before sacrificing any chart or essential scope.
+    if(Buffer.byteLength(JSON.stringify(payload()))>MAX_BYTES&&presentation)presentation=withoutPresentationAvatars(presentation);
+    while(views.length&&Buffer.byteLength(JSON.stringify(payload()))>MAX_BYTES)views.splice(-1);
     if(!views.length)return result;
-    const plaintext=Buffer.from(JSON.stringify({exp:now()+TTL,views}));
+    const plaintext=Buffer.from(JSON.stringify(payload()));
     const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(AAD);
     const bytes=Buffer.concat([iv,cipher.update(plaintext),cipher.final(),cipher.getAuthTag()]);
     const receipt=PREFIX+bytes.toString('base64url');
@@ -109,7 +119,7 @@ export function createVisualEvidence({secret,now=Date.now}={}){
     if(Buffer.byteLength(JSON.stringify({...result,...extra}))>94*1024)return result;
     return {...result,...extra};
   }
-  function show({receipt,index=0,showName=false,layout}){
+  function show({receipt,index=0,showName,layout,enrichedPresentation}){
     if(typeof receipt!=='string'||!receipt.startsWith(PREFIX)||receipt.length>18_000||!Number.isSafeInteger(index)||index<0)throw TypeError('Invalid visual receipt');
     const encoded=receipt.slice(PREFIX.length),bytes=Buffer.from(encoded,'base64url');
     if(bytes.toString('base64url')!==encoded||bytes.length<29||bytes.length>MAX_BYTES+28)throw TypeError('Invalid visual receipt');
@@ -117,8 +127,32 @@ export function createVisualEvidence({secret,now=Date.now}={}){
     const data=JSON.parse(Buffer.concat([decrypt.update(bytes.subarray(12,-16)),decrypt.final()]).toString('utf8'));
     if(data.exp<now()||!data.views[index])throw TypeError('Expired or unknown visual receipt');
     const value=data.views[index];
+    let p=data.presentation;
+    if(enrichedPresentation!==undefined){
+      const fresh=normalizeReviewPresentation(enrichedPresentation,p?.result);
+      if(!p?.public||!fresh?.public||!p.sourceId||p.sourceId!==fresh.sourceId||p.platform!==fresh.platform)
+        throw TypeError('The requested player photographs are not for this same selected public game.');
+      const merge=side=>{
+        const old=p[side]??{},candidate=fresh[side]??{};
+        return {...old,...(old.name&&candidate.name?.toLowerCase()===old.name.toLowerCase()&&candidate.avatar?{avatar:candidate.avatar}:{})};
+      };
+      p={...p,white:merge('white'),black:merge('black')};
+    }
+    const gameInfo=p?{result:p.result,...(p.timeClass||p.timeControl?.timeClass?{timeClass:p.timeClass??p.timeControl.timeClass}:{}),...(p.timeControl?.label?{timeControl:p.timeControl.label}:{})}:{};
+    const player=(side,reveal)=>{const x=p?.[side]??{};return {side,...(finite(x.rating)?{rating:x.rating,ratingBasis:x.ratingBasis}:{}),...(reveal&&x.name?{name:x.name}:{}),...(reveal&&x.avatar?{avatar:x.avatar.dataUri}:{}),...(p?{source:p.source}:{})};};
+    if(value.type==='move-quality'&&value.data.match){
+      const reveal=showName!==false;
+      value.data.match={...value.data.match,...gameInfo,white:{...value.data.match.white,...player('white',reveal)},black:{...value.data.match.black,...player('black',reveal)},anonymous:!reveal};
+    }
     if(value.type==='share-card'){
-      if(!showName)delete value.data.playerName;
+      // Career cards retain the prior explicit-reveal policy. Public review
+      // identities may be locally toggled on an otherwise anonymous export;
+      // supplied PGN names must be expressly requested to leave the receipt.
+      if(value.data.player?.side){
+        const reveal=showName===true||p?.public===true&&showName!==false;
+        value.data.player={...value.data.player,...player(value.data.player.side,reveal),anonymous:showName!==true};
+        value.data.game={...value.data.game,...gameInfo};
+      }else if(showName!==true)delete value.data.playerName;
       if(layout&&['square','portrait','landscape'].includes(layout))value.data.layout=layout;
     }
     return {kind:'openchess-visual',visual:value,summary:[value.title,value.coverage].filter(Boolean).join('. ')};

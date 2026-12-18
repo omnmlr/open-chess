@@ -149,3 +149,45 @@ test('text-first career investigation preserves scoped findings and safe resourc
  assert.match(r.content[0].text,/2\/5 observed games/);assert.match(r.content[0].text,/2\/3 favorable-root games/);
  assert.match(r.content[0].text,/ref-1/);assert.match(r.content[0].text,/chess capture recapture exercises/);assert.match(r.content[0].text,/do not add user IDs/);
 });
+test('actual native review personalizes only explicit graphics from validated PGN metadata', {skip:!process.env.OPENCHESS_TEST_STOCKFISH}, async t=>{
+ const pgn='[White "SampleLearnerWithLongName"]\n[Black "OpponentTwo"]\n[WhiteElo "1428"]\n[BlackElo "1462"]\n[TimeControl "600+5"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+ const c=await open(t,{enginePath:process.env.OPENCHESS_TEST_STOCKFISH,reviewNodes:6000,extension:createOvernightConsumerExtension({learningSecret:'private-personalized-review-test-32-bytes'})});
+ const ask=(name,args)=>c.callTool({name,arguments:args});
+ const initial=await ask('review_chess_game_page',{pgn,pageSize:2,permitted:true});
+ assert.doesNotMatch(JSON.stringify(initial),/SampleLearnerWithLongName|OpponentTwo/);
+ const end=await ask('review_chess_game_page',{continuation:initial.structuredContent.continuation,pageSize:2,permitted:true});
+ const r=end.structuredContent;assert.equal(r.reviewCoverage.reviewedPlies,4);assert.doesNotMatch(JSON.stringify(end),/SampleLearnerWithLongName|OpponentTwo/);
+ const index=r.visualOptions.find(x=>x.type==='move-quality').index;
+ const graphic=(await ask('show_chess_visual',{receipt:r.visualReceipt,index})).structuredContent.visual.data.match;
+ assert.equal(graphic.white.name,'SampleLearnerWithLongName');assert.equal(graphic.black.name,'OpponentTwo');
+ assert.equal(graphic.white.rating,1428);assert.equal(graphic.black.rating,1462);assert.equal(graphic.white.ratingBasis,'pgn-header');
+ assert.equal(graphic.result,'0-1');assert.match(graphic.timeControl,/10 min/);assert.equal(graphic.white.accuracy.scored,2);
+ const hidden=(await ask('show_chess_visual',{receipt:r.visualReceipt,index,showName:false})).structuredContent.visual.data.match;
+ assert.equal(hidden.white.name,undefined);assert.equal(hidden.black.name,undefined);assert.equal(hidden.anonymous,true);
+ const cardIndex=r.visualOptions.find(x=>x.title==='White game performance').index;
+ const card=(await ask('show_chess_visual',{receipt:r.visualReceipt,index:cardIndex})).structuredContent.visual.data;
+ assert.equal(card.player.name,undefined);assert.equal(card.player.anonymous,true);
+ const named=(await ask('show_chess_visual',{receipt:r.visualReceipt,index:cardIndex,showName:true})).structuredContent.visual.data;
+ assert.equal(named.player.name,'SampleLearnerWithLongName');assert.equal(named.player.anonymous,false);
+ const exp=(await ask('export_reviewed_chess_game',{continuation:r.continuation,permitted:true})).structuredContent;
+ assert.doesNotMatch(exp.pgn,/SampleLearnerWithLongName|OpponentTwo/);
+ assert.ok((await ask('review_chess_game_page',{pgn,permitted:true,presentation:{white:{name:'fabricated'}}})).isError);
+});
+test('selected public source identity survives actual background review, without unsafe external avatar', {skip:!process.env.OPENCHESS_TEST_STOCKFISH},async t=>{
+ const token='a'.repeat(43),pgn='[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+ const unused=()=>({summary:'unused'});const job={start:unused,status:unused,cancel:unused,gameStart:unused,gameStatus:unused,gameCancel:unused,
+ gameEvidence:()=>({kind:'public-completed-game',pgn,presentation:{source:'public-provider',public:true,platform:'chess.com',result:'0-1',white:{name:'PublicWhite',rating:1240,ratingBasis:'post-game',avatar:{dataUri:'https://untrusted.example/avatar',source:'chess.com-public-profile'}},black:{name:'PublicBlack',rating:1300,ratingBasis:'post-game'},timeControl:{label:'Blitz · 3+0',timeClass:'blitz',initialSeconds:180,incrementSeconds:0}}})};
+ const c=await open(t,{enginePath:process.env.OPENCHESS_TEST_STOCKFISH,reviewNodes:6000,extension:createOvernightConsumerExtension({learningSecret:'public-personalized-review-test-32-bytes',publicHistoryJobs:job})});
+ const ask=(name,args)=>c.callTool({name,arguments:args});
+ const first=(await ask('start_chess_game_review',{jobToken:token,pageSize:4,permitted:true})).structuredContent;
+ let r;for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,200));r=(await ask('get_chess_game_review_status',{reviewJobToken:first.reviewJobToken})).structuredContent;if(r.status==='complete')break;}
+ assert.equal(r.status,'complete');assert.doesNotMatch(JSON.stringify(r),/PublicWhite|PublicBlack|untrusted.example/);
+ const v=r.visualOptions.find(x=>x.type==='move-quality');
+ const match=(await ask('show_chess_visual',{receipt:r.visualReceipt,index:v.index})).structuredContent.visual.data.match;
+ assert.equal(match.white.name,'PublicWhite');assert.equal(match.white.avatar,undefined);assert.equal(match.black.name,'PublicBlack');assert.equal(match.black.ratingBasis,'post-game');assert.equal(match.timeClass,'blitz');
+ const cardIndex=r.visualOptions.find(x=>x.title==='Black game performance').index;
+ const share=(await ask('show_chess_visual',{receipt:r.visualReceipt,index:cardIndex})).structuredContent.visual.data;
+ assert.equal(share.player.name,'PublicBlack');assert.equal(share.player.anonymous,true);
+ const anon=(await ask('show_chess_visual',{receipt:r.visualReceipt,index:cardIndex,showName:false})).structuredContent.visual.data;
+ assert.equal(anon.player.name,undefined);assert.equal(anon.player.anonymous,true);
+});

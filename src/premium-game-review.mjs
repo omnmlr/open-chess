@@ -16,6 +16,7 @@ import {careerClockRows,careerPhase,careerTimeControl} from './career-clocks.mjs
 import {identifyOpening} from './openings.mjs';
 import {reviewMoveMotifs,proveImmediateDefense} from './review-tactical-geometry.mjs';
 import {explainReviewChoicesBatch,summarizeAdvantageHandling,fitReviewExplanationBudget} from './review-explanations.mjs';
+import {normalizeReviewPresentation,presentationFromPgnHeaders,withoutPresentationAvatars,attachReviewPresentation} from './review-presentation.mjs';
 import {scoreMoveQuality,summarizeMoveQuality,MOVE_QUALITY_CATEGORIES,REVIEW_METRICS_VERSION} from './review-metrics.mjs';
 
 export const PREMIUM_REVIEW_LIMITS=Object.freeze({
@@ -87,7 +88,7 @@ function parseGame(pgn){
     if(!game.complete)throw fail('unfinished_game','Review only a completed game with a recorded result.');
     // Discard identifying headers, unknown comments, and external score claims.
     const data=packGame(game);
-    return {game:unpackGame(data),data};
+    return {game:unpackGame(data),data,presentation:presentationFromPgnHeaders(game.headers,game.result)};
   }catch(err){
     if(err instanceof PremiumReviewError)throw err;
     throw badPgn();
@@ -159,6 +160,7 @@ function unseal(key,token,now){
       typeof state.special!=='boolean'||
       !Number.isSafeInteger(state.nodes)||state.nodes<1000||state.nodes>50_000)throw Error();
     const game=unpackGame(state.game);
+    if(state.presentation)state.presentation=normalizeReviewPresentation(state.presentation,game.result);
     if(state.start>game.plies.length||state.start+state.rows.length-1>game.plies.length||
       !state.rows.every(validRecord)||!validHighlights(state,game))throw Error();
     return {state,game};
@@ -477,15 +479,16 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       const result=unseal(key,input.continuation,now());
       if(input.pgn!==undefined&&hash(parseGame(input.pgn).data)!==hash(result.state.game))
         throw fail('different_game','The supplied PGN does not match this review continuation.');
-      return {game:result.game,state:result.state};
+      return {game:result.game,state:result.state,presentation:result.state.presentation??null};
     }
-    const {game,data}=parseGame(input.pgn);
-    return {game,data,state:null};
+    const {game,data,presentation}=parseGame(input.pgn);
+    const trusted=normalizeReviewPresentation(input.presentation,game.result);
+    return {game,data,state:null,presentation:trusted??presentation};
   };
   return Object.freeze({
     async reviewPage(input,runtime={}){
       requireAllowed(input);cancel(runtime.signal);
-      const {state:prior,game,data}=getState(input);
+      const {state:prior,game,data,presentation}=getState(input);
       const total=game.plies.length,nodes=boundedInteger(runtime.nodes??prior?.nodes??ADVANCED_LIMITS.defaultNodes,'nodes',1000,ADVANCED_LIMITS.maxNodes);
       const special=input.verifySpecialMoves??prior?.special??true;
       if(typeof special!=='boolean')throw fail('invalid_review_options','Use a boolean special-move verification setting.');
@@ -495,12 +498,12 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       if(prior&&from!==next)throw fail('review_cursor_mismatch','Use the next ply in this continuation without skipping or repeating pages.');
       if(next===total+1){
         const a=aggregate(prior,game);
-        return fitReviewExplanationBudget({kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:prior.engine,
+        return attachReviewPresentation(fitReviewExplanationBudget({kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:prior.engine,
           totalPlies:total,fromPly:prior.start,throughPly:total,nextPly:null,complete:prior.start===1,
           moveEvidence:[],...a,continuation:input.continuation,reviewCoverage:{reviewedFromPly:prior.start,reviewedThroughPly:total,
             reviewedPlies:prior.rows.length,totalPlies:total,complete:prior.start===1,nodesPerSearch:prior.nodes,
             specialVerification:prior.special?'one-eligible-recheck-per-page':'disabled',
-            continuationExpiresAt:new Date(prior.expires).toISOString(),persistentAcrossRestart:secret!==undefined},summary:prior.start===1?'The completed-game review is already finished.':'The end of this partial review was reached; start at ply 1 for the entire game.'});
+            continuationExpiresAt:new Date(prior.expires).toISOString(),persistentAcrossRestart:secret!==undefined},summary:prior.start===1?'The completed-game review is already finished.':'The end of this partial review was reached; start at ply 1 for the entire game.'}),presentation);
       }
       boundedInteger(from,'fromPly',1,total);
       const pageSize=boundedInteger(input.pageSize??PREMIUM_REVIEW_LIMITS.defaultPageSize,'pageSize',1,PREMIUM_REVIEW_LIMITS.maxPageSize);
@@ -522,16 +525,21 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       cancel(runtime.signal);
       const updated={v:VERSION,metric:REVIEW_METRICS_VERSION,expires:now()+PREMIUM_REVIEW_LIMITS.tokenTtlMs,
         game:prior?.game??data,start:prior?.start??from,nodes,engine:page.engine,special,
-        rows:[...(prior?.rows??[]),...entries.map(e=>makeRecord(e.row,e.quality,e.actual,e.alternative))]};
+        rows:[...(prior?.rows??[]),...entries.map(e=>makeRecord(e.row,e.quality,e.actual,e.alternative))],...(presentation?{presentation}: {})};
       updated.highlights=retainHighlights(updated,game,entries,prior);
       const reviewedThrough=updated.start+updated.rows.length-1,nextPly=reviewedThrough<total?reviewedThrough+1:null;
-      const continuation=seal(key,updated),a=aggregate(updated,game);
+      let continuation;
+      try{continuation=seal(key,updated);}catch(e){
+        if(e?.code!=='review_state_limit'||!updated.presentation||!updated.presentation.white?.avatar&&!updated.presentation.black?.avatar)throw e;
+        updated.presentation=withoutPresentationAvatars(updated.presentation);continuation=seal(key,updated);
+      }
+      const a=aggregate(updated,game);
       const highlightedPlies=new Set(updated.highlights.map(h=>h[0]));
       const extra=entries.filter(({row,quality,actual,alternative})=>!highlightedPlies.has(row.ply)&&
         (criticalKind(row,quality)!==null||quality.expectedScoreLoss>=.05||actual.motifs.length||alternative?.motifs.length));
       const explained=explainHighlights(game,extra.map(e=>({ply:e.row.ply,accuracyEligible:e.quality.accuracyEligible,expectedScoreLoss:e.quality.expectedScoreLoss})),extra.map(highlightForEntry));
       const complete=updated.start===1&&nextPly===null;
-      return fitReviewExplanationBudget({kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:page.engine,
+      return attachReviewPresentation(fitReviewExplanationBudget({kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:page.engine,
         totalPlies:total,fromPly:from,throughPly:reviewedThrough,nextPly,complete,pageComplete:page.pageComplete,
         stopReason:page.stopReason,moveEvidence:entries.map(e=>presentEntry(e,highlightedPlies,explained)),...a,continuation,
         resources:{page:page.resources,specialVerification:entries.find(e=>e.specialVerification?.resources)?.specialVerification.resources??null,
@@ -539,7 +547,7 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
         reviewCoverage:{reviewedFromPly:updated.start,reviewedThroughPly:reviewedThrough,reviewedPlies:updated.rows.length,totalPlies:total,complete,
           nodesPerSearch:nodes,specialVerification:special?'one-eligible-recheck-per-page':'disabled',
           continuationExpiresAt:new Date(updated.expires).toISOString(),persistentAcrossRestart:secret!==undefined},
-        summary:`OpenChess reviewed ${updated.rows.length} of ${total} half-moves (${updated.start}–${reviewedThrough}) with ${page.engine}. ${complete?'Full game analyzed; consult both players’ scored coverage.':nextPly!==null?`Continue with the exact private continuation at ply ${nextPly}.`:'End reached, but earlier moves are unreviewed.'} Accuracy is an independent engine estimate; game rating is reported only with validated evidence.`});
+        summary:`OpenChess reviewed ${updated.rows.length} of ${total} half-moves (${updated.start}–${reviewedThrough}) with ${page.engine}. ${complete?'Full game analyzed; consult both players’ scored coverage.':nextPly!==null?`Continue with the exact private continuation at ply ${nextPly}.`:'End reached, but earlier moves are unreviewed.'} Accuracy is an independent engine estimate; game rating is reported only with validated evidence.`}),updated.presentation);
     },
     /** Derive a private capability from an authenticated, reviewed tactical
      * event. The teaching service receives only a checked, exact familiar
@@ -579,7 +587,7 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
     },
     exportGame(input){
       requireAllowed(input);
-      const {state,game}=getState(input);
+      const {state,game,presentation}=getState(input);
       const rows=state?allRecords(state,game):[],annotations=new Map();
       for(const r of rows){
         const move=game.plies[r.ply-1],alternative=bestSan(move,r.bestUci);
@@ -593,12 +601,12 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       if(gameFingerprint(verified)!==gameFingerprint(game))throw fail('export_mismatch','The reconstructed PGN did not preserve the legal game.');
       const at=boundedInteger(input.atPly??0,'atPly',0,game.plies.length);
       const selectedFen=at?game.plies[at-1].after:game.startFen;
-      return {kind:'premium-game-export',pgn,result:game.result,totalPlies:game.plies.length,
+      return attachReviewPresentation({kind:'premium-game-export',pgn,result:game.result,totalPlies:game.plies.length,
         annotatedPlies:rows.length,completeReview:rows.length===game.plies.length,
         selectedPosition:{atPly:at,...followUp(selectedFen)},
         lichess:{publicImportUrl:'https://lichess.org/paste',privateStudyUrl:'https://lichess.org/study',
           note:'Nothing has been uploaded. Lichess PGN import creates a public record; use a private study for private games and obtain explicit consent before uploading.'},
-        summary:'Reconstructed a legal completed game PGN without original identifying headers. Only authenticated reviewed moves carry annotations.'};
+        summary:'Reconstructed a legal completed game PGN without original identifying headers. Only authenticated reviewed moves carry annotations.'},presentation);
     },
   });
 }

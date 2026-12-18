@@ -169,7 +169,7 @@ test('OAuth discovery and 401/403 challenges are on the exact resource; reject c
   const {base}=await fixture(t);
   const meta=await fixedHostFetch(new URL('/.well-known/oauth-protected-resource/account/mcp',base),{headers:header});
   assert.equal(meta.status,200);assert.equal(meta.headers.get('cache-control'),'no-store');
-  assert.deepEqual(await meta.json(),{resource,authorization_servers:[issuer],scopes_supported:Object.values(ACCOUNT_SCOPES),bearer_methods_supported:['header']});
+  assert.deepEqual(await meta.json(),{resource,authorization_servers:[issuer],scopes_supported:[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write],bearer_methods_supported:['header']});
   const post=(headers={},body={jsonrpc:'2.0',method:'tools/list',id:1})=>fixedHostFetch(mcpURL(base),{method:'POST',headers:{...header,...headers},body:JSON.stringify(body)});
   const missing=await post();assert.equal(missing.status,401);
   assert.match(missing.headers.get('www-authenticate'),/resource_metadata="https:\/\/chess.example\/\.well-known\/oauth-protected-resource\/account\/mcp"/);
@@ -207,7 +207,12 @@ test('authenticated lesson actions and career reports remain account-bound in re
   ]);
   await call(a,'create_player_profile',{preferences:{chessComUsername:'FixturePlayer'},saveConfirmed:true});
   await call(b,'create_player_profile',{preferences:{chessComUsername:'FixturePlayer'},saveConfirmed:true});
-  const lesson=(await call(a,'start_saved_learning',{options:{mode:'beginner'},saveConfirmed:true})).structuredContent;
+  const lessonResult=await call(a,'start_saved_learning',{options:{mode:'beginner'},saveConfirmed:true});
+  const lesson=lessonResult.structuredContent;
+  const plain=lessonResult.content[0].text;
+  assert.ok(plain.includes(lesson.positions[0].fen));
+  assert.match(plain,/Choice 0: e1/);assert.match(plain,/action:answer/);assert.match(plain,/Current saved version: 1/);
+  assert.doesNotMatch(JSON.stringify(lessonResult),/oclearn1\.|client-a-token|fixture-only/);
   assert.equal(lesson.saved,true);assert.equal(lesson.version,1);assert.ok(!JSON.stringify(lesson).includes('oclearn1.'));
   assert.equal(lesson.kind,'learning-step');assert.equal(lesson.readOnly,true);
   assert.deepEqual(lesson.positions,lesson.learning.positions);

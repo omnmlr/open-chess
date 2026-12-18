@@ -3,6 +3,8 @@
 // never in an engine process. No scraping, auth, arbitrary URL or live-game API.
 import {framePgn,parseFrame} from './history.mjs';
 import {acquireHistoryProvider,historyRetryDelay,noteHistoryRateLimit} from './platforms.mjs';
+import {chesscomPublicPresentation,lichessPublicPresentation,lichessPresentationName} from './public-game-presentation.mjs';
+import {avatarLocator,makePublicAvatarThumbnail,PUBLIC_AVATAR_LIMITS} from './public-avatar.mjs';
 
 const LICHESS='https://lichess.org';
 const CHESSCOM='https://api.chess.com';
@@ -15,7 +17,7 @@ const FINISHED=new Set(['mate','resign','stalemate','timeout','draw','outoftime'
 const DRAW_CODES=new Set(['agreed','repetition','stalemate','insufficient','50move','timevsinsufficient']);
 const LOSS_CODES=new Set(['checkmated','timeout','resigned','lose','abandoned']);
 const TIME_CLASSES=new Set(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily']);
-const FIELD_KEYS=new Set(['platform','game','username','yearMonth','permitted']);
+const FIELD_KEYS=new Set(['platform','game','username','yearMonth','permitted','includeAvatars']);
 export const PUBLIC_GAME_LIMITS=Object.freeze({pgnBytes:64*1024,singleResponseBytes:256*1024,archiveListBytes:512*1024,monthlyResponseBytes:8*1024*1024,archiveMonths:3,wallMs:25_000});
 
 export class PublicGameError extends Error {
@@ -56,13 +58,14 @@ function validateRequest(raw){
   if(raw.username!==undefined&&!publicName(raw.username))throw fail('invalid_request','Provide a public player username, not a URL or authentication token.');
   if(raw.yearMonth!==undefined&&(typeof raw.yearMonth!=='string'||!MONTH.test(raw.yearMonth)||platform!=='chess.com'))
     throw fail('invalid_request','A Chess.com archive month must use YYYY-MM.');
+  if(raw.includeAvatars!==undefined&&typeof raw.includeAvatars!=='boolean')throw fail('invalid_request','Avatar enrichment is an explicit boolean option.');
   const username=raw.username?.toLowerCase();
   const provided=raw.game!==undefined;
   const gameId=provided?(platform==='lichess'?normalizeLichessId(raw.game):normalizeChesscomId(raw.game)):null;
   if(provided&&!gameId)throw fail('invalid_request',platform==='lichess'?'Use an eight-character public Lichess game ID or public game URL (not a private player link).':'Use an exact Chess.com public game link or live/ID or daily/ID, without query parameters.');
   if(!username&&(!gameId||platform==='chess.com'))
     throw fail('needs_locator',gameId?'The documented Chess.com archives need one participant’s public username; a UTC completion month is preferable. Alternatively supply the completed PGN.':'Provide the player’s public username to find the latest published completed standard game.');
-  return {platform,gameId,username,yearMonth:raw.yearMonth};
+  return {platform,gameId,username,yearMonth:raw.yearMonth,includeAvatars:raw.includeAvatars===true};
 }
 
 function providerCooldown(platform){
@@ -132,6 +135,23 @@ function parseSinglePgn(pgn,source,sourceId){
   }
 }
 
+/** Bind any imported PGN Elo header to the same known provider-side identity
+ * before either the canonical PGN or the presentation is built. A valid but
+ * different PGN handle contradicts the provider record. An absent, anonymous
+ * or non-handle header cannot establish identity; do not transfer its rating
+ * to a named participant, even if a provider rating happens to agree. */
+function bindPgnSideIdentities(parsed,white,black){
+  const headers={...parsed.headers};
+  for(const [side,providerName] of [['White',white],['Black',black]]){
+    const header=publicName(typeof headers[side]==='string'?headers[side].trim():null);
+    const matched=providerName!==null&&header!==null&&header.toLowerCase()===providerName.toLowerCase();
+    if(providerName!==null&&header!==null&&!matched)
+      throw fail('invalid_provider_data','The public game participant identity contradicted the PGN for the same side.');
+    if(!matched)delete headers[side+'Elo'];
+  }
+  return {...parsed,headers};
+}
+
 function formatClock(seconds){
   const millis=Math.round(seconds*1000);
   const hours=Math.floor(millis/3_600_000),minutes=Math.floor(millis/60_000)%60;
@@ -176,7 +196,8 @@ function canonicalPgn(parsed,sourceUrl,white,black){
   return pgn;
 }
 function lichessPlayer(game,side){
-  return publicName(game.players?.[side]?.user?.id)??publicName(game.players?.[side]?.user?.name)??publicName(game.players?.[side]?.userId);
+  // Use the same stable identity priority as lichessPresentationName.
+  return publicName(game.players?.[side]?.user?.id)??publicName(game.players?.[side]?.userId)??publicName(game.players?.[side]?.user?.name);
 }
 function validateLichessGame(raw,request,selection,observedAt){
   if(!ownObject(raw)||typeof raw.id!=='string'||!LICHESS_ID.test(raw.id)||(request.gameId&&raw.id!==request.gameId))
@@ -186,7 +207,7 @@ function validateLichessGame(raw,request,selection,observedAt){
   const white=lichessPlayer(raw,'white'),black=lichessPlayer(raw,'black');
   if(request.username&&!sameName(white,request.username)&&!sameName(black,request.username))
     throw fail('invalid_provider_data','The public game participants did not match the selected player.');
-  const parsed=parseSinglePgn(raw.pgn,'lichess',raw.id);
+  const parsed=bindPgnSideIdentities(parseSinglePgn(raw.pgn,'lichess',raw.id),white,black);
   const result=raw.winner==='white'?'1-0':raw.winner==='black'?'0-1':raw.winner===undefined||raw.winner===null?'1/2-1/2':null;
   if(parsed.result!==result||(['mate','resign'].includes(raw.status)&&result==='1/2-1/2')||
     (['stalemate','draw','insufficientMaterialClaim'].includes(raw.status)&&result!=='1/2-1/2'))
@@ -198,6 +219,7 @@ function validateLichessGame(raw,request,selection,observedAt){
     result:parsed.result,totalPlies:parsed.plies.length,createdAt:time(raw.createdAt)?raw.createdAt:null,
     lastMoveAt:time(raw.lastMoveAt)?raw.lastMoveAt:null,completedAt:null,timeClass:optionalTimeClass(raw.speed??raw.perf),
     rated:typeof raw.rated==='boolean'?raw.rated:null,selection,
+    presentation:lichessPublicPresentation(raw,parsed,lichessPresentationName(raw.players?.white),lichessPresentationName(raw.players?.black)),
     providerFreshness:{observedAt,cacheMayLag:true,timestampMeaning:'Lichess createdAt and lastMoveAt are start/last recorded move, not a guaranteed game-completion instant.'}};
 }
 async function lichess(request,get,observedAt){
@@ -237,7 +259,7 @@ function validateChesscomGame(game,request,selection,observedAt){
     throw fail('invalid_provider_data','The public game participants did not match the selected player.');
   const result=chesscomResult(game);
   if(!result)throw fail('unfinished_game','Chess.com did not provide a supported completed-game result. No game in progress will be returned.');
-  const parsed=parseSinglePgn(game.pgn,'chess.com',id);
+  const parsed=bindPgnSideIdentities(parseSinglePgn(game.pgn,'chess.com',id),white,black);
   if(parsed.result!==result)throw fail('invalid_provider_data','The Chess.com finished-game result contradicted the PGN.');
   const sourceUrl='https://www.chess.com/game/'+id;
   const headerId=normalizeChesscomId(parsed.headers.Site);
@@ -246,7 +268,8 @@ function validateChesscomGame(game,request,selection,observedAt){
   return {kind:'public-completed-game',platform:'chess.com',sourceId:id,sourceUrl,pgn:canonicalPgn(parsed,sourceUrl,white,black),
     result:parsed.result,totalPlies:parsed.plies.length,createdAt:start!==null&&start<=end?start:null,lastMoveAt:null,
     completedAt:end,timeClass:optionalTimeClass(game.time_class),rated:typeof game.rated==='boolean'?game.rated:null,
-    selection,providerFreshness:{observedAt,cacheMayLag:true,timestampMeaning:'Chess.com archive end_time is a reported completion timestamp. The Published-Data API is cached and not real time.'}};
+    selection,presentation:chesscomPublicPresentation(game,parsed,white,black,id),
+    providerFreshness:{observedAt,cacheMayLag:true,timestampMeaning:'Chess.com archive end_time is a reported completion timestamp. The Published-Data API is cached and not real time.'}};
 }
 function archiveMonth(value,username){
   if(typeof value!=='string')return null;
@@ -300,6 +323,53 @@ async function chesscom(request,get,observedAt){
     'No matching completed standard game was found in the bounded recent published archives. Provide the UTC completion month or completed PGN.');
 }
 
+// Optional enrichment is best-effort on the same explicit selected public
+// participants and shared Chess.com cooldown. A denied image or profile never
+// invalidates the completed game. The image URL must come from avatarLocator.
+async function boundedJpeg(url,fetchImpl,signal){
+  providerCooldown('chess.com');signal.throwIfAborted();
+  const response=await fetchImpl(url,{method:'GET',redirect:'error',credentials:'omit',signal,
+    headers:{'User-Agent':USER_AGENT,Accept:'image/jpeg'}});
+  const cancel=()=>{void response.body?.cancel().catch(()=>{});};
+  if(response.status===429){
+    const raw=response.headers.get('retry-after'),seconds=raw&&/^[0-9]{1,10}$/u.test(raw)?Number(raw):NaN;
+    const delay=noteHistoryRateLimit('chess.com',Number.isFinite(seconds)?seconds*1000:Date.parse(raw??'')-Date.now());
+    cancel();throw fail('provider_rate_limited','The public provider rate-limited optional avatar retrieval.',{retryDelayMs:delay});
+  }
+  if(!response.ok||response.redirected||response.url&&response.url!==url||
+    (response.headers.get('content-type')??'').split(';',1)[0].trim().toLowerCase()!=='image/jpeg'||
+    Number(response.headers.get('content-length'))>PUBLIC_AVATAR_LIMITS.imageBytes||!response.body){cancel();return null;}
+  const reader=response.body.getReader();let total=0;const chunks=[];
+  try{for(;;){const {done,value}=await reader.read();signal.throwIfAborted();if(done)break;
+    total+=value.byteLength;if(total>PUBLIC_AVATAR_LIMITS.imageBytes)return null;chunks.push(value);}
+    return Buffer.concat(chunks,total);
+  }finally{void reader.cancel().catch(()=>{});}
+}
+async function enrichAvatars(game,fetchImpl,signal){
+  const memo=new Map();
+  for(const side of ['white','black']){
+    const participant=game.presentation[side],username=participant.name?.toLowerCase();
+    if(!username||signal.aborted)continue;
+    try{
+      if(!memo.has(username)){
+        const profile=parseJson(await boundedText(CHESSCOM+'/pub/player/'+username,'application/json',PUBLIC_AVATAR_LIMITS.profileBytes,fetchImpl,signal,'chess.com'));
+        const locator=avatarLocator(profile,username),image=locator?await boundedJpeg(locator,fetchImpl,signal):null;
+        const dataUri=image?await makePublicAvatarThumbnail(image,{signal}):null;
+        memo.set(username,dataUri?{dataUri,source:'chess.com-public-profile',observedAt:Date.now()}:null);
+      }
+      const avatar=memo.get(username);
+      if(avatar&&!signal.aborted)participant.avatar=avatar;
+    }catch(e){
+      // Respect provider-requested cooldown even when ordinary game retrieval
+      // succeeded. The caller persists this interval in its durable helper.
+      if(e?.code==='provider_rate_limited'){
+        game.providerFreshness.avatarRetryDelayMs=e.retryDelayMs;break;
+      }
+      if(signal.aborted)break;
+    }
+  }
+}
+
 /** Only output data for one resolved public completed game. The canonical
  * PGN belongs inside the trusted review path, not logs or a public list. */
 export async function resolvePublicGame(raw,{fetchImpl=globalThis.fetch,signal:callerSignal}={}){
@@ -318,6 +388,10 @@ export async function resolvePublicGame(raw,{fetchImpl=globalThis.fetch,signal:c
     const result=await (request.platform==='lichess'?lichess(request,get,observedAt):chesscom(request,get,observedAt));
     signal.throwIfAborted();
     result.providerFreshness.observedAt=Date.now();
+    // Never let missing optional photos turn a confirmed completed game into
+    // a timeout. Still honor caller cancellation and the original wall budget.
+    if(request.includeAvatars&&request.platform==='chess.com')await enrichAvatars(result,fetchImpl,signal);
+    callerSignal?.throwIfAborted();
     return result;
   }catch(e){
     if(callerSignal?.aborted)throw fail('cancelled','Public game request cancelled.');

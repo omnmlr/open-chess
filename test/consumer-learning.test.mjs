@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {Chess} from 'chess.js';
 import {createConsumerLearning,LEARNING_TOKEN_LIMIT,ConsumerLearningError} from '../src/consumer-learning.mjs';
 import {learningBank} from '../src/learning-bank.mjs';
+import {buildPlayerSkillProfile} from '../src/player-intelligence.mjs';
 import {pushUci,toUci} from '../src/rules.mjs';
 
 const DAY=86_400_000;
@@ -464,4 +465,101 @@ test('actual prior-release guided, diagnostic and personal continuations resume 
       assert.equal(solved.feedback.correct,true);assert.equal(solved.evidence.independentFirstAttempts,0);
     }
   }
+});
+
+test('real mixed-band diagnostic exhausts its known family catalogue and routes actual higher-band errors to appropriate practice',()=>{
+ const {service}=fixture(),initial=service.plan({focus:'opening',minutes:15});
+ const before=buildPlayerSkillProfile({learningEvidence:initial.evidence}),openingBefore=before.dimensions.find(x=>x.id==='opening-knowledge');
+ assert.equal(openingBefore.nextAssessment.status,'available');assert.equal(openingBefore.nextAssessment.focus,'opening');
+ assert.ok(initial.evidence.assessmentAvailability.bands.find(b=>b.topic==='opening'&&b.difficulty===2).unseenFamilies>0);
+ assert.ok(!JSON.stringify(initial.evidence.assessmentAvailability).includes('solutions'));
+ let s=service.start({mode:'diagnostic',focus:'opening'});
+ const b=learningBank(),actual={};
+ while(s.exerciseId){
+   assert.equal(s.evidence.withheld,true);assert.equal(s.evidence.assessmentAvailability,undefined);
+   const row=b.all.get(s.exerciseId),good=row.difficulty===1;
+   const chosen=good?row.solutions[0]:row.type==='choice'?row.choices.find(c=>!row.solutions.includes(c.id)).id:
+     new Chess(row.fen).moves({verbose:true}).map(toUci).find(u=>!row.solutions.includes(u));
+   assert.ok(chosen);
+   s=answer(service,s,chosen);assert.equal(s.evidence.withheld,true);
+   s=act(service,s,'next');
+   const band=actual[row.difficulty]??{attempts:0,correct:0};band.attempts++;band.correct+=Number(good);actual[row.difficulty]=band;
+ }
+ assert.equal(s.interaction.type,'complete');
+ const report=buildPlayerSkillProfile({learningEvidence:s.evidence}),opening=report.dimensions.find(x=>x.id==='opening-knowledge');
+ assert.equal(opening.assessment.predictionStatus,'mixed-strata');assert.equal(opening.assessment.estimatePct,null);assert.equal(opening.assessment.interval95,null);
+ for(const band of opening.assessment.byStratum){
+   assert.equal(band.attempts,actual[band.difficulty].attempts);assert.equal(band.correct,actual[band.difficulty].correct);
+ }
+ assert.equal(opening.nextAssessment.status,'no-unencountered-family');
+ assert.equal(s.evidence.assessmentAvailability.bands.find(b=>b.topic==='opening'&&b.difficulty===2).unseenFamilies,0);
+ const practice=service.plan({session:s.session,focus:'opening',minutes:15});
+ const targeted=practice.activities.find(a=>a.activity==='targeted-practice');
+ assert.ok(targeted);assert.match(targeted.reason,/authored difficulty 2/);
+ assert.ok(targeted.difficulty<=2);
+ assert.ok(practice.activities.every(a=>b.library.some(x=>x.id===a.exerciseId)||b.lessons.some(x=>x.id===a.exerciseId)));
+ assert.ok(practice.activities.every(a=>!b.assessment.some(x=>x.id===a.exerciseId)&&!b.focusedAssessment.some(x=>x.id===a.exerciseId)));
+});
+
+test('time-pressure plan launches a real adjustable timed exercise and reserves review without turning a late or familiar solve into assessment evidence',()=>{
+ const f=fixture(),service=f.service,p=service.plan({focus:'time-pressure',minutes:15});
+ assert.ok(p.plannedMinutes>0&&p.plannedMinutes<=15);assert.equal(p.timePressureSummary.timedActivities,p.activities.filter(x=>x.practiceTiming.mode==='timed').length);
+ assert.equal(p.timePressureSummary.attemptTargetSeconds+p.timePressureSummary.reservedReviewSeconds+p.timePressureSummary.untimedInstructionAndReviewSeconds,p.plannedMinutes*60);
+ assert.equal(p.timePressureSummary.unallocatedSeconds,(15-p.plannedMinutes)*60);
+ for(const row of p.activities){
+   const a=row.practiceTiming;
+   assert.equal(row.startArguments.exerciseId,row.exerciseId);assert.equal(row.startArguments.mode,'practice');
+   if(a.mode==='timed'){
+     assert.ok(a.targetSeconds>=10&&a.targetSeconds<=300);assert.equal(a.targetSeconds+a.reviewSeconds,row.plannedMinutes*60);
+     assert.equal(row.startArguments.timedSeconds,a.targetSeconds);assert.equal(row.startArguments.focus,'time-pressure');
+   }else{
+     assert.equal(a.untimedSeconds,row.plannedMinutes*60);assert.equal(row.startArguments.timedSeconds,undefined);
+   }
+ }
+ const planned=p.activities.find(x=>x.practiceTiming.mode==='timed'&&learningBank().all.get(x.exerciseId).proof?.withinMoves!==2);
+ assert.ok(planned);
+ const actual=learningBank().all.get(planned.exerciseId);
+ let s=service.start(planned.startArguments);
+ assert.equal(s.exerciseId,planned.exerciseId);assert.equal(s.timing.targetSeconds,planned.practiceTiming.targetSeconds);assert.equal(s.timing.expired,false);
+ f.advance((s.timing.targetSeconds+1)*1000);
+ s=answer(service,s,actual.solutions[0]);
+ assert.equal(s.feedback.correct,true);assert.equal(s.timing.expired,true);assert.match(s.timing.interpretation,/not a player-speed measurement/);
+ assert.equal(s.evidence.assessmentFirstAttempts,0);assert.equal(s.evidence.practiceFirstAttempts,1);
+ s=act(service,s,'next');
+ // Reuse the validated continuation and deliberately adjust the soft target.
+ s=service.start({...planned.startArguments,session:s.session,timedSeconds:10});
+ assert.equal(s.timing.targetSeconds,10);s=answer(service,s,actual.solutions[0]);
+ assert.equal(s.evidence.familiarCompletions,1);assert.equal(s.evidence.practiceFirstAttempts,1);assert.equal(s.evidence.assessmentFirstAttempts,0);
+ assert.equal(service.plan({focus:'opening',minutes:15}).timePressureSummary,undefined);
+});
+
+test('time-pressure plan explicitly launches prerequisite guided lesson without the default timed focus',()=>{
+ const f=fixture(),service=f.service;
+ const item=service.library({focus:'tactics',difficulty:'beginner'}).items.find(x=>x.title.includes('mate not stalemate'));
+ let s=service.start({mode:'practice',exerciseId:item.exerciseId,focus:'tactics'});
+ s=act(service,s,'move',{move:'g6f5'});s=act(service,s,'hint');s=act(service,s,'move',{move:'g6g7'});s=act(service,s,'next');
+ const p=service.plan({session:s.session,focus:'time-pressure',minutes:15});
+ const guided=p.activities.find(x=>x.activity==='guided-lesson'&&x.topic==='mate');
+ assert.ok(guided);assert.equal(guided.practiceTiming.mode,'untimed');assert.equal(guided.startArguments.focus,'balanced');assert.equal(guided.startArguments.timedSeconds,undefined);
+ assert.ok(p.timePressureSummary.untimedInstructionAndReviewSeconds>=guided.plannedMinutes*60);
+ s=service.start({...guided.startArguments,session:s.session});
+ assert.equal(s.exerciseId,guided.exerciseId);assert.equal(s.timing,undefined);
+ assert.equal(s.evidence.assessmentFirstAttempts,0);
+});
+
+test('timed mate-in-two from a plan keeps one soft clock through the legal reply and final mate',()=>{
+ const f=fixture(),service=f.service,p=service.plan({focus:'time-pressure',minutes:15});
+ const planned=p.activities.find(x=>x.practiceTiming.mode==='timed'&&learningBank().all.get(x.exerciseId).proof?.withinMoves===2);
+ assert.ok(planned);assert.match(planned.practiceTiming.basis,/multi-move challenge/);
+ const row=learningBank().all.get(planned.exerciseId);assert.equal(row.proof.withinMoves,2);
+ let s=service.start(planned.startArguments);
+ const target=planned.practiceTiming.targetSeconds,firstBudget=Math.floor(target/2);
+ assert.equal(s.challenge.step,1);assert.equal(s.timing.targetSeconds,target);
+ f.advance(firstBudget*1000);s=act(service,s,'move',{move:row.solutions[0]});
+ assert.equal(s.challenge.step,2);assert.equal(s.timing.elapsedSeconds,firstBudget);assert.equal(s.timing.expired,false);
+ assert.equal(s.evidence.practiceFirstAttempts,0);
+ const finishing=new Chess(s.positions.at(-1).fen).moves({verbose:true}).find(m=>m.san.endsWith('#'));assert.ok(finishing);
+ f.advance((target-firstBudget+5)*1000);s=act(service,s,'move',{move:toUci(finishing)});
+ assert.equal(s.feedback.correct,true);assert.equal(s.timing.elapsedSeconds,target+5);assert.equal(s.timing.expired,true);
+ assert.equal(s.evidence.practiceFirstCorrect,1);assert.equal(s.evidence.assessmentFirstAttempts,0);
 });

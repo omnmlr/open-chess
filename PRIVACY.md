@@ -77,12 +77,25 @@ specified game or player. Its selected validated legal PGN is held in the
 separate helper's bounded memory for up to ten minutes. The temporary lookup
 token permits reviewing that selected game, not logging in or modifying a
 chess account. Cancel the job to erase its retained copy. The service does
-not expose raw provider responses or retrieve ongoing games for coaching.
+not expose raw provider responses or retrieve ongoing games for coaching. If
+public player photos are explicitly requested, the documented Chess.com
+public profile for the selected game's participants and its approved public
+image source may be contacted. Only public username linkage and a small,
+validated, metadata-stripped 48-pixel thumbnail may be retained, not unrelated
+profile fields. A profile photo is current public metadata, not necessarily
+the historical game-time image or licensed for public redistribution. No
+arbitrary image URL is accepted, and the widget does not load player photos
+directly from third parties. Lichess does not document a public user photo
+field. Missing or unsuitable images use a local fallback.
 
 A premium review continuation is encrypted/authenticated and returned to
 the requesting assistant. It carries the validated canonical moves, clock
-observations and compact measured review results; original names, arbitrary
-comments and untrusted evaluation tags are discarded. Its default expiry is
+observations and compact measured review results. It can also retain bounded
+source-reported player display names, reported ratings, game result and time
+control, and optional small public profile thumbnails for presentation, all
+in the encrypted continuation for up to seven days. Ordinary analysis text
+and sanitized PGN exports omit this display identity. Arbitrary comments,
+unknown headers and untrusted evaluation tags are discarded. Its default expiry is
 seven days. The host may keep this token and the displayed results under its
 own policies. Anyone with a valid token can resume/reconstruct that sanitized
 game with the same service; do not share or log it. Exporting a FEN or PGN
@@ -91,13 +104,21 @@ with that site.
 
 If the user requests background review, the service temporarily holds the
 sanitized game and verified results in bounded memory (at most three jobs,
-up to sixty minutes per active run and twenty minutes inactivity for paused
-or finished jobs; older finished/failed results may be reclaimed sooner to admit new requests). Cancelling erases its temporary game/review copy and frees the job slot. Process
+up to sixty minutes per active run, absolute twenty minutes after pause,
+and twenty minutes inactivity for finished jobs; older finished/failed results may be reclaimed sooner to admit new requests). Cancelling erases its temporary game/review copy and frees the job slot. Process
 restart loses temporary jobs; a kept valid continuation can rebuild the
 review. The separate on-demand visual receipt is encrypted and expires
 after fifteen minutes; it contains bounded derived chart data and, where
-relevant, the selected public/supplied player name (hidden in share graphics
-by default). Neither visual receipts nor anonymous review continuations
+relevant, the selected bounded game presentation metadata. Explicit in-chat
+review graphics can show selected player names, reported ratings and photos
+where available with an anonymization option; share graphics are anonymous
+by default, with explicit reveal controls. For selected public games, the
+private host tool result can contain public identity fields even while the
+local share preview/export hides them; hiding the name and photo does not
+guarantee that distinctive game statistics cannot identify a player. For supplied private PGN names,
+a named share graphic requires explicit selection. Any image the user
+exports may contain identity if they choose to reveal it; local rendering
+is not publication. Neither visual receipts nor anonymous review continuations
 create a hosted account. Review and graphics are used for the requested
 chess task, not external publication or training.
 

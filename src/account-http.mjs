@@ -1,4 +1,5 @@
-import {learningStepText} from './learning-text.mjs';
+import {playerSkillText} from './player-skill-text.mjs';
+import {learningStepText,trainingPlanText} from './learning-text.mjs';
 import {createServer} from 'node:http';
 import {performance} from 'node:perf_hooks';
 import {readFileSync} from 'node:fs';
@@ -158,7 +159,7 @@ function makeAccountMcp(account,signal,oauth,assets){
       ...v.limitations].join(' '));
   if(account.skillProfileEnabled)register('get_player_skill_profile','Assess my player skills','Use only the authenticated profile’s service-graded learning evidence and saved chess history. Unmeasured skills remain unscored; host assistance cannot be independently observed.',
     z.strictObject({player:z.string().min(1).max(160).optional()}),a=>({...account.skillProfile(a),readOnly:true}),
-    v=>'Observed skill evidence is available for '+(v.dimensions??[]).filter(d=>d.assessment?.attempts>0||d.gameObservations?.length>0).length+' dimensions. Explain estimates and uncertainty; do not claim an independent rating.');
+    v=>playerSkillText(v).slice(0,12000));
   if(account.skillProfileEnabled)register('show_saved_skill_profile','Display my private skill evidence','Only when the authenticated user explicitly asks for a visual skill profile. Unknown dimensions remain unknown.',z.strictObject({player:z.string().min(1).max(160).optional()}),a=>({...account.skillProfile(a),readOnly:true}),v=>'Private skill evidence, not an independent rating.',{resourceUri:ACCOUNT_INSIGHTS});
   register('save_completed_game','Save my completed chess game','Save exactly one completed, standard-chess PGN the user expressly wants stored, only when assistance is allowed. Comments and variations are discarded.',
     z.strictObject({pgn:z.string().min(1).max(49152),completedAndPermitted:confirm,saveConfirmed:confirm}),
@@ -189,8 +190,7 @@ function makeAccountMcp(account,signal,oauth,assets){
       ({saveConfirmed,...a})=>savedLessonView(account.advanceLearning(a)),savedLessonText,{write:true,resourceUri:ACCOUNT_LEARNING});
     register('plan_saved_learning','Plan my next chess lesson','Use the current profile’s service-graded learning history to select activities for the requested study time. Do not treat reported actions as independent ability or rating.',
       z.strictObject({minutes:z.number().int().min(1).max(120).optional(),focus:focus.optional(),days:z.union([z.literal(1),z.literal(7)]).optional()}),
-      a=>({...account.planLearning(a),readOnly:true}),v=>[v.summary,...(v.activities??[]).map(x=>x.title+': '+x.plannedMinutes+' min. '+x.reason),
-        ...(v.week??[]).map(d=>d.date+': '+d.plannedMinutes+' planned minutes.'),v.accountAttribution].filter(Boolean).join('\n'));
+      a=>({...account.planLearning(a),readOnly:true}),v=>[trainingPlanText(v),v.accountAttribution].filter(Boolean).join('\n').slice(0,12000));
     register('show_saved_learning_plan','Display my private learning plan','Only on explicit request for a visual plan. No writes.',z.strictObject({minutes:z.number().int().min(1).max(120).optional(),focus:focus.optional(),days:z.union([z.literal(1),z.literal(7)]).optional()}),a=>({...account.planLearning(a),readOnly:true}),v=>v.summary,{resourceUri:ACCOUNT_INSIGHTS});
     register('get_saved_learning_evidence','Inspect my saved learning evidence','Retrieve the latest observed practice/assessment evidence and separately archived expired-session snapshots for this authenticated profile. Never sum snapshots or infer independent ability.',
       z.strictObject({}),()=>savedEvidenceView(account.getLearningEvidence()),savedEvidenceText);

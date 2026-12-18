@@ -102,3 +102,39 @@ balanced four-ply default for interactive work, permit larger pages for
 bulk review, and reduce page size only after a bounded failure without
 changing the engine/node metric. Do not infer a public concurrency SLA
 from three selected short games.
+
+## Actual long Chess.com review after a consumer process restart
+
+At exact candidate `cdfe0979dd86398fc3f4b72d9fc36ce19e2ea134` (tree
+`0e5c211703a6ee4d496655a1b117087e15fc6c0d`), the private native stage ran
+`scripts/qualify-long-public-review-resume.mjs`. It selected the single
+documented public Chess.com Published-Data API example from the October 2009
+archive for the public `erik` account, [daily/28103371](https://www.chess.com/game/daily/28103371).
+No Chess.com research corpus or credentials were accessed.
+
+- Actual provider lookup followed by native review produced 16 of 178
+  reviewed half-moves in 19.010 seconds, and then safely paused the job.
+- The consumer process was terminated; a new private consumer process used
+  the same operator-controlled stage-only secret. Old in-memory job token was
+  unavailable, as expected. The authenticated continuation started with
+  exactly 16 already-reviewed plies and advanced only missing plies to 178.
+- Both players had all 89 plies reviewed. Of their nonforced choices,
+  76 White and 80 Black were scoreable under this bounded engine metric.
+- 178 retained annotated plies independently round-tripped through chess.js;
+  selected ply 160 had actual retained evidence. No original private headers
+  were exported. Special Brilliant/Great verification was explicitly disabled
+  for this capacity-oriented run.
+- The resumed work took 534.093 seconds under the existing one-engine,
+  five-admission-per-minute, 6,000-node limit. Later pages often returned
+  fewer than eight plies due to bounded engine-page time; the queue committed
+  verified progress rather than redoing those plies. Progress including
+  actual reviewed counts was returned throughout.
+- Stage hit the unchanged 400 MiB cap (2,078 max-bound events; zero OOM,
+  kills or socket throttles). Total native service runtime ~10 min.
+  Existing stable consumer, helper and Caddy remained active.
+
+This is actual native provider-to-review/restart evidence and an honest
+long-game latency observation, not a public release, named assistant test
+or throughput guarantee. The temporary checkpoint file and helper state
+were removed after the acceptance run, and no existing profile or data
+was modified.

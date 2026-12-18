@@ -10,7 +10,11 @@ import {ACCOUNT_SCOPES,bearerToken} from './account-auth.mjs';
 import {managementPage} from './account-management-view.mjs';
 
 const ROOT='/account/manage',CALLBACK=ROOT+'/callback';
-const COOKIE='__Host-OpenChessManagement',SESSION_TTL=10*60_000,PENDING_TTL=5*60_000,MAX_SESSIONS=128,MAX_FORM=4096;
+const COOKIE='__Host-OpenChessManagement',SESSION_TTL=10*60_000,PENDING_TTL=5*60_000,MAX_PENDING=64,MAX_SIGNED=64,MAX_FORM=4096;
+// A public sign-in initiation allocates state before a user is authenticated.
+// Bound creation globally rather than trusting client-supplied or forwarded IP.
+const START_BURST=4,STARTS_PER_MINUTE=12,START_RETRY_SECONDS=Math.ceil(60/STARTS_PER_MINUTE);
+class ManagementCapacityError extends Error{}
 const random=()=>randomBytes(32).toString('base64url');
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const cookiePattern=/^[A-Za-z0-9_-]{43}$/;
@@ -77,11 +81,16 @@ export function createAccountManagement({store,clientId,clientSecret,authorizati
   const authorization=pinned(authorizationEndpoint,issuerOrigin),token=pinned(tokenEndpoint,issuerOrigin),
     revoke=revocationEndpoint===undefined?null:pinned(revocationEndpoint,issuerOrigin);
   const basic='Basic '+Buffer.from(secretForm(clientId)+':'+secretForm(clientSecret)).toString('base64');
-  const sessions=new Map();let active=0;
+  const sessions=new Map();let active=0,starts=START_BURST,lastStart=now();
+  function takeStart(){
+    const time=now();if(time>lastStart){starts=Math.min(START_BURST,starts+(time-lastStart)*STARTS_PER_MINUTE/60_000);lastStart=time;}
+    if(starts<1)return false;starts--;return true;
+  }
+  const countKind=kind=>{let n=0;for(const s of sessions.values())if(s.kind===kind)n++;return n;};
   function expire(){const time=now();for(const [key,session] of sessions)if(session.expires<=time)sessions.delete(key);}
   function clear(sessionKey){if(sessionKey)sessions.delete(sessionKey);}
   function add(session,ttl){
-    if(sessions.size>=MAX_SESSIONS)throw Error('Management service busy.');
+    if(countKind(session.kind)>=(session.kind==='pending'?MAX_PENDING:MAX_SIGNED))throw new ManagementCapacityError('Management service busy.');
     const raw=random();sessions.set(hash(raw),{...session,expires:now()+ttl});return raw;
   }
   async function provider(url,body){
@@ -113,6 +122,14 @@ export function createAccountManagement({store,clientId,clientSecret,authorizati
         return html(res,404,{message:'Page not found.'});
       const raw=cookie(req),key=raw?hash(raw):null,session=key?sessions.get(key):null;
       if(req.method==='GET'&&url.pathname===ROOT+'/sign-in'){
+        // Rate-limit only new OAuth initiations, not callbacks or signed-in
+        // users' management actions. Keep pending and authenticated quotas
+        // separate so anonymous starts cannot consume signed-in capacity.
+        if(!takeStart())return html(res,429,{message:'Too many sign-in starts. Try again shortly.'},{'retry-after':String(START_RETRY_SECONDS)});
+        if(countKind('pending')-(session?.kind==='pending'?1:0)>=MAX_PENDING){
+          const earliest=Math.min(...[...sessions.values()].filter(s=>s.kind==='pending').map(s=>s.expires));
+          return html(res,429,{message:'Sign-in is temporarily busy. Try again shortly.'},{'retry-after':String(Math.max(START_RETRY_SECONDS,Math.ceil((earliest-now())/1000)))});
+        }
         clear(key);
         const state=random(),verifier=random(),newRaw=add({kind:'pending',state,verifier},PENDING_TTL),u=new URL(authorization);
         u.search=new URLSearchParams({client_id:clientId,response_type:'code',redirect_uri:redirectUri,scope:ACCOUNT_SCOPES.manage,
@@ -133,8 +150,9 @@ export function createAccountManagement({store,clientId,clientSecret,authorizati
           const {snapshot}=await authenticate(access);
           const newRaw=add({kind:'signed-in',access,profileKey:snapshot.profileKey,csrf:random()},SESSION_TTL);
           return redirect(res,ROOT,{'set-cookie':cookieHeader(newRaw,SESSION_TTL)});
-        }catch{
+        }catch(e){
           await revokeToken(access);
+          if(e instanceof ManagementCapacityError)return html(res,429,{message:'Management sign-in capacity is busy. Try again shortly.'},{'retry-after':'60','set-cookie':cookieHeader('',0)});
           return html(res,403,{message:'Sign-in could not be verified. Start again.'},{'set-cookie':cookieHeader('',0)});
         }
       }

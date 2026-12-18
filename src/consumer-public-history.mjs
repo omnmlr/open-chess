@@ -14,10 +14,10 @@ const PRIVATE_EVIDENCE_LIMIT=3*1024*1024;
 const PLATFORMS=new Set(['lichess','chess.com']);
 const CLASSES=new Set(['ultraBullet','bullet','rapid','blitz','classical','correspondence','daily']);
 const GAME_ROUTES=new Set(['/game/start','/game/status','/game/evidence','/game/cancel']);
-const GAME_KEYS=new Set(['platform','game','username','yearMonth','permitted']);
+const GAME_KEYS=new Set(['platform','game','username','yearMonth','permitted','includeAvatars']);
 function parseGameArgs(value){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).some(k=>!GAME_KEYS.has(k))||value.permitted!==true||!PLATFORMS.has(value.platform))throw TypeError('Invalid completed public game request');
-  if(value.game!==undefined&&(typeof value.game!=='string'||value.game.length>256)||value.username!==undefined&&(typeof value.username!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(value.username))||value.yearMonth!==undefined&&(typeof value.yearMonth!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value.yearMonth))||!value.game&&!value.username)throw TypeError('Provide a public game locator or username.');
+  if(value.game!==undefined&&(typeof value.game!=='string'||value.game.length>256)||value.username!==undefined&&(typeof value.username!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(value.username))||value.yearMonth!==undefined&&(typeof value.yearMonth!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value.yearMonth))||value.includeAvatars!==undefined&&typeof value.includeAvatars!=='boolean'||!value.game&&!value.username)throw TypeError('Provide a public game locator or username.');
   return {...value};
 }
 const ARCHIVE_ROUTES=new Set(['/career/archive/start','/career/archive/status','/career/archive/resume','/career/archive/refresh','/career/archive/cancel','/career/archive/report','/career/archive/investigate','/career/archive/evidence','/career/archive/delete','/career/archive/engineProgress','/career/archive/recordEnginePage']);
@@ -122,6 +122,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       try{
         const game=await resolvePublicGame(args,{signal});
         if(!game||game.kind!=='public-completed-game'||typeof game.pgn!=='string'||Buffer.byteLength(game.pgn)>64*1024||!Number.isSafeInteger(game.totalPlies)||game.totalPlies<1)throw TypeError('Invalid completed game result');
+        if(careerArchive&&Number.isFinite(game.providerFreshness?.avatarRetryDelayMs))try{careerArchive.noteProviderDelay(args.platform,game.providerFreshness.avatarRetryDelayMs);}catch{/* in-process cooldown remains */}
         if(!signal.aborted&&entry.status==='running'){entry.game=game;entry.status='complete';}
       }catch(e){
         if(careerArchive&&e?.retryDelayMs)try{careerArchive.noteProviderDelay(args.platform,e.retryDelayMs);}catch{/* provider cooldown remains in process */}
@@ -142,8 +143,10 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     if(cancel){if(entry.status==='running')entry.controller.abort();delete entry.game;entry.status='cancelled';}
     if(evidence){if(entry.status!=='complete'||!entry.game){json(res,404,{error:'The completed game is not available yet.'});return;}json(res,200,entry.game,PRIVATE_EVIDENCE_LIMIT);return;}
     if(entry.status==='complete'){
-      const {platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness}=entry.game;
-      json(res,200,{kind:'public-game-job',status:'complete',jobToken:raw.jobToken,game:{platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness},summary:'One completed public game is ready for retrospective review. Use its exact private retrieval token; the game itself has been legally validated.'});return;
+      const {platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness,presentation}=entry.game;
+      const noAvatar=player=>{const {avatar,...metadata}=player??{};return metadata;};
+      const preview=presentation?{...presentation,white:noAvatar(presentation.white),black:noAvatar(presentation.black)}:undefined;
+      json(res,200,{kind:'public-game-job',status:'complete',jobToken:raw.jobToken,game:{platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness,...(preview?{presentation:preview}:{})},summary:'One completed public game is ready for retrospective review. Use its exact private retrieval token; the game itself has been legally validated.'});return;
     }
     const summary=entry.status==='running'?'Still retrieving this one completed public game.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?'The documented archive needs a participant public username or completion month. Alternatively provide the completed PGN.':entry.code==='provider_rate_limited'?'Provider rate limited retrieval; wait for the indicated interval.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
     json(res,200,{kind:'public-game-job',status:entry.status,jobToken:raw.jobToken,code:entry.code,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:entry.status==='running'?3:null,summary});

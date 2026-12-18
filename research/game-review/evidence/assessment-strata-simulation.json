@@ -1,0 +1,144 @@
+{
+  "kind": "synthetic-assessment-simulation-not-human-calibration",
+  "seed": 20261218,
+  "prediction": [
+    {
+      "scenario": "homogeneous",
+      "learners": 1200,
+      "observations": 86400,
+      "heldOutComparable": 54159,
+      "coverage": 0.62684,
+      "brier": {
+        "posterior": 0.241163,
+        "pooledDimension": 0.21582,
+        "pooledTopic": 0.224614,
+        "raw": 0.254486,
+        "half": 0.25
+      }
+    },
+    {
+      "scenario": "heterogeneous",
+      "learners": 1200,
+      "observations": 86400,
+      "heldOutComparable": 54158,
+      "coverage": 0.626829,
+      "brier": {
+        "posterior": 0.185208,
+        "pooledDimension": 0.233273,
+        "pooledTopic": 0.211353,
+        "raw": 0.193432,
+        "half": 0.25
+      }
+    },
+    {
+      "scenario": "curriculum-mix-shift",
+      "learners": 1200,
+      "observations": 86400,
+      "heldOutComparable": 58342,
+      "coverage": 0.675255,
+      "brier": {
+        "posterior": 0.169948,
+        "pooledDimension": 0.227824,
+        "pooledTopic": 0.210896,
+        "raw": 0.175596,
+        "half": 0.25
+      }
+    },
+    {
+      "scenario": "sparse-bands",
+      "learners": 1200,
+      "observations": 18000,
+      "heldOutComparable": 1085,
+      "coverage": 0.060278,
+      "brier": {
+        "posterior": 0.183712,
+        "pooledDimension": 0.218009,
+        "pooledTopic": 0.194022,
+        "raw": 0.196697,
+        "half": 0.25
+      }
+    },
+    {
+      "scenario": "ability-drift",
+      "learners": 1200,
+      "observations": 86400,
+      "heldOutComparable": 54124,
+      "coverage": 0.626435,
+      "brier": {
+        "posterior": 0.18837,
+        "pooledDimension": 0.219417,
+        "pooledTopic": 0.20367,
+        "raw": 0.197194,
+        "half": 0.25
+      }
+    }
+  ],
+  "difficulty": [
+    {
+      "scenario": "balanced-mixed-history",
+      "learners": 5000,
+      "meanAbsoluteDistanceFromSyntheticChallengeTarget": {
+        "fixed": 0.216178,
+        "pooledLastFour": 0.14525,
+        "posteriorRisk": 0.160943,
+        "sameBandPolicy": 0.131613
+      },
+      "shareInSyntheticChallengeBand": {
+        "fixed": 0.3836,
+        "pooledLastFour": 0.5658,
+        "posteriorRisk": 0.5326,
+        "sameBandPolicy": 0.6336
+      }
+    },
+    {
+      "scenario": "adversarial-recent-mix",
+      "learners": 5000,
+      "meanAbsoluteDistanceFromSyntheticChallengeTarget": {
+        "fixed": 0.212933,
+        "pooledLastFour": 0.141686,
+        "posteriorRisk": 0.154347,
+        "sameBandPolicy": 0.13426
+      },
+      "shareInSyntheticChallengeBand": {
+        "fixed": 0.3808,
+        "pooledLastFour": 0.5644,
+        "posteriorRisk": 0.5326,
+        "sameBandPolicy": 0.6154
+      }
+    },
+    {
+      "scenario": "sparse-history",
+      "learners": 5000,
+      "meanAbsoluteDistanceFromSyntheticChallengeTarget": {
+        "fixed": 0.217629,
+        "pooledLastFour": 0.145793,
+        "posteriorRisk": 0.185105,
+        "sameBandPolicy": 0.181235
+      },
+      "shareInSyntheticChallengeBand": {
+        "fixed": 0.3818,
+        "pooledLastFour": 0.5578,
+        "posteriorRisk": 0.444,
+        "sameBandPolicy": 0.456
+      }
+    },
+    {
+      "scenario": "nonmonotone-authored-labels",
+      "learners": 5000,
+      "meanAbsoluteDistanceFromSyntheticChallengeTarget": {
+        "fixed": 0.318568,
+        "pooledLastFour": 0.168034,
+        "posteriorRisk": 0.159387,
+        "sameBandPolicy": 0.151947
+      },
+      "shareInSyntheticChallengeBand": {
+        "fixed": 0.3094,
+        "pooledLastFour": 0.4848,
+        "posteriorRisk": 0.5436,
+        "sameBandPolicy": 0.509
+      }
+    }
+  ],
+  "predictionScope": "Same held-out observed outcomes with at least three earlier distinct exact topic/difficulty observations; coverage shown, others abstain.",
+  "difficultyScope": "Same generated first-attempt histories for every policy, default authored category 2. Challenge target p=0.70 and acceptable [0.55,0.85] are simulation choices, not demonstrated educational optima. No real learning outcomes."
+}

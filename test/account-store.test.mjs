@@ -169,9 +169,9 @@ test('consistent session-free backup and explicit survivor-only restore; old del
 test('two independent clients share only an issuer-qualified subject after authenticated introspection',async t=>{
   const dir=fixture(t),now=1_800_000_000_000,issuer='https://issuer.example',resource='https://chess.example/account/mcp';
   const base={iss:issuer,aud:resource,active:true,client_id:'fixture-client',token_type:'Bearer',exp:Math.floor(now/1000)+60,scope:Object.values(ACCOUNT_SCOPES).join(' ')};
-  const rows=new Map([['client-one',{...base,sub:'opaque-a'}],['client-two',{...base,client_id:'fixture-client-two',sub:'opaque-a'}],['other-client',{...base,sub:'opaque-b'}]]);
+  const rows=new Map([['client-one',{...base,sub:'opaque-a'}],['client-two',{...base,client_id:'fixture-client-two',sub:'opaque-a'}],['other-client',{...base,sub:'opaque-b'}],['client-management',{...base,sub:'opaque-a',client_id:'fixture-management',scope:ACCOUNT_SCOPES.manage}]]);
   const verifier=createAccountTokenVerifier({issuer,resource,introspectionEndpoint:issuer+'/introspect',clientId:'test',clientSecret:'fixture-only',
-    now:()=>now,fetcher:async(_,options)=>Response.json(rows.get(options.body.get('token'))??{active:false})});
+    managementClientId:'fixture-management',now:()=>now,fetcher:async(_,options)=>Response.json(rows.get(options.body.get('token'))??{active:false})});
   const store=openAccountStore(join(dir,'profiles.sqlite'),{oauthVerifier:verifier,now:()=>now});t.after(()=>store.close());
   const client1=await store.authenticateOAuth('client-one');
   assert.equal(client1.hasProfile(),false);
@@ -183,7 +183,9 @@ test('two independent clients share only an issuer-qualified subject after authe
   assert.equal(other.getProfile().counts.games,0);
   rows.delete('client-one');
   await assert.rejects(store.authenticateOAuth('client-one'),byCode('invalid_token'));
-  client2.eraseProfile({confirm:'DELETE MY OPENCHESS PROFILE'});
+  assert.throws(()=>client2.eraseProfile({confirm:'DELETE MY OPENCHESS PROFILE'}),byCode('insufficient_scope'));
+  const management=await store.authenticateOAuth('client-management');
+  management.eraseProfile({confirm:'DELETE MY OPENCHESS PROFILE'});
   assert.throws(()=>client1.getProfile(),byCode('invalid_token'));
   assert.throws(()=>client2.getProfile(),byCode('invalid_token'));
   const blank=await store.authenticateOAuth('client-two');

@@ -54,6 +54,12 @@ function connect(c,hostCapabilities){
 }
 function report(c, value=result, origin){c.receive({method:'ui/notifications/tool-result',params:{structuredContent:value}},undefined,origin);}
 
+test('review board displays a semantic badge only for an explicit move-quality category',()=>{
+ const c=mount(),n=c.nodes;connect(c);const before=result.positions[0];
+ const payload={kind:'completed-game-review-page',positions:[{...before,playedMove:{uci:'e2e4',san:'e4',quality:{category:'best'}}}],moveEvidence:[],totalPlies:1,positionStartPly:0,positionEndPly:0,nextPly:null};
+ report(c,payload);assert.equal(n.moveClassification.hidden,false);assert.equal(n.moveClassification.children[0].attrs['data-classification'],'best');assert.equal(n.moveClassification.children[1].textContent,'Best');
+ report(c,{...payload,positions:[{...before,playedMove:{uci:'e2e4',san:'e4',comparison:{critical:'large-centipawn-loss'}}}]});assert.equal(n.moveClassification.hidden,true);assert.equal(n.moveClassification.children.length,0);
+});
 test('standard MCP Apps handshake, actual board, replay controls, flip, analysis and inert content',()=>{
   const c=mount(),n=c.nodes;
   assert.equal(c.sent[0].message.method,'ui/initialize');

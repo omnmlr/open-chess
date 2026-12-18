@@ -1,4 +1,5 @@
-import {learningStepText} from './learning-text.mjs';
+import {playerSkillText} from './player-skill-text.mjs';
+import {learningStepText,trainingPlanText} from './learning-text.mjs';
 /** Consumer capability composition. Stable server remains unchanged unless the
  * operator explicitly enables this candidate; account routes remain separate. */
 import {z} from 'zod';
@@ -79,12 +80,7 @@ function investigationText(r){
   return lines.join('\n');
 }
 const comparisonText=r=>r.kind!=='career-comparison'?r.summary:[`${r.left.label}: ${r.left.games} games (${r.left.scorePercentage??'unknown'}% score). ${r.right.label}: ${r.right.games} games (${r.right.scorePercentage??'unknown'}% score).`,...r.metrics.slice(0,12).map(x=>`${x.label}: ${x.left??'unavailable'} vs ${x.right??'unavailable'} ${x.unit??''}. ${x.meaning??''}`),...r.limitations].join('\n');
-const skillText=r=>[...r.dimensions.map(d=>{
-  const a=d.assessment??{},observed=a.attempts?`${a.correct}/${a.attempts} independent items correct`:'No independent assessment yet';
-  const prediction=a.estimatePct==null?'':`; estimated comparable-item success ${a.estimatePct}%${a.interval95?` (95% interval ${a.interval95.join('–')}%)`:''}`;
-  const game=(d.gameObservations??[]).slice(0,2).map(x=>`${x.label}: ${x.value}${x.unit==='%'?'%':' '+(x.unit??'')} (n=${x.sampleSize??x.observations??'unknown'})`).join('; ');
-  return `${d.label}: ${observed}${prediction}.${game?' Game observations: '+game+'.':''} ${d.nextAction??''}`;
-}),...r.recommendations.map(x=>`${x.title}: ${x.reason}`),...r.limitations].join('\n');
+const skillText=playerSkillText;
 const engineRuntime=(ctx,nodes=8_000)=>({enginePath:ctx.enginePath,nodes:Math.max(1000,Math.min(nodes,ctx.reviewNodes??nodes)),timeoutMs:9_000,signal:ctx.signal});
 const learningText=r=>learningStepText(r,{includeContinuation:true});
 export function createOvernightConsumerExtension({learningSecret,publicHistoryJobs,publicHistoryEngine=false,enablePurposeVisuals=true}={}){
@@ -104,7 +100,12 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
 
     if(enablePurposeVisuals){
       registerResource({name:'OpenChess purpose-specific visual',uri:VISUALS,title:'One chart or shareable card on request',asset:'visuals.html'});
-      registerTool({name:'show_chess_visual',title:'Show one chess chart or shareable card',description:'Use only if the user wants a chart or shareable card. Supply the exact visualReceipt from a prior OpenChess analytical result and choose its listed index. Never invent stats or expose the receipt. A player name remains hidden unless the user specifically asks to show it.',inputSchema:schema({receipt:z.string().min(1).max(18_000),index:z.number().int().min(0).max(30),showName:z.boolean().optional(),layout:z.enum(['square','portrait','landscape']).optional()}),resourceUri:VISUALS,run:args=>visualEvidence.show(args),textResult:r=>r.summary});
+      registerTool({name:'show_chess_visual',title:'Show one chess chart or shareable card',description:'Use only if the user wants a chart or shareable card. Supply the exact visualReceipt from a prior analytical result and its listed index. Names and ratings are source-reported; set showName:false to anonymize, true if the user wants a named share export. Private PGN names are hidden by default on share cards. Public photos, when expressly requested, may be added without repeating engine analysis by resolving the same public game with includeAvatars:true and passing its exact private publicGameToken. Never invent stats, names or photos or expose tokens.',inputSchema:schema({receipt:z.string().min(1).max(18_000),index:z.number().int().min(0).max(30),showName:z.boolean().optional(),layout:z.enum(['square','portrait','landscape']).optional(),...(typeof publicHistoryJobs?.gameEvidence==='function'?{publicGameToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional()}: {})}),resourceUri:VISUALS,run:async({publicGameToken,...args},ctx)=>{
+        if(!publicGameToken)return visualEvidence.show(args);
+        const source=await publicHistoryJobs.gameEvidence({jobToken:publicGameToken},ctx);
+        if(source?.kind!=='public-completed-game'||!source.presentation)throw TypeError('No matching public player metadata is ready.');
+        return visualEvidence.show({...args,enrichedPresentation:source.presentation});
+      },textResult:r=>r.summary});
     }
     registerTool({name:'start_learning',title:'Start guided chess learning',description:'Teach a new player from scratch, begin a comprehensive or focused independent diagnostic to skip demonstrated topics, or practise tactics, calculation, positional ideas, threats, openings, endgames and time pressure. Invite the user to try each move before giving any answer.',
       inputSchema:schema({mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
@@ -115,7 +116,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       resourceUri:BOARD,widget:true,idempotent:false,textLimit:24_000,run:args=>learning.act(args),textResult:learningText});
     registerTool({name:'plan_chess_training',title:'Plan a personalized chess practice session',description:'Select an appropriate practice plan for the available minutes and demonstrated learning evidence. Use the prior continuation if present; missing evidence is not mastery.',
       inputSchema:schema({session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional()}),
-      run:args=>learning.plan(args),textResult:r=>[r.summary,...(r.activities??[]).map(x=>`${x.title}: ${x.plannedMinutes} min. ${x.reason}`),...(r.week??[]).map(d=>`${d.date}: ${d.plannedMinutes} minutes planned; ${d.unfilledMinutes??0} minutes unfilled.`),r.limitations].filter(Boolean).join('\n')});
+      run:args=>learning.plan(args),textResult:trainingPlanText});
     if(typeof learning.library==='function')registerTool({name:'search_learning_library',title:'Find chess exercises by topic',description:'Search the verified learning library; return goals and evidence metadata, not the answer key.',
       inputSchema:schema({focus:z.enum(LEARNING_FOCI).optional(),difficulty:z.string().max(32).optional(),query:z.string().max(80).optional(),limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(500).optional()}),
       run:args=>learning.library(args),textResult:r=>JSON.stringify(r).slice(0,6500)});
@@ -145,7 +146,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
     if(publicHistoryJobs&&['gameStart','gameStatus','gameCancel','gameEvidence'].every(k=>typeof publicHistoryJobs[k]==='function')){
       const gameJobSchema=schema({jobToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)});
       const gameText=r=>[r.summary,r.jobToken?'For the assistant: keep this exact private retrieval token; do not display it. '+r.jobToken:null].filter(Boolean).join('\n');
-      registerTool({name:'find_completed_chess_game',title:'Find one completed game for review',description:'Retrieve one selected public completed Lichess or Chess.com game or the latest published completed game for a public username. For an exact Lichess link use the public eight-character game ID; for Chess.com provide a participant public username and preferably the completion month YYYY-MM. No private account or scraping. Check status and pass its private retrieval token to the review tool.',inputSchema:schema({platform:z.enum(['lichess','chess.com']),game:z.string().min(1).max(256).optional(),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/).optional(),yearMonth:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),permitted}),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.gameStart,textResult:gameText});
+      registerTool({name:'find_completed_chess_game',title:'Find one completed game for review',description:'Retrieve one selected public completed Lichess or Chess.com game or the latest published completed game for a public username. For an exact Lichess link use the public eight-character game ID; for Chess.com provide a participant public username and preferably the completion month YYYY-MM. No private account or scraping. Set includeAvatars:true only if the user explicitly requests public player photos for a graphic; provider-supported bounded images are optional. Check status and pass the private retrieval token to review or the same-game optional visual.',inputSchema:schema({platform:z.enum(['lichess','chess.com']),game:z.string().min(1).max(256).optional(),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/).optional(),yearMonth:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),includeAvatars:z.boolean().optional(),permitted}),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.gameStart,textResult:gameText});
       registerTool({name:'get_completed_chess_game_status',title:'Check completed-game retrieval',description:'Poll the exact private retrieval token after the suggested interval. When complete it identifies the legal completed game; never display the token or assume the provider’s latest published record is real-time.',inputSchema:gameJobSchema,cost:'poll',run:publicHistoryJobs.gameStatus,textResult:gameText});
       registerTool({name:'cancel_completed_chess_game_lookup',title:'Cancel one completed-game lookup',description:'Cancel the requested lookup or remove its temporary game copy, not the provider game itself.',inputSchema:gameJobSchema,readOnly:false,run:publicHistoryJobs.gameCancel,textResult:r=>r.summary});
     }
@@ -253,7 +254,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         if(typeof publicHistoryJobs?.gameEvidence!=='function')throw TypeError('Public game retrieval is not configured.');
         const source=await publicHistoryJobs.gameEvidence({jobToken},ctx);
         if(source?.kind!=='public-completed-game'||typeof source.pgn!=='string')throw TypeError('No completed public game is available; check retrieval status.');
-        return {...opts,pgn:source.pgn};
+        return {...opts,pgn:source.pgn,presentation:source.presentation};
       }
       return {...opts,pgn,continuation};
     };

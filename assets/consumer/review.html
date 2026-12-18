@@ -156,6 +156,8 @@
   .move-evidence{margin:9px 0 0;border-top:1px solid var(--line);padding:10px 0 0;display:grid;gap:5px}
   .move-evidence strong{font-size:14px}
   .move-evidence .signal{color:var(--loss);font-size:12px;font-weight:650}
+  .move-classification{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:650}
+  .move-classification svg{width:28px;height:28px;flex:none}
   .move-evidence .qualifier{font-size:12px;color:var(--muted)}
   #branchNote{font-size:12px;color:var(--muted);margin:6px 0}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -391,7 +393,7 @@
         <div id="line" hidden><div class="subtitle" id="variationLabel">Engine continuation</div><div id="variation"></div></div>
         <div id="playedLine" hidden><div class="subtitle" id="playedLabel">Played move</div><div id="playedVariation"></div></div>
         <div class="move-evidence" id="moveEvidence" hidden>
-          <div class="subtitle">Played move compared with engine</div><strong id="moveComparison"></strong>
+          <div class="subtitle">Played move compared with engine</div><strong id="moveComparison"></strong><div class="move-classification" id="moveClassification" hidden></div>
           <span class="signal" id="moveSignal" hidden></span><span class="qualifier" id="moveQualifier"></span>
         </div>
         <div id="openingLine" hidden><div class="subtitle">Named continuations · not ranked</div><div id="openingMoves"></div></div>
@@ -440,6 +442,10 @@
 </main>
 <script>
 'use strict';
+/* BEGIN GENERATED CLASSIFICATION ICONS */
+const CLASS_ICONS={"brilliant":{"label":"Brilliant","bg":"#36d0cf","fg":"#101518","paths":[{"d":"M12 8v10M20 8v10"},{"d":"M 10.4 23 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0","f":true},{"d":"M 18.4 23 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0","f":true}]},"great":{"label":"Great","bg":"#76b6ff","fg":"#101518","paths":[{"d":"M16 7.8v11"},{"d":"M 14.1 24 a 1.9 1.9 0 1 0 3.8 0 a 1.9 1.9 0 1 0 -3.8 0","f":true}]},"best":{"label":"Best","bg":"#a1da57","fg":"#101518","paths":[{"d":"M16 5.5 19.1 12.3 26.5 13.1 21 18.1 22.5 25.4 16 21.6 9.5 25.4 11 18.1 5.5 13.1 12.9 12.3Z","f":true}]},"excellent":{"label":"Excellent","bg":"#69d39a","fg":"#101518","paths":[{"d":"M6.5 16.5 11.5 21.5 23 10M16.5 21.5 26 12"}]},"good":{"label":"Good","bg":"#a5be88","fg":"#101518","paths":[{"d":"M8.5 16.5 13.7 21.7 24 10.6"}]},"forced":{"label":"Forced","bg":"#737b8c","fg":"#ffffff","paths":[{"d":"M7.5 16H23.5M18 10.5l5.5 5.5-5.5 5.5"}]},"book":{"label":"Book","bg":"#99a9df","fg":"#101518","paths":[{"d":"M16 9.5C12.7 7 8.5 7 5 8.4v15.1c3.5-1.4 7.7-1.4 11 1.1C19.3 22.1 23.5 22.1 27 23.5V8.4c-3.5-1.4-7.7-1.4-11 1.1V24.6"}]},"tricky":{"label":"Tricky","bg":"#b99af5","fg":"#101518","paths":[{"d":"M7 18c4.6 0 3.5-8 9-8 6.8 0 1.5 11 9 11M21 17l4 4-4 4"}]},"inaccuracy":{"label":"Inaccuracy","bg":"#f2ce59","fg":"#101518","paths":[{"d":"M6.6 11c0-2.7 2-4 4.4-4 3.1 0 4.6 2 4.6 4 0 3.3-4.6 4.2-4.6 7M23 7.9v10.8"},{"d":"M 9.4 23.8 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0","f":true},{"d":"M 21.4 23.8 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0","f":true}]},"mistake":{"label":"Mistake","bg":"#f5a44d","fg":"#101518","paths":[{"d":"M10 11.8c0-3.5 2.6-5.5 6-5.5 4.1 0 6 2.7 6 5.5 0 4.6-6 4.7-6 8.1"},{"d":"M 14.2 25 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0","f":true}]},"miss":{"label":"Miss","bg":"#f08278","fg":"#101518","paths":[{"d":"M9 9l14 14M23 9 9 23"}]},"blunder":{"label":"Blunder","bg":"#cf3853","fg":"#ffffff","paths":[{"d":"M5.5 11.8c0-2.9 1.9-4.4 4.2-4.4 2.8 0 4.4 1.8 4.4 4.2 0 3.5-4.4 4.1-4.4 7.2M17.5 11.8c0-2.9 1.9-4.4 4.2-4.4 2.8 0 4.4 1.8 4.4 4.2 0 3.5-4.4 4.1-4.4 7.2"},{"d":"M 8.1 24.3 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0","f":true},{"d":"M 20.099999999999998 24.3 a 1.6 1.6 0 1 0 3.2 0 a 1.6 1.6 0 1 0 -3.2 0","f":true}]},"unclassified":{"label":"Unclassified","bg":"#586170","fg":"#ffffff","paths":[{"d":"M9 16h14"}]},"not reviewed":{"label":"Not reviewed","bg":"#49515d","fg":"#ffffff","paths":[{"d":"M8 16h3m3 0h4m3 0h3"}]},"unknown":{"label":"Unknown","bg":"#586170","fg":"#ffffff","paths":[{"d":"M9 16h14"}]}};
+/* END GENERATED CLASSIFICATION ICONS */
+
 (() => {
   const byId=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
   const names={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
@@ -563,7 +569,8 @@
           loss:Number.isSafeInteger(x.playedMove.comparison?.cpLoss)&&x.playedMove.comparison.cpLoss>=0?x.playedMove.comparison.cpLoss:null,
           bound:Number.isSafeInteger(x.playedMove.comparison?.cpLossLowerBound)&&x.playedMove.comparison.cpLossLowerBound>=0?x.playedMove.comparison.cpLossLowerBound:null,
           critical:cleanText(x.playedMove.comparison?.critical,100),
-          tactical:cleanText(pageEvidence.find(e=>e?.ply===x.ply+1&&e.before===x.fen&&e.uci===x.playedMove.uci)?.tactical?.kind,100)
+          tactical:cleanText(pageEvidence.find(e=>e?.ply===x.ply+1&&e.before===x.fen&&e.uci===x.playedMove.uci)?.tactical?.kind,100),
+          classification:cleanText(pageEvidence.find(e=>e?.ply===x.ply+1&&e.before===x.fen&&e.uci===x.playedMove.uci)?.quality?.category??x.playedMove.quality?.category,30).toLowerCase()
         }:null});
     }
     const goals=new Map([
@@ -641,6 +648,7 @@
   let selected=null,destination=null,promote='',focusSquare=52,busy=null,feedback='',teachingPly=null;
   const promotionOptions={queen:'q',rook:'r',bishop:'b',knight:'n'};
   const svg=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
+  function reviewClass(key){const i=Object.hasOwn(CLASS_ICONS,key)?CLASS_ICONS[key]:null;if(!i)return null;const icon=svg('svg',{viewBox:'0 0 32 32','aria-hidden':'true','data-classification':key});icon.append(svg('rect',{width:32,height:32,rx:10,fill:i.bg}));for(const p of i.paths)icon.append(svg('path',p.f?{d:p.d,fill:i.fg}:{d:p.d,fill:'none',stroke:i.fg,'stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'}));const label=document.createElement('span');label.textContent=i.label;return[icon,label];}
   function drawArrow(root,from,to,color='#b18332'){
     if(from===null||to===null||from===to)return;
     const center=i=>{const k=flipped?63-i:i;return [k%8+.5,(k>>3)+.5];};
@@ -1153,6 +1161,7 @@
       'large-centipawn-loss-lower-bound':'Large estimated loss (lower bound)','large-expected-score-loss':'Large expected-score loss (engine model)'};
     byId('moveEvidence').hidden=!played;
     byId('moveComparison').textContent=played?'Played '+played.san+(played.label?' · '+played.label:''):'';
+    const classEvidence=played?.classification?reviewClass(played.classification):null;const classView=byId('moveClassification');classView.hidden=!classEvidence;classView.replaceChildren(...(classEvidence??[]));
     const tactical=played?.tactical==='missed-mate-in-one'?'A legal mate in one was missed':
       played?.tactical==='played-move-allows-immediate-mate'?'Played move allows immediate checkmate':'';
     const flag=tactical||played&&criticals[played.critical]||'';

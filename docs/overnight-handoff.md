@@ -120,8 +120,9 @@ See [learning](consumer-learning.md), [career methodology](career-analytics.md),
   temporary candidate tests had no public route and added no cloud resources.
   Existing monthly budget actions and one-engine concurrency remain in effect.
 - The public IP certificate is a transport pilot, not a verified
-  `openchess.spiderzai.com` domain. DNS management access is unavailable
-  in the current connected session. External consumer app qualification
+  historical proposed `openchess.spiderzai.com` domain. **Superseded by the
+  owner's Dec 18 correction: no SpiderzAI DNS changes.** See
+  [future independent hostname migration](hostname-migration.md). External consumer app qualification
   is distinct from local/loopback protocol and Chromium host-harness tests.
 - Optional accounts must stay staged until the actual identity provider,
   account data retention, direct management/delete UX and named-client OAuth

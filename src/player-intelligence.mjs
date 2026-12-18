@@ -2,6 +2,7 @@ import {buildCareerReport,careerCohortFacts} from './career.mjs';
 import {careerGameKey,selectCareerGames} from './career-history.mjs';
 import {CAREER_TIME_CLASSES} from './career-clocks.mjs';
 import {wilson95} from './evidence-model.mjs';
+import {assessmentBandKey,groupAssessmentBands,rankObservedMissBands} from './assessment-strata.mjs';
 
 const n=x=>typeof x==='number'&&Number.isFinite(x)?x:null;
 const int=x=>Number.isSafeInteger(x)&&x>=0;
@@ -40,8 +41,21 @@ const dimensions=[
  ['pressure-performance','Performance under pressure',[],'time-pressure','Compare matched timed and untimed practice.'],
  ['consistency','Consistency',[],'balanced','Reassess comparable unfamiliar tasks across multiple dates and game samples.']
 ];
+const supportedAssessmentFoci=new Set(['balanced','beginner','tactics','defense','endgame','opening','time-pressure','calculation','material','positional','strategy','threat','comprehensive']);
+function cleanAvailability(evidence){
+ if(evidence?.assessmentAvailability===undefined)return null;
+ const source=evidence.assessmentAvailability;
+ if(!source||!Array.isArray(source.bands)||source.bands.length>100||!['not-known-exposed','exposure-uncertain'].includes(source.noveltyStatus))throw new TypeError('Invalid diagnostic catalogue availability.');
+ const seen=new Set(),bands=source.bands.map(x=>{
+  if(!x||!validId(x.topic)||![1,2,3].includes(x.difficulty)||!int(x.totalFamilies)||!int(x.unseenFamilies)||x.totalFamilies>5000||x.unseenFamilies>x.totalFamilies||x.currentRecordedFamilies!==undefined&&(!int(x.currentRecordedFamilies)||x.currentRecordedFamilies>x.totalFamilies)||
+   !Array.isArray(x.foci)||x.foci.length>13||x.foci.some(f=>!supportedAssessmentFoci.has(f)))throw new TypeError('Invalid diagnostic catalogue band.');
+  const key=assessmentBandKey(x.topic,x.difficulty);if(seen.has(key))throw new TypeError('Duplicate diagnostic catalogue band.');seen.add(key);
+  return {topic:x.topic,difficulty:x.difficulty,totalFamilies:x.totalFamilies,unseenFamilies:source.noveltyStatus==='exposure-uncertain'?0:x.unseenFamilies,currentRecordedFamilies:x.currentRecordedFamilies??null,foci:[...new Set(x.foci)]};
+ });
+ return {bands,noveltyStatus:source.noveltyStatus};
+}
 function cleanAssessment(evidence){
- if(evidence==null)return {records:[],topics:[],recorded:false,excluded:0};
+ if(evidence==null)return {records:[],topics:[],recorded:false,excluded:0,availability:null};
  if(typeof evidence!=='object'||Array.isArray(evidence))throw new TypeError('Expected current service-graded learning evidence.');
  // Never sum archived snapshots, practice totals, host-supplied scores or assisted completions.
  if(evidence.assessmentRecords!==undefined){
@@ -59,7 +73,7 @@ function cleanAssessment(evidence){
    if(families.has(row.family))continue;
    families.add(row.family);records.push(row);
   }
-  return {records,topics:[],recorded:true,excluded:sorted.length-records.length};
+  return {records,topics:[],recorded:true,excluded:sorted.length-records.length,availability:cleanAvailability(evidence)};
  }
  // Legacy aggregate evidence has no item-level family or chronology.
  const rows=evidence.topics??[];
@@ -70,21 +84,58 @@ function cleanAssessment(evidence){
   if(!topic||seen.has(topic)||!int(attempts)||!int(correct)||correct>attempts||attempts>30000)throw new TypeError('Invalid service diagnostic topic counts.');
   seen.add(topic);return {topic,attempts,correct};
  });
- return {records:[],topics,recorded:false,excluded:0};
+ return {records:[],topics,recorded:false,excluded:0,availability:cleanAvailability(evidence)};
 }
 function assessment(topics,data){
  const wanted=new Set(topics),rows=data.records.filter(x=>wanted.has(x.topic)),totals=data.topics.filter(x=>wanted.has(x.topic));
  const counts=data.recorded?{attempts:rows.length,correct:rows.filter(x=>x.correct).length}:
    totals.reduce((a,x)=>({attempts:a.attempts+x.attempts,correct:a.correct+x.correct}),{attempts:0,correct:0});
  const result=assessmentEstimate(counts.correct,counts.attempts);
- if(!data.recorded)result.estimatePct=null;
+ const byStratum=groupAssessmentBands(rows).map(({topic,difficulty,attempts,correct})=>{
+  const a=assessmentEstimate(correct,attempts);if(difficulty===null){a.estimatePct=null;a.interval95=null;}
+  const matching=rows.filter(x=>x.topic===topic&&x.difficulty===difficulty);
+  const condition=flag=>{const m=matching.filter(x=>x.afterRelatedPractice===flag);return {attempts:m.length,correct:m.filter(x=>x.correct).length};};
+  return {topic,difficulty,...a,relatedPracticeObservations:{withoutRecordedRelatedPractice:condition(false),afterRecordedRelatedPractice:condition(true),
+    meaning:'Separate selected observations, not randomized or equated pre/post learning evidence.'},
+    predictionStatus:difficulty===null?'unknown-difficulty':a.estimatePct===null?'insufficient-comparable-items':'comparable-item-estimate'};
+ });
+ const single=data.recorded&&byStratum.length===1&&byStratum[0].difficulty!==null;
+ if(!single){result.estimatePct=null;result.interval95=null;}
  const byDifficulty=[1,2,3,null].map(difficulty=>{
-  const rr=rows.filter(x=>x.difficulty===difficulty);
-  return {difficulty,...assessmentEstimate(rr.filter(x=>x.correct).length,rr.length)};
+  const rr=rows.filter(x=>x.difficulty===difficulty),observed=assessmentEstimate(rr.filter(x=>x.correct).length,rr.length);
+  const topics=new Set(rr.map(x=>x.topic));if(difficulty===null||topics.size!==1){observed.estimatePct=null;observed.interval95=null;}
+  return {difficulty,topicsObserved:topics.size,...observed};
  }).filter(x=>x.attempts);
- return {...result,byDifficulty,source:data.recorded?'first diagnostic attempt per distinct recorded item family':'legacy current service topic totals',
-  meaning:'Success on selected diagnostic items; the estimate assumes a comparable item mix. Not a general skill rating or percentile.',
-  confidence:'Nominal Wilson 95% interval; selection, dependence and outside assistance are not controlled.'};
+ const predictionStatus=!data.recorded?'legacy-or-no-item-records':!counts.attempts?'no-observations':byStratum.length>1?'mixed-strata':byStratum[0].difficulty===null?'unknown-difficulty':result.estimatePct===null?'insufficient-comparable-items':'comparable-item-estimate';
+ return {...result,predictionStatus,byDifficulty,byStratum,
+  ...(single?{predictionScope:{topic:byStratum[0].topic,difficulty:byStratum[0].difficulty}}:{}),
+  source:data.recorded?'first diagnostic attempt per distinct recorded item family':'legacy current service topic totals',
+  meaning:'Aggregate observed counts describe only the selected item mix. A prospective estimate is shown only for a single known topic/difficulty; inspect individual comparable strata when the mix differs. Not a general skill rating or percentile.',
+  confidence:'A Wilson 95% interval describes observed success within a known comparable band, not a predictive interval. Mixed/unknown bands have no pooled interval. Item difficulties are authored, not empirically equated; selection, dependence and outside assistance are not controlled.'};
+}
+function nextAssessmentFor(topics,data,focus,assessment){
+ const wanted=new Set(topics);
+ if(!topics.length)return {status:'no-direct-assessment-dimension',meaning:'This dimension requires other observed evidence; do not invent a direct skill score.'};
+ if(!data.availability)return {status:'catalogue-coverage-unavailable',meaning:'Use appropriate existing diagnostic focus if new families are available; this record does not establish novelty.'};
+ if(data.availability.noveltyStatus==='exposure-uncertain')return {status:'novelty-uncertain',meaning:'Recorded exposure is incomplete; do not claim unseen assessment evidence.'};
+ const available=data.availability.bands.filter(x=>wanted.has(x.topic)),eligible=available.map(b=>{
+  const current=assessment.byStratum.find(s=>s.topic===b.topic&&s.difficulty===b.difficulty);
+  const attempts=current?.attempts??0;
+  // Authenticated profiles may merge first-family evidence from older
+  // continuations. Subtract the earlier distinct observations conservatively
+  // from current-session not-known-exposed counts; never promise that
+  // repeating a family after account reset creates new evidence.
+  const earlier=b.currentRecordedFamilies===null?0:Math.max(0,attempts-b.currentRecordedFamilies);
+  const unseenFamilies=Math.max(0,b.unseenFamilies-earlier),completable=attempts>0&&attempts<3&&attempts+unseenFamilies>=3;
+  const width=current?.interval95?current.interval95[1]-current.interval95[0]:100;
+  return {...b,unseenFamilies,attempts,completable,width};
+ }).filter(x=>x.unseenFamilies>0&&x.foci.length);
+ if(!eligible.length)return {status:available.length?'no-unencountered-family':'no-direct-catalogue-band',meaning:'No matching new family can be conservatively established in this catalogue/retained continuation evidence. Practice, review completed games, or collect new verified items; familiar repeats do not establish independent ability.'};
+ eligible.sort((a,b)=>Number(b.completable)-Number(a.completable)||(a.completable&&b.completable?b.attempts-a.attempts:a.attempts-b.attempts)||b.width-a.width||a.difficulty-b.difficulty||a.topic.localeCompare(b.topic,'en'));
+ const x=eligible[0],selected=x.foci.includes(focus)?focus:(x.foci.find(f=>!['balanced','comprehensive'].includes(f))??x.foci[0]);
+ return {status:'available',topic:x.topic,difficulty:x.difficulty,recordedAttemptsInBand:x.attempts,newFamiliesAvailable:x.unseenFamilies,
+  focus:selected,canReachMinimumComparableCount:x.completable,reason:x.completable?'Complete a small comparable band rather than mixing unlike exercises.':'Collect distinct relevant observations in a sparse band.',
+  meaning:'The count is a conservative current-continuation availability bound, accounting for older recorded first families where known; older practice exposure after a reset and outside familiarity may still be unknown. The existing diagnostic focus may contain other or familiar items; only fresh unhinted first families count. Difficulty labels are authored, not equated.'};
 }
 function observation(label,value,unit,sampleSize,meaning,interval95=null){
  const v=n(value);return v===null||!int(sampleSize)||!sampleSize?null:{label,value:v,unit,sampleSize,meaning,interval95};
@@ -153,8 +204,9 @@ function learningProgress(records){
   const earlier=rr.slice(0,Math.floor(rr.length/2)),recent=rr.slice(earlier.length);
   if(earlier.at(-1).occurredAt>=recent[0].occurredAt)continue;
   const a=assessmentEstimate(earlier.filter(x=>x.correct).length,earlier.length),b=assessmentEstimate(recent.filter(x=>x.correct).length,recent.length);
+  if(rr[0].difficulty===null){a.estimatePct=null;b.estimatePct=null;a.interval95=null;b.interval95=null;}
   result.push({topic:rr[0].topic,difficulty:rr[0].difficulty,earlier:{...a,through:earlier.at(-1).occurredAt},recent:{...b,from:recent[0].occurredAt},differencePoints:r(b.observedSuccessPct-a.observedSuccessPct),
-   interpretation:a.attempts>=10&&b.attempts>=10&&b.interval95[0]>a.interval95[1]?'higher-observed-success':a.attempts>=10&&b.attempts>=10&&b.interval95[1]<a.interval95[0]?'lower-observed-success':'inconclusive',
+   interpretation:rr[0].difficulty===null?'unknown-difficulty':a.attempts>=10&&b.attempts>=10&&b.interval95[0]>a.interval95[1]?'higher-observed-success':a.attempts>=10&&b.attempts>=10&&b.interval95[1]<a.interval95[0]?'lower-observed-success':'inconclusive',
    meaning:'Different recorded item families in the same topic/difficulty; not equated items or proof of learning transfer.'});
  }
  return result;
@@ -162,23 +214,32 @@ function learningProgress(records){
 /** Chronological, no-lookahead calibration diagnostic on selected first attempts.
  * Actual user observations required for an empirical statement. */
 export function evaluateAssessmentCalibration(learningEvidence){
- const data=cleanAssessment(learningEvidence),past=new Map(),evaluated=[];
+ const data=cleanAssessment(learningEvidence),past=new Map(),pooled=new Map(),topicPooled=new Map(),evaluated=[];
+ let unknownDifficulty=0,insufficientPrior=0;
+ const familyDimension=topic=>dimensions.find(x=>x[2].includes(topic))?.[0]??'topic:'+topic;
+ const predict=p=>(p.correct+.5)/(p.count+1);
+ const add=(map,key,row)=>{const p=map.get(key)??{count:0,correct:0};p.count++;p.correct+=Number(row.correct);map.set(key,p);};
  for(let i=0;i<data.records.length;){
   let j=i+1;while(j<data.records.length&&data.records[j].occurredAt===data.records[i].occurredAt)j++;
   for(const row of data.records.slice(i,j)){
-   const p=past.get(JSON.stringify([row.topic,row.difficulty]));
-   if(p?.count>=3)evaluated.push({y:Number(row.correct),prediction:(p.correct+0.5)/(p.count+1),raw:p.correct/p.count});
+   if(row.difficulty===null){unknownDifficulty++;continue;}
+   const p=past.get(assessmentBandKey(row.topic,row.difficulty)),dimension=pooled.get(familyDimension(row.topic)),topic=topicPooled.get(row.topic);
+   if(p?.count>=3)evaluated.push({y:Number(row.correct),prediction:predict(p),raw:p.correct/p.count,
+     pooledDimension:predict(dimension),pooledTopic:predict(topic)});
+   else insufficientPrior++;
   }
   for(const row of data.records.slice(i,j)){
-   const k=JSON.stringify([row.topic,row.difficulty]),p=past.get(k)??{count:0,correct:0};
-   p.count++;p.correct+=Number(row.correct);past.set(k,p);
+   add(past,assessmentBandKey(row.topic,row.difficulty),row);add(pooled,familyDimension(row.topic),row);add(topicPooled,row.topic,row);
   }
   i=j;
  }
  const mean=xs=>xs.length?r(xs.reduce((a,b)=>a+b,0)/xs.length,6):null;
  const bins=Array.from({length:5},(_,i)=>{const x=evaluated.filter(z=>Math.min(4,Math.floor(5*z.prediction))===i);return {from:i/5,to:(i+1)/5,attempts:x.length,meanPrediction:mean(x.map(z=>z.prediction)),observedRate:mean(x.map(z=>z.y))};}).filter(x=>x.attempts);
- return {heldOutAttempts:evaluated.length,posteriorBrier:mean(evaluated.map(x=>(x.prediction-x.y)**2)),rawRateBrier:mean(evaluated.map(x=>(x.raw-x.y)**2)),constantHalfBrier:evaluated.length?0.25:null,bins,
-  status:evaluated.length<30?'insufficient-calibration-data':'descriptive-calibration-check',meaning:'Next diagnostic outcome within topic/difficulty predicted from earlier distinct families only. Simultaneous receipts do not train each other. No external equating.'};
+ return {heldOutAttempts:evaluated.length,totalDistinctFirstAttempts:data.records.length,unknownDifficultyExcluded:unknownDifficulty,insufficientComparablePrior:insufficientPrior,
+  coveragePct:pct(evaluated.length,data.records.length),posteriorBrier:mean(evaluated.map(x=>(x.prediction-x.y)**2)),rawRateBrier:mean(evaluated.map(x=>(x.raw-x.y)**2)),
+  pooledDimensionBrier:mean(evaluated.map(x=>(x.pooledDimension-x.y)**2)),pooledTopicBrier:mean(evaluated.map(x=>(x.pooledTopic-x.y)**2)),
+  constantHalfBrier:evaluated.length?0.25:null,bins,
+  status:evaluated.length<30?'insufficient-calibration-data':'descriptive-calibration-check',meaning:'Chronological one-step prediction on the same eligible outcomes, using prior distinct known-topic/difficulty families only; pooled descriptive baselines are evaluated on that same subset. Same-time receipts do not train each other. Coverage and calibration reflect the observed selection, not equated items or population skill.'};
 }
 /** Use trusted internal service reports only; never accept client grades. */
 export function buildPlayerSkillProfile({learningEvidence,careerReport}={}){
@@ -187,7 +248,7 @@ export function buildPlayerSkillProfile({learningEvidence,careerReport}={}){
  const dims=dimensions.map(([id,label,topics,focus,action])=>{
   const a=assessment(topics,data),gameObservations=gamesFor(id,game);
   const status=a.status==='observed'?'observed':a.attempts||gameObservations.length?'limited-sample':'insufficient-evidence';
-  return {id,label,status,assessment:a,gameObservations,nextAction:action,assessmentFocus:focus};
+  return {id,label,status,assessment:a,gameObservations,nextAction:action,assessmentFocus:focus,nextAssessment:nextAssessmentFor(topics,data,focus,a)};
  });
  const recurringMistakes=mistakes(careerReport),recommendations=[];
  for(const m of recurringMistakes.filter(x=>x.count>=2))recommendations.push({title:m.title,reason:m.count+'/'+m.denominator+' observed. '+m.meaning,focus:m.focus,
@@ -195,10 +256,15 @@ export function buildPlayerSkillProfile({learningEvidence,careerReport}={}){
  // Prefer conservative evidence of a missed goal over raw miss counts,
  // which systematically prioritize heavily-sampled topics. This is a
  // practice selection heuristic, not an ordering of latent skill levels.
- const missLower=a=>100-(a.interval95?.[1]??100);
- const weak=dims.filter(x=>x.assessment.attempts>=3&&x.assessment.correct<x.assessment.attempts)
-  .sort((a,b)=>missLower(b.assessment)-missLower(a.assessment)||b.assessment.attempts-a.assessment.attempts);
- for(const x of weak.slice(0,3))recommendations.push({title:'Practise '+x.label.toLowerCase(),reason:x.assessment.correct+'/'+x.assessment.attempts+' first answers met the selected goal. Prioritize by conservative observed miss-rate evidence, not a universal rating.',focus:x.assessmentFocus,practice:x.nextAction});
+ const ranked=rankObservedMissBands(data.records),usedDims=new Set();
+ for(const band of ranked){
+  const d=dimensions.find(x=>x[2].includes(band.topic)),x=d&&dims.find(x=>x.id===d[0]);
+  if(!x||usedDims.has(x.id)||usedDims.size>=3)continue;
+  usedDims.add(x.id);
+  recommendations.push({title:'Practise '+x.label.toLowerCase(),reason:`${band.correct}/${band.attempts} first answers met the selected ${band.topic}${band.difficulty===null?' (unspecified difficulty)':' authored difficulty '+band.difficulty} goal. `+
+    (band.repeated?'Repeated misses in this comparable band.':band.difficulty===null?'Difficulty is unspecified; use these observed errors for practice without inferring a comparable band.':'A single observed miss or sparse band suggests practice, not a generalized weakness.'),
+    focus:x.assessmentFocus,practice:x.nextAction,observedBand:{topic:band.topic,difficulty:band.difficulty,attempts:band.attempts,misses:band.misses}});
+ }
  // Reuse verified completed-game coaching observations. These are practice
  // suggestions, not causal diagnoses; avoid the old rapid/blitz fallback.
  const focusByTitle={'Clock discipline':'time-pressure','Opening fluency':'opening','Expand opening familiarity':'opening','Immediate mating patterns':'tactics','Candidate-move discipline':'calculation','Advantage conversion':'endgame'};
@@ -211,11 +277,13 @@ export function buildPlayerSkillProfile({learningEvidence,careerReport}={}){
   title:'Clock discipline',reason:c.timeTroubleGames+'/'+c.observedClockGames+' games with recorded clocks reached the observed time-trouble threshold.',focus:'time-pressure',
   practice:'Try a timed training game. Scan checks, captures and threats; review recorded phase timings afterwards.'});
  if(!recommendations.length)recommendations.push({title:'Build an evidence-based training plan',reason:'Not enough comparable repeated observations to rank weaknesses reliably.',focus:'balanced',practice:'Try a short unhinted diagnostic and review several completed games.'});
+ const assessmentPlan=dims.filter(d=>d.nextAssessment.status==='available').sort((a,b)=>Number(b.nextAssessment.canReachMinimumComparableCount)-Number(a.nextAssessment.canReachMinimumComparableCount)||
+   (a.nextAssessment.canReachMinimumComparableCount&&b.nextAssessment.canReachMinimumComparableCount?b.nextAssessment.recordedAttemptsInBand-a.nextAssessment.recordedAttemptsInBand:a.nextAssessment.recordedAttemptsInBand-b.nextAssessment.recordedAttemptsInBand)||a.nextAssessment.difficulty-b.nextAssessment.difficulty).slice(0,4).map(d=>({dimension:d.id,...d.nextAssessment}));
  const progress={diagnostic:learningProgress(data.records),careerByPool:(careerReport?.pools??[]).filter(x=>x.trends?.length||x.ratings?.length).map(x=>({source:x.source,timeClass:x.timeClass,rated:x.rated,trends:(x.trends??[]).slice(-12),ratings:(x.ratings??[]).slice(-12)}))};
- return {schemaVersion:1,kind:'player-skill-profile',dimensions:dims,patterns:profilePatterns(careerReport),recurringMistakes,progress,recommendations:recommendations.slice(0,6),
+ return {schemaVersion:1,kind:'player-skill-profile',dimensions:dims,patterns:profilePatterns(careerReport),recurringMistakes,progress,assessmentPlan,recommendations:recommendations.slice(0,6),
   coverage:{careerGames:game?.games??0,diagnosticFamilies:data.recorded?data.records.length:null,assessmentAttempts:data.recorded?data.records.length:data.topics.reduce((s,x)=>s+x.attempts,0),duplicateOrRelatedRecordsExcluded:data.excluded,engineMoves:game?.engine?.moves??0,clockMoves:game?.clock?.moves??0,historyTruncated:learningEvidence?.historyTruncated===true},
   calibration:evaluateAssessmentCalibration(learningEvidence),limitations:[
-   'Diagnostic estimates predict performance on a comparable exercise mix. No population calibration, Elo, ability percentile or universal mastery index is asserted.',
+   'Diagnostic estimates refer only to comparable authored topic/difficulty strata. Mixed counts are observed descriptions, not prospective success estimates. No population calibration, Elo, ability percentile or universal mastery index is asserted.',
    'Only unhinted first service-graded diagnostics enter estimates. Outside help and prior exposure cannot be verified. Practice, guided, hinted and recall completions do not raise estimates.',
    'Game observations are separate from diagnostic estimates. Engine results are bounded samples; unknown clocks, rating pools, opposition and conditions confound results.',
    'Unobserved dimensions remain unknown. Progress across unmatched item sets is descriptive only.']};

@@ -119,3 +119,44 @@ test('practice priority is based on conservative observed miss evidence rather t
  assert.ok(!fromGames.recommendations.some(x=>x.title==='Collect a matched sample'));
 });
 
+
+test('mixed diagnostic topics/difficulties retain observed counts without pooled forecasts or intervals',()=>{
+ const rows=[...Array.from({length:5},(_,i)=>row(i,true,'tactics',1)),
+   ...Array.from({length:4},(_,i)=>row(i+10,false,'tactics',3)),
+   ...Array.from({length:3},(_,i)=>row(i+20,true,'fork',1,{afterRelatedPractice:true})),
+   ...Array.from({length:3},(_,i)=>row(i+24,false,'pin',null))];
+ const p=buildPlayerSkillProfile({learningEvidence:{assessmentRecords:rows}}),a=dimension(p,'tactical-awareness').assessment;
+ assert.equal(a.attempts,15);assert.equal(a.correct,8);assert.equal(a.observedSuccessPct,53.3);
+ assert.equal(a.predictionStatus,'mixed-strata');assert.equal(a.estimatePct,null);assert.equal(a.interval95,null);
+ assert.equal(a.byDifficulty.find(x=>x.difficulty===1).estimatePct,null);
+ const easy=a.byStratum.find(x=>x.topic==='tactics'&&x.difficulty===1),hard=a.byStratum.find(x=>x.topic==='tactics'&&x.difficulty===3);
+ assert.equal(easy.estimatePct,91.7);assert.equal(hard.estimatePct,10);
+ const practice=a.byStratum.find(x=>x.topic==='fork');assert.equal(practice.relatedPracticeObservations.afterRecordedRelatedPractice.attempts,3);
+ assert.equal(a.byStratum.find(x=>x.topic==='pin').estimatePct,null);
+ assert.equal(a.byStratum.find(x=>x.topic==='pin').interval95,null);
+ assert.equal(p.recommendations[0].observedBand.topic,'tactics');assert.equal(p.recommendations[0].observedBand.difficulty,3);
+ const calibration=evaluateAssessmentCalibration({assessmentRecords:rows});
+ assert.equal(calibration.totalDistinctFirstAttempts,15);assert.equal(calibration.unknownDifficultyExcluded,3);
+ assert.equal(calibration.heldOutAttempts,3);assert.equal(calibration.insufficientComparablePrior,9);
+ assert.ok(calibration.pooledDimensionBrier!==null);
+});
+
+test('next assessment uses trusted finite band availability and conservatively subtracts older merged first families',()=>{
+ const avail={noveltyStatus:'not-known-exposed',bands:[
+   {topic:'opening',difficulty:2,totalFamilies:4,currentRecordedFamilies:1,unseenFamilies:3,foci:['opening','comprehensive']},
+   {topic:'opening',difficulty:1,totalFamilies:1,currentRecordedFamilies:0,unseenFamilies:1,foci:['opening','comprehensive']}
+ ]};
+ const first=row(1,true,'opening',2);
+ const profile=buildPlayerSkillProfile({learningEvidence:{assessmentRecords:[first],assessmentAvailability:avail}});
+ const next=dimension(profile,'opening-knowledge').nextAssessment;
+ assert.equal(next.status,'available');assert.equal(next.topic,'opening');assert.equal(next.difficulty,2);
+ assert.equal(next.newFamiliesAvailable,3);assert.equal(next.recordedAttemptsInBand,1);assert.equal(next.focus,'opening');
+ assert.ok(profile.assessmentPlan.some(a=>a.dimension==='opening-knowledge'));
+ // Account-level merge across resets includes old independent family receipts
+ // that the current continuation itself might describe as not exposed.
+ const merged=buildPlayerSkillProfile({learningEvidence:{assessmentRecords:[first,row(2,true,'opening',2),row(3,false,'opening',2),row(4,true,'opening',2)],assessmentAvailability:avail}});
+ assert.equal(dimension(merged,'opening-knowledge').nextAssessment.difficulty,1);
+ const exhausted=buildPlayerSkillProfile({learningEvidence:{assessmentRecords:[first,row(2,true,'opening',2),row(3,false,'opening',2),row(4,true,'opening',2),row(5,true,'opening',1)],assessmentAvailability:avail}});
+ assert.equal(dimension(exhausted,'opening-knowledge').nextAssessment.status,'no-unencountered-family');
+ assert.equal(dimension(exhausted,'strategic-planning').nextAssessment.status,'no-direct-catalogue-band');
+});

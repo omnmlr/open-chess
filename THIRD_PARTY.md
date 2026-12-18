@@ -2,6 +2,7 @@
 
 - [chess.js 1.4.0](https://github.com/jhlywa/chess.js), BSD-2-Clause. Included as a dependency, not copied; see its installed LICENSE.
 - [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk), MIT; [Zod](https://github.com/colinhacks/zod), MIT. Locked dependencies retain their upstream notices.
+- [jpeg-js 0.4.4](https://github.com/jpeg-js/jpeg-js), BSD-3-Clause package license. Used only by the bounded optional public-profile thumbnail worker; no image code is copied into OpenChess. The installed package `LICENSE`, `README.md` and source headers retain upstream notices, including the Apache-2.0 decoder and Adobe encoder terms. The dependency has no transitive dependencies. Photos are not bundled or relicensed.
 - [Stockfish](https://github.com/official-stockfish/Stockfish), GPL-3.0. OpenChess runs a separately installed executable over UCI and does not distribute Stockfish, its weights or its source. Redistributors of Stockfish must satisfy the engine's licensing requirements.
 - Initial project fixtures are authored for verification, except where an individual file records a source. No dependency on a proprietary chess corpus.
 

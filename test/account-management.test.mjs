@@ -20,6 +20,11 @@ test('management scope reserved for configured confidential client even after ov
   assert.deepEqual((await verifier.verify('sample')).scopes,[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]);
   response={...claims,client_id:'human-ui'};
   assert.deepEqual((await verifier.verify('sample')).scopes,[ACCOUNT_SCOPES.manage]);
+  assert.deepEqual(verifier.metadata.scopes_supported,[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]);
+  const noManage=createAccountTokenVerifier({issuer,resource,introspectionEndpoint:issuer+'/introspect',clientId:'resource',clientSecret:'fixture-secret',now:()=>now,fetcher:async()=>Response.json(response)});
+  assert.deepEqual((await noManage.verify('sample')).scopes,[ACCOUNT_SCOPES.read,ACCOUNT_SCOPES.write]);
+  response={...claims,scope:ACCOUNT_SCOPES.manage};assert.deepEqual((await noManage.verify('sample')).scopes,[]);
+  assert.throws(()=>createAccountTokenVerifier({issuer,resource,introspectionEndpoint:issuer+'/introspect',clientId:'resource',clientSecret:'fixture-secret',managementClientId:'resource'}),/authenticated introspection client/);
 });
 
 async function request(base,path,{method='GET',cookie,body,originOverride}={}){
@@ -58,6 +63,7 @@ test('human management HTTP boundary: wrong state/issuer/client, CSRF, token str
   const base='http://127.0.0.1:'+server.address().port;
   const path='/account/manage';
   async function pending(){
+    current+=5000; // model separate sign-in visits, not a stress burst
     const start=await request(base,path+'/sign-in');assert.equal(start.status,303);
     const h=start.headers['set-cookie'][0];assert.match(h,/Secure; HttpOnly; SameSite=Lax/);
     const location=new URL(start.headers.location);assert.equal(location.origin,issuer);challenge=location.searchParams.get('code_challenge');
@@ -102,4 +108,43 @@ test('human management HTTP boundary: wrong state/issuer/client, CSRF, token str
   assert.equal((await store.authenticateOAuth('bob-host')).hasProfile(),true);
   p=await pending();current+=5*60_000;assert.equal((await callback(p)).status,403);
   await assert.rejects(store.authenticateOAuth('alice-host',{requiredClientId:'human-ui'}),byCode('invalid_token'));
+});
+
+test('unauthenticated login bursts are bounded without starving valid pending callbacks or signed-in management',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'openchess-account-management-burst-'));
+  let current=now,exchanges=0;
+  const rows=new Map([['assistant-token',claims],['management-token',{...claims,client_id:'human-ui',scope:ACCOUNT_SCOPES.manage}]]);
+  const verifier=createAccountTokenVerifier({issuer,resource,introspectionEndpoint:issuer+'/introspect',clientId:'resource',clientSecret:'fixture-secret',
+    managementClientId:'human-ui',now:()=>current,fetcher:async(_url,options)=>Response.json(rows.get(options.body.get('token'))??{active:false})});
+  const store=openAccountStore(join(dir,'profile.sqlite'),{oauthVerifier:verifier,now:()=>current});
+  const owner=await store.authenticateOAuth('assistant-token');owner.enroll({goal:'Private synthetic goal'});
+  const management=createAccountManagement({store,clientId:'human-ui',clientSecret:'fixture-management-secret',authorizationEndpoint:issuer+'/authorize',tokenEndpoint:issuer+'/token',
+    exportDirectory:dir,now:()=>current,fetcher:async()=>{exchanges++;return Response.json({access_token:'management-token',token_type:'Bearer'})}});
+  const server=createProtectedAccountServer({store,management});
+  await new Promise((r,e)=>{server.once('error',e);server.listen(0,'127.0.0.1',r)});
+  t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});store.close();rmSync(dir,{recursive:true,force:true});});
+  const base='http://127.0.0.1:'+server.address().port,path='/account/manage';
+  const begin=()=>request(base,path+'/sign-in');
+  const pendingCookie=r=>r.headers['set-cookie'][0].split(';')[0];
+  const finish=r=>request(base,path+'/callback?'+new URLSearchParams({state:new URL(r.headers.location).searchParams.get('state'),code:'fixture-code',iss:issuer}),{cookie:pendingCookie(r)});
+  const legit=await begin();assert.equal(legit.status,303);
+  const signed=await finish(legit);assert.equal(signed.status,303);
+  const signedCookie=pendingCookie(signed);
+  let accepted=0,limited=0,firstPending;
+  // This is entirely loopback and never follows a redirect to an issuer.
+  for(let i=0;i<129;i++){
+    const r=await begin();
+    if(r.status===303){accepted++;firstPending??=r;}
+    else {assert.equal(r.status,429);assert.equal(r.headers['retry-after'],'5');assert.ok(!r.headers.location);limited++;}
+  }
+  assert.equal(accepted,3);assert.equal(limited,126);assert.equal(exchanges,1);
+  // The signup bucket is full; the existing authenticated owner still gets
+  // their management page, and a legitimately issued pending state still
+  // completes without a second new-login resource allocation.
+  const page=await request(base,path,{cookie:signedCookie});assert.equal(page.status,200);assert.ok(!page.body.includes('management-token'));
+  assert.equal((await finish(firstPending)).status,303);assert.equal(exchanges,2);
+  assert.equal((await begin()).status,429);
+  current+=5000;
+  assert.equal((await begin()).status,303); // no need to wait out the 5-minute pending TTL
+  assert.equal(exchanges,2);
 });
