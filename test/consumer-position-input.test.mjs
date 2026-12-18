@@ -66,3 +66,15 @@ test('worker makes no false proof on budget, deadline, cancellation or prohibite
   const interrupted=await pending;assert.equal(interrupted.status,'interrupted');assert.equal(interrupted.proofComplete,false);
   assert.equal((await proveOfflineMate({...proofArgs,maxMoves:1})).status,'proven');
 });
+
+test('missing FEN never silently proves the default starting board',async()=>{
+  const r=await proveOfflineMate({standalone:true,permitted:true,maxMoves:1});
+  assert.equal(r.status,'invalid-position');assert.equal(r.proofComplete,false);
+});
+
+test('impossible promotion counts cannot be normalized or certified',async()=>{
+  const x=prepareScreenshotPosition({rows:['.......k','........','........','........','........','........','PPPPPPPP','KQQ.....'],orientation:'white-bottom',turn:'white',standalone:true,permitted:true});
+  assert.equal(x.status,'invalid-position');assert.equal(x.fen,undefined);
+  const proof=await proveOfflineMate({fen:'7k/8/8/8/8/8/PPPPPPPP/KQQ5 w - - 0 1',standalone:true,permitted:true,maxMoves:1});
+  assert.equal(proof.status,'invalid-position');assert.equal(proof.proofComplete,false);
+});

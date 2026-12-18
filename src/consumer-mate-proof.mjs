@@ -18,6 +18,7 @@ export async function proveOfflineMate({fen,maxMoves=2,budget=MAX_BUDGET,standal
   const unknown=(status,summary,extra={})=>({kind:'offline-mate-proof',status,proofComplete:false,solutions:[],summary,...extra});
   if(permitted!==true)return unknown('not-permitted','Only completed games and permitted offline positions may be analyzed.');
   if(standalone!==true)return unknown('needs-clarification','This bounded proof is for standalone positions only. Use legal full-history engine analysis for historical positions where repetition may matter.');
+  if(typeof fen!=='string'||!fen.trim())return unknown('invalid-position','Provide the exact standalone FEN for a bounded mate proof.');
   let clean;
   try{
     clean=checkedPosition(fen).board.fen();

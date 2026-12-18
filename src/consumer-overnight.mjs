@@ -12,6 +12,8 @@ import {buildCareerReport} from './career.mjs';
 import {normalizeCareerPgns,normalizeCareerEntries} from './career-history.mjs';
 import {analyzeCareerGames} from './career-engine.mjs';
 import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-analysis.mjs';
+import {prepareScreenshotPosition} from './consumer-position-input.mjs';
+import {proveOfflineMate} from './consumer-mate-proof.mjs';
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
 import {playEndgameTrainingTurn,ENDGAME_TRAINING_PRESETS} from './consumer-endgame-training.mjs';
 import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
@@ -32,6 +34,23 @@ const epoch=z.number().int().min(0).max(Date.UTC(9999,11,31));
 const session=z.string().min(1).max(LEARNING_TOKEN_LIMIT).describe('Opaque continuation returned by the previous learning tool; preserve exactly, never reconstruct or ask the user to type it.');
 const schema=(object)=>z.strictObject(object);
 
+const deepLevelNodes=Object.freeze({quick:4000,standard:16_000,deep:32_000,maximum:50_000});
+function deepRuntime(ctx,level='standard'){
+  const baseline=Math.min(ctx.reviewNodes??16_000,16_000);
+  const cap=['quick','standard'].includes(level)?baseline:ctx.deepNodes??baseline;
+  const requested=deepLevelNodes[level],nodes=Math.min(requested,cap);
+  return {enginePath:ctx.enginePath,nodes,timeoutMs:9000,signal:ctx.signal,
+    searchProfile:{requestedLevel:level,requestedNodes:requested,effectiveNodes:nodes,operatorNodeCap:cap,
+      maximumAvailableNodes:ctx.deepNodes??baseline,limitedByOperator:nodes<requested}};
+}
+function deepPositionText(r){
+  const p=r.searchProfile;
+  const lines=[r.summary];
+  if(p.executed)lines.push(`Search: ${p.requestedLevel} requested ${p.requestedNodes} nodes; effective budget ${p.effectiveNodes}, actual engine reported ${p.reportedNodes??'unknown'} nodes; ranking depth ${p.rankingDepth??'unknown'}, best move depth ${p.bestMoveDepth??'unknown'}, ${p.searchedMultiPv} alternatives searched. Maximum available budget ${p.maximumAvailableNodes} nodes under the operator cap. ${p.limitedByOperator?'Requested level limited by operator cap. ':''}`);
+  else lines.push('No engine search executed; exact terminal rule evidence only.');
+  for(const x of r.alternatives??[])lines.push(`#${x.rank}: ${x.sanLine?.join(' ')??'unavailable'}; ${x.score?.label??'unknown score'} (${x.score?.perspective??'unknown perspective'}), achieved depth ${x.depth??'unknown'}.`);
+  return lines.join('\n');
+}
 function pgnReport({pgn,player,from,through,timeClasses,filters}){
   const parsed=normalizeCareerPgns(pgn);
   let games=parsed.games;
@@ -452,9 +471,11 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
     registerTool({name:'review_completed_game_page',title:'Review every move of a completed chess game in pages',description:'Compare the played move against actual Stockfish from the same root, including bounded estimates and concrete critical moments. Start at ply 1 and continue at nextPly until complete; never claim an unreviewed page.',
       inputSchema:schema({pgn:z.string().min(1).max(24_000),fromPly:z.number().int().min(1).max(1000).optional(),pageSize:z.number().int().min(1).max(8).optional(),permitted}),
       cost:'engine',run:(args,ctx)=>reviewCompletedGamePage(args,engineRuntime(ctx)),textResult:r=>[r.summary,...(r.criticalMoments??[]).slice(0,8).map(x=>`Ply ${x.ply} ${x.san}: ${x.kind}; alternative ${x.bestSan??'not established'}.`)].join('\n')});
-    registerTool({name:'analyze_deep_position',title:'Compare several legal Stockfish variations',description:'For a difficult offline puzzle, forced mate or competing candidate moves, inspect a permitted offline position with MultiPV and explain concrete board features, candidate lines, exact rule events and uncertainty. This is bounded engine evidence, not a guaranteed deep search.',
-      inputSchema:schema({fen:fen.optional(),moves:z.array(move).max(512).optional(),multiPv:z.number().int().min(1).max(5).optional(),permitted}),
-      cost:'engine',run:(args,ctx)=>analyzeDeepPosition(args,engineRuntime(ctx,16_000)),textResult:r=>[r.summary,...(r.alternatives??[]).map(x=>`#${x.rank}: ${x.sanLine?.join(' ')??'unavailable'}`)].join('\n')});
+    registerTool({name:'prepare_screenshot_position',title:'Validate a reconstructed offline chess screenshot',description:'When the user sends an offline chess screenshot or board photo, use host vision to transcribe eight image-relative rows (top to bottom, left to right), uppercase White, lowercase Black, dots for empty squares. Set orientation and side to move from reliable visible coordinates, prompt or user clarification. This tool normalizes a flipped board and validates legal consistency; it does not see or OCR pixels. Set standalone:true for an explicitly offline puzzle or standalone analysis; prefer completed PGN and exact history when available. Supply known castling and en-passant rights; omit consequential unknowns for a typed clarification. If validated, use the returned exact FEN for actual OpenChess engine calculation, not a guessed board.',inputSchema:schema({rows:z.array(z.string().regex(/^[prnbqkPRNBQK.]{8}$/)).length(8),orientation:z.enum(['white-bottom','black-bottom']).optional(),turn:z.enum(['white','black']).optional(),castling:z.string().min(1).max(4).regex(/^(?:-|K?Q?k?q?)$/).optional(),enPassant:z.string().regex(/^(?:-|[a-h][36])$/).optional(),halfmove:z.number().int().min(0).max(999).optional(),fullmove:z.number().int().min(1).max(99999).optional(),standalone:z.boolean().optional(),permitted}),run:prepareScreenshotPosition,textResult:r=>[r.summary,r.fen?'Validated FEN: '+r.fen:null,...(r.questions??[]).map(q=>q.question+' ('+(q.options??q.possibleRights??[]).join(', ')+')'),...(r.assumptions??[])].filter(Boolean).join('\n')});
+    registerTool({name:'prove_offline_mate',title:'Prove a forced mate in one or two within rule limits',description:'For a permitted standalone puzzle, exhaustively check legal first moves and all opposing legal defenses for mate in one or two. No Stockfish inference; exact legal-rules proof only when the enumeration completed. Standalone history/repetition limitations remain; budget-exhausted, timeout, busy or interrupted are not proof or refutation. For deeper positions, use bounded engine evidence and do not equate a reported mate estimate or one principal variation with a proof.',inputSchema:schema({fen,maxMoves:z.number().int().min(1).max(2).optional(),budget:z.number().int().min(1).max(50_000).optional(),standalone:z.literal(true),permitted}),cost:'engine',run:(args,ctx)=>proveOfflineMate(args,{signal:ctx.signal}),textResult:r=>[r.summary,r.method??null,...(r.proofComplete?(r.solutions??[]).map(x=>x.san+' — mate in '+x.mateIn):[])].filter(Boolean).join('\n')});
+    registerTool({name:'analyze_deep_position',title:'Compare several legal Stockfish variations',description:'For a difficult offline puzzle, forced mate or competing candidate moves, inspect a permitted offline position with MultiPV and explain concrete board features, candidate lines, exact rule events and uncertainty. Choose quick, standard (legacy default), deep or maximum according to the requested depth and uncertainty. Same-root comparison at increasing effective node budgets can identify instability. The configured maximum may prevent a deeper search; disclose that limit. Opponent replies are legal examples, not exhaustive proof. This is bounded engine evidence, not a guaranteed deep search.',
+      inputSchema:schema({fen:fen.optional(),moves:z.array(move).max(512).optional(),multiPv:z.number().int().min(1).max(5).optional(),analysisLevel:z.enum(['quick','standard','deep','maximum']).optional(),permitted}),
+      cost:'engine',run:({analysisLevel,...args},ctx)=>analyzeDeepPosition(args,deepRuntime(ctx,analysisLevel)),textResult:deepPositionText});
     registerTool({name:'prepare_opening_from_games',title:'Prepare an opening from completed game continuations',description:'Find the actual recorded continuations and historical results at an exact opening position, including transposed move orders, optionally filter by the selected player/color. Frequencies are descriptive, not engine recommendations. Supply only permitted completed games.',
       inputSchema:schema({pgn:z.string().min(1).max(24_000),fen:fen.optional(),moves:z.array(move).max(64).optional(),player:z.string().min(1).max(128).optional(),playerColor:z.enum(['white','black','both']).optional(),onTurn:z.enum(['any','player','opponent']).optional(),maxOpeningPlies:z.number().int().min(1).max(64).optional(),limit:z.number().int().min(1).max(12).optional(),permitted}),
       run:prepareOpeningFromGames,textResult:r=>[r.summary,...r.observedContinuations.map(x=>JSON.stringify(x)),r.limitations].filter(Boolean).join('\n')});

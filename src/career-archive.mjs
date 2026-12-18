@@ -7,13 +7,14 @@ import {createHash,randomBytes} from 'node:crypto';
 import {lstatSync,chmodSync,realpathSync} from 'node:fs';
 import {isAbsolute,dirname,basename,join} from 'node:path';
 import {setImmediate as immediate} from 'node:timers/promises';
+import {performance} from 'node:perf_hooks';
 import {DEFAULT_POSITION} from 'chess.js';
 import {normalizeCareerEntries,CAREER_HISTORY_LIMITS,careerGameKey,selectCareerGames} from './career-history.mjs';
 import {framePgn,parseFrame} from './history.mjs';
 import {archivePlayedTime} from './archive-index.mjs';
 import {careerTimeClass,careerClockRows,careerPhase} from './career-clocks.mjs';
 import {identifyOpening} from './openings.mjs';
-import {checkCareerProvider,lichessSyncPage,chesscomArchiveList,chesscomSyncMonth} from './career-sync-provider.mjs';
+import {checkCareerProvider,lichessSyncPage,chesscomArchiveList,chesscomSyncMonth,CAREER_PROVIDER_REQUEST_MS} from './career-sync-provider.mjs';
 import {archiveGameFilter,buildArchiveCareerReport} from './career-archive-report.mjs';
 import {initArchiveEngineProgress,archiveEngineProgress,persistArchiveEnginePage} from './archive-engine-progress.mjs';
 import {investigateArchiveCareer} from './career-investigation.mjs';
@@ -136,11 +137,11 @@ function validatePlayer(player){
   if(typeof player!=='string'||!who(player)||player.length>160||/[\p{Cc}\p{Cf}]/u.test(player))throw new TypeError('Choose an exact player name in completed-game headers.');
   return player.trim();
 }
-export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,now=()=>Date.now(),
+export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,now=()=>Date.now(),monotonicNow=()=>performance.now(),
   maxBytes=512*1024*1024,maxJobs=8,ttlMs=7*DAY}={}){
   if(path!==':memory:'&&(typeof path!=='string'||!isAbsolute(path)||path.includes('\0')))throw new TypeError('Use an operator-owned absolute archive path.');
   if(!Number.isSafeInteger(maxBytes)||maxBytes<8*1024*1024||maxBytes>64*1024**3||!Number.isSafeInteger(maxJobs)||maxJobs<1||maxJobs>256||
-    !Number.isSafeInteger(ttlMs)||ttlMs<DAY||typeof fetchImpl!=='function'||typeof now!=='function')throw new TypeError('Invalid archive resource policy.');
+    !Number.isSafeInteger(ttlMs)||ttlMs<DAY||typeof fetchImpl!=='function'||typeof now!=='function'||typeof monotonicNow!=='function')throw new TypeError('Invalid archive resource policy.');
   let writerLock=null,db;
   const privateFile=p=>{
     let info;try{info=lstatSync(p);}catch(e){if(e.code==='ENOENT')return;throw e;}
@@ -184,6 +185,81 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   let active=null,closed=false;
   const validNow=()=>{const n=now();if(!validEpoch(n))throw new Error('Invalid clock.');return n;};
+  // Volatile timing only. Cursor, generation, accepted records and completion
+  // remain the existing durable evidence. Never estimate rate from timestamps
+  // updated by status/report requests or from time spent paused.
+  const timing=new Map();
+  const mono=()=>{try{const n=monotonicNow();return Number.isFinite(n)&&n>=0?n:null;}catch{return null;}};
+  function track(id,generation){
+    let t=timing.get(id);
+    if(!t||t.generation!==generation){
+      t={generation,lastAt:null,activityMono:null,step:null,activeMs:0,samples:0,cacheHits:0,baselineImported:null};
+      timing.set(id,t);
+    }
+    return t;
+  }
+  function setStep(id,step){
+    const t=timing.get(id);if(t){t.step=step;t.activityMono=mono();}
+  }
+  function noteCommit(id,generation,at){
+    const t=track(id,generation);t.lastAt=at;t.activityMono=mono();
+  }
+  function finishSample(id,start,{notModified=false}={}){
+    const t=timing.get(id),end=mono();
+    if(t&&start!==null&&end!==null&&end>start&&Number.isFinite(t.activeMs+end-start)){
+      t.activeMs+=end-start;t.samples++;
+      if(notModified)t.cacheHits++;
+    }
+  }
+  function pruneTiming(){
+    const exists=db.prepare('SELECT 1 FROM career_archive_jobs WHERE id=?');
+    for(const id of timing.keys())if(!exists.get(id))timing.delete(id);
+  }
+  function progressOf(r,{complete,work,partial,retryAfterAt}){
+    const t=timing.get(r.id)?.generation===r.scan_generation?timing.get(r.id):null;
+    const at=validNow(),m=mono(),scanStarted=r.platform==='pgn'?r.created:r.snapshot_at;
+    const elapsedEnd=complete&&validEpoch(r.last_completed_at)?r.last_completed_at:at;
+    const elapsedSeconds=validEpoch(scanStarted)&&elapsedEnd>=scanStarted?Math.floor((elapsedEnd-scanStarted)/1000):null;
+    const lastAt=complete&&validEpoch(r.last_completed_at)?r.last_completed_at:t?.lastAt??null;
+    const lastProgressAt=validEpoch(lastAt)?new Date(lastAt).toISOString():null;
+    let phase=complete?'complete':r.status==='importing'?'queued':r.status==='running'?'active':r.status==='paused'?
+      (/interrupt/i.test(r.error??'')?'interrupted':'paused'):r.status==='failed'?'failed':'paused';
+    if(!complete&&retryAfterAt!==null&&['active','failed'].includes(phase))phase='waiting-provider';
+    // Provider deadline is a real configured bound; an uncooperative fetch
+    // can still be pending after it. Do not invent a completion estimate then.
+    if(phase==='active'&&m!==null&&t?.activityMono!=null&&m-t.activityMono>=CAREER_PROVIDER_REQUEST_MS)phase='stalled';
+    const unit=work.unit==='months'?'months':'games';
+    const completedUnits=unit==='months'?work.completed:partial.committedGames;
+    const totalUnits=unit==='months'?work.total:complete?partial.committedGames:null;
+    let observedRatePerSecond=null,etaSeconds=null,etaBasis='No reliable total or fresh measured rate is available.';
+    if(t&&t.activeMs>0&&t.samples>0){
+      const units=unit==='months'?t.samples:t.baselineImported===null?0:Math.max(0,partial.committedGames-t.baselineImported);
+      const rate=units/(t.activeMs/1000);
+      if(Number.isFinite(rate)&&rate>0)observedRatePerSecond=rate;
+    }
+    if(complete){etaSeconds=0;etaBasis='The recorded archive scan is complete.';}
+    else if(phase==='waiting-provider')etaBasis='Provider cooldown blocks further work. Resume after the reported delay; no completion estimate.';
+    else if(phase==='stalled')etaBasis='No measured progress within the configured provider-request deadline; no reliable completion estimate.';
+    else if(phase==='interrupted'||phase==='paused'||phase==='failed')etaBasis='Work is stopped. Resume the saved archive; no completion estimate while stopped.';
+    else if(phase==='queued')etaBasis='Waiting for the next trusted local input batch; no autonomous completion estimate.';
+    else if(unit==='months'&&totalUnits!==null&&t?.samples>=2&&t.samples>t.cacheHits&&observedRatePerSecond!==null){
+      const remaining=totalUnits-completedUnits;
+      // The current uncommitted month is included as one full unit because
+      // the provider gives no trustworthy remaining-byte/game count.
+      const estimate=remaining/observedRatePerSecond;
+      if(remaining>0&&Number.isFinite(estimate)&&Number.isSafeInteger(Math.ceil(estimate))){
+        etaSeconds=Math.ceil(estimate);
+        etaBasis='Conditional estimate for remaining whole months, including the current unfinished month, from '+t.samples+
+          ' completed month requests in this uninterrupted run ('+t.cacheHits+' unchanged cache responses); includes fetch, parsing and committed batches. Month sizes, provider delay and cache hits can differ; not a guaranteed countdown.';
+      }
+    }else if(unit==='months'&&totalUnits!==null)etaBasis='Need fresh measurements of completed month requests in this run, including content; month sizes vary.';
+    else if(unit==='games')etaBasis='Provider supplies no eligible-game total for the unfinished scan. The observed rate is not an ETA.';
+    const observedRateBasis=observedRatePerSecond===null?null:unit==='months'?'Completed whole month requests divided by their measured active fetch/process/commit seconds in this uninterrupted run.':'Net newly committed cached games divided by measured successful page fetch/process/commit seconds in this uninterrupted run; not all provider records.';
+    return {phase,completedUnits,totalUnits,remainingUnits:totalUnits===null?null:Math.max(0,totalUnits-completedUnits),unit,observedRatePerSecond,observedRateBasis,etaSeconds,etaBasis,lastProgressAt,elapsedSeconds,
+      ...(lastProgressAt!==null&&at>=lastAt?{secondsSinceProgress:Math.floor((at-lastAt)/1000)}:{}),
+      ...(phase==='active'&&t?.step?{workStep:t.step}:{}),partialResults:partial,
+      elapsedBasis:'Wall-clock elapsed since this archive scan started (includes pauses; not active processing time).'};
+  }
   function row(token){
     if(closed||typeof token!=='string'||!TOKEN.test(token))throw new TypeError('Provide the exact archive token.');
     const r=db.prepare('SELECT * FROM career_archive_jobs WHERE id=?').get(HASH(token));
@@ -200,7 +276,10 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   function providerReady(platform){const until=retryUntil(platform);if(until!==null)throw new RangeError('Provider rate limited this archive; wait before resuming.');}
   function cover(r){
-    const imported=count(r.id),cursor=JSON.parse(r.cursor),retryAfterAt=retryUntil(r.platform);
+    // Small aggregate of the committed archive only. No additional source
+    // request, raw game data, or inferred missing-game total.
+    const totals=db.prepare("SELECT count(*) n,coalesce(sum(outcome='win'),0) wins,coalesce(sum(outcome='draw'),0) draws,coalesce(sum(outcome='loss'),0) losses,coalesce(sum(metadata_conflict=1),0) conflicts FROM career_archive_games WHERE job=?").get(r.id);
+    const imported=totals.n,cursor=JSON.parse(r.cursor),retryAfterAt=retryUntil(r.platform);
     const complete=r.status==='complete'&&(r.platform!=='lichess'||currentLichessCursor(cursor,r.snapshot_at)&&cursor.terminal);
     let stage=r.status,work=null,traversal=null;
     if(r.platform==='lichess'){
@@ -218,6 +297,15 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       work={unit:'months',totalKnown:total!==null,completed:processed,total,activeMonth:cursor.months?.[processed]??null,
         meaning:'Month count is provider work traversal, not a proportion of games; months may have many, few or unavailable games.'};
     }else work={unit:'local-input',totalKnown:false,committedSourceCursor:r.selection==='local-store'?r.local_cursor:null};
+    const partial={committedGames:imported,wins:totals.wins,draws:totals.draws,losses:totals.losses,hasUsableStatistics:imported>0,
+      scope:complete?'Committed games in the completed stated archive scope.':'Committed cached games only; incomplete until synchronization finishes. A full rescan may later prune retained games.'};
+    const operationProgress=progressOf(r,{complete,work,partial,retryAfterAt});
+    const timingText=operationProgress.etaSeconds===null?(complete?'':' Remaining completion time is unknown.'):complete?'':' Conditional estimated remaining time: about '+operationProgress.etaSeconds+' seconds (observed whole-month rate; provider work can vary).';
+    const elapsedText=operationProgress.elapsedSeconds===null?'':' Elapsed wall time: '+operationProgress.elapsedSeconds+' seconds.';
+    const lastText=operationProgress.lastProgressAt?' Last committed progress: '+operationProgress.lastProgressAt+'.':'';
+    const partialText=imported>0?' Current committed results: '+partial.wins+' wins, '+partial.draws+' draws, '+partial.losses+' losses.' :'';
+    const stepText=operationProgress.phase==='active'&&operationProgress.workStep?' Current work: '+operationProgress.workStep+'.':operationProgress.phase==='stalled'?' No committed progress within the configured provider-request deadline.':operationProgress.phase==='interrupted'?' The service was interrupted; resume the saved cursor.':'';
+    const rateText=operationProgress.observedRatePerSecond===null?'':' Observed '+(operationProgress.unit==='months'?'month requests':'net new stored games')+' per active second: '+Number(operationProgress.observedRatePerSecond.toPrecision(3))+'.';
     const statusSummary=complete?'Archive scan finished. All eligible committed records are included.':
       r.status==='running'?'Import is running; committed statistics are available now.':
       r.status==='importing'?'Local import has not been marked finished.':
@@ -226,14 +314,15 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       work.unit==='games'&&work.oldestScannedBoundaryAt!==null&&!complete?` History scan boundary: ${new Date(work.oldestScannedBoundaryAt).toISOString().slice(0,10)} (no known eligible-game total).`:'';
     const reconciliationText=traversal?.pendingReconciliation?` Full unfiltered recheck required for prior archive; ${traversal.confirmedGamesThisScan} games confirmed in this scan. Other retained games remain available in partial statistics until a successful reconciliation.`:'';
     return {source:r.platform,player:r.player,status:r.status,complete,imported,providerRecordsSeen:r.provider_seen,
-      rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,pgnMetadataConflicts:db.prepare('SELECT count(*) n FROM career_archive_games WHERE job=? AND metadata_conflict=1').get(r.id).n,snapshotAt:r.snapshot_at,lastCompletedAt:r.last_completed_at,selection:r.selection,
+      rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,pgnMetadataConflicts:totals.conflicts,snapshotAt:r.snapshot_at,lastCompletedAt:r.last_completed_at,selection:r.selection,
       dateBasis:r.platform==='lichess'?'game-created':r.platform==='chess.com'?'game-ended':'PGN headers / source metadata',retryAfterAt,
       cachePolicy:r.platform==='pgn'?'Local imports remain until explicitly deleted.':'A successful full rescan removes records no longer returned; incremental scans retain older cached games. A failed or paused rescan does not prune.',
       localCursor:r.local_cursor,sourceKind:r.platform==='pgn'?(r.selection==='local-store'?'local-store':'pgn'):null,
       ...(traversal?{historyTraversal:traversal}:{}),
+      operationProgress,
       progress:{stage,work,committedGames:imported,hasPartialStatistics:imported>0,providerRecordsSeen:r.provider_seen,
         rejectedObservations:r.rejected,duplicateObservations:r.duplicate_records,countersScope:'Cumulative record observations, including overlap and refresh; not a provider total.'},
-      summary:`${statusSummary} ${imported} completed games committed; ${r.provider_seen} records encountered, ${r.rejected} rejected observations, ${r.duplicate_records} duplicate observations.${progressText}${reconciliationText}${retryAfterAt!==null?` Provider cooldown until ${new Date(retryAfterAt).toISOString()}.`:''}`,
+      summary:`${statusSummary} ${imported} completed games committed; ${r.provider_seen} records encountered, ${r.rejected} rejected observations, ${r.duplicate_records} duplicate observations.${progressText}${reconciliationText}${partialText}${stepText}${elapsedText}${lastText}${rateText}${timingText}${!complete&&retryAfterAt!==null?` Provider cooldown until ${new Date(retryAfterAt).toISOString()}. Resume after the cooldown if the archive is stopped.`:''}`,
       ...(r.selection==='incremental-refresh'&&r.platform==='lichess'?{refreshNote:'Seven-day creation-time overlap; run a full refresh to discover older correspondence games that finished later.'}:{})};
   }
   function status(token){
@@ -241,6 +330,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   }
   function cleanup(){
     db.prepare("DELETE FROM career_archive_jobs WHERE platform!='pgn' AND touched<? AND status!='running'").run(validNow()-ttlMs);
+    pruneTiming();
   }
   // Retention must remove stored rows, not merely reject their expired
   // token. Sweep on open (after exclusive writer admission), every five
@@ -318,8 +408,8 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   /** Atomic provider page or caller-owned local batch. Provider entries never
    * accept client metadata; all source IDs originate from official fetches. */
   function consume(r,{entries,rejected=0,raw=entries.length},cursor=null,checkpoint=null){
-    let rejects=rejected,duplicates=0;
-    return tx(db,()=>{
+    let rejects=rejected,duplicates=0,committedAt;
+    const result=tx(db,()=>{
       for(const e of entries){
         if(active?.id===r.id)active.controller.signal.throwIfAborted();
         if(e.sourceId&&e.source!=='pgn'){
@@ -337,10 +427,12 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       }
       if(checkpoint&&db.prepare('SELECT local_cursor FROM career_archive_jobs WHERE id=?').get(r.id).local_cursor!==checkpoint.expected)throw new RangeError('Local archive cursor changed; reload status before retry.');
       db.prepare('UPDATE career_archive_jobs SET provider_seen=provider_seen+?,rejected=rejected+?,duplicate_records=duplicate_records+?,touched=?,cursor=coalesce(?,cursor),local_cursor=coalesce(?,local_cursor) WHERE id=?')
-        .run(raw,rejects,duplicates,validNow(),cursor?JSON.stringify(cursor):null,checkpoint?.next??null,r.id);
+        .run(raw,rejects,duplicates,committedAt=validNow(),cursor?JSON.stringify(cursor):null,checkpoint?.next??null,r.id);
     });
+    noteCommit(r.id,r.scan_generation,committedAt);return result;
   }
   function markComplete(id){
+    let generation,completedAt;
     tx(db,()=>{
       const r=db.prepare('SELECT platform,selection,scan_generation,cursor,snapshot_at FROM career_archive_jobs WHERE id=?').get(id);
       if(r.platform==='lichess'){
@@ -349,8 +441,10 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       }
       if(r.platform!=='pgn'&&r.selection==='full-public-scan')
         db.prepare('DELETE FROM career_archive_games WHERE job=? AND seen_generation<>?').run(id,r.scan_generation);
-      db.prepare("UPDATE career_archive_jobs SET status='complete',last_completed_at=?,touched=?,error=NULL WHERE id=?").run(validNow(),validNow(),id);
+      generation=r.scan_generation;completedAt=validNow();
+      db.prepare("UPDATE career_archive_jobs SET status='complete',last_completed_at=?,touched=?,error=NULL WHERE id=?").run(completedAt,completedAt,id);
     });
+    noteCommit(id,generation,completedAt);
   }
   async function run(id,controller){
     const signal=controller.signal;
@@ -364,9 +458,10 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
           // reconciliation transaction needs no repeat provider fetch.
           if(cursor.terminal){markComplete(id);break;}
           providerReady(r.platform);
-          const page=await lichessSyncPage({username:r.player,upper:cursor.upper,lower:cursor.lower,limit:cursor.limit,fetchImpl,signal});
-          signal.throwIfAborted();
-          if(page.complete){consume(r,page,{...cursor,terminal:true});markComplete(id);break;}
+          const started=mono();setStep(id,'fetching history page');
+          const page=await lichessSyncPage({username:r.player,upper:cursor.upper,lower:cursor.lower,limit:cursor.limit,fetchImpl,signal,onPhase:()=>setStep(id,'reading and processing history page')});
+          signal.throwIfAborted();setStep(id,'committing history page');
+          if(page.complete){consume(r,page,{...cursor,terminal:true});finishSample(id,started);setStep(id,'finalizing archive');markComplete(id);break;}
           if(page.oldest===null||page.oldest>cursor.upper)throw new Error('No progress');
           if(page.oldest===cursor.upper&&cursor.limit===200){
             consume(r,page);
@@ -376,23 +471,32 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
           // The checkpoint travels with the committed page. Keep a marker
           // separately from the old upper/limit fields so a rollback binary
           // advancing a corrected cursor cannot later qualify that prefix.
-          consume(r,page,{...cursor,upper:bound,limit,verifiedUpper:bound,verifiedLimit:limit});
+          consume(r,page,{...cursor,upper:bound,limit,verifiedUpper:bound,verifiedLimit:limit});finishSample(id,started);
         }else{
           providerReady(r.platform);
           if(cursor.months===null){
-            const months=await chesscomArchiveList({username:r.player,fetchImpl,signal});
+            setStep(id,'fetching archive month index');
+            const months=await chesscomArchiveList({username:r.player,fetchImpl,signal,onPhase:()=>setStep(id,'reading and processing archive month index')});
             signal.throwIfAborted();
-            db.prepare('UPDATE career_archive_jobs SET cursor=?,touched=? WHERE id=?').run(JSON.stringify({months,index:0}),validNow(),id);
+            const indexAt=validNow();
+            db.prepare('UPDATE career_archive_jobs SET cursor=?,touched=? WHERE id=?').run(JSON.stringify({months,index:0}),indexAt,id);
+            noteCommit(id,r.scan_generation,indexAt);
             continue;
           }
-          if(cursor.index>=cursor.months.length){markComplete(id);break;}
+          if(cursor.index>=cursor.months.length){setStep(id,'finalizing archive');markComplete(id);break;}
           const month=cursor.months[cursor.index],prior=db.prepare('SELECT etag,modified FROM career_archive_months WHERE job=? AND month=?').get(id,month);
-          const result=await chesscomSyncMonth({username:r.player,month,etag:prior?.etag,modified:prior?.modified,fetchImpl,signal,onBatch:b=>consume(r,b)});
-          signal.throwIfAborted();
+          const started=mono();setStep(id,'fetching archive month');
+          const result=await chesscomSyncMonth({username:r.player,month,etag:prior?.etag,modified:prior?.modified,fetchImpl,signal,
+            onPhase:()=>setStep(id,'reading and processing archive month'),onBatch:b=>{
+              setStep(id,'committing archive batch');consume(r,b);setStep(id,'reading and processing archive month');
+            }});
+          signal.throwIfAborted();setStep(id,'committing archive month checkpoint');
+          const monthAt=validNow();
           tx(db,()=>{
-            if(!result.notModified)db.prepare('INSERT INTO career_archive_months(job,month,etag,modified,completed_at) VALUES(?,?,?,?,?) ON CONFLICT(job,month) DO UPDATE SET etag=excluded.etag,modified=excluded.modified,completed_at=excluded.completed_at').run(id,month,result.etag,result.modified,validNow());
-            db.prepare('UPDATE career_archive_jobs SET cursor=?,touched=? WHERE id=?').run(JSON.stringify({...cursor,index:cursor.index+1}),validNow(),id);
+            if(!result.notModified)db.prepare('INSERT INTO career_archive_months(job,month,etag,modified,completed_at) VALUES(?,?,?,?,?) ON CONFLICT(job,month) DO UPDATE SET etag=excluded.etag,modified=excluded.modified,completed_at=excluded.completed_at').run(id,month,result.etag,result.modified,monthAt);
+            db.prepare('UPDATE career_archive_jobs SET cursor=?,touched=? WHERE id=?').run(JSON.stringify({...cursor,index:cursor.index+1}),monthAt,id);
           });
+          noteCommit(id,r.scan_generation,monthAt);finishSample(id,started,{notModified:result.notModified===true});
         }
         await immediate();
       }
@@ -411,6 +515,8 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
     const controller=new AbortController();
     db.prepare("UPDATE career_archive_jobs SET status='running',error=NULL,touched=? WHERE id=?").run(validNow(),id);
+    const r=db.prepare('SELECT scan_generation FROM career_archive_jobs WHERE id=?').get(id),t=track(id,r.scan_generation);
+    t.activeMs=0;t.samples=0;t.cacheHits=0;t.baselineImported=count(id);t.step=null;t.activityMono=mono();
     active={id,controller,promise:null};const work=run(id,controller);if(active?.id===id)active.promise=work;
   }
   function start({platform,username,permitted}={}){
@@ -542,9 +648,9 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     return {kind:'career-archive-evidence',entries,nextCursor:more?final:null,player:r.player,filters,archiveCoverage:cover(r),archiveRevision:r.scan_generation,archiveSnapshot:engineSnapshot(r)};
   }
   function remove(token){const r=row(token);if(active?.id===r.id)throw new RangeError('Pause the running job before deleting it.');
-    db.prepare('DELETE FROM career_archive_jobs WHERE id=?').run(r.id);return {kind:'career-history-deleted'};}
+    db.prepare('DELETE FROM career_archive_jobs WHERE id=?').run(r.id);timing.delete(r.id);return {kind:'career-history-deleted'};}
   function deleteLocalArchives(){
-    const result=db.prepare("DELETE FROM career_archive_jobs WHERE platform='pgn'").run();return {kind:'career-local-archives-deleted',deleted:result.changes};
+    const result=db.prepare("DELETE FROM career_archive_jobs WHERE platform='pgn'").run();pruneTiming();return {kind:'career-local-archives-deleted',deleted:result.changes};
   }
   async function waitForIdle(){while(active?.promise)await active.promise;}
   async function close(){

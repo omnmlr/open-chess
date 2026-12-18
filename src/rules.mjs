@@ -18,6 +18,10 @@ export function checkedBoard(fen) {
     if (army.length > 16 || army.filter((p) => p.type === 'p').length > 8) {
       throw new TypeError('A color has too many pieces or pawns.')
     }
+    // Promotions consume distinct original pawns. More extra pieces than
+    // missing pawns is impossible, regardless of unknown game history.
+    const promotedMinimum=[['q',1],['r',2],['b',2],['n',2]].reduce((n,[type,initial])=>n+Math.max(0,army.filter(p=>p.type===type).length-initial),0);
+    if(promotedMinimum>8-army.filter(p=>p.type==='p').length)throw new TypeError('The piece counts require more promotions than the missing pawns allow.')
   }
   const [, , castling, enPassant, halfmove] = fen.split(' ')
   for (const [flag, color, king, rook] of [['K', 'w', 'e1', 'h1'], ['Q', 'w', 'e1', 'a1'], ['k', 'b', 'e8', 'h8'], ['q', 'b', 'e8', 'a8']]) {

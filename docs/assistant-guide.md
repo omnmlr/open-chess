@@ -198,7 +198,12 @@ do not require a call.
 Use host vision to reconstruct the board, not an alleged OpenChess OCR tool.
 Check file/rank labels, orientation, every piece's square and whose turn it
 is (a flipped board does not establish the mover). Construct the necessary
-exact position and validate with an actual advertised rule/analysis tool.
+exact position. When advertised, call `prepare_screenshot_position` with
+8 image-relative piece rows, orientation, mover, known rights, and
+`standalone:true` for a confirmed offline puzzle. Use its validated FEN
+only after consequential clarification; it never reads image pixels.
+For a bounded exact mate-in-one/two, use `prove_offline_mate` when advertised
+and only claim proof if `proofComplete` is true.
 Send only the needed chess evidence, not a private image or personal metadata.
 
 Do not invent missing castling rights, en passant or repetition history.
