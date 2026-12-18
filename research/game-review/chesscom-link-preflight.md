@@ -44,3 +44,7 @@ preflight regressions all pass. See
 Sources: [official API guide](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it),
 [PGN export instructions](https://support.chess.com/en/articles/8705305-how-do-i-get-a-pgn-of-my-game),
 [Chess.com terms](https://www.chess.com/legal/user-agreement).
+
+## Actual native ARM follow-up
+
+Exact candidate `84d79924dc05e52054ac6f665fa135f52ebac066` (tree `cad94951a33c819a592df78df2a3e8bb74430703`) passed all eight selected substantive cases on the existing isolated ARM pilot: three locator regression cases, four actual Stockfish review/presentation cases and the actual private Unix socket transport case. TAP counted one additional empty selected file (9/9 total), zero skips and zero failures. Test time 28.697 s; complete SSM command `89f19d6c-c68d-4da6-987b-57eb2d81e529` succeeded in 33.194 s. Existing 400 MiB / 60% CPU / 48-task limits remained in place. Caddy, consumer and history helper were active before and after; no preview update, live provider request, private data, DNS change or new expenditure. The independent non-author reviewer also reran the three new focused local tests and found no material security, reliability or usability regression.
