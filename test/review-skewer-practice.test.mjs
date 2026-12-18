@@ -158,3 +158,30 @@ test('real native career receipt can upgrade exactly measured missed king skewer
  assert.equal(step.feedback.correct,true);assert.equal(step.evidence.personalPracticeCompletions,1);
  assert.equal(step.evidence.assessmentFirstAttempts,0);
 });
+
+test('real native MCP individual game review to exact missed king-skewer practice',REAL,async t=>{
+ const server=createConsumerHttp({enginePath,reviewNodes:12000,extension:createOvernightConsumerExtension({learningSecret:secret})});
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+ const client=new Client({name:'review-skewer-native-mcp-test',version:'1'});
+ await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp')));
+ t.after(()=>client.close());
+ const ask=async(name,args)=>{const r=await client.callTool({name,arguments:args});assert.ok(!r.isError,JSON.stringify(r.content));return r;};
+ const tools=(await client.listTools()).tools;
+ assert.equal(tools.find(x=>x.name==='review_chess_game_page')._meta?.ui?.resourceUri,undefined);
+ assert.ok(tools.find(x=>x.name==='practice_reviewed_chess_mistake')._meta?.ui?.resourceUri);
+ const first=await ask('review_chess_game_page',{pgn:pgn(fen),permitted:true,pageSize:1,verifySpecialMoves:false});
+ const r=first.structuredContent;assert.match(r.engine,/Stockfish 19\b/);
+ const m=r.criticalMoments.find(x=>x.ply===1);assert.ok(m);
+ assert.match(m.practiceGoal,/checking king skewer/);
+ assert.equal(m.explanationEvidence.alternative.san[0],'Bd4+');
+ const full=(await ask('review_chess_game_page',{continuation:r.continuation,permitted:true})).structuredContent;
+ assert.equal(full.complete,true);assert.ok(full.criticalMoments.some(x=>x.ply===1&&x.explanationEvidence));
+ const started=await ask('practice_reviewed_chess_mistake',{continuation:full.continuation,ply:1,permitted:true});
+ const step=started.structuredContent;assert.equal(step.personalPractice.familiar,true);assert.match(step.goal,/skewers a piece behind/);
+ assert.doesNotMatch(JSON.stringify({...step,session:'[sealed]'}),/Bd4\+|e3d4|solutions|PRIVATE_OPPONENT/);
+ assert.doesNotMatch(started.content[0].text.replace(step.session,'[sealed]'),/Bd4\+|e3d4|solutions|PRIVATE_OPPONENT/);
+ const solved=(await ask('advance_learning',{session:step.session,action:'move',move:'e3d4'})).structuredContent;
+ assert.equal(solved.feedback.correct,true);assert.equal(solved.evidence.familiarCompletions,1);
+ assert.equal(solved.evidence.assessmentFirstAttempts,0);
+});
