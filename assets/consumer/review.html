@@ -166,7 +166,7 @@
   :root[data-theme=dark]{--paper:#121315;--card:#1a1c20;--ink:#f4f4f5;--muted:#b1b5be;--line:#303238;--accent:#dce5ef;--focus:#99bde7;--bright:#25282e;--gain:#91d3a4;--loss:#f0a2a2}
   @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#121315;--card:#1a1c20;--ink:#f4f4f5;--muted:#b1b5be;--line:#303238;--accent:#dce5ef;--focus:#99bde7;--bright:#25282e;--gain:#91d3a4;--loss:#f0a2a2}}
   html,body{font-size:14px;line-height:1.55}body{padding:2px}
-  .shell{max-width:860px;padding:clamp(14px,3.8vw,26px);border-radius:16px;max-height:1560px;overflow:auto;overscroll-behavior:contain}
+  .shell{max-width:860px;padding:clamp(14px,3.8vw,26px);border-radius:16px;max-height:none;overflow:visible}
   .headline{gap:11px}.badge{flex-basis:38px;height:38px;border:0;border-radius:10px}.badge svg{width:38px;height:38px}
   .brand{font-size:11px;text-transform:none;letter-spacing:.015em;font-weight:550}
   h1{font-size:clamp(22px,5vw,29px);letter-spacing:-.04em}
@@ -1204,8 +1204,8 @@
     if(context?.theme==='dark'||context?.theme==='light')document.documentElement.dataset.theme=context.theme;
   }
   function size(){
-    const height=Math.ceil(byId('shell').getBoundingClientRect().bottom+6);
-    if(!connected||height===lastHeight||height<0||height>1600)return;
+    const height=Math.min(1560,Math.ceil(Math.max(byId('shell').scrollHeight||0,byId('shell').getBoundingClientRect().bottom)+6));
+    if(!connected||height===lastHeight||height<0)return;
     lastHeight=height;send({method:'ui/notifications/size-changed',params:{height}});
   }
   let observer;
