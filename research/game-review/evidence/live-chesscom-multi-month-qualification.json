@@ -1,0 +1,224 @@
+{
+  "outcome": "verified-partial-real-months",
+  "source": "official Chess.com PubAPI example erik; exact partial newest listed months only",
+  "scope": "Protocol/SQLite transport validation, not individual coaching or AI model/dataset research. No full-history or true complete-archive refresh claim.",
+  "saved": {
+    "status": "paused",
+    "complete": false,
+    "imported": 7,
+    "raw": 8,
+    "rejected": 1,
+    "duplicates": 0,
+    "work": {
+      "unit": "months",
+      "totalKnown": true,
+      "completed": 1,
+      "total": 234,
+      "activeMonth": "2026/11",
+      "meaning": "Month count is provider work traversal, not a proportion of games; months may have many, few or unavailable games."
+    },
+    "snapshotAt": 1797585271807,
+    "retryAfterAt": null,
+    "lastCompletedAt": null
+  },
+  "reopened": {
+    "status": "paused",
+    "complete": false,
+    "imported": 7,
+    "raw": 8,
+    "rejected": 1,
+    "duplicates": 0,
+    "work": {
+      "unit": "months",
+      "totalKnown": true,
+      "completed": 1,
+      "total": 234,
+      "activeMonth": "2026/11",
+      "meaning": "Month count is provider work traversal, not a proportion of games; months may have many, few or unavailable games."
+    },
+    "snapshotAt": 1797585271807,
+    "retryAfterAt": null,
+    "lastCompletedAt": null
+  },
+  "final": {
+    "status": "paused",
+    "complete": false,
+    "imported": 46,
+    "raw": 48,
+    "rejected": 2,
+    "duplicates": 0,
+    "work": {
+      "unit": "months",
+      "totalKnown": true,
+      "completed": 3,
+      "total": 234,
+      "activeMonth": "2026/09",
+      "meaning": "Month count is provider work traversal, not a proportion of games; months may have many, few or unavailable games."
+    },
+    "snapshotAt": 1797585271807,
+    "retryAfterAt": null,
+    "lastCompletedAt": null
+  },
+  "reopenedSameCursor": true,
+  "attemptedNextMonth": "2026/09",
+  "calls": [
+    {
+      "mode": "first",
+      "month": null,
+      "seq": 1,
+      "status": 200,
+      "bytes": 12650,
+      "conditionalEtag": false,
+      "conditionalModified": false,
+      "retryAfter": null,
+      "listedMonths": 234
+    },
+    {
+      "mode": "first",
+      "month": "2026/12",
+      "seq": 2,
+      "status": 200,
+      "bytes": 29508,
+      "conditionalEtag": false,
+      "conditionalModified": false,
+      "retryAfter": null,
+      "raw": 8,
+      "eligible": 7,
+      "rejected": 1,
+      "identityMismatch": 0,
+      "uniqueEligible": 7,
+      "etagPresent": true,
+      "modifiedPresent": true,
+      "crossMonthDuplicates": 0
+    },
+    {
+      "mode": "resume",
+      "month": "2026/11",
+      "seq": 3,
+      "status": 200,
+      "bytes": 78878,
+      "conditionalEtag": false,
+      "conditionalModified": false,
+      "retryAfter": null,
+      "raw": 24,
+      "eligible": 24,
+      "rejected": 0,
+      "identityMismatch": 0,
+      "uniqueEligible": 24,
+      "etagPresent": true,
+      "modifiedPresent": true,
+      "crossMonthDuplicates": 0
+    },
+    {
+      "mode": "resume",
+      "month": "2026/10",
+      "seq": 4,
+      "status": 200,
+      "bytes": 56524,
+      "conditionalEtag": false,
+      "conditionalModified": false,
+      "retryAfter": null,
+      "raw": 16,
+      "eligible": 15,
+      "rejected": 1,
+      "identityMismatch": 0,
+      "uniqueEligible": 15,
+      "etagPresent": true,
+      "modifiedPresent": true,
+      "crossMonthDuplicates": 0
+    },
+    {
+      "mode": "conditional",
+      "month": "2026/10",
+      "seq": 5,
+      "status": 304,
+      "bytes": 0,
+      "conditionalEtag": true,
+      "conditionalModified": true,
+      "retryAfter": null
+    }
+  ],
+  "providerRequests": 5,
+  "decodedResponseBytes": 177560,
+  "maxConcurrentRequests": 1,
+  "exactOverall": {
+    "expected": {
+      "games": 46,
+      "wins": 26,
+      "draws": 4,
+      "losses": 16,
+      "moves": 1530
+    },
+    "actual": {
+      "games": 46,
+      "wins": 26,
+      "draws": 4,
+      "losses": 16,
+      "moves": 1530
+    }
+  },
+  "monthPeriodChecks": [
+    {
+      "month": "2026/12",
+      "expected": {
+        "games": 7,
+        "wins": 4,
+        "draws": 2,
+        "losses": 1,
+        "moves": 280
+      },
+      "actual": {
+        "games": 7,
+        "wins": 4,
+        "draws": 2,
+        "losses": 1,
+        "moves": 280
+      }
+    },
+    {
+      "month": "2026/11",
+      "expected": {
+        "games": 24,
+        "wins": 12,
+        "draws": 2,
+        "losses": 10,
+        "moves": 723
+      },
+      "actual": {
+        "games": 24,
+        "wins": 12,
+        "draws": 2,
+        "losses": 10,
+        "moves": 723
+      }
+    },
+    {
+      "month": "2026/10",
+      "expected": {
+        "games": 15,
+        "wins": 10,
+        "draws": 0,
+        "losses": 5,
+        "moves": 527
+      },
+      "actual": {
+        "games": 15,
+        "wins": 10,
+        "draws": 0,
+        "losses": 5,
+        "moves": 527
+      }
+    }
+  ],
+  "pagination": {
+    "pages": 3,
+    "uniqueIds": 46
+  },
+  "conditionalTransport": {
+    "status": "not-modified",
+    "raw": 0,
+    "http": 304
+  },
+  "databaseBytes": 282624,
+  "elapsedMs": 5436
+}
