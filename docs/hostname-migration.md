@@ -59,6 +59,21 @@ confirms the new domain and DNS access.
    approved. If any check fails, revert the staged configuration and restart
    the exact previous release/route; preserve user data and cert renewal.
 
+## Public setup cutover, separate from hostname testing
+
+After the new route has been qualified and the owner explicitly authorizes public
+access, update the setup manifest's endpoint, `stage`, `publicRelease` and notice
+in one reviewed change with README, INSTALL, both address examples in the
+assistant guide and the native setup reference. Remove the actual invitation
+notice only at that point; the guide's conditional preview instructions remain
+useful. Update the privacy and hosting statements to the actual new state, use
+durable default-branch documentation URLs in the public setup card, and verify
+those links after merging. The onboarding documentation test checks the exact
+manifest endpoint in every address-bearing entry point and asserts that the
+invitation notice is displayed if and only if the current stage is preview. Run
+it and independently repeat a real external connector call before distribution.
+Do not mark all consumer accounts compatible from one successful account.
+
 This plan does not authorize a public announcement, app-directory submission,
 new spending, hosted-account activation or change to other projects. The
 candidate's alternate-origin validation is implemented and tested independently

@@ -283,13 +283,18 @@ never fabricate missing new fields.
   the committed count, not a percentage. Keep imported, traversed, sampled
   and engine-measured games/moves distinct from page attempts or reserved slots.
 - **Queued/waiting:** explain the actual wait and retry/poll hint. Do not
-  call that active measurement or make up a finish time.
+  call that active measurement or make up a finish time. A self-queued
+  continuation can retain a conditional wall ETA only when current measured
+  comparable commits support it, not during opaque engine/provider waits.
 - **Active:** show newly verified counts and useful partial findings. Round
   a finite non-null ETA only when its current measured `etaBasis` and
   observation are relevant, fresh, and valid. An earlier different phase,
   unknown denominator, first measurement or stale rate is not enough.
   Update an estimate when it changes meaningfully; engine/service time is
-  not necessarily the chat's visible latency.
+  not necessarily the chat's visible latency. `remainingProcessingSeconds`
+  is measured processing time only, not wall-clock completion; when queue or
+  provider delay cannot be estimated, state that separately and withhold a
+  total ETA.
 - **Stall/interruption:** one unchanged poll is not proof of failure.
   Honor the actual retry/poll cadence. If repeated checks show no committed
   change, state the last verified progress and observed state rather than

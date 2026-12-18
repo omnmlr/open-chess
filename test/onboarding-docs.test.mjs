@@ -67,7 +67,6 @@ test('README settings buttons point to known official provider settings with acc
   }
   assert.doesNotMatch(readme,/grok\.com\/connectors|assistants\/grok\.svg/);
   assert.doesNotMatch(readme,/\bGrok\b/);
-  assert.match(readme,/Preview access is by invitation\./);
   assert.doesNotMatch(readme,/Free and Go unsupported|Free \/ Go: unsupported|test did not connect/);
   assert.match(read('assets/readme/assistants/gemini.svg'),/US availability/);
   assert.match(read('assets/readme/assistants/chatgpt.svg'),/Free connection tested/);
@@ -75,25 +74,47 @@ test('README settings buttons point to known official provider settings with acc
   assert.doesNotMatch(readme,/assistants\/settings(?:-light)?\.svg/);
 });
 
-test('machine-oriented guide and player setup agree on documented HTTPS connector address',()=>{
-  const install=read('INSTALL.md'),guide=read('docs/assistant-guide.md');
-  // The operator can change the exact address once an authorized stable domain
-  // exists. This test does not assert the address is currently reachable or a
-  // consumer account is qualified; it guards conflicting onboarding directions.
-  const endpointRe=/https:\/\/[^\s`"<>]+\/mcp(?=[\s`"<>.,]|$)/g;
-  const endpoints=Array.from(new Set(install.match(endpointRe)??[]));
-  assert.ok(endpoints.length>0,'INSTALL must state the precise approved endpoint');
-  assert.ok(endpoints.some(s=>guide.includes(s)),
-    'the assistant guide should point to the same endpoint as INSTALL');
+test('every address-bearing setup entry point matches the authoritative manifest',()=>{
+  const m=JSON.parse(read('docs/setup-manifest.json'));
+  const endpoint=m.connection.endpoint;
+  const parsed=new URL(endpoint);
+  assert.equal(parsed.protocol,'https:');
+  assert.equal(parsed.pathname,'/mcp');
+  assert.equal(parsed.username,''); assert.equal(parsed.password,'');
+  assert.equal(parsed.search,''); assert.equal(parsed.hash,'');
+  // A rendered preview may use the approved IP; public distribution requires
+  // a qualified hostname rather than a raw IP or placeholder.
+  if(m.connection.publicRelease){
+    assert.doesNotMatch(parsed.hostname,/^(?:\d+\.){3}\d+$|^\[/);
+    assert.notEqual(m.connection.stage,'authorized-preview-only');
+    assert.ok(!m.connection.notice,'Public setup must omit the invitation notice.');
+  }else{
+    assert.equal(m.connection.stage,'authorized-preview-only');
+    assert.equal(m.connection.notice,'Preview access is by invitation.');
+  }
+  const endpointRe=/https:\/\/[\w.:[\]-]+\/mcp(?=[\s`"<>.,)\]]|$)/g;
+  for(const path of ['README.md','INSTALL.md','docs/assistant-guide.md',m.presentation.nativeReference]){
+    const source=read(path);
+    assert.deepEqual([...new Set(source.match(endpointRe)??[])],[endpoint],path);
+  }
+  // The guide contains conditional instructions, while actual user-facing
+  // setup surfaces must only display the preview notice during preview.
+  for(const path of ['README.md','INSTALL.md',m.presentation.nativeReference]){
+    assert.equal(read(path).includes('Preview access is by invitation.'),!m.connection.publicRelease,path);
+  }
+  const native=read(m.presentation.nativeReference);
+  if(m.connection.publicRelease){
+    assert.doesNotMatch(native,/data-preview-notice|\/blob\/final\/release-candidate\//);
+  }else{
+    assert.ok(native.includes('data-preview-notice'));
+  }
   assert.ok(read('llms.txt').includes('docs/assistant-guide.md'));
+  assert.ok(read('llms.txt').includes('docs/setup-manifest.json'));
 });
 
 test('setup manifest, native reference and clickable README agree on Connect routes and concise tested availability',()=>{
   const m=JSON.parse(read('docs/setup-manifest.json'));
   const native=read(m.presentation.nativeReference);
-  assert.equal(m.connection.stage,'authorized-preview-only');
-  assert.equal(m.connection.publicRelease,false);
-  assert.equal(m.connection.notice,'Preview access is by invitation.');
   assert.equal(m.connection.authentication,'none');
   assert.deepEqual(m.assistants.map(a=>a.id),['chatgpt','claude','gemini']);
   assert.deepEqual(m.presentation.rowOrder,m.assistants.map(a=>a.id));
@@ -118,9 +139,6 @@ test('setup manifest, native reference and clickable README agree on Connect rou
       assert.doesNotMatch(read(f),/<(?:script|image|foreignObject)\b/i);
     }
   }
-  assert.ok(native.includes(m.connection.endpoint));
-  assert.ok(native.includes(m.connection.notice));
-  assert.ok(read('README.md').includes(m.connection.notice));
   assert.equal((native.match(/>Connect <svg/g)??[]).length,3);
   assert.doesNotMatch(native,/monogram|>Settings <svg|Free \/ Go: unsupported|Connection unverified/);
   assert.match(m.assistants[0].qualification,/confirms successful OpenChess connection on ChatGPT Free/);

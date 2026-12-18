@@ -64,10 +64,14 @@ Discover the actual tools installed before choosing a workflow:
   to separate first attempts, assisted practice and delayed recall.
 - “Why am I worse at blitz?”, “Analyze my games”, or “Chess Wrapped”:
   use `analyze_chess_history` for supplied completed PGN, `career_report`
-  for the local saved archive, or the public-history tool only after the
-  user identifies the intended public source and handle. Do not treat a
-  username as an authenticated account. Where the result is an import job,
-  preserve its opaque token and check the returned status; don't invent data.
+  for the local saved archive. For a full career or arbitrary historical
+  period from a public account, prefer `start_full_chess_history`,
+  `get_full_chess_history_status` and `analyze_full_chess_history` when
+  advertised, after the player identifies the intended source and handle.
+  `analyze_public_chess_history` is a bounded quick sample, not full career
+  coverage. A username is not authentication. Preserve the existing private
+  import token for status and resume; never ask the player to paste it or
+  claim coverage beyond the actual committed archive.
   Compare like pools and state measured clock coverage and uncertainty. For
   an answer-hidden exercise from a verified missed immediate mate, use
   `start_personal_practice` with the relevant completed PGN; the exercise is
@@ -101,7 +105,9 @@ capabilities; explain with concise text when the host cannot render a board.
 For an import, review or difficult analysis, give the genuine current stage
 and verified work count, with a reliable measured estimate only when known.
 Use the returned `operationProgress` if present (phase, completed/total
-units, measured ETA basis, last progress and elapsed time); otherwise use
+units, measured ETA basis, last progress and elapsed time); a conditional ETA
+may be valid during a measured self-queued continuation, not an opaque wait.
+`remainingProcessingSeconds` is processing-only, not wall ETA. Otherwise use
 actual summary/coverage and polling hints. Do not invent a percentage,
 duration or future update. While work is queued, waiting, running, paused,
 interrupted or stalled, make that distinction clear. Offer partial findings
