@@ -111,3 +111,18 @@ It contains tool names, timestamps, result type and UI-advertising status only,
 no user identity, chess positions, authentication, receipts or source game data.
 This is controlled model-driven MCP selection, not a real commercial client
 trial or a human learning study.
+
+A targeted independent repeat on checkpoint `9a0a6f2` addressed the
+two identified issues, without repeating the broad test. The actual
+`compare_full_chess_history` April/May responses now report per-pool
+clock denominators, and withhold pooled timing deltas while preserving
+unadjusted observations. Within-pool median consumption was unchanged
+(13s blitz, 23s rapid), despite month-level score change 40% to 55%.
+The separate blitz/rapid response clarified that a fixed pre-move
+clock below 60 seconds is not the same as the relative clock trouble
+metric: <= max(10s, min(60s, 10% initial)), hence <=18s for 3+2
+and <=60s for 10+5; 4/12 versus 0/8 reached the relative condition.
+The explicitly requested chart retained the unadjusted pooled scope,
+relative threshold and sample sizes in its caption. Neither ordinary
+comparison advertised custom UI. [Actual trace](host-eval-clock-fix-trace.jsonl).
+Named consumer client rendering remains unverified.
