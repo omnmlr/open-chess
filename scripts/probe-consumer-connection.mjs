@@ -150,7 +150,9 @@ async function diagnose({url,scope}){
       const compatible=resource?.mimeType==='text/html;profile=mcp-app'&&typeof resource.text==='string'&&resource.text.includes('ui/initialize');
       expect(compatible,'Replay resource does not expose an MCP Apps component.');
       expect(resource?._meta?.ui?.csp&&Array.isArray(resource._meta.ui.csp.connectDomains),'Replay resource lacks explicit app CSP metadata.');
+      if(url.protocol==='https:')expect(resource?._meta?.ui?.domain===url.origin,'Replay resource UI domain does not match the authorized HTTPS endpoint origin.');
       receipt.explicitReplay={legalReplay:exact,engineSearchCount:replay.structuredContent?.coverage?.analyzedPlies?.length??null,
+        resourceDomain:resource?._meta?.ui?.domain??null,
         resourceUri:replayTool.resourceUri,appBridgePresent:Boolean(compatible),usableTextFallback:replay.content?.some(c=>c.type==='text'&&c.text.length>0)??false};
     }
     receipt.status=receipt.failures.length?'completed-with-findings':'passed';
