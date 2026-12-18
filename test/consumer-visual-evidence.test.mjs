@@ -23,3 +23,11 @@ test('missing evidence stays unknown and user cannot create new numerical values
   assert.equal(v.visual.data.items[1].value,50);
   assert.throws(()=>s.show({receipt:'ocv1.arbitrary'}));
 });
+test('game accuracy share cards disclose incomplete scored choices even when the reviewed game is complete',()=>{
+  const s=createVisualEvidence();
+  const quality=(n,potential,reliability)=>({accuracyRms:95.1,eligibleScoredPlies:n,accuracyCoverage:{potentiallyEligibleChoices:potential},sampleBased:n!==potential,reliability,categories:{brilliant:0,great:0,blunder:1},notAnalyzedPlies:0});
+  const r=s.issue({kind:'premium-game-review-page',reviewCoverage:{totalPlies:33,reviewedPlies:33,complete:true},quality:{sides:{white:quality(17,17,'descriptive-engine-estimate'),black:quality(14,15,'descriptive-engine-estimate')}}});
+  const get=title=>s.show({receipt:r.visualReceipt,index:r.visualOptions.find(v=>v.title===title).index}).visual.data.qualification;
+  assert.equal(get('White game performance'),'Independent estimate · 17 of 17 potential choices');
+  assert.equal(get('Black game performance'),'Sample-based estimate · 14 of 15 potential choices');
+});

@@ -81,7 +81,7 @@ function gameReviewVisuals(r){
     if(integer(q.categories?.brilliant))secondary.push({label:'Brilliant',value:String(q.categories.brilliant)});
     if(integer(q.categories?.great))secondary.push({label:'Great',value:String(q.categories.great)});
     if(integer(q.categories?.blunder))secondary.push({label:'Blunders',value:String(q.categories.blunder)});
-    out.push(visual('share-card',label+' game performance',{headline:'Game performance · '+label,primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':'Independent estimate'} · ${q.eligibleScoredPlies} scored decisions`,layout:'square'},coverage,label+' game performance'));
+    out.push(visual('share-card',label+' game performance',{headline:'Game performance · '+label,primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':q.sampleBased?'Sample-based estimate':'Independent estimate'} · ${q.eligibleScoredPlies}${integer(q.accuracyCoverage?.potentiallyEligibleChoices)?' of '+q.accuracyCoverage.potentiallyEligibleChoices+' potential choices':' scored decisions'}`,layout:'square'},coverage,label+' game performance'));
   }
   return out;
 }
