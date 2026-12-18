@@ -5,6 +5,7 @@ import {framePgn,parseFrame} from './history.mjs';
 import {acquireHistoryProvider,historyRetryDelay,noteHistoryRateLimit} from './platforms.mjs';
 import {chesscomPublicPresentation,lichessPublicPresentation,lichessPresentationName} from './public-game-presentation.mjs';
 import {avatarLocator,makePublicAvatarThumbnail,PUBLIC_AVATAR_LIMITS} from './public-avatar.mjs';
+import {normalizeChesscomId,CHESSCOM_LOCATOR_HELP} from './public-game-locator.mjs';
 
 const LICHESS='https://lichess.org';
 const CHESSCOM='https://api.chess.com';
@@ -12,7 +13,6 @@ const USER_AGENT='OpenChess (https://github.com/omnmlr/open-chess)';
 const HANDLE=/^[A-Za-z0-9_-]{1,32}$/u;
 const LICHESS_ID=/^[A-Za-z0-9]{8}$/u;
 const MONTH=/^[0-9]{4}-(0[1-9]|1[0-2])$/u;
-const CHESSCOM_ID=/^(live|daily)\/([0-9]{1,20})$/u;
 const FINISHED=new Set(['mate','resign','stalemate','timeout','draw','outoftime','insufficientMaterialClaim']);
 const DRAW_CODES=new Set(['agreed','repetition','stalemate','insufficient','50move','timevsinsufficient']);
 const LOSS_CODES=new Set(['checkmated','timeout','resigned','lose','abandoned']);
@@ -43,13 +43,6 @@ function normalizeLichessId(value){
   const m=/^https:\/\/lichess\.org\/([a-zA-Z0-9]{8})(?:\/(?:white|black))?\/?(?:#[0-9]{1,4})?$/u.exec(value);
   return m?m[1]:null;
 }
-function normalizeChesscomId(value){
-  if(typeof value!=='string'||value.length>256)return null;
-  const direct=CHESSCOM_ID.exec(value);
-  if(direct)return direct[1]+'/'+direct[2];
-  const m=/^https:\/\/(?:www\.)?chess\.com\/(?:game\/(live|daily)|(live|daily)\/game)\/([0-9]{1,20})\/?$/u.exec(value);
-  return m?(m[1]??m[2])+'/'+m[3]:null;
-}
 function validateRequest(raw){
   if(!raw||Object.getPrototypeOf(raw)!==Object.prototype||Object.keys(raw).some(k=>!FIELD_KEYS.has(k)))
     throw fail('invalid_request','Choose one public provider and a game locator or username.');
@@ -65,7 +58,7 @@ function validateRequest(raw){
   const gameId=provided?(platform==='lichess'?normalizeLichessId(raw.game):normalizeChesscomId(raw.game)):null;
   if(provided&&!gameId)throw fail('invalid_request',platform==='lichess'?'Use an eight-character public Lichess game ID or public game URL (not a private player link).':'Use an exact Chess.com public game link or live/ID or daily/ID, without query parameters.');
   if(!username&&(!gameId||platform==='chess.com'))
-    throw fail('needs_locator',gameId?'The documented Chess.com archives need one participant’s public username; a UTC completion month is preferable. Alternatively supply the completed PGN.':'Provide the player’s public username to find the latest published completed standard game.');
+    throw fail('needs_locator',gameId?CHESSCOM_LOCATOR_HELP:'Provide the player’s public username to find the latest published completed standard game.');
   return {platform,gameId,username,yearMonth:raw.yearMonth,includeAvatars:raw.includeAvatars===true};
 }
 

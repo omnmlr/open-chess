@@ -15,10 +15,14 @@ assessment. The host may request that game's review with the returned PGN.
 
 A Lichess public link is a complete locator. The documented Chess.com public
 API does not expose a general exact-game-ID endpoint, so the resolver needs a
-participant's public username to query the corresponding monthly archive. Never
-guess this information, choose an unrelated game, scrape the game page or use an
-undocumented endpoint. If an exact game is not found, ask for the completion
-month or the completed PGN. A Chess.com link alone is insufficient.
+participant's public username to query the corresponding monthly archive. Reuse
+a known exact-game participant from the conversation or permitted public search
+evidence if available. The UTC completion month is optional but useful for
+older games; never infer it from the game ID or start date. A link alone may
+not reveal the metadata. The local `needs_locator` response returns immediately
+without a job token, network request or provider admission; don't poll it.
+Ask one short question for a participant only if needed, or request the
+completed PGN. Never guess a participant, scrape or choose an unrelated game.
 
 Both services can return cached records. "Latest" here means the latest
 **published**, supported completed game within the stated lookup scope. If

@@ -226,9 +226,23 @@ rendering operations. Prefer them where advertised and appropriate.
   moves or claim a generic web link was analyzed.
 - If advertised, use `find_completed_chess_game` for one public game or the
   latest published completed game, then `get_completed_chess_game_status`
-  until ready. Exact Lichess public links work by ID; Chess.com requires a
-  participant's public username and preferably the UTC completion month to
-  locate the documented archive. For Lichess username-only lookup, the
+  until ready, **only if a retrieval actually started**. Exact Lichess
+  public links work by ID. For Chess.com, reuse a known participant's public
+  username from the conversation, a verified supplied export, or a
+  host-provided public search result clearly identifying this exact game.
+  Use the UTC completion month when it is reliably known, never infer it
+  from a game ID, its start date or unrelated matches. Without a known month,
+  a username enables a bounded search of the three newest published archives.
+  If no participant is known, first use ordinary permitted public search
+  where available; never scrape Chess.com, access private endpoints or invent
+  the locator. An exact link alone may not be discoverable. A
+  `needs_locator` response is a local preflight, not a running job, and
+  has no private token to poll. If lookup still cannot proceed, ask one
+  short question for a participant's username (and an approximate completion
+  date for older games), or ask for the completed game's PGN export. On
+  Android: open the game → More → Export PGN → Copy. On iOS: open Analysis
+  → Options → Share → Copy. [Official export help](https://support.chess.com/en/articles/8705305-how-do-i-get-a-pgn-of-my-game).
+  For Lichess username-only lookup, the
   newest qualifying game is selected from a tiny returned creation-date
   prefix, not a global latest completion-time guarantee. If no eligible
   finished standard game is found in that prefix, ask for an exact game

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "scope": "Actual loopback MCP and real resolver/helper; TCP transport adapter because private Unix listener is prohibited by managed host",
+  "requests": [
+    "https://api.chess.com/pub/player/erik/games/2009/10"
+  ],
+  "observations": [
+    {
+      "test": "link-only start",
+      "isError": false,
+      "status": "running",
+      "providerCalls": 0
+    },
+    {
+      "test": "link-only terminal",
+      "isError": false,
+      "status": "failed",
+      "code": "needs_locator",
+      "summary": "The documented archive needs a participant public username or completion month. Alternatively provide the completed PGN.",
+      "providerCalls": 0
+    },
+    {
+      "test": "helper http status",
+      "status": 429,
+      "action": "start"
+    },
+    {
+      "test": "immediate correction with verified username/month",
+      "isError": true,
+      "status": null,
+      "providerCalls": 0
+    },
+    {
+      "test": "verified metadata retry after cooldown",
+      "isError": false,
+      "status": "running"
+    },
+    {
+      "test": "verified metadata terminal",
+      "isError": false,
+      "status": "complete",
+      "code": null,
+      "game": {
+        "id": "daily/28103371",
+        "totalPlies": 178,
+        "completedAt": 1257011597000,
+        "result": "0-1",
+        "month": "2009-10"
+      },
+      "providerCalls": 1
+    }
+  ],
+  "catalog": {
+    "find": true,
+    "status": true,
+    "review": true
+  }
+}

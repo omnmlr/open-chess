@@ -5,6 +5,7 @@ import {createServer,request as httpRequest} from 'node:http';
 import {isAbsolute} from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {createHash,randomBytes} from 'node:crypto';
+import {chesscomGameLocatorPreflight,CHESSCOM_LOCATOR_HELP} from './public-game-locator.mjs';
 
 const JOB_TTL=10*60_000,MAX_JOBS=4,JOB_TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const tokenHash=(token)=>createHash('sha256').update(token).digest('hex');
@@ -164,7 +165,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       const preview=presentation?{...presentation,white:noAvatar(presentation.white),black:noAvatar(presentation.black)}:undefined;
       json(res,200,{kind:'public-game-job',status:'complete',jobToken:raw.jobToken,game:{platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness,...(preview?{presentation:preview}:{})},summary:'One completed public game is ready for retrospective review. Use its exact private retrieval token; the game itself has been legally validated.'});return;
     }
-    const summary=entry.status==='running'?'Still retrieving this one completed public game.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?'The documented archive needs a participant public username or completion month. Alternatively provide the completed PGN.':entry.code==='provider_rate_limited'?'Provider rate limited retrieval; wait for the indicated interval.':entry.code==='no_eligible_prefix'?'No eligible completed standard game in the bounded returned Lichess prefix. Provide the exact completed-game link or use the full history archive.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
+    const summary=entry.status==='running'?'Still retrieving this one completed public game.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?CHESSCOM_LOCATOR_HELP:entry.code==='provider_rate_limited'?'Provider rate limited retrieval; wait for the indicated interval.':entry.code==='no_eligible_prefix'?'No eligible completed standard game in the bounded returned Lichess prefix. Provide the exact completed-game link or use the full history archive.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
     json(res,200,{kind:'public-game-job',status:entry.status,jobToken:raw.jobToken,code:entry.code,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:entry.status==='running'?3:null,summary});
   }
   function getJob(raw,res,{cancel=false,evidence=false}={}){
@@ -238,6 +239,8 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       if(typeof resolvePublicGame!=='function'){json(res,404,{error:'Public game retrieval is not configured.'});return;}
       if(req.url!=='/game/start'){getGameJob(raw,res,{cancel:req.url.endsWith('/cancel'),evidence:req.url.endsWith('/evidence')});return;}
       let args;try{args=parseGameArgs(raw);}catch{json(res,400,{error:'Provide a public game locator or username.'});return;}
+      const preflight=chesscomGameLocatorPreflight(args);
+      if(preflight){json(res,200,preflight);return;}
       cleanJobs();
       if(active||careerArchive?.busy||now()-last<30_000||jobs.size>=MAX_JOBS||careerArchive?.retryUntil(args.platform)!=null){json(res,429,{error:'Public retrieval is busy or provider cooldown is active; retry later.'});return;}
       json(res,202,beginGameJob(args));return;

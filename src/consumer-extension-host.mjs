@@ -5,6 +5,7 @@
  */
 import {readFileSync} from 'node:fs';
 import {ConsumerLearningError} from './consumer-learning.mjs';
+import {chesscomGameLocatorPreflight} from './public-game-locator.mjs';
 
 const MIME='text/html;profile=mcp-app';
 const TEXT_LIMIT=7_000;
@@ -37,9 +38,9 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
     resources.add(uri);
     server.registerResource(name,uri,{title,mimeType:MIME},async()=>({contents:[{uri,mimeType:MIME,text:html,_meta:appMeta}]}));
   };
-  const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,readOnly=true,destructive=false,run,textResult,textLimit=TEXT_LIMIT})=>{
+  const registerTool=({name,title,description,inputSchema,resourceUri,cost='light',idempotent=true,widget=false,readOnly=true,destructive=false,run,preflight,textResult,textLimit=TEXT_LIMIT})=>{
     if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||tools.has(name)||typeof run!=='function'||
-      !['light','engine','network','poll'].includes(cost)||!Number.isSafeInteger(textLimit)||textLimit<1||textLimit>24_000||resourceUri&&!resources.has(resourceUri))
+      !['light','engine','network','poll'].includes(cost)||(preflight!==undefined&&(name!=='find_completed_chess_game'||cost!=='network'||preflight!==chesscomGameLocatorPreflight))||!Number.isSafeInteger(textLimit)||textLimit<1||textLimit>24_000||resourceUri&&!resources.has(resourceUri))
       throw new TypeError('Invalid OpenChess extension tool.');
     tools.add(name);
     const meta=resourceUri?{ui:{resourceUri,...(widget?{visibility:['model','app']}:{} )},
@@ -48,12 +49,19 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
       title,readOnlyHint:readOnly,destructiveHint:destructive,idempotentHint:idempotent,openWorldHint:cost==='network',
     },...(meta?{_meta:meta}:{})},async(args,extra)=>{
       if(signal.aborted||extra?.signal?.aborted)return error('This OpenChess request was cancelled.');
-      const acquired=admit(cost);
-      if(!acquired)return error(cost==='engine'?engineAdmissionText():cost==='network'?'Public history retrieval is busy. Retry shortly or provide completed game records.':'OpenChess is at its learning or insights limit. Try again shortly.');
+      // Only this registered, pure locator preflight can return a local
+      // terminal result without acquiring a scarce provider slot. No
+      // arbitrary capability may downgrade a network operation to light.
+      // Ordinary light and HTTP quotas still apply.
+      let local;
+      try{local=preflight?.(args);}catch{return error('OpenChess could not safely validate that request.');}
+      const effectiveCost=local==null?cost:'light';
+      const acquired=admit(effectiveCost);
+      if(!acquired)return error(effectiveCost==='engine'?engineAdmissionText():effectiveCost==='network'?'Public history retrieval is busy. Retry shortly or provide completed game records.':'OpenChess is at its learning or insights limit. Try again shortly.');
       try{
-        const timeout=AbortSignal.timeout(cost==='light'?4_000:cost==='poll'?10_500:12_000);
+        const timeout=AbortSignal.timeout(effectiveCost==='light'?4_000:effectiveCost==='poll'?10_500:12_000);
         const safeSignal=AbortSignal.any([signal,timeout,...(extra?.signal?[extra.signal]:[])]);
-        const result=await run(args,{...context,signal:safeSignal,acquireBackgroundEngine:()=>admit('engine-background')});
+        const result=local??await run(args,{...context,signal:safeSignal,acquireBackgroundEngine:()=>admit('engine-background')});
         if(safeSignal.aborted)return error('The operation was cancelled or its time budget expired.');
         if(!result||Array.isArray(result)||typeof result!=='object'||Buffer.byteLength(JSON.stringify(result))>RESULT_LIMIT)
           return error('OpenChess could not return bounded evidence for this request. Try a smaller page or input.');
