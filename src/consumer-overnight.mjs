@@ -44,11 +44,59 @@ function pgnReport({pgn,player,from,through,timeClasses,filters}){
   const report=buildCareerReport({games,player,from,through,timeClasses});
   return {...report,...(filters?{filters}:{}),importCoverage:{scope:'caller-supplied completed PGN sample; not verified provider account',received:parsed.games.length,rejected:parsed.rejected.length}};
 }
-// Preserve the actual controller's cadence in plain text for hosts that do
-// not expose structuredContent. Don't make the conversation wait for a polling
-// loop or prescribe polls for terminal or paused jobs.
-const jobPollGuidance=r=>Number.isSafeInteger(r.pollAfterSeconds)&&r.pollAfterSeconds>0
+// Progress comes from the controller's measured evidence, never from a
+// requested budget or guessed number of games. Keep unknown ETA explicit.
+const phaseAliases=new Map([
+  ['running','active'],['active','active'],['importing','active'],
+  ['queued','queued'],['waiting-engine','waiting-engine'],['waiting-provider','waiting-provider'],
+  ['paused','paused'],['interrupted','interrupted'],['partial','interrupted'],
+  ['stopped','interrupted'],['timed-out','interrupted'],['stalled','stalled'],
+  ['complete','complete'],['completed','complete'],['failed','failed'],
+  ['cancelled','cancelled'],['canceled','cancelled'],
+]);
+const activePhases=new Set(['active','queued','waiting-engine','waiting-provider','stalled']);
+const phaseLabels={
+  active:'Processing',queued:'Queued; not necessarily processing yet',
+  'waiting-engine':'Waiting for shared engine capacity',
+  'waiting-provider':'Waiting for the data provider',
+  paused:'Paused; not processing',interrupted:'Stopped or interrupted; not currently processing',
+  stalled:'No recent verified advancement; check the existing operation',
+  complete:'Completed for the stated scope',failed:'Failed; check the retained checkpoint',
+  cancelled:'Cancelled; no further processing',
+};
+const numeric=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+const count=n=>Number.isSafeInteger(n)&&n>=0;
+const phaseFor=r=>phaseAliases.get(r.operationProgress?.phase)??phaseAliases.get(r.status??r.jobStatus);
+const duration=s=>s<60?Math.max(1,Math.ceil(s))+' seconds':
+  s<3600?Math.ceil(s/60)+' minutes':Math.ceil(s/3600*10)/10+' hours';
+const jobPollGuidance=r=>activePhases.has(phaseFor(r))&&Number.isSafeInteger(r.pollAfterSeconds)&&r.pollAfterSeconds>0
   ?`Check status again in about ${r.pollAfterSeconds} seconds or later when useful. You can discuss other chess questions and available evidence while waiting.`:null;
+function jobProgressText(r){
+  const p=r.operationProgress??{},phase=phaseFor(r);
+  if(!phase)return null; // e.g. needs_locator, unavailable, or an unrelated result
+  const lines=[phaseLabels[phase]+'.'];
+  const unit=typeof p.unit==='string'&&/^[a-z][a-z -]{0,35}$/i.test(p.unit)?p.unit:null;
+  if(unit&&count(p.completedUnits)){
+    const known=count(p.totalUnits)&&p.totalUnits>=p.completedUnits;
+    lines.push(known?`${p.completedUnits} of ${p.totalUnits} ${unit} processed.`:`${p.completedUnits} ${unit} processed; total work is not known.`);
+  }
+  if(activePhases.has(phase)){
+    // A completion estimate during a queue or a wait is not reliable even
+    // if a worker measured the remaining active processing time.
+    const eta=phase==='active'&&numeric(p.etaSeconds)&&p.etaSeconds>0&&
+      numeric(p.observedRatePerSecond)&&p.observedRatePerSecond>0&&count(p.totalUnits)&&
+      count(p.completedUnits)&&p.totalUnits>p.completedUnits?p.etaSeconds:null;
+    if(eta!==null) lines.push(`Estimated remaining time: about ${duration(eta)} if measured throughput and queue conditions hold; this is not a guarantee.`);
+    else {
+      lines.push('Completion time is not reliably estimable yet.');
+      if(numeric(p.remainingProcessingSeconds)&&p.remainingProcessingSeconds>0&&numeric(p.observedRatePerSecond)&&p.observedRatePerSecond>0)
+        lines.push(`About ${duration(p.remainingProcessingSeconds)} of active processing remains at the measured rate, excluding unknown waiting time.`);
+    }
+  }
+  if(r.canResume===true&&!activePhases.has(phase))lines.push('The existing operation can be resumed from its saved checkpoint when requested.');
+  return lines.join(' ');
+}
+const jobTextWithProgress=(r,...extra)=>[r.summary,jobPollGuidance(r),jobProgressText(r),...extra].filter(Boolean).join('\n');
 function careerText(r){
   const o=r.overall??{};
   const lines=[`${r.coverage?.eligibleGames??o.games??0} eligible completed games; ${o.wins??0} wins, ${o.draws??0} draws, ${o.losses??0} losses.`];
@@ -215,18 +263,18 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       },textResult:careerText});
     if(publicHistoryJobs&&['gameStart','gameStatus','gameCancel','gameEvidence'].every(k=>typeof publicHistoryJobs[k]==='function')){
       const gameJobSchema=schema({jobToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)});
-      const gameText=r=>[r.summary,r.game?.selection?.qualification??null,r.jobToken?'For the assistant: keep this exact private retrieval token; do not display it. '+r.jobToken:null].filter(Boolean).join('\n');
+      const gameText=r=>jobTextWithProgress(r,r.game?.selection?.qualification??null,r.jobToken?'For the assistant: keep this exact private retrieval token; do not display it. '+r.jobToken:null);
       registerTool({name:'find_completed_chess_game',title:'Find one completed game for review',description:'Retrieve one selected public completed Lichess or Chess.com game or a newest qualifying published completed game for a public username within the returned bounded source scan. Lichess examines a tiny creation-date-ordered prefix, not global latest completion time. For an exact Lichess link use the public eight-character game ID; for Chess.com a participant public username is required; use the UTC completion month YYYY-MM when reliably known. Reuse a known same-game participant or permitted exact-link public search evidence before asking the user. Without a username this tool returns needs_locator with no job token; do not poll. Ask for one public username or the completed PGN only if evidence is unavailable. Never guess or scrape. No private account. Set includeAvatars:true only if the user explicitly requests public player photos for a graphic; provider-supported bounded images are optional. Only if retrieval starts, check status and pass the private retrieval token to review or the same-game optional visual.',inputSchema:schema({platform:z.enum(['lichess','chess.com']),game:z.string().min(1).max(256).optional(),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/).optional(),yearMonth:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),includeAvatars:z.boolean().optional(),permitted}),cost:'network',readOnly:false,idempotent:false,preflight:chesscomGameLocatorPreflight,run:publicHistoryJobs.gameStart,textResult:gameText});
       registerTool({name:'get_completed_chess_game_status',title:'Check completed-game retrieval',description:'Poll the exact private retrieval token after the suggested interval. When complete it identifies the legal completed game; never display the token or assume the provider’s latest published record is real-time.',inputSchema:gameJobSchema,cost:'poll',run:publicHistoryJobs.gameStatus,textResult:gameText});
-      registerTool({name:'cancel_completed_chess_game_lookup',title:'Cancel one completed-game lookup',description:'Cancel the requested lookup or remove its temporary game copy, not the provider game itself.',inputSchema:gameJobSchema,readOnly:false,run:publicHistoryJobs.gameCancel,textResult:r=>r.summary});
+      registerTool({name:'cancel_completed_chess_game_lookup',title:'Cancel one completed-game lookup',description:'Cancel the requested lookup or remove its temporary game copy, not the provider game itself.',inputSchema:gameJobSchema,readOnly:false,run:publicHistoryJobs.gameCancel,textResult:jobTextWithProgress});
     }
     if(publicHistoryJobs){registerTool({name:'analyze_public_chess_history',title:'Retrieve and analyze selected recent public chess games',description:'Only after the user chooses an explicit public Lichess or Chess.com username, fetch a quick bounded sample of completed standard games. Use latestLimit for a bounded newest-qualifying overall sample (up to 100), or perPoolLimit and timeClasses as per-class caps. Lichess uses one unfiltered raw prefix and local quotas; classes may underfill and are not backfilled. Check returned raw and eligible coverage. For the entire career use start_full_chess_history if available, rather than pretending this sample is complete. No private accounts, passwords, arbitrary URLs or live games.'+(publicHistoryEngine?' Use engineSample:true when the user wants engine evidence. For engine snapshots request at most 40 games total; use a larger statistics-only job separately if needed. After the job completes call analyze_public_history_positions with the exact token; never claim every move was reviewed.':''),
       inputSchema:schema({platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),latestLimit:z.number().int().min(1).max(100).optional(),perPoolLimit:z.number().int().min(1).max(100).optional(),
         timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(2).optional(),since:epoch.optional(),through:epoch.optional(),...(publicHistoryEngine?{engineSample:z.literal(true).optional()}:{}),permitted}),
-      cost:'network',idempotent:false,readOnly:false,run:publicHistoryJobs.start,textResult:r=>r.summary+'\nFor the assistant: keep this private continuation token exactly, do not display it to the player: '+r.jobToken});
+      cost:'network',idempotent:false,readOnly:false,run:publicHistoryJobs.start,textResult:r=>jobTextWithProgress(r,r.jobToken?'For the assistant: keep this private continuation token exactly, do not display it to the player: '+r.jobToken:null)});
       const jobSchema=schema({jobToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)});
       registerTool({name:'get_public_chess_history',title:'Check completed-game analysis progress or results',description:'Poll the exact opaque token returned by analyze_public_chess_history after its suggested interval. No result is complete until returned by this tool.',
-        inputSchema:jobSchema,cost:'poll',run:publicHistoryJobs.status,textResult:r=>r.kind==='career-insights'?careerText(r)+(r.engineSampleAvailable?'\nA private engine sample is available. If requested, call analyze_public_history_positions with the existing job token.':''):r.summary});
+        inputSchema:jobSchema,cost:'poll',run:publicHistoryJobs.status,textResult:r=>r.kind==='career-insights'?careerText(r)+(r.engineSampleAvailable?'\nA private engine sample is available. If requested, call analyze_public_history_positions with the existing job token.':''):jobTextWithProgress(r)});
       if(publicHistoryEngine&&typeof publicHistoryJobs.evidence==='function'){
         async function publicEngineInputs(jobToken,ctx){
           const saved=await publicHistoryJobs.evidence({jobToken},ctx);
@@ -250,10 +298,10 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
           },textResult:learningText});
       }
       registerTool({name:'cancel_public_chess_history',title:'Cancel a pending public game import',description:'Cancel this specific temporary public-data job when the user asks to stop. It does not delete any chess account or external record.',
-        inputSchema:jobSchema,readOnly:false,idempotent:true,run:publicHistoryJobs.cancel,textResult:r=>r.summary});
+        inputSchema:jobSchema,readOnly:false,idempotent:true,run:publicHistoryJobs.cancel,textResult:jobTextWithProgress});
     }
     if(publicHistoryJobs&&['archiveStart','archiveStatus','archiveResume','archiveRefresh','archiveCancel','archiveReport','archiveDelete'].every(k=>typeof publicHistoryJobs[k]==='function')){
-      const jobText=r=>[r.summary,jobPollGuidance(r),r.jobToken?'For the assistant: preserve the opaque archive continuation exactly; do not display it to the user. '+r.jobToken:null].filter(Boolean).join('\n');
+      const jobText=r=>jobTextWithProgress(r,r.jobToken?'For the assistant: preserve the opaque archive continuation exactly; do not display it to the user. '+r.jobToken:null);
       registerTool({name:'start_full_chess_history',title:'Synchronize a complete public chess career',description:'Start a resumable background synchronization of all available completed standard public games for the explicitly chosen Lichess or Chess.com username. This stores bounded local archive data for subsequent reports, not a private account. Provide the exact opaque continuation to status and report tools. Keep reporting partial coverage until complete. No fixed game-count cap.',inputSchema:schema(publicArchiveStart),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.archiveStart,textResult:jobText});
       registerTool({name:'get_full_chess_history_status',title:'Check full career synchronization progress',description:'Check how many games are committed, whether work is running or paused, and whether coverage is complete. Use the exact archive continuation.',inputSchema:schema(archiveStatus),cost:'poll',run:publicHistoryJobs.archiveStatus,textResult:jobText});
       registerTool({name:'resume_full_chess_history',title:'Resume full career synchronization',description:'Continue from durable provider checkpoint after a pause or interruption. Do not create overlapping imports.',inputSchema:schema(archiveStatus),cost:'network',readOnly:false,idempotent:false,run:publicHistoryJobs.archiveResume,textResult:jobText});
@@ -316,7 +364,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
           const careerAnalysisJobToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
           const lane={read:(scope,ctx)=>publicHistoryJobs.archiveEngineProgress(scope,ctx),
             sample:(scope,ctx,options)=>fullArchiveSample(scope,ctx,true,options)};
-          const backgroundText=r=>[r.summary,jobPollGuidance(r),r.limitation].filter(Boolean).join(' ');
+          const backgroundText=r=>jobTextWithProgress(r,r.limitation);
           registerTool({name:'start_full_history_analysis',title:'Start bounded background engine sampling of a synced chess career',
             description:'Only when the user explicitly asks to run a progressive engine investigation on a completed synchronized archive. Automatically traverses bounded pages using the shared engine admission; no provider fetch. Default up to four pages/16 game slots; choose at most eight pages/32 game slots and a five-minute session. Each page samples moves, not exhaustive game analysis. Resume after pause or explicitly start another bounded sample from the same durable scope when the temporary job ends or the service restarts. Returns actual progress and a private analysis job token; no dashboard.',
             inputSchema:schema({...archiveEngineQuery,permitted,maxPages:z.number().int().min(1).max(CAREER_BACKGROUND_LIMITS.maxPages).optional(),maxGames:z.number().int().min(1).max(CAREER_BACKGROUND_LIMITS.maxGames).optional()}),
@@ -384,7 +432,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       return lines.join('\n');
     };
     const reviewJobToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-    const reviewJobText=r=>[r.summary,jobPollGuidance(r),r.review?premiumText(r.review):null].filter(Boolean).join('\n');
+    const reviewJobText=r=>jobTextWithProgress(r,r.review?premiumText(r.review):null);
     registerTool({name:'start_chess_game_review',title:'Start a full completed-game review in the background',description:'Preferred for reviewing an entire completed game. Choose one supplied completed PGN, exact resolved public game token, or private prior review continuation. The service automatically reviews both players in bounded pages using the same shared engine quota, with foreground work prioritized. Check status for actual progress and partial evidence; do not claim completion until reported. No dashboard or account required.',inputSchema:schema({...premiumSource,pageSize:z.number().int().min(1).max(8).optional(),verifySpecialMoves:z.boolean().optional()}),cost:'light',readOnly:false,idempotent:false,textLimit:24_000,run:async(args,ctx)=>{
       const input=await premiumInput(args,ctx);const {signal,...runtime}=engineRuntime(ctx,16_000);
       return reviewJobs.start(input,runtime,ctx.acquireBackgroundEngine);
@@ -404,13 +452,13 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
     registerTool({name:'review_completed_game_page',title:'Review every move of a completed chess game in pages',description:'Compare the played move against actual Stockfish from the same root, including bounded estimates and concrete critical moments. Start at ply 1 and continue at nextPly until complete; never claim an unreviewed page.',
       inputSchema:schema({pgn:z.string().min(1).max(24_000),fromPly:z.number().int().min(1).max(1000).optional(),pageSize:z.number().int().min(1).max(8).optional(),permitted}),
       cost:'engine',run:(args,ctx)=>reviewCompletedGamePage(args,engineRuntime(ctx)),textResult:r=>[r.summary,...(r.criticalMoments??[]).slice(0,8).map(x=>`Ply ${x.ply} ${x.san}: ${x.kind}; alternative ${x.bestSan??'not established'}.`)].join('\n')});
-    registerTool({name:'analyze_deep_position',title:'Compare several legal Stockfish variations',description:'Inspect a permitted offline position with MultiPV and explain concrete board features, candidate lines, exact rule events and uncertainty. This is bounded engine evidence, not a guaranteed deep search.',
+    registerTool({name:'analyze_deep_position',title:'Compare several legal Stockfish variations',description:'For a difficult offline puzzle, forced mate or competing candidate moves, inspect a permitted offline position with MultiPV and explain concrete board features, candidate lines, exact rule events and uncertainty. This is bounded engine evidence, not a guaranteed deep search.',
       inputSchema:schema({fen:fen.optional(),moves:z.array(move).max(512).optional(),multiPv:z.number().int().min(1).max(5).optional(),permitted}),
       cost:'engine',run:(args,ctx)=>analyzeDeepPosition(args,engineRuntime(ctx,16_000)),textResult:r=>[r.summary,...(r.alternatives??[]).map(x=>`#${x.rank}: ${x.sanLine?.join(' ')??'unavailable'}`)].join('\n')});
     registerTool({name:'prepare_opening_from_games',title:'Prepare an opening from completed game continuations',description:'Find the actual recorded continuations and historical results at an exact opening position, including transposed move orders, optionally filter by the selected player/color. Frequencies are descriptive, not engine recommendations. Supply only permitted completed games.',
       inputSchema:schema({pgn:z.string().min(1).max(24_000),fen:fen.optional(),moves:z.array(move).max(64).optional(),player:z.string().min(1).max(128).optional(),playerColor:z.enum(['white','black','both']).optional(),onTurn:z.enum(['any','player','opponent']).optional(),maxOpeningPlies:z.number().int().min(1).max(64).optional(),limit:z.number().int().min(1).max(12).optional(),permitted}),
       run:prepareOpeningFromGames,textResult:r=>[r.summary,...r.observedContinuations.map(x=>JSON.stringify(x)),r.limitations].filter(Boolean).join('\n')});
-    registerTool({name:'probe_three_piece_endgame',title:'Solve a supported three-piece endgame offline',description:'Exact local Syzygy reference for K+P, K+R or K+Q versus king. Explain zero-clock WDL and rounded distance to zeroing, not mate; nonzero clock and repetition limits are explicit. No external lookup.',
+    registerTool({name:'probe_three_piece_endgame',title:'Solve a supported three-piece endgame offline',description:'Use when a permitted offline position matches the supported material. Exact local Syzygy reference for K+P, K+R or K+Q versus king. Explain zero-clock WDL and rounded distance to zeroing, not mate; nonzero clock and repetition limits are explicit. No external lookup.',
       inputSchema:schema({fen,moves:z.array(move).max(512).optional(),permitted}),run:probeThreePieceEndgame,textResult:r=>r.summary});
     registerTool({name:'list_teaching_games',title:'Find a classic game to study',description:'Find complete sourced historical games by teaching theme or player. Use show_teaching_game for the actual replay and lesson.',inputSchema:schema({query:z.string().max(80).optional(),theme:z.enum(TEACHING_GAME_THEMES).optional(),difficulty:z.enum(TEACHING_GAME_DIFFICULTIES).optional(),limit:z.number().int().min(1).max(5).optional()}),run:listTeachingGames,textResult:r=>JSON.stringify(r)});
     registerTool({name:'show_teaching_game',title:'Replay a classic teaching game',description:'Show a verified historical game with legal replay and source-backed reflection prompts.',inputSchema:schema({id:z.string().min(1).max(96)}),resourceUri:BOARD,run:getTeachingGame,textResult:r=>r.summary});
