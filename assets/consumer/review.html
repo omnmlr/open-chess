@@ -163,8 +163,8 @@
 
   /* Board-first design: retain all move/clock and MCP behavior, reduce interface chrome. */
   :root{--paper:#fff;--card:#f7f8fa;--ink:#17181b;--muted:#62666e;--line:#e4e6eb;--accent:#25364a;--focus:#315b91;--bright:#eef0f3;--tile-l:#eeeff1;--tile-d:#929aa6;--trace:#d9c58f;--selection:#b6cdeb}
-  :root[data-theme=dark]{--paper:#121315;--card:#1a1c20;--ink:#f4f4f5;--muted:#b1b5be;--line:#303238;--accent:#dce5ef;--focus:#99bde7;--bright:#25282e;--gain:#91d3a4;--loss:#f0a2a2}
-  @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#121315;--card:#1a1c20;--ink:#f4f4f5;--muted:#b1b5be;--line:#303238;--accent:#dce5ef;--focus:#99bde7;--bright:#25282e;--gain:#91d3a4;--loss:#f0a2a2}}
+  :root[data-theme=dark]{--paper:#000000;--card:#121212;--ink:#ffffff;--muted:#a1a1aa;--line:#222222;--accent:#ffffff;--focus:#99bde7;--bright:#121212;--gain:#91d3a4;--loss:#f0a2a2}
+  @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#000000;--card:#121212;--ink:#ffffff;--muted:#a1a1aa;--line:#222222;--accent:#ffffff;--focus:#99bde7;--bright:#121212;--gain:#91d3a4;--loss:#f0a2a2}}
   html,body{font-size:14px;line-height:1.55}body{padding:2px}
   .shell{max-width:860px;padding:clamp(14px,3.8vw,26px);border-radius:16px;max-height:none;overflow:visible}
   .headline{gap:11px}.badge{flex-basis:38px;height:38px;border:0;border-radius:10px}.badge svg{width:38px;height:38px}
