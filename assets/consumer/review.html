@@ -160,6 +160,48 @@
   #branchNote{font-size:12px;color:var(--muted);margin:6px 0}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   .screen-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+  /* Board-first design: retain all move/clock and MCP behavior, reduce interface chrome. */
+  :root{--paper:#fff;--card:#f7f8fa;--ink:#17181b;--muted:#62666e;--line:#e4e6eb;--accent:#25364a;--focus:#315b91;--bright:#eef0f3;--tile-l:#eeeff1;--tile-d:#929aa6;--trace:#d9c58f;--selection:#b6cdeb}
+  :root[data-theme=dark]{--paper:#121315;--card:#1a1c20;--ink:#f4f4f5;--muted:#b1b5be;--line:#303238;--accent:#dce5ef;--focus:#99bde7;--bright:#25282e;--gain:#91d3a4;--loss:#f0a2a2}
+  @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#121315;--card:#1a1c20;--ink:#f4f4f5;--muted:#b1b5be;--line:#303238;--accent:#dce5ef;--focus:#99bde7;--bright:#25282e;--gain:#91d3a4;--loss:#f0a2a2}}
+  html,body{font-size:14px;line-height:1.55}body{padding:2px}
+  .shell{max-width:860px;padding:clamp(14px,3.8vw,26px);border-radius:16px;max-height:1560px;overflow:auto;overscroll-behavior:contain}
+  .headline{gap:11px}.badge{flex-basis:38px;height:38px;border:0;border-radius:10px}.badge svg{width:38px;height:38px}
+  .brand{font-size:11px;text-transform:none;letter-spacing:.015em;font-weight:550}
+  h1{font-size:clamp(22px,5vw,29px);letter-spacing:-.04em}
+  .source{font-size:12px;margin:10px 0 16px}
+  .review{gap:18px}.board-head{margin-bottom:7px}.board-head strong{font-size:14px}
+  .board{border:0;border-radius:7px;box-shadow:0 0 0 1px var(--line)}
+  .piece{width:90%;height:90%}
+  button:not(.square){border-radius:7px;font-size:13px;font-weight:570;background:transparent}
+  .controls{gap:3px;margin-top:8px}.controls button{border-color:transparent;background:var(--card)}
+  .controls button:disabled{opacity:.42}.arrow{font-size:20px}
+  .info,.lesson,.teaching-panel,.chart-section{border:0;border-radius:0;background:transparent;padding:0}
+  .info{padding:4px 0 10px}.lesson,.teaching-panel,.chart-section{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+  .lesson h2{font-size:22px;letter-spacing:-.035em}.lesson-progress{font-size:12px}
+  .clock-panel{padding:0 0 9px;margin:0 0 8px;background:transparent;border:0;border-radius:0;gap:6px}
+  .clock-header strong{font-size:12px}.clock-face{border:0;background:var(--card);border-radius:8px;padding:6px 10px}
+  .clock-face[data-active=true]{box-shadow:inset 0 0 0 1px var(--focus)}.clock-face strong{font-size:clamp(24px,6vw,32px);line-height:1.05}
+  .clock-actions{gap:5px}.clock-actions button{min-height:44px}
+  .clock-settings>summary,.clock-help>summary{min-height:32px}
+  #clockStatus,#engineTime,#clockPolicy{font-size:11px}
+  .training-actions button{border-color:var(--line)}
+  .timeline{max-height:none;overflow:visible;scrollbar-gutter:auto;display:flex;flex-wrap:wrap;gap:4px;padding:0}
+  .timeline button{flex:0 1 auto;min-width:49px;min-height:44px;border:0;background:transparent;padding:4px 9px;font-size:13px}
+  .timeline button[aria-current=true]{background:var(--bright);box-shadow:inset 0 0 0 1px var(--focus)}
+  .subtitle{font-size:11px;letter-spacing:.055em;font-weight:650;margin-top:13px}
+  .variation-move{background:var(--card);border:0;padding:4px 7px}
+  .teaching-moments{max-height:none;overflow:visible;gap:4px}
+  .teaching-moments button{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}
+  .teaching-moments button[aria-current=true]{background:var(--bright);border-radius:6px;padding:10px}
+  .teaching-source{margin:0;color:var(--muted);font-size:12px}
+  .teaching-source summary{font-size:12px;color:var(--muted);min-height:36px}
+  .teaching-source a{color:var(--focus);overflow-wrap:anywhere}
+  #teachingExplanation{border:0;padding:0}
+  .score-plot path{stroke:var(--focus);stroke-width:2}
+  .summary,.credit{font-size:12px;line-height:1.55}
+  @media(max-width:350px){.shell{padding:12px}.controls button{font-size:11px;padding:4px}.headline{gap:8px}.board-head button{font-size:12px}}
 </style>
 </head>
 <body>
@@ -267,7 +309,7 @@
         <p id="lessonStatus" class="summary" role="status"></p>
       </section>
       <section class="teaching-panel" id="teachingPanel" hidden aria-labelledby="teachingTitle">
-        <h2 id="teachingTitle">Teaching moments</h2><p id="teachingSource" class="teaching-evidence"></p>
+        <h2 id="teachingTitle">Teaching moments</h2><details class="teaching-source"><summary>About this game &amp; source</summary><p id="teachingSource" class="teaching-evidence"></p></details>
         <div class="teaching-moments" id="teachingMoments" role="group" aria-label="Select a teaching moment"></div>
         <h3 id="teachingMomentTitle"></h3><p id="teachingQuestion"></p>
         <details id="teachingExplanation" hidden><summary>Reveal the explanation</summary><p id="teachingReason"></p><p id="teachingEvidence" class="teaching-evidence"></p></details>
@@ -564,7 +606,7 @@
     byId('teachingSource').textContent=data.teachingSource||'Historical replay · no engine evaluation claimed.';
     const list=byId('teachingMoments'),previous=document.activeElement,focused=list.contains(previous)?Array.from(list.children).indexOf(previous):-1;
     list.replaceChildren(...data.lessonMoments.map(m=>{
-      const b=document.createElement('button');b.type='button';b.textContent='Ply '+m.ply+' · '+m.title;
+      const b=document.createElement('button');b.type='button';b.textContent=m.title+' · Move '+Math.ceil(m.ply/2);
       if(m.ply===active.ply)b.setAttribute('aria-current','true');b.addEventListener('click',()=>select(data.rows.findIndex(r=>r.ply===m.ply)));return b;
     }));
     if(focused>=0)list.children[focused]?.focus();
