@@ -612,22 +612,22 @@ function showSkills(s){
  }
  if(missing.length){const details=textEl('details',undefined,'details');details.append(textEl('summary','Insufficient evidence · '+missing.length+' '+(missing.length===1?'skill':'skills')),wrap('details-list',...missing));root.append(details);}
 }
-let anonymous=false,reportName='';
+let anonymous=true,reportName='';
 function showWrapped(s){
  const root=byId('wrapped'),full=fullArchiveOf(s),w=full?{...full.overall,period:full.period,openings:full.openings,
   color:full.colors,streaks:full.streaks,ratingSeries:objects(full.pools,36).filter(p=>Array.isArray(p.ratings)&&p.ratings.length).map(p=>({...p,points:p.ratings}))}:s.wrapped??{};root.replaceChildren();
  if(integer(w.games)===null){root.append(empty('No retrospective is available for this period.'));return;}
  const period=[day(w.period?.from),day(w.period?.through)].filter(Boolean).join(' — ');
- const card=wrap('poster',textEl('p','OpenChess / Chess wrapped','kicker'),textEl('h2','Your chess, in review.'),textEl('p',reportName||'Player','poster-name'),textEl('p',period||'Reported games','period'));
+ const card=wrap('poster',textEl('p','OpenChess / Chess wrapped','kicker'),textEl('h2','Your chess, in review.'),textEl('p',anonymous?'Anonymous player':reportName||'Player','poster-name'),textEl('p',period||'Reported games','period'));
  const stats=wrap('poster-grid');
  const statistics=[['Games',w.games],['Moves',w.moves],['Longest win streak',w.streaks?.longestWin],['Average moves',w.averageMoves]];
  if(full&&integer(w.streaks?.longestWin)===null)statistics[2]=['Win rate',w.games>0?100*w.wins/w.games:null];
  for(const [label,value] of statistics)if(finite(value)!==null)stats.append(wrap('stack',textEl('p',label==='Win rate'?pc(value):fmt(value,1),'big'),textEl('p',label,'caption')));
  card.append(stats,wrap('poster-rule',counts(w)),textEl('p',full?'Based on completed games saved in this archive; it may not cover all games played.':'Based on eligible completed games. Streaks reflect the supplied sample only.','caption'));root.append(card);
- const name=card.children[2],share=textEl('textarea',undefined,'share-summary'),privacy=textEl('button','Hide player name'),copy=textEl('button','Copy summary'),shareStatus=textEl('p','Screenshot the card to share its visual design. Review visible dates and details first; hiding the name does not anonymize the underlying game records.','sub');
+ const name=card.children[2],share=textEl('textarea',undefined,'share-summary'),privacy=textEl('button',anonymous?'Show player name':'Hide player name'),copy=textEl('button','Copy summary'),shareStatus=textEl('p','Screenshot the card to share its visual design. Review visible dates and details first; hiding the name does not anonymize the underlying game records.','sub');
  shareStatus.setAttribute('role','status');share.readOnly=true;share.rows=8;share.setAttribute('aria-label','Shareable text summary');
  const shareDetails=textEl('details',undefined,'details share-details');shareDetails.append(textEl('summary','View text summary'),share);
- privacy.type=copy.type='button';privacy.setAttribute('aria-pressed','false');
+ privacy.type=copy.type='button';privacy.setAttribute('aria-pressed',String(!anonymous));
  function shareText(){
   share.value=['OpenChess · Chess Wrapped',anonymous?'':reportName,period,
    fmt(w.games)+' games · '+fmt(w.moves)+' moves',validCounts(w)?fmt(w.wins)+' wins · '+fmt(w.draws)+' draws · '+fmt(w.losses)+' losses':'',
@@ -638,7 +638,7 @@ function showWrapped(s){
   name.textContent=anonymous?'Anonymous player':reportName||'Player';
   byId('title').textContent=anonymous?'Anonymous player · Insights':reportName?reportName+' · Insights':'Player insights';
   privacy.textContent=anonymous?'Show player name':'Hide player name';
-  privacy.setAttribute('aria-pressed',String(anonymous));shareText();size();
+  privacy.setAttribute('aria-pressed',String(!anonymous));shareText();size();
  });
  copy.addEventListener('click',async()=>{
   try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(share.value);shareStatus.textContent='Summary copied. No data was uploaded.';}
@@ -927,7 +927,7 @@ function clearReport(){
  byId('content').hidden=true;byId('learningContent').hidden=true;
  for(const panel of Object.keys(tabs))byId(panel).replaceChildren();
  byId('limits').replaceChildren();byId('learningReport').replaceChildren();byId('compareTab').hidden=false;
- reportName='';anonymous=false;
+ reportName='';anonymous=true;
 }
 function fail(message){clearReport();byId('status').hidden=false;byId('status').textContent=message;byId('brand').textContent='OpenChess · Personal analysis';byId('title').textContent='Player insights';}
 function show(result){
@@ -943,7 +943,7 @@ function show(result){
  }
  if(!s||s.schemaVersion!==1||s.kind!=='career-insights'||!s.overall||!validCounts(s.overall))return fail('No valid career insight report was returned. See chat for the analysis.');
  clearReport();reportName=str(s.player?.name,120);byId('brand').textContent='OpenChess · Personal analysis';
- byId('title').textContent=reportName?reportName+' · Insights':'Player insights';
+ byId('title').textContent='Anonymous player · Insights';
  byId('scope').textContent=scope(s);const full=fullArchiveOf(s);byId('scopeSummary').textContent=(full?fmt(full.overall.games)+' saved completed '+(full.overall.games===1?'game':'games')+' · '+fmt(s.overall.games)+' in detailed sample':fmt(s.overall.games)+' completed '+(s.overall.games===1?'game':'games')+' analysed')+
    (s.archiveCoverage&&typeof s.archiveCoverage.complete==='boolean'?' · Saved archive'+(s.archiveCoverage.complete?' (scan complete)':' (partial scan)'):'');byId('status').hidden=true;byId('content').hidden=false;
  showOverview(s);showCompare(s);showSkills(s);showWrapped(s);

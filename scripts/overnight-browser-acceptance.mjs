@@ -70,9 +70,9 @@ const insightsProbe=`<script>addEventListener('message',e=>{if(e.source!==parent
   for(const [tab,panel] of [['overviewTab','overview'],['compareTab','compare'],['skillsTab','skills'],['wrappedTab','wrapped']]){
    el(tab).click();widths.push(document.documentElement.scrollWidth);info[panel]=el(panel).innerText.slice(0,5500);
   }
-  const card=el('wrapped').querySelector('.poster');const share=el('wrapped').querySelector('textarea');const hide=[...el('wrapped').querySelectorAll('button')].find(b=>b.textContent.includes('Hide player name'));
-  const nameBefore=card?.innerText.includes('ReviewStudent');hide?.click();const nameAfter=card?.innerText.includes('ReviewStudent');
-  parent.postMessage({qa:true,viewport:innerWidth,maxWidth:Math.max(...widths),theme:document.documentElement.dataset.theme,info,nameBefore,nameAfter,shareable:!!share,shareContainsName:share?.value.includes('ReviewStudent')},'*');
+  const card=el('wrapped').querySelector('.poster');const share=el('wrapped').querySelector('textarea');const toggle=[...el('wrapped').querySelectorAll('button')].find(b=>b.textContent.includes('Show player name'));
+  const nameBefore=card?.innerText.includes('ReviewStudent'),textBefore=share?.value.includes('ReviewStudent');toggle?.click();const nameAfter=card?.innerText.includes('ReviewStudent');toggle?.click();
+  parent.postMessage({qa:true,viewport:innerWidth,maxWidth:Math.max(...widths),theme:document.documentElement.dataset.theme,info,nameBefore,textBefore,nameAfter,shareable:!!share,shareContainsName:share?.value.includes('ReviewStudent')},'*');
  },200);
 });<\/script>`;
 const learningProbe=`<script>addEventListener('message',e=>{if(e.source!==parent||e.data?.method!=='ui/notifications/tool-result')return;
@@ -98,7 +98,7 @@ try{
     const out=await launch(hostProgram({asset:insightHtml,tool:history,width,theme,probe:insightsProbe}),width,theme,'insights');
     assert.equal(out.viewport,width);assert.ok(out.maxWidth<=width,JSON.stringify(out));assert.equal(out.theme,theme);
     assert.match(out.info.compare,/6 matched pairs/);assert.match(out.info.compare,/75%/);assert.match(out.info.compare,/25%/);assert.match(out.info.skills,/Insufficient evidence/);
-    assert.match(out.info.wrapped,/Your chess, in review/);assert.equal(out.nameBefore,true);assert.equal(out.nameAfter,false);assert.equal(out.shareable,true);assert.equal(out.shareContainsName,false);
+    assert.match(out.info.wrapped,/Your chess, in review/);assert.equal(out.nameBefore,false);assert.equal(out.textBefore,false);assert.equal(out.nameAfter,true);assert.equal(out.shareable,true);assert.equal(out.shareContainsName,false);
     console.log(JSON.stringify({label:'actual-career-response',width,theme,maxWidth:out.maxWidth,matchedPairs:6,shareNameHidden:true}));
     if(width===800)continue;
     const lesson=await launch(hostProgram({asset:boardHtml,tool:start,actionResult,actionArgs,width,theme,probe:learningProbe}),width,theme,'lesson');

@@ -46,7 +46,7 @@ test('career insight views render bounded evidence, actual timestamps, and separ
  report(c);assert.equal(n.overview.children.length,0);
  connect(c);report(c);
  assert.equal(c.doc.documentElement.dataset.theme,'dark');
- assert.equal(n.content.hidden,false);assert.equal(n.title.textContent,'Test <img src=x> · Insights');
+ assert.equal(n.content.hidden,false);assert.equal(n.title.textContent,'Anonymous player · Insights');
  assert.equal(n.title.children.length,0);
  assert.match(n.scope.textContent,/12 eligible games.*9 with clocks.*0 with engine evidence/);
  assert.equal(n.scopeSummary.textContent,'12 completed games analysed');
@@ -93,19 +93,21 @@ test('legacy OpenAI output works without claiming an MCP host live integration',
  assert.match(text(c.nodes.overview),/Completed games/);
 });
 
-test('pending public import is explicit, no background polling or opaque token display; share card can hide name',()=>{
+test('pending public import is explicit, no background polling or opaque token display; share card defaults anonymous and explicitly opts in',()=>{
  const c=mount(),n=c.nodes;connect(c);
  report(c,{kind:'career-import-job',status:'running',summary:'Collecting completed public games.',jobToken:'TOKEN_SENTINEL'});
  assert.equal(n.status.hidden,false);assert.match(n.status.textContent,/being prepared/);
  assert.match(n.status.textContent,/Collecting completed public games/);assert.doesNotMatch(n.status.textContent,/TOKEN_SENTINEL/);
  assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
  report(c);n.wrappedTab.listeners.click();
- const privacy=collect(n.wrapped,'button').find(x=>x.textContent==='Hide player name'),summary=collect(n.wrapped,'textarea')[0];
- assert.ok(privacy);assert.match(summary.value,/Test <img src=x>/);
+ const privacy=collect(n.wrapped,'button').find(x=>x.textContent==='Show player name'),summary=collect(n.wrapped,'textarea')[0];
+ assert.ok(privacy);assert.match(text(n.wrapped),/Anonymous player/);assert.doesNotMatch(summary.value,/Test <img src=x>/);
+ privacy.listeners.click();assert.match(summary.value,/Test <img src=x>/);assert.equal(n.title.textContent,'Test <img src=x> · Insights');
  privacy.listeners.click();assert.match(text(n.wrapped),/Anonymous player/);assert.doesNotMatch(summary.value,/Test <img src=x>/);
  assert.equal(n.title.textContent,'Anonymous player · Insights');n.overviewTab.listeners.click();assert.equal(n.title.textContent,'Anonymous player · Insights');
  n.wrappedTab.listeners.click();assert.equal(n.title.textContent,'Anonymous player · Insights');
  privacy.listeners.click();assert.match(summary.value,/Test <img src=x>/);assert.equal(n.title.textContent,'Test <img src=x> · Insights');
+ report(c);n.wrappedTab.listeners.click();assert.equal(n.title.textContent,'Anonymous player · Insights');assert.doesNotMatch(collect(n.wrapped,'textarea')[0].value,/Test <img src=x>/);
 });
 
 const learningEvidence={independentFirstAttempts:2,independentFirstCorrect:1,assessmentFirstAttempts:0,assessmentFirstCorrect:0,

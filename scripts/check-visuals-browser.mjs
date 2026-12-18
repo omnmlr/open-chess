@@ -156,6 +156,8 @@ async function run(label,payload,width,theme,options={}){
    if(type==='outcomes')assert.ok(qa.text.includes('Completed games')&&qa.text.includes(String(d.wins+d.draws+d.losses)));
    if(type==='comparison')assert.ok(qa.text.includes(d.firstLabel)&&qa.text.includes(d.secondLabel)&&qa.tableRows===d.rows.length);
    if(type==='skill-profile')assert.ok(qa.text.includes('Not measured'));
+   if(type==='move-quality')assert.ok(qa.text.includes('White')&&qa.text.includes('Black')&&qa.text.includes('Best'));
+   if(type==='evaluation')assert.ok(qa.svgs===1&&qa.text.includes('Gaps are not measured'));
    if(type==='share-card'){assert.ok(qa.png&&!qa.disabled);assert.ok(!qa.initialAlt.includes('ReviewStudent'));assert.ok(qa.initialAlt.includes(d.primary.value+' '+d.primary.label));assert.deepEqual(qa.initialDims,[1080,1080]);}
   }
   if(screenshotDir&&(label in fixtures||options.actual)&&[390,800].includes(width)&&!options.mode){
@@ -166,13 +168,137 @@ async function run(label,payload,width,theme,options={}){
  }finally{await send('Target.closeTarget',{targetId});}
 }
 
+/** A real historical game + local Stockfish, rendered using a synthetic host.
+ * The practice button request is forwarded to the exact live loopback MCP
+ * instance and only actual returned evidence is shown to the browser. */
+async function premiumAcceptance({client,tools,asset,call,loadRules}){
+ const tool=name=>tools.find(t=>t.name===name);
+ assert.ok(tool('review_chess_game_page'));assert.equal(tool('review_chess_game_page')._meta?.ui?.resourceUri,undefined);assert.equal(tool('review_chess_game_page')._meta?.['openai/outputTemplate'],undefined);
+ const historical=await call('show_teaching_game',{id:'opera-1858'}),pgn=historical.structuredContent.pgn;
+ assert.equal(historical.structuredContent.game.plies,33);assert.equal(historical.structuredContent.game.result,'1-0');
+ let review,pages=0;
+ do{
+  review=await call('review_chess_game_page',{...(review?{continuation:review.continuation}:{pgn}),pageSize:8,permitted:true}).then(x=>x.structuredContent);
+  assert.equal(review.kind,'premium-game-review-page');assert.match(review.engine,/Stockfish/);assert.ok(++pages<=5,'Historical review page count exceeded');
+  console.log(JSON.stringify({historicalReviewPage:pages,coverage:review.reviewCoverage,engine:review.engine}));
+ }while(!review.complete);
+ assert.equal(review.reviewCoverage.reviewedPlies,33);assert.equal(review.reviewCoverage.totalPlies,33);
+ assert.equal(review.quality.sides.white.totalPlies,17);assert.equal(review.quality.sides.black.totalPlies,16);
+ for(const side of ['white','black']){const q=review.quality.sides[side];assert.ok(q.accuracyRms>=0&&q.accuracyRms<=100);assert.equal(q.gameRating.estimate,null);console.log(JSON.stringify({side,accuracy:q.accuracyRms,reliability:q.reliability,coverage:q.accuracyCoverage,classified:q.categories,gameRating:q.gameRating.status}));}
+ const returned=[];
+ for(const option of review.visualOptions){
+  const result=await call('show_chess_visual',{receipt:review.visualReceipt,index:option.index}),v=result.structuredContent.visual;
+  const label='premium-'+v.type+(v.type==='share-card'?'-'+(v.title.startsWith('White')?'white':'black'):'');
+  assert.equal(v.type,option.type);assert.match(v.coverage,/33 of 33 half-moves reviewed/);
+  if(v.type==='share-card'){
+   const q=review.quality.sides[v.title.startsWith('White')?'white':'black'];
+   assert.equal(v.data.primary.value,String(q.accuracyRms)+'%');assert.equal(v.data.primary.label,'OpenChess accuracy');assert.ok(!v.data.playerName);
+   if(q.sampleBased)assert.match(v.data.qualification,/sample|tiny/i);
+   assert.ok(v.data.qualification.includes(String(q.eligibleScoredPlies)));
+   assert.ok(!/Elo|game rating/i.test(v.data.qualification));
+  }
+  returned.push(v.type);
+  for(const theme of ['light','dark'])for(const width of [320,390,800])await run(label,result,width,theme,{asset,actual:true});
+  if(v.type==='share-card')await run(label,result,390,'dark',{asset,actual:true,mode:'share-layouts',allowDownload:true});
+ }
+ assert.deepEqual(returned,['move-quality','evaluation','share-card','share-card']);
+ const boardUri=tool('show_chess_replay')._meta.ui.resourceUri;assert.equal(tool('practice_reviewed_chess_mistake')._meta.ui.resourceUri,boardUri);
+ const boardAsset=(await client.readResource({uri:boardUri})).contents[0].text;
+ const replay=await call('show_chess_replay',{pgn,permitted:true});assert.equal(replay.structuredContent.positions.at(-1).san,'Rd8#');
+ // A short controlled game supplies a verified missed defensive opportunity;
+ // the game is not a claimed human player's personal history.
+ const defensive=(await call('review_chess_game_page',{pgn:'[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1',pageSize:4,permitted:true})).structuredContent;
+ const practice=await call('practice_reviewed_chess_mistake',{continuation:defensive.continuation,ply:3,permitted:true,minutes:5});
+ assert.equal(practice.structuredContent.kind,'learning-step');assert.match(practice.structuredContent.goal,/no immediate checkmate/);
+ assert.equal(practice.structuredContent.personalPractice.familiar,true);
+ assert.ok(!JSON.stringify({...practice,structuredContent:{...practice.structuredContent,session:'[sealed]'}}).match(/solutions|PRIVATE_/));
+ const training=await call('play_training_turn',{moves:[],move:'e2e4',permitted:true});assert.match(training.structuredContent.engine,/Stockfish/);
+ for(const theme of ['light','dark'])for(const width of [320,390,800]){
+  await boardRun({label:'replay',payload:replay,asset:boardAsset,width,theme,client});
+  await boardRun({label:'mistake-practice',payload:practice,asset:boardAsset,width,theme,client});
+  await boardRun({label:'training',payload:training,asset:boardAsset,width,theme,client});
+ }
+ await longReplayAcceptance({client,call,boardAsset,loadRules});
+ console.log(JSON.stringify({premiumMcp:true,source:'repository sourced 1858 Opera Game; native Stockfish 19 supplied by operator',reviewedPlies:33,reviewPages:pages,analyticalUi:false,visualTypes:returned,visualCases:returned.length*6+2,boardCases:20,longReplayPlies:320,practiceActions:'actual loopback MCP tool calls after real browser click; separate composed Fool’s Mate fixture',host:'browser protocol harness; no named consumer account'}));
+}
+async function longReplayAcceptance({client,call,boardAsset,loadRules}){
+ const {createReplay,toUci}=await loadRules();
+ const startFen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+ const long=createReplay(startFen),longMoves=[];let seed=1;
+ const random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
+ for(let i=0;i<320;i++){assert.equal(long.terminal(),null);const b=long.board,all=b.moves({verbose:true}).filter(m=>!m.san.endsWith('#'));assert.ok(all.length);const preferred=Number(b.fen().split(' ')[4])>75?all.filter(m=>m.piece==='p'||m.captured):all.filter(m=>!m.captured&&m.piece!=='p');const candidates=preferred.length?preferred:all,u=toUci(candidates[Math.floor(random()*candidates.length)]);long.play(u);longMoves.push(u);}
+ const longReplay=await call('show_chess_replay',{fen:startFen,moves:longMoves,permitted:true});assert.equal(longReplay.structuredContent.positions.length,321);assert.equal(longReplay.structuredContent.positions.at(-1).fen,long.board.fen());
+ for(const [width,theme] of [[390,'dark'],[800,'light']])await boardRun({label:'long-replay',payload:longReplay,asset:boardAsset,width,theme,client});
+}
+function boardHost({asset,payload,width,theme}){
+ const probe=`<script>
+ const report=()=>{const b=document.getElementById('board'),shell=document.querySelector('.shell'),id=x=>document.getElementById(x),visible=x=>!id(x)?.hidden&&!!id(x)?.getClientRects().length,current=id('timeline').querySelector('button[aria-current=true]')?.getBoundingClientRect();
+  parent.postMessage({qa:true,width:innerWidth,scrollWidth:document.documentElement.scrollWidth,height:Math.ceil(shell.getBoundingClientRect().bottom+scrollY+5),theme:document.documentElement.dataset.theme,bg:getComputedStyle(shell).backgroundColor,squareCount:b.children.length,boardWidth:b.getBoundingClientRect().width,boardHeight:b.getBoundingClientRect().height,move:id('move').innerText,step:id('step').innerText,title:id('title').innerText,feedback:id('lessonFeedback').innerText,goal:id('lessonGoal').innerText,canSubmit:!id('submitMove').disabled&&!id('moveEntry').hidden,practiceActions:visible('lesson')&&visible('moveEntry'),lessonNext:visible('lessonNext'),flip:id('flip').getAttribute('aria-pressed'),analysisVisible:visible('perspective')&&!!id('perspective').innerText,timelineCount:id('timeline').children.length,timelineRange:id('timelineRange')?.innerText,timelinePager:visible('timelinePager'),timelineFocused:document.activeElement?.getAttribute('aria-current')==='true'&&id('timeline').contains(document.activeElement),timelineActiveBox:current?{x:current.x+current.width/2,y:current.y+current.height/2}:null,scrollAreas:[...document.querySelectorAll('*')].filter(e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight).length},'*');};
+ addEventListener('message',ev=>{if(ev.source!==parent)return;const m=ev.data;if(m?.method==='ui/notifications/tool-result'||(m?.id&&m.result))setTimeout(report,180);if(m?.qaClick){const target=m.qaClick.startsWith('square:')?[...document.getElementById('board').children].find(x=>x.getAttribute('aria-label')?.startsWith(m.qaClick.slice(7)+',')):document.getElementById(m.qaClick);target?.click();setTimeout(report,180);}});
+ addEventListener('keydown',()=>setTimeout(report,180));addEventListener('focusin',()=>setTimeout(report,100));
+ </script>`;
+ return `<!doctype html><html><head><meta charset=utf-8><style>body{margin:0;background:${theme==='dark'?'#000':'#fff'}}iframe{border:0;width:${width}px;height:950px;display:block}</style></head><body><script>
+ const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');const data=${js(payload)};
+ window.qaClick=id=>f.contentWindow.postMessage({qaClick:id},'*');window.qaRespond=m=>f.contentWindow.postMessage(m,'*');
+ addEventListener('message',e=>{if(e.source!==f.contentWindow)return;const m=e.data;
+ if(m?.method==='ui/initialize')f.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{protocolVersion:'2026-01-26',hostContext:{theme:'${theme}'},hostCapabilities:{serverTools:{}}}},'*');
+ if(m?.method==='ui/notifications/initialized')f.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:data},'*');
+ if(m?.method==='ui/notifications/size-changed')f.style.height=m.params.height+'px';
+ if(m?.method==='tools/call')document.body.dataset.action=JSON.stringify(m);
+ if(m?.qa)document.body.dataset.qa=JSON.stringify(m);
+ });f.srcdoc=${js(asset.replace('</body>',probe+'</body>'))};document.body.append(f);
+ </script></body></html>`;
+}
+async function boardRun({label,payload,asset,width,theme,client}){
+ const {targetId}=await send('Target.createTarget',{url:'about:blank'}),{sessionId}=await send('Target.attachToTarget',{targetId,flatten:true}),cmd=(m,p={})=>send(m,p,sessionId);
+ async function poll(key,predicate=()=>true){for(let i=0;i<100;i++){const raw=(await cmd('Runtime.evaluate',{expression:`document.body.dataset.${key}`,returnByValue:true})).result?.value;if(raw){const v=JSON.parse(raw);if(predicate(v))return v;}await delay(40);}throw Error('Board timeout '+label+' '+width+' '+theme+' '+key);}
+ async function click(id,predicate){await cmd('Runtime.evaluate',{expression:`delete document.body.dataset.qa;window.qaClick(${js(id)})`});return poll('qa',predicate);}
+ async function capture(suffix,q){if(screenshotDir&&[390,800].includes(width)){const img=await cmd('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:Math.min(q.height,1600),scale:1}});writeFileSync(join(screenshotDir,`${label}-${suffix}-${width}-${theme}.png`),Buffer.from(img.data,'base64'));}}
+ function verify(q){assert.equal(q.width,width);assert.equal(q.theme,theme);assert.equal(q.bg,theme==='dark'?'rgb(0, 0, 0)':'rgb(255, 255, 255)');assert.ok(q.scrollWidth<=width);assert.equal(q.squareCount,64);assert.ok(Math.abs(q.boardWidth-q.boardHeight)<=1);assert.equal(q.scrollAreas,0);}
+ try{
+  await cmd('Page.enable');await cmd('Page.bringToFront');await cmd('Emulation.setDeviceMetricsOverride',{width,height:1500,deviceScaleFactor:1,mobile:false});const {frameTree}=await cmd('Page.getFrameTree');await cmd('Page.setDocumentContent',{frameId:frameTree.frame.id,html:boardHost({asset,payload,width,theme})});
+  let q=await poll('qa');verify(q);
+  if(label==='replay'){
+    q=await click('last',x=>x.move.includes('Rd8#'));verify(q);await capture('checkmate',q);
+    q=await click('previous',x=>x.move.includes('Nxb8'));verify(q);
+    q=await click('previous',x=>x.move.includes('Qb8+'));verify(q);await capture('queen-sacrifice',q);
+    q=await click('flip',x=>x.flip==='true');verify(q);
+    q=await click('first',x=>x.step.includes('1 / 34'));verify(q);
+  }else if(label==='long-replay'){
+    assert.ok(q.timelinePager&&q.timelineCount===12&&q.timelineRange==='1–12 of 321');assert.equal(q.analysisVisible,false);
+    q=await click('timelineLater',x=>x.step.includes('13 / 321'));verify(q);assert.equal(q.timelineRange,'13–24 of 321');
+    q=await click('last',x=>x.step.includes('321 / 321'));verify(q);assert.equal(q.timelineRange,'313–321 of 321');assert.equal(q.timelineCount,9);await capture('last-page',q);
+    const target=q.timelineActiveBox;assert.ok(target);await cmd('Runtime.evaluate',{expression:'delete document.body.dataset.qa'});await cmd('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...target});await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...target});q=await poll('qa',x=>x.timelineFocused);
+    for(const [key,code,expected] of [['Home',36,'1 / 321'],['End',35,'321 / 321']]){await cmd('Runtime.evaluate',{expression:'delete document.body.dataset.qa'});await cmd('Input.dispatchKeyEvent',{type:'keyDown',code:key,key,windowsVirtualKeyCode:code});await cmd('Input.dispatchKeyEvent',{type:'keyUp',code:key,key,windowsVirtualKeyCode:code});q=await poll('qa',x=>x.step.startsWith(expected)&&x.timelineFocused);verify(q);assert.ok(q.timelineCount<=12);}
+    q=await click('timelineEarlier',x=>x.step.startsWith('301 / 321'));verify(q);assert.equal(q.timelineRange,'301–312 of 321');await capture('earlier-page',q);
+  }else if(label==='training'){
+    assert.match(q.title,/Training game/i);assert.match(q.step,/3 \/ 3/);assert.equal(q.analysisVisible,false);await capture('after-engine-reply',q);
+  }else{
+    assert.match(q.goal,/no immediate checkmate/);assert.equal(q.practiceActions,true);await capture('before-answer',q);
+    let current=payload.structuredContent.session;
+    for(const [move,correct] of [['g2g4',false],['g2g3',true]]){
+      q=await click('square:'+move.slice(0,2));verify(q);
+      q=await click('square:'+move.slice(2),x=>x.canSubmit);verify(q);
+      await cmd('Runtime.evaluate',{expression:"delete document.body.dataset.action;delete document.body.dataset.qa;window.qaClick('submitMove')"});
+      const requested=await poll('action');assert.equal(requested.method,'tools/call');assert.equal(requested.params.name,'advance_learning');assert.deepEqual(requested.params.arguments,{session:current,action:'move',move});
+      const response=await client.callTool({name:requested.params.name,arguments:requested.params.arguments});assert.ok(!response.isError,JSON.stringify(response));assert.equal(response.structuredContent.feedback.correct,correct);assert.equal(response.structuredContent.feedback.legal,true);current=response.structuredContent.session;
+      await cmd('Runtime.evaluate',{expression:`delete document.body.dataset.qa;window.qaRespond(${js({jsonrpc:'2.0',id:requested.id,result:response})})`});
+      q=await poll('qa',x=>x.feedback.includes(response.structuredContent.feedback.message));verify(q);await capture(correct?'corrected-defense':'failed-attempt',q);
+    }
+    assert.equal(q.lessonNext,true);
+  }
+  console.log(JSON.stringify({label,width,theme,boardPixels:Math.round(q.boardWidth),height:q.height,scrollWidth:q.scrollWidth,actualMcp:true}));
+ }finally{await send('Target.closeTarget',{targetId});}
+}
+
 async function integratedCheckout(checkout){
  const r=resolve(checkout),load=p=>import(pathToFileURL(join(r,p)).href);
  const {Client}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js');
  const {StreamableHTTPClientTransport}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js');
  const {createConsumerHttp}=await load('src/consumer-http.mjs');
  const {createOvernightConsumerExtension}=await load('src/consumer-overnight.mjs');
- const server=createConsumerHttp({extension:createOvernightConsumerExtension({learningSecret:'fixture-only visual qualification secret 2026 alpha beta'})});
+ const enginePath=process.env.OPENCHESS_VISUAL_ACCEPTANCE_STOCKFISH;
+ const server=createConsumerHttp({...(enginePath?{enginePath,reviewNodes:16000}:{}),extension:createOvernightConsumerExtension({learningSecret:'fixture-only visual qualification secret 2026 alpha beta'})});
  const client=new Client({name:'openchess-real-mcp-presentation-fixture',version:'0.1.0'});
  try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
@@ -184,8 +310,9 @@ async function integratedCheckout(checkout){
   for(const name of ['show_career_overview','start_learning','advance_learning'])assert.ok(tool(name)?._meta?.ui?.resourceUri,name+' lost its explicit interactive view');
   const resource=await client.readResource({uri});
   const asset=resource.contents[0].text;assert.equal(asset,readFileSync(join(r,'assets/consumer/visuals.html'),'utf8'));assert.equal(resource.contents[0].mimeType,'text/html;profile=mcp-app');
-  const pgn=readFileSync(join(r,'test/fixtures/overnight-review/controlled-career.pgn'),'utf8'),player='ReviewStudent';
   const call=async(name,args)=>{const result=await client.callTool({name,arguments:args});assert.ok(!result.isError,JSON.stringify(result));assert.ok(result.structuredContent,name);return result;};
+  if(enginePath){const loadRules=()=>load('src/rules.mjs');if(process.env.OPENCHESS_VISUAL_ACCEPTANCE_LONG_REPLAY_ONLY==='1'){const boardAsset=(await client.readResource({uri:tool('show_chess_replay')._meta.ui.resourceUri})).contents[0].text;await longReplayAcceptance({client,call,boardAsset,loadRules});console.log('PASS: actual 320-ply offline replay, 321 positions, both widths, keyboard and page controls');}else await premiumAcceptance({client,tools,asset,call,loadRules});return;}
+  const pgn=readFileSync(join(r,'test/fixtures/overnight-review/controlled-career.pgn'),'utf8'),player='ReviewStudent';
   const outcome=await call('analyze_chess_history',{pgn,player,permitted:true});assert.equal(outcome.structuredContent.overall.games,12);assert.deepEqual(['wins','draws','losses'].map(k=>outcome.structuredContent.overall[k]),[5,2,5]);
   const compare=await call('compare_chess_performance',{pgn,player,permitted:true,left:{label:'Rapid cohort',timeClasses:['rapid']},right:{label:'Blitz cohort',timeClasses:['blitz']}});assert.equal(compare.structuredContent.left.games,6);assert.equal(compare.structuredContent.right.games,6);
   const skills=await call('get_player_skill_profile',{pgn,player,permitted:true});assert.equal(skills.structuredContent.coverage.careerGames,12);assert.ok(skills.structuredContent.dimensions.every(x=>x.assessment.estimatePct===null),'No independent diagnostic grade should be invented');
@@ -204,7 +331,7 @@ async function integratedCheckout(checkout){
   const rejected=await client.callTool({name:'show_chess_visual',arguments:{receipt:outcome.structuredContent.visualReceipt,index:999}});
   assert.equal(rejected.isError,true);
   console.log(JSON.stringify({actualMcp:true,ordinaryAnalyticsWithoutUi:analytical.length,explicitUi:['show_chess_visual','show_career_overview','start_learning','advance_learning'],careerGames:12,wins:5,draws:2,losses:5,returnedTypes:returned,renderedCases:returned.length*6,source:'checked-in synthetic controlled-career PGN; authenticated provider and premium-game-review not tested here'}));
- }finally{await client.close();await new Promise(resolve=>server.close(resolve));}
+ }finally{await client.close();await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});}
 }
 try{
  await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});

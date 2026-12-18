@@ -59,9 +59,10 @@ supported configuration, not universal personal-account eligibility. The
 project owner reports OpenChess previously worked on their main ChatGPT
 account. On a Free account the owner reached the creation interface but the
 server connection failed. Seeing that screen does not prove the account can
-use the tools. The failure's cause, including possible IP-certificate handling,
-remains unverified. Do not tell a Free user success is guaranteed or assume
-a paid upgrade fixes it.
+use the tools. [OpenAI's Free/Go troubleshooting guidance](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt)
+says plugin extensions are unavailable on these plans. For this specific
+connection, the reported failure's cause (eligibility, network, TLS or another
+factor) is unverified. Do not assume a paid upgrade or hostname fixes it.
 
 ### Gemini
 
@@ -85,7 +86,7 @@ Open [Grok Connectors](https://grok.com/connectors) on web, look for
 **New Connector → Custom**, supply the server URL and complete only the
 authentication that the service actually requires. Select the connector and
 verify a call. [Grok's connector documentation](https://docs.grok.com/grok/connectors)
-describes this public-server workflow; real OpenChess consumer usage and
+describes connectors for all users and this public-server workflow; real OpenChess consumer usage and
 mobile UI support remain unqualified.
 
 ### Mobile setup

@@ -1,3 +1,4 @@
+import {learningStepText} from './learning-text.mjs';
 /** Consumer capability composition. Stable server remains unchanged unless the
  * operator explicitly enables this candidate; account routes remain separate. */
 import {z} from 'zod';
@@ -62,7 +63,7 @@ const skillText=r=>[...r.dimensions.map(d=>{
   return `${d.label}: ${observed}${prediction}.${game?' Game observations: '+game+'.':''} ${d.nextAction??''}`;
 }),...r.recommendations.map(x=>`${x.title}: ${x.reason}`),...r.limitations].join('\n');
 const engineRuntime=(ctx,nodes=8_000)=>({enginePath:ctx.enginePath,nodes:Math.max(1000,Math.min(nodes,ctx.reviewNodes??nodes)),timeoutMs:9_000,signal:ctx.signal});
-const learningText=r=>[r.summary,r.goal,r.feedback?.text,r.session?'For the assistant only: preserve this opaque learning continuation exactly for the next tool call; do not display it to the learner.\n'+r.session:null].filter(x=>typeof x==='string').join('\n')||r.title;
+const learningText=r=>learningStepText(r,{includeContinuation:true});
 export function createOvernightConsumerExtension({learningSecret,publicHistoryJobs,publicHistoryEngine=false,enablePurposeVisuals=true}={}){
   const learning=createConsumerLearning({secret:learningSecret});
   const visualEvidence=createVisualEvidence({secret:learningSecret});
@@ -202,7 +203,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
           if(durable&&persist)progress=await publicHistoryJobs.archiveRecordEnginePage({jobToken,filters,positionFocus,page:makeArchiveEnginePage({games,player:page.player,receipt,cursor,nextCursor:page.nextCursor})},ctx);
           return {page,games,receipt,progress};
         }
-        registerTool({name:'analyze_full_history_positions',title:'Investigate a bounded page of career mistakes with Stockfish',description:'Progress through selected completed-game archive pages using real engine analysis. Optionally focus measured decisions by opening/middle/endgame phase or recorded pre-move clock band; separate checkpoints retain exact scope. Return measured coverage and next cursor, not a claim of exhaustive analysis.',inputSchema:schema(selection),cost:'engine',run:async(args,ctx)=>{
+        registerTool({name:'analyze_full_history_positions',title:'Investigate a bounded page of career mistakes with Stockfish',description:'Progress through selected completed-game archive pages using real engine analysis. Optionally focus measured decisions by opening/middle/endgame phase or recorded pre-move clock band; separate checkpoints retain exact scope. Return measured coverage and next cursor, not a claim of exhaustive analysis.',inputSchema:schema(selection),cost:'engine',readOnly:!durable,idempotent:!durable,run:async(args,ctx)=>{
           const {page,games,receipt,progress}=await fullArchiveSample(args,ctx);
           if(!receipt)return progress??{kind:'career-engine-progress',summary:'No eligible completed games in this selection.'};
           return {...buildCareerReport({games,player:page.player,engineEvidence:receipt}),analysisScope:{kind:'bounded-engine-page',nextCursor:progress?progress.nextCursor:page.nextCursor,archiveCoverage:page.archiveCoverage},...(progress?{engineProgress:progress}:{})};
@@ -241,11 +242,10 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         lines.push(side+': '+q.eligibleScoredPlies+'/'+q.totalPlies+' scored decisions; OpenChess accuracy '+(q.accuracyRms===null?'unavailable':q.accuracyRms+'%')+'; '+Object.entries(q.categories).filter(([,n])=>n>0).map(([k,n])=>k+' '+n).join(', ')+'. Game rating '+(q.gameRating?.estimate??'unavailable')+'.');
       }
       for(const m of (r.criticalMoments??[]).slice(0,4))lines.push('Ply '+m.ply+' '+m.san+' · '+m.kind+(m.bestSan?' · candidate '+m.bestSan:''));
-      if(r.continuation)lines.push('Assistant only: preserve the exact private review continuation, never display it: '+r.continuation);
       return lines.join('\n');
     };
     const reviewJobToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-    const reviewJobText=r=>[r.summary,r.reviewJobToken?'For the assistant: preserve the exact private review job token; do not display it. '+r.reviewJobToken:null,r.continuation?'Preserve this exact authenticated resume continuation privately: '+r.continuation:null,r.review?premiumText(r.review):null].filter(Boolean).join('\n');
+    const reviewJobText=r=>[r.summary,r.reviewJobToken?'For the assistant: preserve the exact private review job token; do not display it. '+r.reviewJobToken:null,r.review?premiumText(r.review):null].filter(Boolean).join('\n');
     registerTool({name:'start_chess_game_review',title:'Start a full completed-game review in the background',description:'Preferred for reviewing an entire completed game. Choose one supplied completed PGN, exact resolved public game token, or private prior review continuation. The service automatically reviews both players in bounded pages using the same shared engine quota, with foreground work prioritized. Check status for actual progress and partial evidence; do not claim completion until reported. No dashboard or account required.',inputSchema:schema({...premiumSource,pageSize:z.number().int().min(1).max(8).optional(),verifySpecialMoves:z.boolean().optional()}),cost:'light',readOnly:false,idempotent:false,textLimit:24_000,run:async(args,ctx)=>{
       const input=await premiumInput(args,ctx);const {signal,...runtime}=engineRuntime(ctx,16_000);
       return reviewJobs.start(input,runtime,ctx.acquireBackgroundEngine);

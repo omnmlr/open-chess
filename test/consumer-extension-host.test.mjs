@@ -102,3 +102,35 @@ test('real MCP automatic review processes both sides without repeated manual pag
  await ask('control_chess_game_review',{reviewJobToken:started.reviewJobToken,action:'cancel'});
  assert.equal((await ask('get_chess_game_review_move',{reviewJobToken:started.reviewJobToken,ply:3})).structuredContent.available,false);
 });
+test('actual MCP describes durable career engine sampling as state-changing',async t=>{
+ const unused=()=>({summary:'unused'}),jobs={start:unused,status:unused,cancel:unused,archiveStart:unused,archiveStatus:unused,archiveResume:unused,archiveRefresh:unused,archiveCancel:unused,archiveReport:unused,archiveDelete:unused,archiveEvidence:unused,archiveEngineProgress:unused,archiveRecordEnginePage:unused};
+ const c=await open(t,{extension:createOvernightConsumerExtension({publicHistoryJobs:jobs,publicHistoryEngine:true})});
+ const tools=(await c.listTools()).tools;
+ const sample=tools.find(x=>x.name==='analyze_full_history_positions');
+ assert.equal(sample.annotations.readOnlyHint,false);assert.equal(sample.annotations.idempotentHint,false);assert.equal(sample.annotations.destructiveHint,false);
+ assert.equal(tools.find(x=>x.name==='get_full_history_engine_progress').annotations.readOnlyHint,true);
+});
+test('text-only host can guide a beginner with actual choices and answer-hidden legal board',async t=>{
+ const c=await open(t,{extension:createOvernightConsumerExtension({learningSecret:'test-text-fallback-secret-32-bytes-or-more'})});
+ const start=await c.callTool({name:'start_learning',arguments:{mode:'beginner'}});
+ const data=start.structuredContent,text=start.content[0].text;
+ assert.equal(data.interaction.type,'choice');
+ for(const choice of data.interaction.choices)assert.ok(text.includes('Choice '+choice.id+': '+choice.label));
+ if(data.positions.length)assert.ok(text.includes(data.positions.at(-1).fen));
+ assert.match(text,/action:answer/);
+ assert.ok(!text.includes('solutions'));
+ const response=await c.callTool({name:'advance_learning',arguments:{session:data.session,action:'answer',answer:data.interaction.choices[0].id}});
+ assert.ok(response.content[0].text.includes(response.structuredContent.feedback.message));
+ const diagnostic=await c.callTool({name:'start_learning',arguments:{mode:'diagnostic'}});
+ assert.match(diagnostic.content[0].text,/Do not reveal grading/);
+ assert.doesNotMatch(diagnostic.content[0].text,/action:hint/);
+});
+test('text-only host receives untruncated private continuations and optional visual choices',async t=>{
+ const continuation='c'.repeat(24576),receipt='r'.repeat(18000);
+ const proof={register({registerTool}){registerTool({name:'fixture_long_receipt',title:'Fixture',description:'Fixture only',inputSchema:z.strictObject({}),run:()=>({kind:'premium-game-review-page',summary:'bounded text',continuation,visualReceipt:receipt,visualOptions:[{index:0,type:'evaluation',title:'Evaluation'}]})});}};
+ const c=await open(t,{extension:proof});
+ const r=await c.callTool({name:'fixture_long_receipt',arguments:{}});
+ assert.equal(r.isError,undefined);
+ assert.ok(r.content.some(x=>x.text.endsWith(continuation)));
+ assert.ok(r.content.some(x=>x.text.includes(receipt)&&x.text.includes('Evaluation')));
+});

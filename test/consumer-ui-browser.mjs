@@ -119,6 +119,7 @@ const probe=`<script>
   const element=selector==='firstChoice'?by('lessonChoices')?.children[0]:
     selector==='firstAlternative'?by('alternativeCards')?.children[1]:
     selector==='hidePlayer'?Array.from(by('wrapped').querySelectorAll('button')).find(b=>b.textContent==='Hide player name'):
+    selector==='showPlayer'?Array.from(by('wrapped').querySelectorAll('button')).find(b=>b.textContent==='Show player name'):
     selector.startsWith('planDay:')?document.querySelectorAll('.plan-day')[Number(selector.slice(8))]:
     selector.startsWith('square:')?Array.from(by('board').children).find(x=>x.getAttribute('aria-label')?.startsWith(selector.slice(7)+',')):by(selector);
   element?.click();setTimeout(report,50);setTimeout(report,150);setTimeout(report,300);
@@ -253,7 +254,7 @@ try{
  });
  for(const [width,theme] of [[320,'light'],[390,'dark'],[800,'light']])await browserCase('insights',insightHtml,career,width,theme,[],async({initial,click,screenshot})=>{
   assert.match(initial.overview,/Completed games/);assert.match(initial.scopeSummary,/completed .*analysed/);
-  if(initial.documentScrollHeight>initial.viewportHeight+10){await click('scrollToEnd',q=>q.scrollTop>0);await click('scrollToTop',q=>q.scrollTop===0);}
+  if(initial.documentScrollHeight>initial.viewportHeight+10){await click('scrollToEnd',q=>q.scrollTop>0||q.documentScrollHeight<=q.viewportHeight+10);await click('scrollToTop',q=>q.scrollTop===0);}
   const disclosed=await click('coverageToggle',q=>q.scope.includes('eligible games'));assert.match(disclosed.scope,/eligible games/);
   await click('coverageToggle',q=>!q.scope);
   if(width===800)await screenshot('career-overview-desktop-light');
@@ -265,7 +266,9 @@ try{
   if(width===800)await screenshot('career-skills-desktop-light');
   const wrapped=await click('wrappedTab',q=>q.wrapped.length>0);assert.match(wrapped.wrapped,/Your chess, in review/);
   if(width===390){
+   assert.ok(!wrapped.shareText.includes(career.player.name));assert.match(wrapped.title,/Anonymous player/);
    await screenshot('career-wrapped-mobile-dark');
+   const named=await click('showPlayer',q=>q.title===career.player.name+' · Insights');assert.ok(named.shareText.includes(career.player.name));
    let hidden=await click('hidePlayer',q=>q.title==='Anonymous player · Insights'&&q.wrapped.includes('Anonymous player'));
    assert.ok(!hidden.shareText.includes(career.player.name));await screenshot('career-wrapped-anonymous-mobile-dark');
    await click('overviewTab',q=>q.overview.length>0&&q.title==='Anonymous player · Insights');

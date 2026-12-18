@@ -94,6 +94,25 @@ test('standard MCP Apps handshake, actual board, replay controls, flip, analysis
   assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
 });
 
+test('long legal replay pages only twelve positions and preserves keyboard focus across page changes',()=>{
+  const c=mount(),n=c.nodes;connect(c);
+  // Presentation fixture only; the transport/browser suite uses an actual
+  // 320-ply sequence independently validated by chess rules.
+  const positions=Array.from({length:321},(_,ply)=>({ply,fen:result.positions[ply%2].fen,...ply?{san:'Nf3'}:{}}));
+  report(c,{positions,summary:'Legal replay. No engine search.',coverage:{method:'legal-replay-only'}});
+  assert.equal(n.source.textContent,'Legal replay · No engine search');assert.equal(n.evaluation.hidden,true);assert.equal(n.perspective.hidden,true);
+  assert.equal(n.timeline.children.length,12);assert.equal(n.timelineRange.textContent,'1–12 of 321');assert.equal(n.timelineEarlier.disabled,true);
+  n.timelineLater.listeners.click();assert.equal(n.timelineRange.textContent,'13–24 of 321');assert.match(n.step.textContent,/13 \/ 321/);
+  n.last.listeners.click();assert.equal(n.timeline.children.length,9);assert.equal(n.timelineRange.textContent,'313–321 of 321');assert.equal(n.timelineLater.disabled,true);
+  const active=n.timeline.children.at(-1);active.focus();let prevented=false;
+  n.review.listeners.keydown({key:'Home',preventDefault(){prevented=true;},target:active});
+  assert.equal(prevented,true);assert.equal(n.timelineRange.textContent,'1–12 of 321');assert.equal(c.document.activeElement,n.timeline.children[0]);
+  n.review.listeners.keydown({key:'End',preventDefault(){},target:n.timeline.children[0]});
+  assert.equal(n.timelineRange.textContent,'313–321 of 321');assert.equal(c.document.activeElement,n.timeline.children.at(-1));
+  n.timelineEarlier.listeners.click();assert.equal(n.timelineRange.textContent,'301–312 of 321');assert.match(n.step.textContent,/301 \/ 321/);
+  n.first.listeners.click();assert.equal(n.timelineRange.textContent,'1–12 of 321');
+});
+
 test('sender, origin, errors and malformed replay positions fail closed',()=>{
   const c=mount(),n=c.nodes;
   const initId=c.sent[0].message.id;

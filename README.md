@@ -45,8 +45,8 @@ https://16.170.51.127/mcp
 3. Save, enable OpenChess in a new chat and say **“Use OpenChess to teach me chess.”**
 
 **Preview availability:** Claude Free has successfully connected in owner
-testing. ChatGPT custom connection access varies and the Free test encountered a
-reachability error; Gemini and Grok still need qualification. The hosted service
+testing. ChatGPT custom connection access depends on eligibility; the Free test did
+not connect. Gemini and Grok still need qualification. The hosted service
 is in limited pre-launch testing, not an official app-directory listing.
 [Check your app's connection steps and availability](INSTALL.md).
 

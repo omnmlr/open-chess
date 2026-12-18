@@ -1,3 +1,4 @@
+import {learningStepText} from './learning-text.mjs';
 import {createServer} from 'node:http';
 import {performance} from 'node:perf_hooks';
 import {readFileSync} from 'node:fs';
@@ -72,10 +73,9 @@ function savedLessonView(value){
 }
 function savedLessonText(value){
   if(!value.learning)return value.message??'No saved lessons yet.';
-  const l=value.learning,choices=l.interaction?.choices??[];
-  return [l.title,l.summary,l.goal,...choices.map(c=>c.id+') '+c.label),
-    l.interaction?.type==='move'?'Use the supplied board position; ask the learner for their actual move.':null,
-    'This is a read-only saved lesson view. Continue through your assistant, which uses the current saved version; never paste a continuation token.',
+  const l=value.learning;
+  return [learningStepText(l),Number.isSafeInteger(value.version)?'Current saved version: '+value.version:null,
+    'This is a read-only saved lesson view. Continue through your assistant using the current saved version; never paste a continuation token.',
     l.accountAttribution].filter(Boolean).join('\n').slice(0,5000);
 }
 function savedEvidenceView(value){

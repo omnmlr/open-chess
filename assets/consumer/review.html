@@ -188,6 +188,9 @@
   #clockStatus,#engineTime,#clockPolicy{font-size:11px}
   .training-actions button{border-color:var(--line)}
   .timeline{max-height:none;overflow:visible;scrollbar-gutter:auto;display:flex;flex-wrap:wrap;gap:4px;padding:0}
+  .timeline-pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:7px;color:var(--muted);font-size:12px}
+  .timeline-pager button{min-height:44px;min-width:64px}
+  #timelineRange{font-variant-numeric:tabular-nums;text-align:center}
   .timeline button{flex:0 1 auto;min-width:49px;min-height:44px;border:0;background:transparent;padding:4px 9px;font-size:13px}
   .timeline button[aria-current=true]{background:var(--bright);box-shadow:inset 0 0 0 1px var(--focus)}
   .subtitle{font-size:11px;letter-spacing:.055em;font-weight:650;margin-top:13px}
@@ -423,6 +426,9 @@
       </section>
       <div class="subtitle" id="timelineLabel">Reviewed positions</div>
       <div class="timeline" id="timeline" role="group" aria-labelledby="timelineLabel"></div>
+      <div class="timeline-pager" id="timelinePager" role="group" aria-label="Move history pages" hidden>
+        <button id="timelineEarlier" type="button" aria-label="Earlier move history page">Earlier</button><span id="timelineRange" aria-live="polite"></span><button id="timelineLater" type="button" aria-label="Later move history page">Later</button>
+      </div>
       <p class="summary" id="summary" hidden></p>
     </section>
   </div>
@@ -631,7 +637,7 @@
   }
   const letters='abcdefgh';
   const coord=i=>letters[i%8]+(8-(i>>3));
-  let data=null,index=0,flipped=false,buttons=[],squares=[],arrowOn=true,dragFrom=null,branchIndex=-1,previousRender=null;
+  let data=null,index=0,flipped=false,buttons=[],timelinePage=-1,squares=[],arrowOn=true,dragFrom=null,branchIndex=-1,previousRender=null;
   let selected=null,destination=null,promote='',focusSquare=52,busy=null,feedback='',teachingPly=null;
   const promotionOptions={queen:'q',rook:'r',bishop:'b',knight:'n'};
   const svg=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
@@ -739,12 +745,25 @@
       'Alternative line, not the played game. Root estimate: '+(data.branches[branchIndex].label||'not supplied')+
       '. Use replay controls to inspect the legal sequence; only the root was evaluated.':'Select an engine line to replay its supplied positions.';
   }
+  const timelinePageSize=12;
+  function updateTimeline(locked=false){
+    const pager=byId('timelinePager'),earlier=byId('timelineEarlier'),later=byId('timelineLater');
+    pager.hidden=buttons.length<=timelinePageSize;
+    const page=Math.floor(index/timelinePageSize),first=page*timelinePageSize,last=Math.min(first+timelinePageSize,buttons.length);
+    // Only mount the visible positions. Retain stable button references for
+    // keyboard navigation and focus when crossing a page boundary.
+    if(page!==timelinePage){byId('timeline').replaceChildren(...buttons.slice(first,last));timelinePage=page;}
+    byId('timelineRange').textContent=buttons.length?`${first+1}–${last} of ${buttons.length}`:'';
+    earlier.disabled=locked||page===0;later.disabled=locked||last>=buttons.length;
+  }
   function buildTimeline(){
     buttons=data.practice||data.learning?[]:data.rows.map((row,i)=>{
       const b=document.createElement('button');b.type='button';b.textContent=label(row);b.addEventListener('click',()=>select(i));return b;
     });
-    byId('timeline').replaceChildren(...buttons);
+    timelinePage=-1;updateTimeline();
   }
+  byId('timelineEarlier').addEventListener('click',()=>{if(data&&!byId('timelineEarlier').disabled)select(Math.max(0,(Math.floor(index/timelinePageSize)-1)*timelinePageSize));});
+  byId('timelineLater').addEventListener('click',()=>{if(data&&!byId('timelineLater').disabled)select(Math.min(data.rows.length-1,(Math.floor(index/timelinePageSize)+1)*timelinePageSize));});
   const legacy=()=>typeof window.openai?.callTool==='function';
   const canCall=()=>Boolean(capabilities?.serverTools||legacy());
   const monotonic=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():null;
@@ -1104,12 +1123,12 @@
     byId('move').textContent=data.practice?'Your turn':label(active);
     byId('step').textContent=(data.practice?'':(index+1)+' / '+data.rows.length+' · ')+
       (data.adaptive&&latest&&timed()&&clock.phase==='flag'?'Local clock expired':data.training&&latest&&data.phase!==data.movePhase?'Final position':active.side+' to move');
-    byId('evaluation').hidden=data.opening||data.teaching;
-    byId('evaluation').textContent=data.opening||data.teaching?'':data.practice?data.goal:data.training?
+    byId('evaluation').hidden=data.opening||data.teaching||data.legalReplay;
+    byId('evaluation').textContent=data.opening||data.teaching||data.legalReplay?'':data.practice?data.goal:data.training?
       (!latest?'Earlier position':data.adaptive&&timed()&&clock.phase==='flag'?'Clock expired':data.adaptive&&timed()&&clock.phase==='pending'?'Stockfish is thinking':data.phase===data.movePhase?'Your turn':data.phase==='finished'?'Game complete':'Training limit reached'):
       (active.evaluation||'Not scored');
     byId('perspective').textContent=data.practice||data.training?'':active.evaluation?(active.POV?'Perspective: '+active.POV:'Score perspective not supplied'):'No engine score for this position.';
-    byId('perspective').hidden=data.practice||data.training||data.opening||data.teaching;
+    byId('perspective').hidden=data.practice||data.training||data.opening||data.teaching||data.legalReplay;
     const hint=byId('practiceHint');hint.hidden=!data.practice&&!data.training;
     hint.textContent=data.practice?(interactiveNow?'Choose a piece and destination, then check your move.':
       'Tell your assistant the move you’d play. It can check your attempt without showing the answer first.'):
@@ -1150,14 +1169,17 @@
     byId('last').disabled=byId('next').disabled=replayLocked||index===data.rows.length-1;
     byId('flip').setAttribute('aria-pressed',String(flipped));
     buttons.forEach((button,i)=>{button.disabled=replayLocked;if(i===index)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
+    updateTimeline(replayLocked);
   }
   function select(i){
     if(!data||data.adaptive&&timed()&&busy)return;
     const previous=document.activeElement,nextIndex=Math.max(0,Math.min(i,data.rows.length-1));
+    const timelineFocused=byId('timeline').contains(previous);
     if(data.adaptive&&timed()&&clock.phase==='running'&&nextIndex!==data.rows.length-1)pauseClock('Paused while replaying. Return to the latest position to resume.');
     index=nextIndex;clearChoice();
     render();
-    if(previous?.disabled){
+    if(timelineFocused||previous?.disabled&&(previous===byId('timelineEarlier')||previous===byId('timelineLater'))){buttons[index]?.focus();}
+    else if(previous?.disabled){
       const replacement=previous===byId('first')||previous===byId('last')?byId('flip'):previous===byId('next')?byId('previous'):byId('next');
       replacement?.focus();
     }

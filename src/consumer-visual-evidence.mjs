@@ -78,9 +78,9 @@ function gameReviewVisuals(r){
   for(const side of ['white','black']){
     const q=sides[side];if(!q||!finite(q.accuracyRms)||!integer(q.eligibleScoredPlies)||!q.eligibleScoredPlies)continue;
     const label=side==='white'?'White':'Black',secondary=[];
-    if(integer(q.categories?.brilliant))secondary.push({label:'Brilliant',value:String(q.categories.brilliant)});
-    if(integer(q.categories?.great))secondary.push({label:'Great',value:String(q.categories.great)});
-    if(integer(q.categories?.blunder))secondary.push({label:'Blunders',value:String(q.categories.blunder)});
+    for(const [key,label] of [['brilliant','Brilliant'],['great','Great'],['blunder','Blunders'],['miss','Misses'],['best','Best moves'],['excellent','Excellent'],['good','Good'],['mistake','Mistakes'],['inaccuracy','Inaccuracies']]){
+      const count=q.categories?.[key];if(integer(count)&&count>0)secondary.push({label,value:String(count)});
+    }
     out.push(visual('share-card',label+' game performance',{headline:'Game performance · '+label,primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':q.sampleBased?'Sample-based estimate':'Independent estimate'} · ${q.eligibleScoredPlies}${integer(q.accuracyCoverage?.potentiallyEligibleChoices)?' of '+q.accuracyCoverage.potentiallyEligibleChoices+' potential choices':' scored decisions'}`,layout:'square'},coverage,label+' game performance'));
   }
   return out;

@@ -197,3 +197,60 @@ Initial visual review found all twelve unmeasured skill dimensions were
 needlessly displayed as repeated rows; this revision groups them behind
 progressive disclosure, keeping every underlying evidence entry available.
 Browser acceptance separately tests the compact unknown state.
+
+### Native engine review and interactive evidence
+
+With an operator-supplied Stockfish binary, the same harness can select the
+native review flow instead of the controlled-career comparison:
+
+```bash
+OPENCHESS_TEST_CHROME=/absolute/path/to/chromium \
+OPENCHESS_VISUAL_ACCEPTANCE_ROOT=/absolute/path/to/integrated/open-chess \
+OPENCHESS_VISUAL_ACCEPTANCE_STOCKFISH=/absolute/path/to/stockfish \
+OPENCHESS_VISUAL_SCREENSHOT_DIR=/absolute/path/to/review-screens \
+node scripts/check-visuals-browser.mjs
+```
+
+On integration commit `bc3c040d29b382a3eb9d2c387127a11fb496e9d4`, Stockfish 19
+(16,000 requested nodes per search) reviewed all 33 half-moves of the
+repository's sourced 1858 Opera Game, in pages of 8, 8, 8, 8 and 1. White's
+OpenChess accuracy was 99.49% (17/17 potentially eligible scored choices),
+Black's 91.47% (14/15); these are bounded independent expected-score retention
+estimates, **not** official Chess.com results or an estimated Elo. One Black
+choice was forced, one unclassified. Neither player has a qualified game
+rating estimate. The move quality table and graph were taken from the actual
+MCP server's results; the graph retains null scores rather than connecting
+unmeasured positions, and the card prints sample scope. These values describe
+this specific bounded run, not stable properties of the players.
+
+All 26 browser visual scenarios passed: four actual receipt-selected outputs
+(move quality, evaluation and one card per side), 320/390/800 CSS px in both
+themes, plus actual PNG downloads for both cards including all three sizes.
+No UI metadata was attached to the analytical premium tool. In a further 18
+browser cases, the actual legal replay, review-derived personal practice and
+Stockfish training results render with 64 square boards, no horizontal or
+nested vertical overflow, and pure black in dark mode. The Opera Game replay
+supports jumping to the mating position, navigating backward to the queen
+sacrifice, flipping and returning to the start. An explicitly controlled
+Fool's Mate game yields a checked defensive opportunity; the sandboxed browser
+submits `g2g4` and then `g2g3` from real clicks, forwards the exact tool requests
+to a live local MCP server, and shows actual failure and correction. The
+training board presents a real Stockfish response to `e2e4`. This proves the
+local engine, MCP transport and sandboxed app interaction, not rendering in a
+named consumer AI host or a completed review on the owner's own chess account.
+
+In the pagination refinement, the replay's 34-position timeline is now limited
+to 12 visible positions per page, with earlier/later page controls, direct
+move selection, First/Previous/Next/Last and keyboard navigation. Legal-only
+replay deliberately omits redundant unscored-position UI while retaining the
+no-engine-search source label. With the same game, the dark 390px view's
+measured natural height decreased from 1,254px to 1,005px. All prior 26 visual
+and 18 interactive browser cases still passed. A focused follow-up verified
+actual offline replay of 320 generated legal half-moves (321 positions),
+through the real loopback MCP tool and rendered at 390px/dark and 800px/light.
+Only 12 positions mount per page, last-page count is 9, and genuine Chromium
+mouse focus then `Home`/`End` successfully jump to the endpoints while
+retaining focus; earlier/later page navigation is functional. The 320-ply
+sequence is deterministic synthetic legal movement, not a personal or
+competitive game. The broader legacy browser harness also passed all its
+scenarios, including retrospective anonymity, opt-in name and hide again.

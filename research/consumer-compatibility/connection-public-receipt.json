@@ -1,0 +1,22 @@
+{
+  "observedAt": "2026-12-18T07:21:33.971Z",
+  "scope": "anonymous public HTTPS",
+  "endpoint": "https://16.170.51.127/mcp",
+  "endpointIdentity": "ip-literal",
+  "node": "v24.24.0",
+  "tlsVerification": true,
+  "proxyEnvironmentPresent": true,
+  "status": "incomplete",
+  "checks": [
+    {
+      "label": "optional GET stream",
+      "transport": "failed-before-HTTP-response",
+      "wallMs": 3117,
+      "errorCode": "ERR_TLS_CERT_ALTNAME_INVALID"
+    }
+  ],
+  "failures": [
+    "No HTTP response for optional GET stream; inspect network path and TLS before drawing application-level conclusions."
+  ],
+  "limitations": "Generic probe, not named consumer sign-in, real host tool selection, UI rendering, account OAuth, DNS ownership, provider data or uptime qualification."
+}
