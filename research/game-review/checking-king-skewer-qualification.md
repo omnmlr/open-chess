@@ -62,3 +62,17 @@ fixtures, not actual user game histories or a learning transfer study.
 
 No provider calls, new resources, endpoint upgrade, or public launch.
 Stable Caddy, consumer and history helper stayed active before and after.
+
+## Actual individual game review follow-up
+
+After the synthetic authenticated-review control and real native career test,
+we separately ran an individual game review over the actual MCP service with
+native Stockfish 19 and the authored completed-game PGN. The evidence-only
+review identified Bd4+ as the measured missed skewer, continued through both
+plies to completion, then the separately requested practice returned an
+answer-hidden board. The legal solution was accepted as familiar practice;
+zero independent assessment attempts. No provider game or named consumer
+assistant was used. Exact draft `3f583287e35d6190aa6358835641565c46e63854` (tree `4e60dd063cf91ec3336411fc8f0ed394b8dd455a`), command
+`b2ee08f9-6783-4d4b-9dd9-72a63ef6d457`, targeted 1/1 passed with no skips,
+10.169 s test, 15.804 s entire isolated invocation; stable services active
+before/after. Same resource caps, no production upgrade or new spending.
