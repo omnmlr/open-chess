@@ -269,10 +269,34 @@ from this pilot ships in OpenChess.
 
 ## Reproduce
 
-Use a fresh directory and pinned native Stockfish 19 binary; use the exact
-engine and math source revisions from the committed evaluation receipt.
-Install repository dependencies via `npm ci --ignore-scripts`. Download
-only the verified prefix, reject an HTTP server that ignores byte ranges:
+Use a fresh directory and pinned native Stockfish 19 binary. For exact
+scoring-source reproduction even after review code changes, start from
+repository commit `3c0e83696e987412ee40cb25316ac0c1844dbe11` in a separate
+worktree and apply [scoring-source.patch.gz](evidence/scoring-source.patch.gz).
+The decoded patch SHA-256 is
+`3efadcd2684a9da55c3f88bb11fc26802cc6635629c589f85cdd46b38838ed5d`.
+This is a research source snapshot, not a deployment recommendation. It
+reconstructs the exact three scored modules, with the following SHA-256
+(and unchanged historical-game parser):
+
+| Source | SHA-256 |
+|---|---|
+| `src/engine.mjs` | `3081b4ca78a3ecde48f7226b5ff332f0e6c9c14ab2278199ba54d2a5736947c2` |
+| `src/consumer-advanced-analysis.mjs` | `fbe1f81f622c339bae900977409fd7e94177674fe592829b18aedaeccb63ee92` |
+| `src/review-metrics.mjs` | `28b0d2d169032445250ba1b44a3193c1e2611d96d2b9a53ccaf5791fe4fe5b8b` |
+| `src/history.mjs` | `f6e60da3fff4ef2fd40dcb9d8a37e38874c798d924233528a1884b8427bb0c44` |
+
+The original benchmark driver hash was
+`54374cf81b5b338fd85d5955a39318c4ce096ffb851a910c5434752498b6cd05`.
+The committed driver adds only decoded-source SHA verification, which was
+independently checked on the actual input files. Subsequent changes to
+full legal-set proofs for rare Great/Brilliant labels do not change this
+study's ordinary WDL scoring path, which does not request those expensive
+special-label validations. Do not mix evidence across source hashes.
+Copy the committed research scripts into the reproducibility checkout and
+install its pinned repository dependencies via `npm ci --ignore-scripts`.
+Download only the verified prefix, reject an HTTP server that ignores
+byte ranges:
 
 ```sh
 mkdir -p /tmp/openchess-rating && cd /tmp/openchess-rating
@@ -362,3 +386,151 @@ The [audit output](evidence/selection-audit.json) includes the split counts:
 191 training, 80 validation, 96 held out, of which 96/95, 40/40 and 48/48
 are blitz/rapid respectively. This verifies dataset bookkeeping, not actual
 human identities or fair play.
+
+## Completed 367-game pilot — measured results
+
+All 367 selections were analyzed by actual pinned native Stockfish 19.
+The engine ledger contains 11,141 selected and measured plies, 17,899
+searches, 143,192,000 requested and 142,106,376 reported nodes, with no
+engine failures. The summed per-game execution time was 1,990.1 seconds
+(mean 5.42 seconds/game, on the shared Linux research computer; sparse
+at-most-32-plies sampling, not full-game service performance).
+
+| Native sampled-decision evidence | Count |
+|---|---:|
+| Measured plies | 11,141 |
+| Scored nonforced choices, using final-only evidence | 6,168 |
+| Scored nonforced choices, final + authenticated exact-frame/mate evidence | 10,054 |
+| Of those, exact absolute WDL also available | 10,032 |
+| Of those, identical returned choice without exact absolute WDL | 22 |
+| Forced (excluded from accuracy) | 99 |
+| Unclassified (not imputed) | 988 |
+
+The exact-frame/mate fallback increased eligible coverage from 55.36% to
+90.24% of all selected plies (3,886 additional scored choices; no previously
+scored choice lost). Of the potentially nonforced measured plies,
+91.05% were scored. A substantially smaller exploratory 45-game run
+before the source strategy was improved had only 538/1,340 eligible
+choices, and was deliberately stopped; its different subset and method
+should not be compared as a paired experiment. The final ledger retains
+the actual same-run final-only baseline. A further diagnostic found that
+wrongly counting forced moves as perfect would increase RMS accuracy by
+0.655 points on average, maximum 2.778 points, in 82 side-samples with
+at least one forced move.
+
+Ordinary labels in this pilot: Best 4,284, Excellent 3,076, Good 655,
+Inaccuracy 477, Mistake 423, Blunder 1,135, Miss 4. Rare Great/Brilliant
+proofs were **not requested** in this sparse rating experiment; their
+separate curated legal proof workflows must not be confused with the
+aggregate distribution.
+
+### How sensitive are scores to engine effort?
+
+The predeclared matched 24 held-out-game repeat uses exactly the same
+714 decision plies at 8k and 32k native nodes. Both runs scored 614
+decisions in common, 36 only at 8k, 50 only at 32k. Among the jointly
+scored decisions, exact category agreement was 77.69%; mean absolute
+expected-score loss change 0.0179, median 0, 90th percentile 0.0497;
+5.86% moved more than 0.10 expected points. Of 73 severe losses
+(>0.20) at 8k and 78 at 32k, 67 were severe at both (91.78% of
+the low-budget severe set, 85.90% of the high-budget severe set).
+On the 48 side comparisons using the same scoreable decisions in
+both runs, RMS accuracy changed by mean 1.69, median 1.51, 90th
+percentile 3.14 and maximum 5.68 percentage points.
+
+This is practical evidence that the descriptive aggregate often stays
+close, while a specific move label can change with deeper search. In a
+conversational review, show actual continuation evidence and achieved
+depth, distinguish tentative labels, and offer deeper verification for
+surprising or consequential positions. Do not describe the higher search
+as infallible ground truth or arbitrary low-depth certainty.
+
+### Can one game's sparse engine evidence estimate player rating?
+
+The completely held-out November test contains 96 games, 192 distinct
+players, with 87/96 blitz sides and 84/96 rapid sides passing predeclared
+evidence criteria. The 21 abstentions were due to too few informative
+exact-WDL choices. The validation-selected candidate was detailed ridge
+for blitz and categorical loss-evidence likelihood for rapid. No model
+qualified.
+
+| Held-out proxy prediction | Blitz | Rapid |
+| --- | ---: | ---: |
+| Eligible side observations | 87 | 84 |
+| Pool-median baseline MAE | 362.8 | 339.8 |
+| Selected model MAE | 347.3 | 326.2 |
+| Relative improvement (lower MAE) | 4.28% | 3.98% |
+| 95% sampled-game bootstrap MAE improvement | −23.7 to 54.9 | −3.0 to 29.0 |
+| RMSE | 400.6 | 389.3 |
+| Within 200 points | 31.03% | 33.33% |
+| 90th percentile absolute error | 576.2 | 592.5 |
+| Empirical 90% interval width | 1,601.4 | 1,150.6 |
+| Held-out individual interval coverage | 100% | 86.90% |
+| Held-out joint-game interval coverage | 100% | 81.82% |
+
+The intervals are so wide that coverage alone conveys little usefulness.
+The two edge-rating bands had mean absolute errors of 452–475 points
+in blitz and 491–559 points in rapid; intermediate bands were easier.
+Short/long game MAE remained 303–346 points. The model shrinks extremes
+toward the sample's middle, as expected for limited informative choices.
+Model superiority to the simple median is not established by the
+sampled-game bootstrap. A contextual opponent-rating-only baseline scored
+38.2 and 68.5 MAE precisely because the study restricted ratings to
+similarly rated pairings; using it as a performance prediction would be
+misleading and circular. It is not a fitted feature.
+
+Both selected models failed the predeclared MAE, improvement, interval
+width and subgroup gates. Moreover the actual label is pre-game platform
+rating (not objective demonstrated game strength) and the source windows
+are extremely narrow. **No estimated numeric game rating is released.**
+The API's explicit unavailable state preserves accuracy, actual verified
+decisions and instructive game evidence without the false precision of
+mapping a percentage to Elo. A further independently predeclared broader
+CC0 Parquet-source investigation is documented in
+[broader-rating-protocol.md](broader-rating-protocol.md); it does not
+reuse this pilot's held-out sample for tuning.
+
+### Stockfish expected points versus observed human outcomes
+
+For exact-WDL played positions (10,032 total across the train, validation
+and test sets), the separately fitted isotonic model was selected by
+validation squared error in both pools. It shrank extreme engine-selfplay
+expected points toward observed human final scores.
+
+| Actual held-out final outcome, game-weighted squared error | Blitz | Rapid |
+|---|---:|---:|
+| Constant 0.5 baseline | 0.24479 | 0.23958 |
+| Raw SF19 self-play expected points | 0.22741 | 0.23128 |
+| Selected isotonic mapping | 0.20492 | 0.20102 |
+| Sampled-game bootstrap improvement over raw | +0.00219 to +0.04450 | +0.00728 to +0.05893 |
+
+Isotonic's game-weighted mean absolute **error increased**, from 0.34825
+to 0.41279 blitz and 0.35313 to 0.40112 rapid: this reflects the different
+squared-error objective, not universal improvement. The sample supports
+the principle that self-play WDL is not calibrated human expected score.
+The pilot does not estimate unplayed alternatives' observed outcomes,
+causal move loss, or deployment-wide human probabilities. No mapping
+from this experiment is used in product scoring.
+
+### Artifacts and independent reproduction
+
+The actual result ledgers are retained, with no raw player handle or
+complete game PGN. Public source frame indexes can enable reproducing
+the selected public records; they are pseudonymous, not a guarantee of
+anonymity. Files:
+
+- [Selection manifest](evidence/selection.json) and [independent source audit](evidence/selection-audit.json).
+- [Primary native receipts](evidence/primary.jsonl.gz) (SHA-256 `82d09038cec683a728ca4d7ece2b43f56cfac3e3a526b5f201d4186069576274`).
+- [Matched depth repeat](evidence/depth-repeat.jsonl.gz) (SHA-256 `cfabd58add2bcd26d840219102f465570fd8a4c5b08c184766385b899c349a6b`).
+- [Rating evaluation](evidence/evaluation.json), [actual outcome labels](evidence/outcome-labels.json) and [outcome calibration](evidence/outcome-evaluation.json).
+
+To reproduce statistical evaluation without re-running the engine, unpack
+the two JSONL gzip files into an isolated directory together with
+`selection.json` and `outcome-labels.json`, then run the two evaluation
+scripts above. A clean statistical replay regenerated both evaluation
+JSON files byte-for-byte with Python 3.12, NumPy 2.3.5 and scikit-learn
+1.8.0. Separate native six positive/six-style repeated tactical checks
+were independently performed by the project's QA worker; its selected
+six positions at each budget reproduced all 12 comparisons. The full
+metric unit suite (9 tests, including all 2,001 half-per-mille boundaries
+and mover symmetries) passed, separately from the native engine evidence.

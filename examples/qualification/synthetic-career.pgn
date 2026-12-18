@@ -1,0 +1,167 @@
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.01"]
+[Round "1"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 1"]
+[Result "1-0"]
+[TimeControl "600+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. e4 {[%clk 0:09:58]} e5 {[%clk 0:09:59]} 2. Bc4 {[%clk 0:09:41]} Nc6 {[%clk 0:09:45]} 3. Qh5 {[%clk 0:09:22]} Nf6 {[%clk 0:09:12]} 4. Qxf7# {[%clk 0:09:02]} 1-0
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.02"]
+[Round "2"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 2"]
+[Result "1-0"]
+[TimeControl "600+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. e4 {[%clk 0:09:58]} e5 {[%clk 0:09:59]} 2. Bc4 {[%clk 0:09:41]} Nc6 {[%clk 0:09:45]} 3. Qh5 {[%clk 0:09:22]} Nf6 {[%clk 0:09:12]} 4. Qxf7# {[%clk 0:09:02]} 1-0
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.03"]
+[Round "3"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 3"]
+[Result "1-0"]
+[TimeControl "600+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. e4 {[%clk 0:09:58]} e5 {[%clk 0:09:59]} 2. Bc4 {[%clk 0:09:41]} Nc6 {[%clk 0:09:45]} 3. Qh5 {[%clk 0:09:22]} Nf6 {[%clk 0:09:12]} 4. Qxf7# {[%clk 0:09:02]} 1-0
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.04"]
+[Round "4"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 4"]
+[Result "1-0"]
+[TimeControl "600+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. e4 {[%clk 0:09:58]} e5 {[%clk 0:09:59]} 2. Bc4 {[%clk 0:09:41]} Nc6 {[%clk 0:09:45]} 3. Qh5 {[%clk 0:09:22]} Nf6 {[%clk 0:09:12]} 4. Qxf7# {[%clk 0:09:02]} 1-0
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.05"]
+[Round "5"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 5"]
+[Result "0-1"]
+[TimeControl "600+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. f3 {[%clk 0:09:51]} e5 {[%clk 0:09:59]} 2. g4 {[%clk 0:09:34]} Qh4# {[%clk 0:09:50]} 0-1
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.06"]
+[Round "6"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 6"]
+[Result "1/2-1/2"]
+[TimeControl "600+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. e4 {[%clk 0:09:54]} e5 {[%clk 0:09:58]} 2. Nf3 {[%clk 0:09:22]} Nc6 {[%clk 0:09:48]} 1/2-1/2
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.07"]
+[Round "7"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 7"]
+[Result "1-0"]
+[TimeControl "180+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. e4 {[%clk 0:02:56]} e5 {[%clk 0:02:51]} 2. Bc4 {[%clk 0:02:29]} Nc6 {[%clk 0:02:21]} 3. Qh5 {[%clk 0:01:37]} Nf6 {[%clk 0:01:55]} 4. Qxf7# {[%clk 0:01:10]} 1-0
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.08"]
+[Round "8"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 8"]
+[Result "1-0"]
+[TimeControl "180+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. e4 {[%clk 0:02:56]} e5 {[%clk 0:02:51]} 2. Bc4 {[%clk 0:02:29]} Nc6 {[%clk 0:02:21]} 3. Qh5 {[%clk 0:01:37]} Nf6 {[%clk 0:01:55]} 4. Qxf7# {[%clk 0:01:10]} 1-0
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.09"]
+[Round "9"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 9"]
+[Result "0-1"]
+[TimeControl "180+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. f3 {[%clk 0:02:30]} e5 {[%clk 0:02:57]} 2. g4 {[%clk 0:00:20]} Qh4# {[%clk 0:02:48]} 0-1
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.10"]
+[Round "10"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 10"]
+[Result "0-1"]
+[TimeControl "180+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Normal"]
+
+1. f3 {[%clk 0:02:30]} e5 {[%clk 0:02:57]} 2. g4 {[%clk 0:00:20]} Qh4# {[%clk 0:02:48]} 0-1
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.11"]
+[Round "11"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 11"]
+[Result "0-1"]
+[TimeControl "180+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Time forfeit"]
+
+1. e4 {[%clk 0:01:30]} e5 {[%clk 0:02:58]} 2. Nf3 {[%clk 0:00:15]} Nc6 {[%clk 0:02:50]} 3. Bb5 {[%clk 0:00:01]} a6 {[%clk 0:02:43]} 0-1
+
+[Event "Synthetic workflow qualification only"]
+[Site "OpenChess authored fixture"]
+[Date "2026.08.12"]
+[Round "12"]
+[White "Sample Learner"]
+[Black "Synthetic Opponent 12"]
+[Result "0-1"]
+[TimeControl "180+0"]
+[WhiteElo "1200"]
+[BlackElo "1200"]
+[Termination "Time forfeit"]
+
+1. e4 {[%clk 0:01:30]} e5 {[%clk 0:02:58]} 2. Nf3 {[%clk 0:00:15]} Nc6 {[%clk 0:02:50]} 3. Bb5 {[%clk 0:00:01]} a6 {[%clk 0:02:43]} 0-1

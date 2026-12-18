@@ -159,12 +159,12 @@ def clustered_delta_bootstrap(rows,pred,base):
     sampled=sums[picks].sum(axis=1)/lengths[picks].sum(axis=1)
     return [fnum(np.quantile(sampled,.025)),fnum(np.quantile(sampled,.975))]
 
-def stratified_groups(all_rows):
+def stratified_groups(all_rows,pools):
     return {key:{"total":len(rows),"eligible":sum(r["eligible"] for r in rows),
         "abstained":sum(not r["eligible"] for r in rows),
         "reasons":dict(Counter(reason for r in rows for reason in r["reasons"]))}
         for key,rows in ((f"{split}/{pool}",[r for r in all_rows if r["split"]==split and r["pool"]==pool])
-            for split in ("train","validation","test") for pool in ("blitz","rapid"))}
+            for split in ("train","validation","test") for pool in pools)}
 
 def evaluate_pool(pool,all_rows,selection):
     vkeys=sorted([x["key"] for x in selection if x["pool"]==pool and x["split"]=="validation"],
@@ -313,6 +313,9 @@ def benchmark_depth(primary,repeats):
 def main():
     root=Path(sys.argv[1])
     manifest=json.loads((root/"selection.json").read_text())
+    pools=manifest.get("pools",["blitz","rapid"])
+    if not pools or len(set(pools))!=len(pools) or any(p not in {"bullet","blitz","rapid","classical"} for p in pools):
+        raise ValueError("Unknown time-control cohorts")
     games=read_lines(root/"primary.jsonl")
     keys={g["key"] for g in games}
     if len(keys)!=len(games) or keys!={r["key"] for r in manifest["selection"]}:
@@ -346,8 +349,8 @@ def main():
         "forcedMoveInflation":{"sideSamplesWithAtLeastOneMeasuredForcedChoice":len(inflation),
           "meanRmsAccuracyInflationIfWronglyCountedAsPerfect":fnum(np.mean(inflation)) if inflation else None,
           "maximumInflation":fnum(max(inflation)) if inflation else None}},
-      "eligibleCoverage":stratified_groups(all_rows),
-      "pools":[evaluate_pool(pool,all_rows,manifest["selection"]) for pool in ("blitz","rapid")],
+      "eligibleCoverage":stratified_groups(all_rows,pools),
+      "pools":[evaluate_pool(pool,all_rows,manifest["selection"]) for pool in pools],
       "depthRepeat":{"status":"not-run"}
     }
     rep=root/"depth-repeat.jsonl"

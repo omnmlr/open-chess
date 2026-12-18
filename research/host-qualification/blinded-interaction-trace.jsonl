@@ -1,0 +1,6 @@
+{"at":"2026-12-18T07:39:19.722Z","tool":"start_learning","isError":false,"kind":"learning-step","status":null,"coverage":null,"uiAdvertised":true}
+{"at":"2026-12-18T07:39:24.250Z","tool":"advance_learning","isError":false,"kind":"learning-step","status":null,"coverage":null,"uiAdvertised":true}
+{"at":"2026-12-18T07:39:29.432Z","tool":"start_chess_game_review","isError":false,"kind":"premium-review-job","status":"queued","coverage":{"reviewedPlies":0,"totalPlies":4,"complete":false},"uiAdvertised":false}
+{"at":"2026-12-18T07:39:31.970Z","tool":"get_chess_game_review_status","isError":false,"kind":"premium-review-job","status":"complete","coverage":{"reviewedFromPly":1,"reviewedThroughPly":4,"reviewedPlies":4,"totalPlies":4,"complete":true,"nodesPerSearch":6000,"specialVerification":"one-eligible-recheck-per-page","continuationExpiresAt":"2026-12-25T07:39:30.136Z","persistentAcrossRestart":true},"uiAdvertised":false}
+{"at":"2026-12-18T07:39:37.381Z","tool":"practice_reviewed_chess_mistake","isError":false,"kind":"learning-step","status":null,"coverage":null,"uiAdvertised":true}
+{"at":"2026-12-18T07:39:39.962Z","tool":"show_chess_visual","isError":false,"kind":"openchess-visual","status":null,"coverage":null,"uiAdvertised":true}

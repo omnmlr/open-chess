@@ -1,9 +1,22 @@
+import {Chess} from 'chess.js';
+
+function textBoard(fen){
+ try{
+  const board=new Chess(fen);
+  const ranks=board.board().map((row,i)=>String(8-i)+' '+row.map(p=>p?(p.color==='w'?p.type.toUpperCase():p.type):'.').join(' '));
+  return ['Text board for a host without custom UI (show when it helps; white uppercase, black lowercase; K king, Q queen, R rook, B bishop, N knight, P pawn):',...ranks,'  a b c d e f g h'].join('\n');
+ }catch{return null;}
+}
+
 // The same answer-hidden, service-validated step is available to hosts that
 // cannot render MCP Apps or consume structuredContent.
 export function learningStepText(r,{includeContinuation=false}={}){
  const lines=[r.title,r.goal,r.summary,r.feedback?.message,r.hint?.text].filter(x=>typeof x==='string'&&x.length);
  const position=r.positions?.at(-1);
- if(typeof position?.fen==='string')lines.push('Current legal board FEN: '+position.fen+' · '+position.turn+' to move.');
+ if(typeof position?.fen==='string'){
+   lines.push('Current legal board FEN: '+position.fen+' · '+position.turn+' to move.');
+   const diagram=textBoard(position.fen);if(diagram)lines.push(diagram);
+ }
  const played=(r.positions??[]).slice(1).filter(x=>typeof x.san==='string').map(x=>x.san);
  if(played.length)lines.push('Moves already played in this exercise: '+played.join(' ')+'.');
  const interaction=r.interaction;

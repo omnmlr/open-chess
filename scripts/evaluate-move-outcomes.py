@@ -128,7 +128,7 @@ def main():
     rows=rows_from(games,labels["results"])
     out={"selectionHash":m["selectionHash"],"metric":m["metric"],
       "interpretation":"Observed human final score from actual played positions, not unplayed counterfactuals. WDL is a self-play reference. Game-level weights and distinct temporal pools; no product human odds claim.",
-      "observations":len(rows),"pools":[fit_pool(rows,p) for p in ["blitz","rapid"]]}
+      "observations":len(rows),"pools":[fit_pool(rows,p) for p in m.get("pools",["blitz","rapid"])]}
     (root/"outcome-evaluation.json").write_text(json.dumps(out,indent=2,ensure_ascii=False,allow_nan=False)+"\n")
     print(json.dumps({"n":len(rows),"pools":[{k:v for k,v in p.items() if k in ("pool","selected","heldOutMetrics")} for p in out["pools"]]},indent=2))
 if __name__=="__main__":main()

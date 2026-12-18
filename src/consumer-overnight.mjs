@@ -264,6 +264,8 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         const q=r.quality?.sides?.[side];if(!q)continue;
         lines.push(side+': '+q.eligibleScoredPlies+'/'+(q.accuracyCoverage?.potentiallyEligibleChoices??q.totalPlies)+' potentially eligible choices scored; OpenChess accuracy '+(q.accuracyRms===null?'unavailable':q.accuracyRms+'%')+'; '+Object.entries(q.categories).filter(([,n])=>n>0).map(([k,n])=>k+' '+n).join(', ')+'. Game rating '+(q.gameRating?.estimate??'unavailable')+'.');
       }
+      const unavailableRating=r.quality?.sides?.white?.gameRating??r.quality?.sides?.black?.gameRating;
+      if(unavailableRating?.estimate==null&&unavailableRating?.reason)lines.push('Game rating: '+unavailableRating.reason);
       for(const m of (r.criticalMoments??[]).slice(0,4)){
         const e=m.explanationEvidence,played=e?.played?.san,alternative=e?.alternative?.san;
         const facts=[...(e?.played?.events??[]),...(e?.alternative?.events??[])].filter(x=>x.shownTargetCapture).slice(0,2);

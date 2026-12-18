@@ -1,0 +1,5423 @@
+{
+  "version": 1,
+  "seed": "openchess-review-rating-v1",
+  "source": "Lichess standard rated CC0 bounded chronological prefixes",
+  "periods": [
+    {
+      "month": "2026-07",
+      "split": "train",
+      "quota": 24,
+      "sha": "a7c5ec8f9070c8480f21e6e4d484ddc46bf9239316bc0e7f9b84ad60bb187b37"
+    },
+    {
+      "month": "2026-09",
+      "split": "validation",
+      "quota": 10,
+      "sha": "ea2225ee27cabf15fb2a1aad3b71e5dea7f20fad53ab191aa192d4af0d5dec88"
+    },
+    {
+      "month": "2026-11",
+      "split": "test",
+      "quota": 12,
+      "sha": "14c61c41022a47fbaef316d3452825ef16d89602c01ace5a22b815be741fc335"
+    }
+  ],
+  "metric": "openchess-wdl-rms-v1.1",
+  "engineSha": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "scoringSourceSha": {
+    "engine.mjs": "3081b4ca78a3ecde48f7226b5ff332f0e6c9c14ab2278199ba54d2a5736947c2",
+    "consumer-advanced-analysis.mjs": "fbe1f81f622c339bae900977409fd7e94177674fe592829b18aedaeccb63ee92",
+    "review-metrics.mjs": "28b0d2d169032445250ba1b44a3193c1e2611d96d2b9a53ccaf5791fe4fe5b8b"
+  },
+  "perSide": 16,
+  "primaryNodes": 8000,
+  "repeatNodes": 32000,
+  "filters": "Blitz/rapid, completed standard starts, 18–150 plies, both rated 600–2600, absolute rating gap <=400, no explicit Abandoned/Rules infraction, all selected games and normalized player identities disjoint.",
+  "counts": {
+    "train": {
+      "rawFrames": 3024,
+      "metadataEligible": 1774,
+      "illegalRejected": 0,
+      "duplicatePlayersRejected": 1,
+      "duplicateGamesRejected": 0,
+      "cells": {
+        "blitz:600–1199": {
+          "available": 189,
+          "selected": 24,
+          "byLength": {
+            "short": 6,
+            "middle": 12,
+            "long": 6
+          }
+        },
+        "blitz:1200–1599": {
+          "available": 421,
+          "selected": 24,
+          "byLength": {
+            "short": 6,
+            "middle": 12,
+            "long": 6
+          }
+        },
+        "blitz:1600–1999": {
+          "available": 543,
+          "selected": 24,
+          "byLength": {
+            "short": 6,
+            "middle": 12,
+            "long": 6
+          }
+        },
+        "blitz:2000–2600": {
+          "available": 192,
+          "selected": 24,
+          "byLength": {
+            "short": 5,
+            "middle": 13,
+            "long": 6
+          }
+        },
+        "rapid:600–1199": {
+          "available": 104,
+          "selected": 24,
+          "byLength": {
+            "short": 6,
+            "middle": 12,
+            "long": 6
+          }
+        },
+        "rapid:1200–1599": {
+          "available": 176,
+          "selected": 24,
+          "byLength": {
+            "short": 6,
+            "middle": 12,
+            "long": 6
+          }
+        },
+        "rapid:1600–1999": {
+          "available": 126,
+          "selected": 24,
+          "byLength": {
+            "short": 6,
+            "middle": 12,
+            "long": 6
+          }
+        },
+        "rapid:2000–2600": {
+          "available": 23,
+          "selected": 23,
+          "byLength": {
+            "short": 0,
+            "middle": 15,
+            "long": 8
+          }
+        }
+      }
+    },
+    "validation": {
+      "rawFrames": 3004,
+      "metadataEligible": 1761,
+      "illegalRejected": 0,
+      "duplicatePlayersRejected": 0,
+      "duplicateGamesRejected": 0,
+      "cells": {
+        "blitz:600–1199": {
+          "available": 187,
+          "selected": 10,
+          "byLength": {
+            "short": 2,
+            "middle": 6,
+            "long": 2
+          }
+        },
+        "blitz:1200–1599": {
+          "available": 427,
+          "selected": 10,
+          "byLength": {
+            "short": 2,
+            "middle": 6,
+            "long": 2
+          }
+        },
+        "blitz:1600–1999": {
+          "available": 524,
+          "selected": 10,
+          "byLength": {
+            "short": 2,
+            "middle": 6,
+            "long": 2
+          }
+        },
+        "blitz:2000–2600": {
+          "available": 171,
+          "selected": 10,
+          "byLength": {
+            "short": 2,
+            "middle": 6,
+            "long": 2
+          }
+        },
+        "rapid:600–1199": {
+          "available": 111,
+          "selected": 10,
+          "byLength": {
+            "short": 2,
+            "middle": 6,
+            "long": 2
+          }
+        },
+        "rapid:1200–1599": {
+          "available": 172,
+          "selected": 10,
+          "byLength": {
+            "short": 2,
+            "middle": 6,
+            "long": 2
+          }
+        },
+        "rapid:1600–1999": {
+          "available": 145,
+          "selected": 10,
+          "byLength": {
+            "short": 2,
+            "middle": 6,
+            "long": 2
+          }
+        },
+        "rapid:2000–2600": {
+          "available": 24,
+          "selected": 10,
+          "byLength": {
+            "short": 1,
+            "middle": 6,
+            "long": 3
+          }
+        }
+      }
+    },
+    "test": {
+      "rawFrames": 3111,
+      "metadataEligible": 1812,
+      "illegalRejected": 0,
+      "duplicatePlayersRejected": 0,
+      "duplicateGamesRejected": 0,
+      "cells": {
+        "blitz:600–1199": {
+          "available": 207,
+          "selected": 12,
+          "byLength": {
+            "short": 3,
+            "middle": 6,
+            "long": 3
+          }
+        },
+        "blitz:1200–1599": {
+          "available": 430,
+          "selected": 12,
+          "byLength": {
+            "short": 3,
+            "middle": 6,
+            "long": 3
+          }
+        },
+        "blitz:1600–1999": {
+          "available": 530,
+          "selected": 12,
+          "byLength": {
+            "short": 3,
+            "middle": 6,
+            "long": 3
+          }
+        },
+        "blitz:2000–2600": {
+          "available": 178,
+          "selected": 12,
+          "byLength": {
+            "short": 3,
+            "middle": 6,
+            "long": 3
+          }
+        },
+        "rapid:600–1199": {
+          "available": 103,
+          "selected": 12,
+          "byLength": {
+            "short": 3,
+            "middle": 6,
+            "long": 3
+          }
+        },
+        "rapid:1200–1599": {
+          "available": 186,
+          "selected": 12,
+          "byLength": {
+            "short": 3,
+            "middle": 6,
+            "long": 3
+          }
+        },
+        "rapid:1600–1999": {
+          "available": 155,
+          "selected": 12,
+          "byLength": {
+            "short": 3,
+            "middle": 6,
+            "long": 3
+          }
+        },
+        "rapid:2000–2600": {
+          "available": 23,
+          "selected": 12,
+          "byLength": {
+            "short": 1,
+            "middle": 6,
+            "long": 5
+          }
+        }
+      }
+    }
+  },
+  "globalDistinctPlayers": 734,
+  "selection": [
+    {
+      "key": "a432fe61118b939fe4d92b2e6671ef35d43719628196d7bfe03e4bf3e71fc14d",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1789,
+      "ratings": [
+        897,
+        1148
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "71d76567085281e3b176208b938ceee8ec05e47d19c90629ed351714ef826004",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 133,
+      "ratings": [
+        809,
+        721
+      ],
+      "length": "short",
+      "plies": 19
+    },
+    {
+      "key": "ab92fd18183a2978b45e04bf9161301d44c825403072c637687569f458da333f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 732,
+      "ratings": [
+        1207,
+        1191
+      ],
+      "length": "short",
+      "plies": 20
+    },
+    {
+      "key": "f666d67c7544bc0fbbc9bfff0e7424f948bc2883a2a18f1c1f33a18bb9fdafbc",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 337,
+      "ratings": [
+        891,
+        900
+      ],
+      "length": "short",
+      "plies": 18
+    },
+    {
+      "key": "cf9c8ec2d583b14f6647906c63fdb0be6e69b23c1285b2ab7dda369d4ba38e27",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 129,
+      "ratings": [
+        659,
+        606
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "136b97d2d19bc082f5d5695024b4737af4f94a7c7730cf4fb5d14e7e228fafd7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 737,
+      "ratings": [
+        1144,
+        1058
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "19b62ef9cdb28724192096e9632ce53229373a9fb5446a27c86745b79c0f7407",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1599,
+      "ratings": [
+        746,
+        696
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "8b2534ebd9c8c531b3e3c60ffae591712eb6820fc03e73ef7073ebf10bcbf939",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2186,
+      "ratings": [
+        1060,
+        1161
+      ],
+      "length": "middle",
+      "plies": 58
+    },
+    {
+      "key": "98e8ef95d4850d659082a998c5eca76b6d95096b5a7d18d9c02daaec1afb42c1",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2734,
+      "ratings": [
+        1058,
+        971
+      ],
+      "length": "middle",
+      "plies": 54
+    },
+    {
+      "key": "b8a274accfa831ebadfaa5e09a01efaeb3c5f04ea1edaff4112dbaf5fc64b918",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1112,
+      "ratings": [
+        654,
+        686
+      ],
+      "length": "middle",
+      "plies": 51
+    },
+    {
+      "key": "fe7789d748e3c7b68a4640f883a87ded0defacac8d050d59bfd0e1f9b2a068fa",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 831,
+      "ratings": [
+        1022,
+        991
+      ],
+      "length": "middle",
+      "plies": 55
+    },
+    {
+      "key": "61614763ae051ac83c50c8954cfe40fb745d32689ec1ce06f269fe55867e260a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2640,
+      "ratings": [
+        1087,
+        1294
+      ],
+      "length": "middle",
+      "plies": 36
+    },
+    {
+      "key": "178effcd4a8ddc9fb74e067fb37c297e4866a6ddbac8fcb6d2d9458042909001",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 328,
+      "ratings": [
+        993,
+        964
+      ],
+      "length": "middle",
+      "plies": 61
+    },
+    {
+      "key": "23210a85e9063eb83b77bb9e59ac33ce73a2944bd192c8a392bfd4436c36c1d7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1873,
+      "ratings": [
+        1062,
+        1161
+      ],
+      "length": "middle",
+      "plies": 48
+    },
+    {
+      "key": "4b8d69766a3fbc3de805fea12fad4b2dc7d1fc5bcd2d3521539098607a5981ae",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1487,
+      "ratings": [
+        1097,
+        1166
+      ],
+      "length": "middle",
+      "plies": 55
+    },
+    {
+      "key": "98627301ea7b11a84369fe0bc763cc421ec55e079ba2500643fd4465ac61e0d7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2786,
+      "ratings": [
+        891,
+        943
+      ],
+      "length": "middle",
+      "plies": 58
+    },
+    {
+      "key": "c2386b794fd03f47121bb50713cc88ffb0b33b3f61f9ec7318591d8d28997bdc",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2210,
+      "ratings": [
+        872,
+        826
+      ],
+      "length": "middle",
+      "plies": 36
+    },
+    {
+      "key": "88ead4d20ef4e603e1888b8ba70e9620c02f1285b512821b58143013a4d6ae1c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2292,
+      "ratings": [
+        904,
+        1015
+      ],
+      "length": "middle",
+      "plies": 60
+    },
+    {
+      "key": "0bc67f759ef6f8aa20defa192e06a7f2a2ebb860744d11e1b30cc66cc4998398",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2076,
+      "ratings": [
+        1187,
+        1177
+      ],
+      "length": "long",
+      "plies": 96
+    },
+    {
+      "key": "aec75bb7fb0689a97ac85e303405ae8df4bcc45215031046ebb609106b178766",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2175,
+      "ratings": [
+        848,
+        973
+      ],
+      "length": "long",
+      "plies": 130
+    },
+    {
+      "key": "cf864004205e494235bbe31395604e87e1e37145d073475aa39676d1e5f61843",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 905,
+      "ratings": [
+        994,
+        938
+      ],
+      "length": "long",
+      "plies": 82
+    },
+    {
+      "key": "443eddb87012bb62afea60f1eadec2ce56c970d8139b1f8114ceef263f934663",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2170,
+      "ratings": [
+        1101,
+        1162
+      ],
+      "length": "long",
+      "plies": 97
+    },
+    {
+      "key": "6371a5ca1e76d874203e6c84d08987cbfd3ad355f40d593271cee636f338bb91",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 354,
+      "ratings": [
+        945,
+        881
+      ],
+      "length": "long",
+      "plies": 83
+    },
+    {
+      "key": "934d56052859df041ffe20b7aa046a4a9b41fd741fbb936d19721957007a37b2",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1865,
+      "ratings": [
+        1023,
+        888
+      ],
+      "length": "long",
+      "plies": 126
+    },
+    {
+      "key": "a7e9850ddbf1fe2222ae120304f45c937e27d1bf26e474d998a2ecdfc9e7e2c9",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2651,
+      "ratings": [
+        1562,
+        1546
+      ],
+      "length": "short",
+      "plies": 24
+    },
+    {
+      "key": "e6fa97d5b9514583a1848e7dedc5dadc4ce61665693b539b55efba62ee640398",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 748,
+      "ratings": [
+        1256,
+        1182
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "28439b74789d10420f6a4b19e1eb2469fbf6c9bc6e52c8cf90fd07574180b492",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1338,
+      "ratings": [
+        1442,
+        1418
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "0748f1c92f6425beb432300fb50daa7f0e7cbc4127cf319e707bcf2ea77d3f28",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 336,
+      "ratings": [
+        1538,
+        1528
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "eeb470b0ea484167a10859659528fd241bd71984ad53b746ffbd6bebe48badad",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 896,
+      "ratings": [
+        1511,
+        1565
+      ],
+      "length": "short",
+      "plies": 19
+    },
+    {
+      "key": "ec10b170490ae41e40118d2659d1b318117063b1335b963e33a3cf50b239e684",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2111,
+      "ratings": [
+        1300,
+        1304
+      ],
+      "length": "short",
+      "plies": 25
+    },
+    {
+      "key": "a19a2311a9fe4b66d491a32991ce7180ef6ae410066ab91692b97e0d58f1c88c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2730,
+      "ratings": [
+        1591,
+        1605
+      ],
+      "length": "middle",
+      "plies": 79
+    },
+    {
+      "key": "4e2c969d9e42decaed8a1e0d1fd8c8c769bf5693f763a7013f17c51c8e5ba0f8",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 744,
+      "ratings": [
+        1474,
+        1474
+      ],
+      "length": "middle",
+      "plies": 61
+    },
+    {
+      "key": "d168f26c4f19deb6b5b9ac30ad40ae9c523e97f368249c81bdb1ab0ffcc6a100",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2665,
+      "ratings": [
+        1305,
+        1305
+      ],
+      "length": "middle",
+      "plies": 67
+    },
+    {
+      "key": "2b0b1759ba658332e37a1ca707d41b319cfb910cab53bcc68ad241cf8aa22621",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2957,
+      "ratings": [
+        1549,
+        1534
+      ],
+      "length": "middle",
+      "plies": 44
+    },
+    {
+      "key": "3658e1e4bb6e654410f0d5cec7ed10219745335972d86f32542c50b33c8cc02a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1421,
+      "ratings": [
+        1433,
+        1448
+      ],
+      "length": "middle",
+      "plies": 51
+    },
+    {
+      "key": "4e4c5ee715cddae0f212aeb980abb86671ff48ca07ee21f2db1fdb78b840cf4a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1835,
+      "ratings": [
+        1388,
+        1345
+      ],
+      "length": "middle",
+      "plies": 55
+    },
+    {
+      "key": "e1b7b4a65cc0d7d204b115eb9cb64794fa9e066ddd49adf63c872921b7103dcd",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1794,
+      "ratings": [
+        1484,
+        1479
+      ],
+      "length": "middle",
+      "plies": 64
+    },
+    {
+      "key": "d34c23ce6b954dc135ce07ef55a86d05a2ccee2c1f4ad24a1cbe5e3354e70d5f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 910,
+      "ratings": [
+        1437,
+        1479
+      ],
+      "length": "middle",
+      "plies": 52
+    },
+    {
+      "key": "1f68c45b54826764202f667851b2839519dd4621a8c090611c5c9510224a2117",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2300,
+      "ratings": [
+        1471,
+        1417
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "352ad67125f3882ae18a99e2c066f2196f978530096516e76a1e37571e23a316",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1176,
+      "ratings": [
+        1268,
+        1300
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "b2a72e62dfa45a1f7e189d063eb18c16151927138e985700df7c73923430020f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 648,
+      "ratings": [
+        1592,
+        1549
+      ],
+      "length": "middle",
+      "plies": 71
+    },
+    {
+      "key": "1c56ae9b2d4c01d79ac96e1933794478e44d976a1610107adc97ff5a5269808b",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1374,
+      "ratings": [
+        1279,
+        1287
+      ],
+      "length": "middle",
+      "plies": 62
+    },
+    {
+      "key": "91eb163082cc7d64913ddb49c7760af8100429024812ac8703317ab674dc5117",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2109,
+      "ratings": [
+        1102,
+        1305
+      ],
+      "length": "long",
+      "plies": 106
+    },
+    {
+      "key": "fc0f8a868649efce9ce1d6d4cc660376957795828c05ad4b182aa58a878c7c03",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1619,
+      "ratings": [
+        1496,
+        1488
+      ],
+      "length": "long",
+      "plies": 143
+    },
+    {
+      "key": "6dce929a9773e2a473cf26891e2e1bdf2eaacaa5bf51fc6b11d45607769b7dc8",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 64,
+      "ratings": [
+        1377,
+        1359
+      ],
+      "length": "long",
+      "plies": 128
+    },
+    {
+      "key": "7b9c9d16e60b70c5d1c9f25ca02300d652aa29cf7f1ef7da4726dd697dd72e10",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 488,
+      "ratings": [
+        1401,
+        1274
+      ],
+      "length": "long",
+      "plies": 130
+    },
+    {
+      "key": "1a6c7200ab3022eb26d829433cca60a59ba16d42b00db25a0adc11cb3d863612",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 485,
+      "ratings": [
+        1428,
+        1260
+      ],
+      "length": "long",
+      "plies": 96
+    },
+    {
+      "key": "52e6fc9892bcf9dd048e7d2586023a03c4710c3b0d0b6d8a2a7762c716c8f73d",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2293,
+      "ratings": [
+        1331,
+        1285
+      ],
+      "length": "long",
+      "plies": 92
+    },
+    {
+      "key": "8217576517e0572473af00ac69433d67a54a7466d3d3339a062057eec750ea43",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 50,
+      "ratings": [
+        1609,
+        1611
+      ],
+      "length": "short",
+      "plies": 18
+    },
+    {
+      "key": "2ff9a153786837516ee43b4effeafc69199caa08effa8edd563a03e43e2f8ede",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2965,
+      "ratings": [
+        1832,
+        1870
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "1d6a91892833e448ddb20950532d113b51a6e938b67ed4ba294d9773c0b758da",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2678,
+      "ratings": [
+        1688,
+        1694
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "6309be527f2c3e2ad489b283c4452eed9ed1c78e99b5101c6d7c61414f2cc10e",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 279,
+      "ratings": [
+        1984,
+        1726
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "dcb4e691faeed86da15f72c315a41d42ba9a65d075b452dd30a3c6c7aba14b92",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1684,
+      "ratings": [
+        1692,
+        1671
+      ],
+      "length": "short",
+      "plies": 23
+    },
+    {
+      "key": "727c2a022ab855dd2edb880cb2aa9057bb3ad128e336cdb11b66fc6cee95d560",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1550,
+      "ratings": [
+        1789,
+        1831
+      ],
+      "length": "short",
+      "plies": 24
+    },
+    {
+      "key": "182d5c497756aba7dfcbea9da9a79c3a483bd826acef52e07d827b09535653ce",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1868,
+      "ratings": [
+        1780,
+        1742
+      ],
+      "length": "middle",
+      "plies": 66
+    },
+    {
+      "key": "40fd78763f0f17089aa821d79b818d7c2e701efe79ebdbfbb5164ea3ec0a1bab",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2673,
+      "ratings": [
+        1823,
+        1903
+      ],
+      "length": "middle",
+      "plies": 48
+    },
+    {
+      "key": "d5ad552433dac466f1fed59b9a9c4bd6580fef4599b7416a301b661fc606201a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2281,
+      "ratings": [
+        1823,
+        1918
+      ],
+      "length": "middle",
+      "plies": 69
+    },
+    {
+      "key": "48e0b71682e1efb3c876f9b8e8835e69231341fdb5fdb62b8b57a2e4b6ff1371",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1330,
+      "ratings": [
+        1826,
+        1768
+      ],
+      "length": "middle",
+      "plies": 69
+    },
+    {
+      "key": "28a0b20359e8b947d07fb8e6fb56b80b1ea719eb46b961a650be6b46eb12b9cb",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 481,
+      "ratings": [
+        1708,
+        1711
+      ],
+      "length": "middle",
+      "plies": 62
+    },
+    {
+      "key": "cc8fd3eff379ca93f912e43e8db76d6287a6c7302ce4a680fe98c5ad2eb2b1fb",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1484,
+      "ratings": [
+        1679,
+        1763
+      ],
+      "length": "middle",
+      "plies": 54
+    },
+    {
+      "key": "ebdbb56d311ce3bf63a3d8a52b3c620847bc146a5e0b62cacec068e6662e0feb",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 797,
+      "ratings": [
+        1638,
+        1648
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "889609a4c78c62c2e6120b1970bcaddddaf7903018d29f5cef4ea32474e34a98",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2105,
+      "ratings": [
+        1870,
+        1832
+      ],
+      "length": "middle",
+      "plies": 79
+    },
+    {
+      "key": "c182d0502d0ebd1615dca7dfabd004d8ab8b55e0a87be063bf0ce6f21c78e0b8",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1836,
+      "ratings": [
+        1829,
+        1845
+      ],
+      "length": "middle",
+      "plies": 50
+    },
+    {
+      "key": "5f9f8ad75728a4ead44eb4dee1530b500ef6ecdb3012cc33b027ea46513c7e95",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2942,
+      "ratings": [
+        1983,
+        1996
+      ],
+      "length": "middle",
+      "plies": 55
+    },
+    {
+      "key": "e8c1085e488ed942c8304f788ca455d8f005ba4de2464525973a4f1b86f19ab7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2379,
+      "ratings": [
+        1828,
+        1644
+      ],
+      "length": "middle",
+      "plies": 49
+    },
+    {
+      "key": "86fc3770ac99cb964471471cc4e9cf4aa9e0d53d65f40871736fcbbe573bfbe9",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1860,
+      "ratings": [
+        1659,
+        1606
+      ],
+      "length": "middle",
+      "plies": 57
+    },
+    {
+      "key": "2af2fa4ebca29a7ea1316f7271661f8eeefb5a7be4df096c492c3c04032e58ee",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 232,
+      "ratings": [
+        1896,
+        1947
+      ],
+      "length": "long",
+      "plies": 106
+    },
+    {
+      "key": "366ff9337e4fe78112af72d635e2a6585827707c32f90e6c69608959bf8877d4",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1109,
+      "ratings": [
+        1756,
+        1734
+      ],
+      "length": "long",
+      "plies": 85
+    },
+    {
+      "key": "fb40a8326013418eda968bfa67805d04756cca487f28cec6ca2542caf2b5e613",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1563,
+      "ratings": [
+        1701,
+        1782
+      ],
+      "length": "long",
+      "plies": 81
+    },
+    {
+      "key": "bd9fe0df336e8af9f320544636bab7559fe48518b4070967167545a86c2865cc",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 432,
+      "ratings": [
+        1755,
+        1798
+      ],
+      "length": "long",
+      "plies": 91
+    },
+    {
+      "key": "8be1b2e0c0d1742f2d9c938850efac3782e30ae1f9ad2429f6fa3a5d4c784b51",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 35,
+      "ratings": [
+        1892,
+        1877
+      ],
+      "length": "long",
+      "plies": 92
+    },
+    {
+      "key": "7bad8c848dc3114b63d6cdb1c4c1216141780a2cda653cceabe22e46b07f149d",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1170,
+      "ratings": [
+        1872,
+        1861
+      ],
+      "length": "long",
+      "plies": 111
+    },
+    {
+      "key": "cea957b320d3548021c91824f869bfaf3d31f39ec0cceea5a69815494eb9d48d",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 320,
+      "ratings": [
+        2179,
+        2165
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "1c48d5e2dacffdfd615354275529c6231df43c91626d9afa197c1300c2d97359",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 505,
+      "ratings": [
+        2098,
+        2135
+      ],
+      "length": "short",
+      "plies": 23
+    },
+    {
+      "key": "4c046f5385258c938be082b8adc649244176963d1d8e49f1375a768622475079",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1449,
+      "ratings": [
+        1962,
+        2038
+      ],
+      "length": "short",
+      "plies": 19
+    },
+    {
+      "key": "df1b5fc1a9457c15ea75610d1cc833df64da74533b60b912f58702f4ae8f2175",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1482,
+      "ratings": [
+        2007,
+        2119
+      ],
+      "length": "short",
+      "plies": 18
+    },
+    {
+      "key": "7f387949b0faffd87318dbf6ea0267f22c5ddd2ead8d59db33e0dd51f0d202e9",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 426,
+      "ratings": [
+        2008,
+        2072
+      ],
+      "length": "short",
+      "plies": 24
+    },
+    {
+      "key": "0a60e7500b2c91a60fee64ee8d7d1bffb84dd57f5e3994b88ef3df95980de605",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2797,
+      "ratings": [
+        2131,
+        2127
+      ],
+      "length": "middle",
+      "plies": 77
+    },
+    {
+      "key": "034740f0e3a965d8f88193a14eb3b26c5311ed239665359da568b9613e31b27f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1328,
+      "ratings": [
+        2060,
+        2079
+      ],
+      "length": "middle",
+      "plies": 46
+    },
+    {
+      "key": "175692a1b594f437562c5bf3112f6ac8fb85d7581534bd6863dd8f2fd1f17f68",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1050,
+      "ratings": [
+        2254,
+        2307
+      ],
+      "length": "middle",
+      "plies": 51
+    },
+    {
+      "key": "f580492531535ffd2abad86a72870d600991cbfb8dc97fbe36d6ff1fafa5100a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 503,
+      "ratings": [
+        2169,
+        2210
+      ],
+      "length": "middle",
+      "plies": 68
+    },
+    {
+      "key": "2daf4d87a4a2eb6fa7024cb6450ebda01faf45f7c459eecb93d70873b1acc45f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1446,
+      "ratings": [
+        2086,
+        2044
+      ],
+      "length": "middle",
+      "plies": 43
+    },
+    {
+      "key": "8542851efc64b395133b11fcdfd9966bb116193870cd39f4aa062f061448ef7a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2827,
+      "ratings": [
+        2048,
+        2056
+      ],
+      "length": "middle",
+      "plies": 69
+    },
+    {
+      "key": "20c09cf931fb02e82b2caf926caf97c3f4627f50ce9a6a679db66e5a300cd3a6",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2476,
+      "ratings": [
+        2010,
+        1998
+      ],
+      "length": "middle",
+      "plies": 68
+    },
+    {
+      "key": "7ef98b83af4955a8a8ac7275d2187014b3e4e5c3116a23b15a68578fe5452820",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1315,
+      "ratings": [
+        2260,
+        2337
+      ],
+      "length": "middle",
+      "plies": 63
+    },
+    {
+      "key": "f153bfbb7bed6c08eb42051514d7e9f8c18a788b1889a89404f158e42e326e65",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1098,
+      "ratings": [
+        2050,
+        2110
+      ],
+      "length": "middle",
+      "plies": 42
+    },
+    {
+      "key": "4a6d62842d7c5698922572b165a29a5d4969221381409e643aec60ede2942473",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1839,
+      "ratings": [
+        2154,
+        2082
+      ],
+      "length": "middle",
+      "plies": 35
+    },
+    {
+      "key": "ccf27a0d8efcaf415d6fe20c0e8da9f211a201e395bdab33b344259f3402b445",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1765,
+      "ratings": [
+        2238,
+        2118
+      ],
+      "length": "middle",
+      "plies": 32
+    },
+    {
+      "key": "33c4047db19e0054f65e868d006fd808bdf9f1790215d25feb7c6e36921471e8",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1016,
+      "ratings": [
+        2398,
+        2396
+      ],
+      "length": "middle",
+      "plies": 53
+    },
+    {
+      "key": "9283a500b5daf9d7540278b88e79b81a421eff3c9188113b9550ea68f5b28392",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1595,
+      "ratings": [
+        2570,
+        2460
+      ],
+      "length": "long",
+      "plies": 131
+    },
+    {
+      "key": "425c123dea11251e2a9516747a6aff186676121f9bd07260c4364d8048cd43c6",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1321,
+      "ratings": [
+        2247,
+        2202
+      ],
+      "length": "long",
+      "plies": 86
+    },
+    {
+      "key": "91517c9a17d521a8fe2c9cbdf8cd3d9510892c6cf3deb83112459c12c7a01c6f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 500,
+      "ratings": [
+        2006,
+        2034
+      ],
+      "length": "long",
+      "plies": 86
+    },
+    {
+      "key": "8ccd095ff60a2eebc924b9f5ab058b1770c09fbbef813c21fee2f6451bededfe",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1080,
+      "ratings": [
+        2093,
+        2023
+      ],
+      "length": "long",
+      "plies": 96
+    },
+    {
+      "key": "48141de58885146d3495a18eeff4f22ecf62429547a6796aef7f233fe67d0dbc",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 225,
+      "ratings": [
+        2045,
+        2031
+      ],
+      "length": "long",
+      "plies": 127
+    },
+    {
+      "key": "75af86830c469888cbdde34be8176d4495dd7b3a9fda5d3ae07f090713639096",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2247,
+      "ratings": [
+        2198,
+        2183
+      ],
+      "length": "long",
+      "plies": 82
+    },
+    {
+      "key": "ff9a2ba0c48bd7918fa187478db1cdd529771edbe0ed6e8609c53991e765ff83",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1566,
+      "ratings": [
+        2153,
+        2133
+      ],
+      "length": "middle",
+      "plies": 48
+    },
+    {
+      "key": "0bcd4143860cf3f6b54c6ef56b5f1aa459548692c5e985f3e77e8f8b605527bf",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2777,
+      "ratings": [
+        745,
+        753
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "d6ac4a319b7f57ae6f80d361945021efecfa3c4b86b36acbda0096d0652b3871",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2021,
+      "ratings": [
+        1113,
+        1102
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "b7ca160f0897c2884c1c271d713881ad6d86e3a6014847bb942a3345dc0950e4",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 1259,
+      "ratings": [
+        1075,
+        1103
+      ],
+      "length": "short",
+      "plies": 18
+    },
+    {
+      "key": "0be6da0b5e2b6d238d73376fe32855e8325329c06718579c1b1a83812f818659",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2051,
+      "ratings": [
+        604,
+        904
+      ],
+      "length": "short",
+      "plies": 26
+    },
+    {
+      "key": "e935a65a29b1998838587ee1c3dc0649432cbd47e039002595ec9dce1680228a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 516,
+      "ratings": [
+        1029,
+        1102
+      ],
+      "length": "short",
+      "plies": 26
+    },
+    {
+      "key": "18f7e931bd30fd3a3ebbd37b77e95129a900b1efa78452ef362bacc8d8d2636d",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 3008,
+      "ratings": [
+        1016,
+        1050
+      ],
+      "length": "short",
+      "plies": 26
+    },
+    {
+      "key": "a1004c7f15ffa3e9271838b62590cd4eab7846558a64e83565127b864b891c57",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 573,
+      "ratings": [
+        891,
+        711
+      ],
+      "length": "middle",
+      "plies": 75
+    },
+    {
+      "key": "fc36eb9d2e9d20a8ad6921910da800707fc2e4179d081d74c75afff5858bae3b",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2450,
+      "ratings": [
+        1121,
+        1078
+      ],
+      "length": "middle",
+      "plies": 43
+    },
+    {
+      "key": "309d7d7a14c75d383e5643777436683702ad95a3e9b09c37de17c796115bea0f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2019,
+      "ratings": [
+        1149,
+        1199
+      ],
+      "length": "middle",
+      "plies": 78
+    },
+    {
+      "key": "a52787d68ecfd47274a28c97755682c77a3f5b1d8018592585d29807c85af8ec",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2773,
+      "ratings": [
+        745,
+        824
+      ],
+      "length": "middle",
+      "plies": 59
+    },
+    {
+      "key": "2f590596901c205512106086cb826c05b2bdb574e2c6bfc7da7563dca1d0ddd9",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2375,
+      "ratings": [
+        1126,
+        1137
+      ],
+      "length": "middle",
+      "plies": 50
+    },
+    {
+      "key": "8579af2c780349e982c9e1e2a186e1770a33a74cf4d3801e459ccd4935057a35",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2164,
+      "ratings": [
+        1074,
+        1134
+      ],
+      "length": "middle",
+      "plies": 57
+    },
+    {
+      "key": "4a1a6f053c747909e52e8b900c25fac94bffbd4ed7c4a3b621d41ca0e81d6d1e",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 522,
+      "ratings": [
+        752,
+        639
+      ],
+      "length": "middle",
+      "plies": 49
+    },
+    {
+      "key": "776b64c18c932434497968a7e0d58c5737ec9f23c593e113c227f60c6468d77d",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2779,
+      "ratings": [
+        823,
+        835
+      ],
+      "length": "middle",
+      "plies": 77
+    },
+    {
+      "key": "afd7be260608d6845291c18082669a9e097d409003d4a0624b26e9c1fc8cba77",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 3013,
+      "ratings": [
+        999,
+        938
+      ],
+      "length": "middle",
+      "plies": 39
+    },
+    {
+      "key": "fe943730974fe12f1cd78537645eb92fe814988f2afb77cc1c70c69d45d3b5e3",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 1215,
+      "ratings": [
+        1006,
+        1145
+      ],
+      "length": "middle",
+      "plies": 64
+    },
+    {
+      "key": "9e2e6e37dc37abe0cfad39f64a11814d959934e1ae0a9ec1e03661f208cb13ea",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 886,
+      "ratings": [
+        937,
+        1079
+      ],
+      "length": "middle",
+      "plies": 52
+    },
+    {
+      "key": "743fb7159876c2ef6931baf4bd3b77f1a15fb9f77a48d97dec5a23906b279b81",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 291,
+      "ratings": [
+        1123,
+        1264
+      ],
+      "length": "middle",
+      "plies": 48
+    },
+    {
+      "key": "e015442c8b4af5cd4560a265bd8a750315591c5e4318f5680c9b8826805b9ffa",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 1596,
+      "ratings": [
+        1075,
+        1035
+      ],
+      "length": "long",
+      "plies": 111
+    },
+    {
+      "key": "c98981a2cf079f8808ce0a9430afd06448d3d258f653c984867ab70c4a6fb5fd",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 294,
+      "ratings": [
+        876,
+        961
+      ],
+      "length": "long",
+      "plies": 100
+    },
+    {
+      "key": "ced7d4a3e640f06b8c9c1219df3079eee115b0c205dde16176d19da9aff84df6",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2442,
+      "ratings": [
+        1125,
+        1133
+      ],
+      "length": "long",
+      "plies": 83
+    },
+    {
+      "key": "b8322217f60c5b5a72b68efea4efa5a58a90668f784fef0380ea4d4438bfb0ca",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2881,
+      "ratings": [
+        836,
+        709
+      ],
+      "length": "long",
+      "plies": 109
+    },
+    {
+      "key": "f73e28b0e20e30db977e182f84eddbd994fe9b01472c3ef6614cecde7e20f48a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 1037,
+      "ratings": [
+        1211,
+        1086
+      ],
+      "length": "long",
+      "plies": 125
+    },
+    {
+      "key": "d3463bcb7ce882748971ed723c52a149e8a8a6e8e13dc90dd5fd30c0cb9e3a76",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 1258,
+      "ratings": [
+        915,
+        850
+      ],
+      "length": "long",
+      "plies": 130
+    },
+    {
+      "key": "8e0f225a0c9c3fe54428fe1674f6446155734fb8bd9d411cd9be736d48da2e34",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 3000,
+      "ratings": [
+        1304,
+        1306
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "1a463a0db9704b858a275254a912ef1aa0ab1c9ab91c8d5d60c9ac9280e31f48",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1287,
+      "ratings": [
+        1544,
+        1516
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "3e97632b9285020fa7292cf71936a9a522987244c681d33fee8bdcbf9773c2d3",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 660,
+      "ratings": [
+        1557,
+        1561
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "01c96000ab4bbbad250cc787e5d4d4cc490dd67489838c8cfe5471b6ded712a1",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1261,
+      "ratings": [
+        1219,
+        1261
+      ],
+      "length": "short",
+      "plies": 22
+    },
+    {
+      "key": "20eb1706159d689bfcfe31d112151b2b203e19c5364849d6b796b04e6e507d59",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 270,
+      "ratings": [
+        1469,
+        1490
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "294675e82a0e1ea2ea8a0607853500652569dfc7b0923d4855a499671a797ff3",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 581,
+      "ratings": [
+        1478,
+        1441
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "0fe6cf326088344db77797cc9849eb85868912189010e5794aa584118f3be134",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1730,
+      "ratings": [
+        1411,
+        1373
+      ],
+      "length": "middle",
+      "plies": 67
+    },
+    {
+      "key": "273d06a36c148cbfeb612b99ae5ace26b4795b058fb0b5d27e7de17fb5b638a6",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2381,
+      "ratings": [
+        1452,
+        1429
+      ],
+      "length": "middle",
+      "plies": 53
+    },
+    {
+      "key": "470882d571e5fcaebeeb656f1cd3f29e14264c614cd130e54cfbb1f961fe66c9",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1694,
+      "ratings": [
+        1234,
+        1536
+      ],
+      "length": "middle",
+      "plies": 78
+    },
+    {
+      "key": "575159269edcee100d7bbd9e1d95ff9e312f618d59faf4cde22b458461f7362e",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 773,
+      "ratings": [
+        1248,
+        1176
+      ],
+      "length": "middle",
+      "plies": 49
+    },
+    {
+      "key": "cf4ecc888ca2f54c67d46d4b527d40f2b4ce05591000be8fad63013cc63fca6d",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2638,
+      "ratings": [
+        1266,
+        1154
+      ],
+      "length": "middle",
+      "plies": 74
+    },
+    {
+      "key": "0030fba5729d60affa52f952ab2356600964cd0ebcfc15e5813fdcbfcc5bd025",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 716,
+      "ratings": [
+        1234,
+        1209
+      ],
+      "length": "middle",
+      "plies": 49
+    },
+    {
+      "key": "e57d9dfa79a49fa0c2b6efa1fbfe2b945887a4abb89294ce065a3e99a842895e",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2264,
+      "ratings": [
+        1499,
+        1485
+      ],
+      "length": "middle",
+      "plies": 61
+    },
+    {
+      "key": "45f797753182d4bfba677f6dc1c0691c6bd46ae4b49fe46ff1913e971b99cb51",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 663,
+      "ratings": [
+        1304,
+        1275
+      ],
+      "length": "middle",
+      "plies": 63
+    },
+    {
+      "key": "afe7bf8ccdfb3e6632b841eba1b3388f38c5da5e64bcd068412b00e25d9f5c55",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1092,
+      "ratings": [
+        1362,
+        1386
+      ],
+      "length": "middle",
+      "plies": 56
+    },
+    {
+      "key": "7265fe8abcd425c0a98b530a056e1008dc2fafc90bd36f35c775958295dbb8d7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2063,
+      "ratings": [
+        1399,
+        1368
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "dfb1135773b35e2672d5019ecf090cd2965c65cdbad50dcdfaffe1db8a168dc4",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 411,
+      "ratings": [
+        1535,
+        1564
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "b0bc9c5159abd931be5884f571a1d6f87fbec077202dd97035687e4ef50e3075",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2770,
+      "ratings": [
+        1467,
+        1578
+      ],
+      "length": "middle",
+      "plies": 60
+    },
+    {
+      "key": "f4c5ce20c157411a95fe727320881790d93299c5579f360f924d30bcfdc1efd6",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1917,
+      "ratings": [
+        1268,
+        1222
+      ],
+      "length": "long",
+      "plies": 123
+    },
+    {
+      "key": "e94aa9b79811535c23637d12cd954c6e4c6b7f250a09ed7db8f68945f89893cb",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 63,
+      "ratings": [
+        1559,
+        1440
+      ],
+      "length": "long",
+      "plies": 91
+    },
+    {
+      "key": "fe3ae0b3f96fd73b6650bb50413bbf67c6c3f15c17eec5670fd4eaeb46984e7c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2066,
+      "ratings": [
+        1428,
+        1500
+      ],
+      "length": "long",
+      "plies": 89
+    },
+    {
+      "key": "27e37bf51c5bd83c4415e4753971d2a6d0a064c82bceda9a76d0e369d8534be9",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2745,
+      "ratings": [
+        1537,
+        1552
+      ],
+      "length": "long",
+      "plies": 84
+    },
+    {
+      "key": "2422913728003bbea681ee4107792518946f5dcd214bbbaa7ec2b41910455972",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2159,
+      "ratings": [
+        1325,
+        1300
+      ],
+      "length": "long",
+      "plies": 81
+    },
+    {
+      "key": "227120fefb21e072fec1180aa60fc0b15bf005d2810ace850f1ec0961f983de7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1919,
+      "ratings": [
+        1466,
+        1461
+      ],
+      "length": "long",
+      "plies": 122
+    },
+    {
+      "key": "25ca17271c0308c00c4a7817ec8c907693396b2ee1c52472df33aaa44acc17a9",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 3016,
+      "ratings": [
+        1712,
+        1759
+      ],
+      "length": "short",
+      "plies": 22
+    },
+    {
+      "key": "5d508dc9516317221a8552a3ef172c82a6c0ec24de4f1fed2b851adb0a4e0c9c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1283,
+      "ratings": [
+        1681,
+        1678
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "06b867cf82f950e5326fd08ba8e41304dcdd73b346fcd4aede2fe94f5aeedf21",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2443,
+      "ratings": [
+        1746,
+        1683
+      ],
+      "length": "short",
+      "plies": 22
+    },
+    {
+      "key": "37bd833becdff9deb91db7b8113593dfac20041a514cb0dc3cf96aac7c6d2192",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1724,
+      "ratings": [
+        1841,
+        1837
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "72a691fabea9e786bb2c71a009e1d24de51c5151e1734ef6617069ad3a2ecc63",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2742,
+      "ratings": [
+        1680,
+        1644
+      ],
+      "length": "short",
+      "plies": 22
+    },
+    {
+      "key": "f2b571ca5134f19c68c9f5ed31a9c690aaea8fb619cc6eefdcb39bd576742a51",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2006,
+      "ratings": [
+        1660,
+        1764
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "86e9abb458cd24f37d9f977de918b34567eea1813c6d5731df9a95dc9e3be821",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2015,
+      "ratings": [
+        1654,
+        1658
+      ],
+      "length": "middle",
+      "plies": 74
+    },
+    {
+      "key": "21f888f699e521a821dbcae9f998d256b71f66e1e31fb4e7b3a6ad1cdd825ee5",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2447,
+      "ratings": [
+        1675,
+        1664
+      ],
+      "length": "middle",
+      "plies": 36
+    },
+    {
+      "key": "6b6218e0c1a10efdbc9b8456fe33177814185fa889ee77bfa56a8f342c8a4c40",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 659,
+      "ratings": [
+        1613,
+        1629
+      ],
+      "length": "middle",
+      "plies": 78
+    },
+    {
+      "key": "cbccc81f4b617827f22d769b10ad3886d98a0be58993342561b215ae26688674",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1286,
+      "ratings": [
+        1601,
+        1611
+      ],
+      "length": "middle",
+      "plies": 56
+    },
+    {
+      "key": "12fc0ce41651e2a7f32c85c830ca266e6d69fc25558cf22e1bd9b55440486c90",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2951,
+      "ratings": [
+        2173,
+        1785
+      ],
+      "length": "middle",
+      "plies": 59
+    },
+    {
+      "key": "5db1c53bec37dbdd80eb15fc3f08414bab530c846b5672141d11d7360ce68182",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2007,
+      "ratings": [
+        1885,
+        1911
+      ],
+      "length": "middle",
+      "plies": 72
+    },
+    {
+      "key": "c88754eabcffc7e4d59992d8296bfcbae2c0ae0ffbd467214091bad53c7fb67a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1225,
+      "ratings": [
+        1798,
+        1728
+      ],
+      "length": "middle",
+      "plies": 69
+    },
+    {
+      "key": "eae0374a9f746b67f61c464120ffb5263af2a55c82e1c9698d929b8ed6f4e926",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1383,
+      "ratings": [
+        1685,
+        1610
+      ],
+      "length": "middle",
+      "plies": 43
+    },
+    {
+      "key": "57c1afd3a94736de61c409626fe68160a30b76aded7df97218a9bffc20745cc4",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2544,
+      "ratings": [
+        1786,
+        1815
+      ],
+      "length": "middle",
+      "plies": 66
+    },
+    {
+      "key": "8b7fbdb711f24bb99c0a89b5dc93a0ca6661ec735811ea0f83961ad49118fcd4",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1254,
+      "ratings": [
+        1607,
+        1594
+      ],
+      "length": "middle",
+      "plies": 71
+    },
+    {
+      "key": "074f651f8605faf53eae10f21bd18eead7453d49ea0d57e3adaf993ac92fb7cb",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1250,
+      "ratings": [
+        1683,
+        1665
+      ],
+      "length": "middle",
+      "plies": 54
+    },
+    {
+      "key": "560aac5a3bc263dba0a9ce5bbc545f4cce1ff1578344687d2a9b96ed49236128",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2256,
+      "ratings": [
+        1670,
+        1695
+      ],
+      "length": "middle",
+      "plies": 41
+    },
+    {
+      "key": "607721afa0d79ea680251bfbaf1392434ab91e76ac4bb713d240d54fd28b2807",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 586,
+      "ratings": [
+        1712,
+        1699
+      ],
+      "length": "long",
+      "plies": 100
+    },
+    {
+      "key": "85c47c49f922eaab7e696decc931a616288b31101bfddb6713732e3ac9a7a769",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2997,
+      "ratings": [
+        1623,
+        1598
+      ],
+      "length": "long",
+      "plies": 93
+    },
+    {
+      "key": "5accbc33298018ea3c13ec0cbc6d7685afe396fbb6149a47e21116dcc7572aca",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1915,
+      "ratings": [
+        1944,
+        1904
+      ],
+      "length": "long",
+      "plies": 121
+    },
+    {
+      "key": "358d7267824164b33803d93ac0d705fc3399b6af626641c6426b06c5ec37f69f",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 521,
+      "ratings": [
+        2007,
+        1952
+      ],
+      "length": "long",
+      "plies": 91
+    },
+    {
+      "key": "2ecbf002a9acbbee02902cf8b04a4cec7a27dfabc24af4226e72610c31cf58cf",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1536,
+      "ratings": [
+        1747,
+        1698
+      ],
+      "length": "long",
+      "plies": 117
+    },
+    {
+      "key": "c6db4e1c070a5c43d806739c3357edfeaec0487349d212f6026cad429eee725c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2541,
+      "ratings": [
+        1669,
+        1673
+      ],
+      "length": "long",
+      "plies": 129
+    },
+    {
+      "key": "6e4aca02614fa636fec0c88de2cf11ede054b4b3cd2448918acda37cef4a6f2c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2005,
+      "ratings": [
+        2177,
+        2216
+      ],
+      "length": "middle",
+      "plies": 79
+    },
+    {
+      "key": "351878852c8633ee73f31489934bfbaff6d2b1df0fdf09cea186bc889c10c4b7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2451,
+      "ratings": [
+        2068,
+        2004
+      ],
+      "length": "middle",
+      "plies": 53
+    },
+    {
+      "key": "23b6b5fe5ac83285dd7bf75ccb28304d813f2144f18682f3633fdf13c464017c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 274,
+      "ratings": [
+        2008,
+        2140
+      ],
+      "length": "middle",
+      "plies": 51
+    },
+    {
+      "key": "504f80ad2d9b0e8dc58754b2eaaafc6a9ca77419fe826c620950aee81a5557e0",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2135,
+      "ratings": [
+        2024,
+        1997
+      ],
+      "length": "middle",
+      "plies": 37
+    },
+    {
+      "key": "1351f4e70475e8a72678c85cf1da2af3fc68d424e579457dfa55ce96003043ca",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 444,
+      "ratings": [
+        2013,
+        2008
+      ],
+      "length": "middle",
+      "plies": 43
+    },
+    {
+      "key": "e4aa99a35e39477c342c513ef10d24ed342e968af1708e028120d95e12ffae5c",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1391,
+      "ratings": [
+        1963,
+        2072
+      ],
+      "length": "middle",
+      "plies": 37
+    },
+    {
+      "key": "13ca4cb62127f6fcb5e8449a7120e1c29992171d80972760214edb8b232cafa7",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 662,
+      "ratings": [
+        2059,
+        2062
+      ],
+      "length": "middle",
+      "plies": 35
+    },
+    {
+      "key": "3a13f5c96c3d1cad9dcf29f549f814bda8a099b9dbb5b401cc51a4cb0a6dca71",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 462,
+      "ratings": [
+        1985,
+        2074
+      ],
+      "length": "middle",
+      "plies": 67
+    },
+    {
+      "key": "20b31f6dc97f412bd1ba7aca3c79611220ed2b881ccfd766fdeafee61ef6bd12",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 719,
+      "ratings": [
+        1945,
+        2061
+      ],
+      "length": "middle",
+      "plies": 61
+    },
+    {
+      "key": "e5db3e1d687e11df9d3132e46ef1b019a6948109a730a1375aec5d8c366a455a",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2011,
+      "ratings": [
+        2016,
+        2064
+      ],
+      "length": "middle",
+      "plies": 46
+    },
+    {
+      "key": "7a8c71efcc258ab9752738b5533374f51543407124303a40f4dc2a4ce6e9c55e",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2023,
+      "ratings": [
+        2242,
+        2111
+      ],
+      "length": "middle",
+      "plies": 68
+    },
+    {
+      "key": "6559bf57aff0507e2f05af4f9f38d27a7bda1baf1bf00f88a58e2c0cf781ad52",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1252,
+      "ratings": [
+        1998,
+        2013
+      ],
+      "length": "middle",
+      "plies": 66
+    },
+    {
+      "key": "9e8651a32ab6fdca6245d5cb27ce8de579a3475920d61fc763c7c07f77b7db11",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1743,
+      "ratings": [
+        2163,
+        2092
+      ],
+      "length": "long",
+      "plies": 86
+    },
+    {
+      "key": "9525a579a5642317c19553b2fd2420671dfe6a445d2a866f8f0eb95d862b99ac",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2748,
+      "ratings": [
+        1966,
+        2051
+      ],
+      "length": "long",
+      "plies": 115
+    },
+    {
+      "key": "2287ccb0b7bad00c33bde6eed14d155b900db7ec7032f828d558ccfa13dcc261",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 442,
+      "ratings": [
+        2073,
+        2049
+      ],
+      "length": "long",
+      "plies": 84
+    },
+    {
+      "key": "78abddc4cb3f568044c9758855726249dfb870067c28789bebc627adab03eba3",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2004,
+      "ratings": [
+        2144,
+        2268
+      ],
+      "length": "long",
+      "plies": 88
+    },
+    {
+      "key": "c69d8f2e58c9ce199c9c1b141f14125e8e965a7e9b4db59aaa13f9b9cd1915be",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 592,
+      "ratings": [
+        2160,
+        2137
+      ],
+      "length": "long",
+      "plies": 136
+    },
+    {
+      "key": "0935fefe4e398088dc16db7fe91adb2035538a6cf276aa8088e49f09b5ed68ea",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2740,
+      "ratings": [
+        2143,
+        2132
+      ],
+      "length": "long",
+      "plies": 94
+    },
+    {
+      "key": "5ab6cd44d04dc3993328f58a70b9605f0e5eb7486c1f5d3ecd6465450e94793e",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 620,
+      "ratings": [
+        2215,
+        2264
+      ],
+      "length": "long",
+      "plies": 147
+    },
+    {
+      "key": "cf8b5cc1c1fef5ca276f7436d241c27d13637e45075d0f0d2962becdd59a99e6",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2249,
+      "ratings": [
+        2308,
+        2192
+      ],
+      "length": "long",
+      "plies": 116
+    },
+    {
+      "key": "8686b003a3b5a5b200c4e9b041fc6107fde4cec497d0cfcd7796f94063c398b0",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 881,
+      "ratings": [
+        2081,
+        2066
+      ],
+      "length": "middle",
+      "plies": 59
+    },
+    {
+      "key": "0990e5b5ebc981bae3d85661820b29a299c955d2d631efad1a56a1ca9e6924d6",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2768,
+      "ratings": [
+        2180,
+        2089
+      ],
+      "length": "middle",
+      "plies": 42
+    },
+    {
+      "key": "b63ef9ac68cc9e2c60bac9dd2320e50b6bcb00dee4bebc3f750e6d8a2b47546e",
+      "split": "train",
+      "month": "2026-07",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 366,
+      "ratings": [
+        2070,
+        2037
+      ],
+      "length": "middle",
+      "plies": 50
+    },
+    {
+      "key": "01a383ad4c28e2b2673d738cac370ea77f79f37228fb821e5e60b187e6609306",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 553,
+      "ratings": [
+        982,
+        1044
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "26f2b6cb95c0808f9cca0add3edfaa9714c115fe4047594ffbe24cd9c0e1f24f",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 211,
+      "ratings": [
+        934,
+        1059
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "0a93a28b68b86146a5303ac56893ae9436d461f3ae27a000c2c68f34c842d213",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1604,
+      "ratings": [
+        857,
+        1018
+      ],
+      "length": "middle",
+      "plies": 50
+    },
+    {
+      "key": "d4f64452621dc002f00edbdc877578d1d93ec2db1beaf1a2aca233c2d5b8205e",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1034,
+      "ratings": [
+        1037,
+        1101
+      ],
+      "length": "middle",
+      "plies": 42
+    },
+    {
+      "key": "ce05a20bf1f9b57632cb15103d016d203e93829c21350776c701ec2876772635",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2255,
+      "ratings": [
+        1198,
+        1164
+      ],
+      "length": "middle",
+      "plies": 65
+    },
+    {
+      "key": "2c1c4546f4cbc2dbd9d9dcdf1142380666bbc1ce9e877bc7895485d6c855804d",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 564,
+      "ratings": [
+        1173,
+        1195
+      ],
+      "length": "middle",
+      "plies": 57
+    },
+    {
+      "key": "3ec5135eb0bbed335c48445c901d5b5b595cacf32eb56f322236904c6f089746",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1928,
+      "ratings": [
+        1090,
+        1087
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "77407850b1176fd412ecac7559763a5834e476027af5898ffe646ab4e820ccd7",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1726,
+      "ratings": [
+        1026,
+        1064
+      ],
+      "length": "middle",
+      "plies": 60
+    },
+    {
+      "key": "a51d9c298cb511ef75b7b56b673a9e2bfa0fac4662ffc70db37775acccdd3315",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1498,
+      "ratings": [
+        988,
+        928
+      ],
+      "length": "long",
+      "plies": 118
+    },
+    {
+      "key": "08a2c3679778b87dbbea7401e398f2224c6cc46a4325bdf9a7416a3d9b12acae",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1310,
+      "ratings": [
+        1112,
+        1100
+      ],
+      "length": "long",
+      "plies": 88
+    },
+    {
+      "key": "4684748de26c4fe5508baafd39ea11e5241e31a2336980a1230d7fe6d394f915",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1544,
+      "ratings": [
+        1540,
+        1456
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "8d9b5c8b367ce064a6c351e78ceb6d43f44649c276a3ce9319121d023b5897cf",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1415,
+      "ratings": [
+        1569,
+        1568
+      ],
+      "length": "short",
+      "plies": 25
+    },
+    {
+      "key": "a17822072af67bfe63fd5c5c140b2551840def47931b6613294631873a736dbb",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1784,
+      "ratings": [
+        1530,
+        1542
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "a9a661d092abc4985818be9e53023d22572f9895f1ab05886f13fa399d45c482",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2108,
+      "ratings": [
+        1527,
+        1518
+      ],
+      "length": "middle",
+      "plies": 61
+    },
+    {
+      "key": "a659ed9871b2754d3f28932971f3cff9045d1e584a7553f2f96e2b368ae085de",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2137,
+      "ratings": [
+        1499,
+        1595
+      ],
+      "length": "middle",
+      "plies": 33
+    },
+    {
+      "key": "b92cf3a46641c95a2d018200ab96afaec4e9631c1e824eadfcd11ca8c484e0ca",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2369,
+      "ratings": [
+        1539,
+        1500
+      ],
+      "length": "middle",
+      "plies": 56
+    },
+    {
+      "key": "65b0e402983afab59de2566eeaa21a9dbcfeec670f9e42084f009839b9b377c0",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2331,
+      "ratings": [
+        1345,
+        1466
+      ],
+      "length": "middle",
+      "plies": 75
+    },
+    {
+      "key": "a071c6d2580ae29232dbeda1272c7a5ca7a63781cbdfe91c5c6ab6c1cbdb8668",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1449,
+      "ratings": [
+        1557,
+        1633
+      ],
+      "length": "middle",
+      "plies": 69
+    },
+    {
+      "key": "a6d312e53d73fe1ee914cc95d20caee11c9aeda24dc2c907aa385d747c73987b",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1841,
+      "ratings": [
+        1389,
+        1292
+      ],
+      "length": "long",
+      "plies": 86
+    },
+    {
+      "key": "5b3ec18684db3e1d9f72b94be2162495148d6a5e2ecff169b8b28e75108ca1ba",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 217,
+      "ratings": [
+        1560,
+        1546
+      ],
+      "length": "long",
+      "plies": 130
+    },
+    {
+      "key": "f7a158aa2237bca8a1dfa269525abc9016915322e136496a6125c235b5c3d858",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1618,
+      "ratings": [
+        1950,
+        1933
+      ],
+      "length": "short",
+      "plies": 19
+    },
+    {
+      "key": "f0288ae58248e7e3fccfc96c4bdda7329b29fe7de670712f4102fa3e441d3959",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1910,
+      "ratings": [
+        1916,
+        1859
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "e9965994837e2d5e52374667c04623e213f5d9ea43dcdb65523c13642e747779",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2098,
+      "ratings": [
+        1895,
+        1806
+      ],
+      "length": "middle",
+      "plies": 56
+    },
+    {
+      "key": "2a5de0a0b2e2308f79d0579a84d14bdf6590b3779c841f26d2585315ff8ab9c8",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 975,
+      "ratings": [
+        1702,
+        1738
+      ],
+      "length": "middle",
+      "plies": 53
+    },
+    {
+      "key": "12e0a3cb5b982caa94f17a24d86952d2847e3f056cea68db510d93dea922bf28",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2154,
+      "ratings": [
+        1817,
+        1829
+      ],
+      "length": "middle",
+      "plies": 64
+    },
+    {
+      "key": "e15fe5aa8e65330514e77bbb115aeb93e47814fa66e06ff9fc63b88f2f1b4f53",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 269,
+      "ratings": [
+        1884,
+        1845
+      ],
+      "length": "middle",
+      "plies": 74
+    },
+    {
+      "key": "d794152599b5f16a82511d3cfe5aa4c571d5bf8de44c7c4f265937432c3aba37",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 413,
+      "ratings": [
+        1816,
+        1827
+      ],
+      "length": "middle",
+      "plies": 67
+    },
+    {
+      "key": "1038b07b68b0b1c34b0417bbb4af9b0590c35da990b710aa81b9ea0b349613e4",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1936,
+      "ratings": [
+        1714,
+        1686
+      ],
+      "length": "middle",
+      "plies": 66
+    },
+    {
+      "key": "70b09dff9f3a443f83ffc102b26868f1bd9ba20df148a4eee486ffc83972dd61",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2133,
+      "ratings": [
+        1655,
+        1739
+      ],
+      "length": "long",
+      "plies": 86
+    },
+    {
+      "key": "9f4dfd9ac4613377dfb21d0c42f8597b7cb182aa02542214e67b8b93824caaa0",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1487,
+      "ratings": [
+        1672,
+        1673
+      ],
+      "length": "long",
+      "plies": 101
+    },
+    {
+      "key": "329b6c23a75d95511fca27c44a8bfec88514ebcd8de7f03a49b65f456c629e72",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2458,
+      "ratings": [
+        2009,
+        2020
+      ],
+      "length": "short",
+      "plies": 25
+    },
+    {
+      "key": "d90de041f2b19048e97621212d4e25e6329435e8d4a44f62b618758e29be2ba6",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1259,
+      "ratings": [
+        2236,
+        2132
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "eefcb55366f42f3e582dad8cdca5e1f80e2e79778eb71cc1bcfb7782095c875c",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1681,
+      "ratings": [
+        2085,
+        2160
+      ],
+      "length": "middle",
+      "plies": 77
+    },
+    {
+      "key": "d463c6b2f0d290835ead7cf33afbda4ae9a051d9c7d66f1ede752de09c1aece9",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 221,
+      "ratings": [
+        2059,
+        2060
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "1948174b114bff004138bb2b07a02e9c8004cd989a144475484c300aa58d5aa9",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 527,
+      "ratings": [
+        2248,
+        2206
+      ],
+      "length": "middle",
+      "plies": 60
+    },
+    {
+      "key": "4cb6fdc41b5dfe51490ae60acfafb04c112fa75ac7f4617252031f4ebeccf121",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1373,
+      "ratings": [
+        2266,
+        2115
+      ],
+      "length": "middle",
+      "plies": 49
+    },
+    {
+      "key": "951a47692981dc2765970f1a681ecb6362d3ac3fe7a8a47d522108c2df89b1a8",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 466,
+      "ratings": [
+        2142,
+        2203
+      ],
+      "length": "middle",
+      "plies": 39
+    },
+    {
+      "key": "3ca558e434f19d17830cee652c21ef31609755693b05f36344994f647bed2bb1",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 703,
+      "ratings": [
+        2484,
+        2395
+      ],
+      "length": "middle",
+      "plies": 60
+    },
+    {
+      "key": "d8675ba1f61e0a4ef8c074e755e2e728cb139a3c2df0cf5d49e422a15584d90b",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1586,
+      "ratings": [
+        2170,
+        2072
+      ],
+      "length": "long",
+      "plies": 80
+    },
+    {
+      "key": "5c817ece8b9a1dbf8ea76262cace4884ccc14fa90a01254babde0a3a14502519",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1230,
+      "ratings": [
+        2056,
+        2071
+      ],
+      "length": "long",
+      "plies": 84
+    },
+    {
+      "key": "e50b780ddef954e41474ef05a160f19ac930801f6f86839f619a470c30643c30",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2263,
+      "ratings": [
+        732,
+        885
+      ],
+      "length": "short",
+      "plies": 19
+    },
+    {
+      "key": "140e80bc64164a9042472b8a446204c81d21759a213a20844f53fb35da7ba694",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2417,
+      "ratings": [
+        953,
+        965
+      ],
+      "length": "short",
+      "plies": 22
+    },
+    {
+      "key": "f70d13da4177533624f8c17de7e76052172d9a2bf2fa4d7b1bf12b2056f8d6fd",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2004,
+      "ratings": [
+        764,
+        809
+      ],
+      "length": "middle",
+      "plies": 38
+    },
+    {
+      "key": "3ba4453a3b5f53dd4c15255a8b27398b2fdf1c1660842ca860777774b071569d",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2713,
+      "ratings": [
+        1138,
+        991
+      ],
+      "length": "middle",
+      "plies": 61
+    },
+    {
+      "key": "baabf1a3db36cb5c2e8efa3f487e9fadd210d224f79af40c9f45ab5169fdfa0c",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 348,
+      "ratings": [
+        1037,
+        1065
+      ],
+      "length": "middle",
+      "plies": 33
+    },
+    {
+      "key": "d90ed2de5e7d8bbfa42994dfcf356c19787fd930b24072662389f8ed71666378",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 400,
+      "ratings": [
+        1186,
+        1098
+      ],
+      "length": "middle",
+      "plies": 69
+    },
+    {
+      "key": "be62e51010c3ace5fc8b9cfcc739a76e106c22d472040ef046066c2be80fd60e",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2021,
+      "ratings": [
+        1032,
+        955
+      ],
+      "length": "middle",
+      "plies": 70
+    },
+    {
+      "key": "594579bce41b3101f236f7f45949e89792e4b484127103b7bab8aee16514ef8a",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2787,
+      "ratings": [
+        1083,
+        1083
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "1c16bce6ad533a5b000715a37d6d8e1cda2fb983b75512eeefa0dd3ed0ed4399",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2980,
+      "ratings": [
+        1139,
+        1092
+      ],
+      "length": "long",
+      "plies": 115
+    },
+    {
+      "key": "feca2321040e865a48338382ca499b9b8b476ecdd64197fe44579f884c8e9538",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2808,
+      "ratings": [
+        953,
+        1126
+      ],
+      "length": "long",
+      "plies": 97
+    },
+    {
+      "key": "784688e3ddce3b949eff9ff0f34cc4f4699fe7bcb533c49b8ff549c79a07a2e9",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1099,
+      "ratings": [
+        1418,
+        1425
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "c1740f50af44b5b69c33b193e41bcba96b0d88d4c1dd80470b5ebdd219cc346e",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 403,
+      "ratings": [
+        1406,
+        1271
+      ],
+      "length": "short",
+      "plies": 23
+    },
+    {
+      "key": "adcfd2ef4ef4c495b7ad2445260f0b5e730c9fa1ad78571108bb96a264068430",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2926,
+      "ratings": [
+        1549,
+        1561
+      ],
+      "length": "middle",
+      "plies": 40
+    },
+    {
+      "key": "cfd47736efd1ea25d06c86b9e0f7ecdfff16cd26468b8e274a7d3c34fed6104e",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 693,
+      "ratings": [
+        1440,
+        1370
+      ],
+      "length": "middle",
+      "plies": 34
+    },
+    {
+      "key": "6e721560a66aef0c0f4345b121c1bae17da64f34ecb24e307c69943474f1ce14",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2777,
+      "ratings": [
+        1610,
+        1552
+      ],
+      "length": "middle",
+      "plies": 70
+    },
+    {
+      "key": "5943e993e95c77d2aebeb7b5cd01bb5ab88fd5bbd35209f1f6bb7ed083f1de36",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 671,
+      "ratings": [
+        1265,
+        1266
+      ],
+      "length": "middle",
+      "plies": 32
+    },
+    {
+      "key": "1fd316e9676605a40849b51dc098997eac395e65007ea99f7ac8a090ff94a011",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 23,
+      "ratings": [
+        1461,
+        1436
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "db9cca43b8a76c8265e16bbd7360217f25df47b3db0a681679937399bca88ef9",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 670,
+      "ratings": [
+        1582,
+        1477
+      ],
+      "length": "middle",
+      "plies": 49
+    },
+    {
+      "key": "06bf422a1318024bd0ff283b17668432c18ef370a2ce200a77f3b89f0fdc9148",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 584,
+      "ratings": [
+        1430,
+        1513
+      ],
+      "length": "long",
+      "plies": 134
+    },
+    {
+      "key": "6cfd73e58e973d1ffd647d5f6760020396fc8df2e751fe68cb841ab2ef8a2007",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1325,
+      "ratings": [
+        1457,
+        1580
+      ],
+      "length": "long",
+      "plies": 84
+    },
+    {
+      "key": "7d96b84a50b806dd37008e328917893a95f1f25b59e51841dca0fbba4426b2b2",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1537,
+      "ratings": [
+        1642,
+        1711
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "167ce8683ba8afeb6cce5c49b18fed038172f396d6f64da5898dacbfd229b21b",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1747,
+      "ratings": [
+        1614,
+        1609
+      ],
+      "length": "short",
+      "plies": 26
+    },
+    {
+      "key": "6acbb7051c7dc08cebca6a63c3ddcacd425e169c401f01cacafe5f77c97e742c",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 345,
+      "ratings": [
+        1693,
+        1765
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "d8786a7141f53527a451d07582853f61f86c38940f3ddd7f9f8a0965d2c6f739",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 280,
+      "ratings": [
+        1851,
+        1969
+      ],
+      "length": "middle",
+      "plies": 53
+    },
+    {
+      "key": "3ad5bd235cf845fcb2df3334c5ed9167e47b6f9952b9a34cc451288831246092",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2412,
+      "ratings": [
+        1731,
+        1733
+      ],
+      "length": "middle",
+      "plies": 65
+    },
+    {
+      "key": "409bb90617b6b1538a1c04c67f2247cb6d45af6caf9d1ec7fd550a162322c069",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1213,
+      "ratings": [
+        1751,
+        1732
+      ],
+      "length": "middle",
+      "plies": 67
+    },
+    {
+      "key": "8718740d04c15b60575b3df1cfac797a7301e70efe0bd65394735dcc54de2ecd",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1319,
+      "ratings": [
+        1583,
+        1617
+      ],
+      "length": "middle",
+      "plies": 77
+    },
+    {
+      "key": "d8eb467e7820d9fa1b08ad7a937cee1897abde829852d721f87d178467ff2e88",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 170,
+      "ratings": [
+        1981,
+        1919
+      ],
+      "length": "middle",
+      "plies": 52
+    },
+    {
+      "key": "72828681898c40df099ee0e8a079e42cbc5514ffdd19ff914324457d233db75d",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2271,
+      "ratings": [
+        1840,
+        1892
+      ],
+      "length": "long",
+      "plies": 103
+    },
+    {
+      "key": "94b18cba2ec49f16f5367bc72f15aff9110b7f92cde888062cd34abc1a16d5ed",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2742,
+      "ratings": [
+        1993,
+        1902
+      ],
+      "length": "long",
+      "plies": 110
+    },
+    {
+      "key": "af40553fa351ad452aca3150839cdacb810b8a75f067809628209ce6bc67396e",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 892,
+      "ratings": [
+        2106,
+        1959
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "a7eb95e3b582a3299d9db7f2f53c0b09694d61e242bab919966852afd3c68b05",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2925,
+      "ratings": [
+        2175,
+        2109
+      ],
+      "length": "middle",
+      "plies": 65
+    },
+    {
+      "key": "e5ab9ba72346edc2c6cd0d2fe288c419082f0999b72a60c815144d6e97fa6584",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2034,
+      "ratings": [
+        2015,
+        2138
+      ],
+      "length": "middle",
+      "plies": 43
+    },
+    {
+      "key": "7231d305aef0898197792479b522fb780f9c2510865f3d8476c743402f1eff0b",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2707,
+      "ratings": [
+        2131,
+        2036
+      ],
+      "length": "middle",
+      "plies": 48
+    },
+    {
+      "key": "c60331521090f2d7d527fd73572c4444deaa8e0c4fcd2a2a18a93e1b18a8622b",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2272,
+      "ratings": [
+        2079,
+        1995
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "822d6d886443325a07723c1490fb74941c0382ffdd12c12847707e6bf9ede72e",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 763,
+      "ratings": [
+        2073,
+        2051
+      ],
+      "length": "middle",
+      "plies": 56
+    },
+    {
+      "key": "269671aefd413391c3fdb7acf342f1615353c704fa983af2d2be047eaea25dc2",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1663,
+      "ratings": [
+        2103,
+        2053
+      ],
+      "length": "middle",
+      "plies": 30
+    },
+    {
+      "key": "e48fe00a97f1634ae0aed0f4a1230e0778418f498129511dc610e8fd0ae40c5e",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 790,
+      "ratings": [
+        2102,
+        2057
+      ],
+      "length": "long",
+      "plies": 118
+    },
+    {
+      "key": "561199e557f4be3d37fdaf4c4f83bee93aa49ddb089b62437b729ee220e64249",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 410,
+      "ratings": [
+        2048,
+        1972
+      ],
+      "length": "long",
+      "plies": 132
+    },
+    {
+      "key": "4e6ce6d4589917a357175a579de1d0bae1a263861378da31eb173d3a33b347b0",
+      "split": "validation",
+      "month": "2026-09",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2611,
+      "ratings": [
+        1979,
+        2073
+      ],
+      "length": "long",
+      "plies": 150
+    },
+    {
+      "key": "0ea80a3a525935d640335c72c1b3de7788a0735b2fd47951eed2054ca68944f2",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2333,
+      "ratings": [
+        1166,
+        1232
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "8aeb943eaf5c4ea2c2f7fda3734af5542154c8f3f9666d5378e08f84338ff028",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2336,
+      "ratings": [
+        973,
+        954
+      ],
+      "length": "short",
+      "plies": 18
+    },
+    {
+      "key": "733533cc9631f4c0466fe44225cf0dbb920646e2099eb4295b0c6554076cebc6",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 225,
+      "ratings": [
+        1131,
+        1139
+      ],
+      "length": "short",
+      "plies": 19
+    },
+    {
+      "key": "bc36617f7611cb5fe4f8afe4fc06d053581ad947cb96da9d32fd38b4bc6cf20b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 746,
+      "ratings": [
+        1103,
+        1058
+      ],
+      "length": "middle",
+      "plies": 59
+    },
+    {
+      "key": "bb8b63abad07f6782ac30f5e78b5ca53e18e3e83fbd0292ed0c6bb969c4b3ab5",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 1868,
+      "ratings": [
+        1194,
+        1195
+      ],
+      "length": "middle",
+      "plies": 31
+    },
+    {
+      "key": "b1e2b883cb85685ab3b8d40bf4dfdb216f14464b606764bf3cbc6aeca17b4ca5",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 596,
+      "ratings": [
+        1163,
+        1131
+      ],
+      "length": "middle",
+      "plies": 46
+    },
+    {
+      "key": "036f2fbe0b2eb7f2a202febd0770007243a21379c61827b3b801da1a0472947b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 364,
+      "ratings": [
+        1210,
+        1160
+      ],
+      "length": "middle",
+      "plies": 68
+    },
+    {
+      "key": "c8ea1b3da7ff4796ccd010ac6d4b93589faa6bec270952592ecd9c1e7946a6c6",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 392,
+      "ratings": [
+        1094,
+        1181
+      ],
+      "length": "middle",
+      "plies": 68
+    },
+    {
+      "key": "90668184633ae9153ea1653ce2111bfbf2c2ee94a29dd11c79eb035c3a435ea8",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2967,
+      "ratings": [
+        1045,
+        1038
+      ],
+      "length": "middle",
+      "plies": 36
+    },
+    {
+      "key": "a9b47bda7b1ca9c944833ebeb168f78d438daace93454bbe091883b2c1b3b3c7",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2972,
+      "ratings": [
+        676,
+        781
+      ],
+      "length": "long",
+      "plies": 90
+    },
+    {
+      "key": "194525811a0ee3f41be5f359c89d501761c98e1cadbd6aa3d3e3dd788042453d",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 236,
+      "ratings": [
+        1103,
+        1143
+      ],
+      "length": "long",
+      "plies": 96
+    },
+    {
+      "key": "49ccfbfc1a6804fd3dc1ab980c32fac6d72a46fd779daf4a5821794b114baccb",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "600–1199",
+      "sourceFrame": 2670,
+      "ratings": [
+        1107,
+        1107
+      ],
+      "length": "long",
+      "plies": 85
+    },
+    {
+      "key": "0f33b656aecc8d462403158a40c300b200c51e810b8ad40391586d867f4bd664",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2323,
+      "ratings": [
+        1460,
+        1497
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "04ec77f392adbceceab322597dc5d18761c66d7735c7188cc1c31028cf61870b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2684,
+      "ratings": [
+        1447,
+        1450
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "26ec60a60e710f45ed09523114e3ffeec90b525c2712e7fa9b6ce417d0555efd",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1148,
+      "ratings": [
+        1614,
+        1575
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "6b169ba8078f543f13b6b3a5e486b807d094a0c18ee4f48701ca2ca3e5781c19",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2521,
+      "ratings": [
+        1216,
+        1259
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "05e517d31346449e002b5e6a4cc3a5e905f8398441963cbd63acd0215a216983",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 929,
+      "ratings": [
+        1438,
+        1341
+      ],
+      "length": "middle",
+      "plies": 59
+    },
+    {
+      "key": "657d916a93357385bf2d0c71b26561771c26c98f129ef1e3816cfd6a8f833b88",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 999,
+      "ratings": [
+        1195,
+        1207
+      ],
+      "length": "middle",
+      "plies": 39
+    },
+    {
+      "key": "683d3a26a0add5be7e2405427b41766933d1759877cb85e0687cbc8e0c738c9a",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2780,
+      "ratings": [
+        1621,
+        1541
+      ],
+      "length": "middle",
+      "plies": 72
+    },
+    {
+      "key": "bddebde55b69001bf8a9409e7c8078e752553459157c4423d5eea4e75a34fb8b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1254,
+      "ratings": [
+        1294,
+        1222
+      ],
+      "length": "middle",
+      "plies": 72
+    },
+    {
+      "key": "c0852c04751160ae5c31dfa35ed1ccea44e8e33ed13d42068c720b150b25db6b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 2948,
+      "ratings": [
+        1442,
+        1518
+      ],
+      "length": "middle",
+      "plies": 41
+    },
+    {
+      "key": "8be4ec67c3c7256357e40a1866668ae64a941a5db53b61a7c9669b9e0c22cdd0",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 347,
+      "ratings": [
+        1277,
+        1270
+      ],
+      "length": "long",
+      "plies": 126
+    },
+    {
+      "key": "8e08aaaad14cb490b26d8847f9a4f897b8fc9234727fe37e07de5d2596b22c50",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 1686,
+      "ratings": [
+        1493,
+        1486
+      ],
+      "length": "long",
+      "plies": 115
+    },
+    {
+      "key": "1a008f713cf6bdff400cfcbf8bd1a7794a04e87727bba5eb781afbc792e54ef1",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1200–1599",
+      "sourceFrame": 600,
+      "ratings": [
+        1384,
+        1360
+      ],
+      "length": "long",
+      "plies": 101
+    },
+    {
+      "key": "700af329f8c39f64883d764503bd3d964479ac9b82cf3197e40bf20a848ca776",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2965,
+      "ratings": [
+        1702,
+        1702
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "627c6f891888404f965ad8c75011ad853c284cf4772ba52e67c56fa98fca6469",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2736,
+      "ratings": [
+        1599,
+        1629
+      ],
+      "length": "short",
+      "plies": 28
+    },
+    {
+      "key": "f2ff509b36d798e57e8175922d28e90dda77b20c0e8904b7e54182f429f26781",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 41,
+      "ratings": [
+        1999,
+        1954
+      ],
+      "length": "short",
+      "plies": 23
+    },
+    {
+      "key": "a3a1ce31691dd5b9a1a9097b26c4993a15b0cb80406c670603d904802786b5f0",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 709,
+      "ratings": [
+        1740,
+        1734
+      ],
+      "length": "middle",
+      "plies": 36
+    },
+    {
+      "key": "7ef24dc9215969189ba04e170fc86cce133dc6cc58c282c3de015e8ef63d7ae8",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1782,
+      "ratings": [
+        1708,
+        1758
+      ],
+      "length": "middle",
+      "plies": 43
+    },
+    {
+      "key": "08ff0cd28e474cd23929340ba1f6bdfca46f176a50c7e4c34cab6046b71a895a",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2582,
+      "ratings": [
+        1670,
+        1619
+      ],
+      "length": "middle",
+      "plies": 48
+    },
+    {
+      "key": "f8cbc33c94c8338abe51737c7c417abc35610cd63e752de098c5acf82af97d25",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 184,
+      "ratings": [
+        1739,
+        1743
+      ],
+      "length": "middle",
+      "plies": 47
+    },
+    {
+      "key": "37f5e73707a6bec892b60317472380f85a9d506f8d4629457610a49de50a1c3b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 807,
+      "ratings": [
+        1961,
+        1998
+      ],
+      "length": "middle",
+      "plies": 73
+    },
+    {
+      "key": "903222c5b954cb055e7be3629acbb9997f0ce91e1dd609ff4780965f868bc8b9",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 1704,
+      "ratings": [
+        1866,
+        1852
+      ],
+      "length": "middle",
+      "plies": 76
+    },
+    {
+      "key": "705b09904577cd3dce8b1d4cc0e56766f0926fc6fbf9fbdc5ee0ffb943ce15aa",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2823,
+      "ratings": [
+        1881,
+        1869
+      ],
+      "length": "long",
+      "plies": 84
+    },
+    {
+      "key": "5b74d8ae5d1c277bb178b26dd0de7b3f7087911460e6488b11ff4148fd024143",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 2247,
+      "ratings": [
+        1761,
+        1732
+      ],
+      "length": "long",
+      "plies": 97
+    },
+    {
+      "key": "52dfe47160c73dfe48800b65b0f68f3cef5dfa15d1843ea370646cc93d83a33d",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "1600–1999",
+      "sourceFrame": 99,
+      "ratings": [
+        1720,
+        1716
+      ],
+      "length": "long",
+      "plies": 133
+    },
+    {
+      "key": "3577b6f4f3fa7db4493d7f3cd07b4be496697b3ed64d07e6596a0d0c6b5ba0b1",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1170,
+      "ratings": [
+        2315,
+        2417
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "34a7a462eaf8508d259b28d4b199ca13f5c2cdbd83b562bf10d1ae948b130c5c",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2437,
+      "ratings": [
+        2093,
+        2066
+      ],
+      "length": "short",
+      "plies": 26
+    },
+    {
+      "key": "15fb98e7acad80675ba040f1e6c40c3ce74c880f0c7c3490fc813a3a7810ccff",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 527,
+      "ratings": [
+        2189,
+        2117
+      ],
+      "length": "short",
+      "plies": 26
+    },
+    {
+      "key": "67ba259ec329855370f84d0a01b74181a2e0a4257997fcd4a10dd5f8719e051b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2830,
+      "ratings": [
+        2041,
+        2020
+      ],
+      "length": "middle",
+      "plies": 67
+    },
+    {
+      "key": "7d3f4efa4891e846fa841668de91dce42a0786e471dc4a99628253a09d7abd0b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 566,
+      "ratings": [
+        2096,
+        2018
+      ],
+      "length": "middle",
+      "plies": 67
+    },
+    {
+      "key": "fc2d2738fbfec9376681400c893e07d8ca3cb77e30229d2998be874d27e5b98f",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 2316,
+      "ratings": [
+        2333,
+        2364
+      ],
+      "length": "middle",
+      "plies": 46
+    },
+    {
+      "key": "06ed78cf3857345924f1e25697b26669617468eb397818d264360cea8dd7f89a",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 651,
+      "ratings": [
+        2129,
+        2105
+      ],
+      "length": "middle",
+      "plies": 46
+    },
+    {
+      "key": "193083b430fa8727b57c55709122a9761e4bec61e1d71d6ca9daff9fc4e2cea9",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 280,
+      "ratings": [
+        2193,
+        2086
+      ],
+      "length": "middle",
+      "plies": 38
+    },
+    {
+      "key": "65be829795a68e0a174383addcce9a6e116d1f03a874a76f3ee18150a5961686",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1337,
+      "ratings": [
+        2168,
+        2195
+      ],
+      "length": "middle",
+      "plies": 53
+    },
+    {
+      "key": "bc06923be585636dea44a310aba058dff54bf8fa690ae4ab4c425d13a719077d",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1609,
+      "ratings": [
+        2031,
+        1994
+      ],
+      "length": "long",
+      "plies": 103
+    },
+    {
+      "key": "0e0442b1aed51f870362df281be9b38c63ab587df7f189453880d7b9653caf3f",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1986,
+      "ratings": [
+        2099,
+        2086
+      ],
+      "length": "long",
+      "plies": 99
+    },
+    {
+      "key": "696986253835309ebc5fba68c99bf3b055799d700f5c053f24933bba40250a40",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "blitz",
+      "band": "2000–2600",
+      "sourceFrame": 1924,
+      "ratings": [
+        2198,
+        2307
+      ],
+      "length": "long",
+      "plies": 124
+    },
+    {
+      "key": "5cd3a3fcba8f9c61e5f75058009ae46d9b394e3ec548dc8632e64d3fd8b7e8a9",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 802,
+      "ratings": [
+        758,
+        1133
+      ],
+      "length": "short",
+      "plies": 18
+    },
+    {
+      "key": "550a44e747028eaf721418ba61e316aa763b235003da00e1063cd6d863bb3352",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2043,
+      "ratings": [
+        1034,
+        1089
+      ],
+      "length": "short",
+      "plies": 27
+    },
+    {
+      "key": "a509581b922861c4e9bbd41b164f4c129fed720d8c34e921e484d91fceee2700",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 118,
+      "ratings": [
+        1143,
+        1154
+      ],
+      "length": "short",
+      "plies": 21
+    },
+    {
+      "key": "8188ce285c06243f46fa853e1962fad8dea49fc53a50573058b52d4ddd7594a8",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2377,
+      "ratings": [
+        832,
+        864
+      ],
+      "length": "middle",
+      "plies": 52
+    },
+    {
+      "key": "c98446767d78bf8c93d05c08707c4812746455e91e74f38fc41bb84e35967c03",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 124,
+      "ratings": [
+        1164,
+        1170
+      ],
+      "length": "middle",
+      "plies": 40
+    },
+    {
+      "key": "ac477ade9b858b1f52ab832633688352cd5a043a0a55af279679a111fde89c4c",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 1591,
+      "ratings": [
+        761,
+        671
+      ],
+      "length": "middle",
+      "plies": 56
+    },
+    {
+      "key": "668e55869f484b606d8bb882c16f38196c5064a5b68eabc53080deda4c9a248f",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 777,
+      "ratings": [
+        1152,
+        1216
+      ],
+      "length": "middle",
+      "plies": 41
+    },
+    {
+      "key": "6b8acba6388fb534522c0f4c9425336162394443fb591a7382b8b03d8f10a751",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 1055,
+      "ratings": [
+        1059,
+        1061
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "7224c89249921ec320e6a0763ada603c25ca7d2d35eda69a28e48bf891f5ee47",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 589,
+      "ratings": [
+        857,
+        865
+      ],
+      "length": "middle",
+      "plies": 53
+    },
+    {
+      "key": "0d50925e5441f87e36df40e809ed28f83530c180ce826125618f768509bf719c",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 2807,
+      "ratings": [
+        872,
+        982
+      ],
+      "length": "long",
+      "plies": 107
+    },
+    {
+      "key": "6068c1bc3433feb416908fd85bbc1bc8b2771decc283a119ff9f64688277f1b1",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 121,
+      "ratings": [
+        1033,
+        1082
+      ],
+      "length": "long",
+      "plies": 138
+    },
+    {
+      "key": "100ad5e7e9343a21dfd2261d49758d0b5024b3101b2946810907270d948cbcae",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "600–1199",
+      "sourceFrame": 3080,
+      "ratings": [
+        791,
+        1039
+      ],
+      "length": "long",
+      "plies": 99
+    },
+    {
+      "key": "11b5f5952a03640d89d2f289b842887d46a932fb68f901fcefab191afc53d74f",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 722,
+      "ratings": [
+        1426,
+        1427
+      ],
+      "length": "short",
+      "plies": 20
+    },
+    {
+      "key": "314b5fd5b92c5d8011be34753293e95e3c84a90011cf7fd10a820c14330e22e7",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1494,
+      "ratings": [
+        1578,
+        1533
+      ],
+      "length": "short",
+      "plies": 23
+    },
+    {
+      "key": "0430e8275935a8a21676edc63ac220939492bd1b7fa6e9dc07f4547099783ffd",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 796,
+      "ratings": [
+        1412,
+        1418
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "4a7b14aac652512813b680760c4b7979a7bd2c73c74af0ac45b085a4be1ababa",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1234,
+      "ratings": [
+        1275,
+        1263
+      ],
+      "length": "middle",
+      "plies": 52
+    },
+    {
+      "key": "4495d59f63298793705807a46d519337abcec62260bc26efa65e996d31addfaf",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 636,
+      "ratings": [
+        1665,
+        1505
+      ],
+      "length": "middle",
+      "plies": 68
+    },
+    {
+      "key": "91c283847693bf87c911d8bfddb1b81eb2cd10d5e4bdc8ac0f290bf53e37f2d8",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 4,
+      "ratings": [
+        1621,
+        1500
+      ],
+      "length": "middle",
+      "plies": 57
+    },
+    {
+      "key": "65284dad4ae54b97f65845b3ea3d5c114881d00158df9f2dc25d77642d32cad7",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2283,
+      "ratings": [
+        1287,
+        1350
+      ],
+      "length": "middle",
+      "plies": 57
+    },
+    {
+      "key": "000027c901be7519064a5687d6422694170a85fe73d641a926500fc0c1b96112",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2406,
+      "ratings": [
+        1368,
+        1286
+      ],
+      "length": "middle",
+      "plies": 42
+    },
+    {
+      "key": "230ea3172af5861d9ba2ae792878f9ff0c21c58385c7a35cdd19124917aead4b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 1302,
+      "ratings": [
+        1506,
+        1420
+      ],
+      "length": "middle",
+      "plies": 64
+    },
+    {
+      "key": "e8db28975bcd98badd2481ccca531bd8f051b117aa28765f7ba6d693ed07ebb6",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 637,
+      "ratings": [
+        1403,
+        1500
+      ],
+      "length": "long",
+      "plies": 86
+    },
+    {
+      "key": "9f808f476dad88ccc71fa2d9f53df647615b3f8c55fb504a55f98c9aaf1ff3a4",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2496,
+      "ratings": [
+        1459,
+        1448
+      ],
+      "length": "long",
+      "plies": 133
+    },
+    {
+      "key": "db8634e628feb6ba735a8ecfc24e052e49fdef77157874f8c55350c611fcbfc8",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1200–1599",
+      "sourceFrame": 2189,
+      "ratings": [
+        1232,
+        1188
+      ],
+      "length": "long",
+      "plies": 93
+    },
+    {
+      "key": "b652cd715c0c416080c2585fa00fdc8196b537f1484dc4de3fb3384770b7ab6b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 313,
+      "ratings": [
+        1733,
+        1811
+      ],
+      "length": "short",
+      "plies": 29
+    },
+    {
+      "key": "25d863d07d852a0e1232597b8d5ee6d63331355ffb0c6e40d661a967c7424b78",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 725,
+      "ratings": [
+        1933,
+        1869
+      ],
+      "length": "short",
+      "plies": 23
+    },
+    {
+      "key": "d9700220df4e57261e19f0ea9c84c49bac41af6689e76dce5d0db0948b61717f",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2344,
+      "ratings": [
+        1605,
+        1693
+      ],
+      "length": "short",
+      "plies": 19
+    },
+    {
+      "key": "70919d1b3b92d601576db93d90648356e69f8c29826fe9bc1a8918d4836f07ef",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 846,
+      "ratings": [
+        1621,
+        1607
+      ],
+      "length": "middle",
+      "plies": 63
+    },
+    {
+      "key": "84101c414258397627623caa485ca262150f12eff656e66ee4430ae317142dbb",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2613,
+      "ratings": [
+        1902,
+        1919
+      ],
+      "length": "middle",
+      "plies": 59
+    },
+    {
+      "key": "63e1365a3d2eb2615d524854c65b4f10f84385d55e30ce6400d8913dc6e1f02f",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2614,
+      "ratings": [
+        1759,
+        1770
+      ],
+      "length": "middle",
+      "plies": 68
+    },
+    {
+      "key": "be58f5c71ddaeea6166d251d6cc6e10e5dc48873257fe0fe70e79feee736ec9c",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 2044,
+      "ratings": [
+        1795,
+        1795
+      ],
+      "length": "middle",
+      "plies": 66
+    },
+    {
+      "key": "83d78b2db9f2d9978dc9db6e7e51b6262281a25d9b673d0cad67e9fff53e0d70",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 1192,
+      "ratings": [
+        1607,
+        1604
+      ],
+      "length": "middle",
+      "plies": 38
+    },
+    {
+      "key": "5a313ba3c327a9e3ef39c1689d784406ebce963053629aa24d176d9cce37407c",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 768,
+      "ratings": [
+        1683,
+        1810
+      ],
+      "length": "middle",
+      "plies": 74
+    },
+    {
+      "key": "2f6d5cfecf4db18ef4d8298723e0d3adfb7a94dc96436ee6aea669ced710be86",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 519,
+      "ratings": [
+        1590,
+        1663
+      ],
+      "length": "long",
+      "plies": 117
+    },
+    {
+      "key": "0b36ecd3de1d14f7cc7bcb8a9c3d29085626c0cf759621ed62c2a64a1edaa2fd",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 122,
+      "ratings": [
+        1911,
+        1789
+      ],
+      "length": "long",
+      "plies": 126
+    },
+    {
+      "key": "60aedabdd0b7e51b3f11366c5bbd0f7a6b7b2c1fb277fcda1ed67d6e90c657c7",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "1600–1999",
+      "sourceFrame": 474,
+      "ratings": [
+        1616,
+        1697
+      ],
+      "length": "long",
+      "plies": 80
+    },
+    {
+      "key": "076c9989d01238657c04e49550fbf2046e4538fa1c734c18d3f5b7859f34a471",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1365,
+      "ratings": [
+        2104,
+        2147
+      ],
+      "length": "short",
+      "plies": 26
+    },
+    {
+      "key": "e31a32668d764572f3c30ea7b8dc20358ec8e9fa27b00ff5181eaa7f229052a5",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1239,
+      "ratings": [
+        2071,
+        2059
+      ],
+      "length": "middle",
+      "plies": 79
+    },
+    {
+      "key": "b443d6b5f6f5eb92492d85ca93a1fbfc587c194a09e7c977db8fa78a9d067832",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 123,
+      "ratings": [
+        2083,
+        2004
+      ],
+      "length": "middle",
+      "plies": 31
+    },
+    {
+      "key": "ea574d720e2184bf663576d0d7a8f4a8007e060770cb2050e78d0f2d76ab9b2a",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2343,
+      "ratings": [
+        2138,
+        1894
+      ],
+      "length": "middle",
+      "plies": 70
+    },
+    {
+      "key": "802fb89ac0cf49204ea770742b9bb3db9b88739a52f09a7bd7440d062eaf5914",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1739,
+      "ratings": [
+        2208,
+        2146
+      ],
+      "length": "middle",
+      "plies": 45
+    },
+    {
+      "key": "c1b16a72daaf488ec862f9b78e755f094f186d7e6a6be7fd9a0a043ed03d301b",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 525,
+      "ratings": [
+        2143,
+        2278
+      ],
+      "length": "middle",
+      "plies": 41
+    },
+    {
+      "key": "c4665234ff143230297b69ad930d477f5e18ab98d9768dbfc156284e9c833b9a",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2899,
+      "ratings": [
+        2035,
+        1994
+      ],
+      "length": "middle",
+      "plies": 54
+    },
+    {
+      "key": "8c7650b6a2419874f229c54291775cda169c2c95e1983467d8eb64746f190449",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 1734,
+      "ratings": [
+        2072,
+        2174
+      ],
+      "length": "long",
+      "plies": 84
+    },
+    {
+      "key": "1babc9445d4cf8757ae69ac44956d127a7e72a89c3df99de3e3f7566cf0836ca",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 310,
+      "ratings": [
+        2088,
+        1945
+      ],
+      "length": "long",
+      "plies": 124
+    },
+    {
+      "key": "4efc0257eb6f4af9f6c7dcc1aec455792525c37f7ae167250e249cc9150da572",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2376,
+      "ratings": [
+        2149,
+        1997
+      ],
+      "length": "long",
+      "plies": 81
+    },
+    {
+      "key": "53e743b29f3818f8c4a118a11a39e9f3cf41a76a4dee40c321450ba9e697262d",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 3035,
+      "ratings": [
+        2119,
+        2087
+      ],
+      "length": "long",
+      "plies": 121
+    },
+    {
+      "key": "283595f6cd80d8f2c5306aa3928edec215d42b321c282a0a8e24bea1632480fa",
+      "split": "test",
+      "month": "2026-11",
+      "pool": "rapid",
+      "band": "2000–2600",
+      "sourceFrame": 2139,
+      "ratings": [
+        2130,
+        2070
+      ],
+      "length": "long",
+      "plies": 102
+    }
+  ],
+  "selectionHash": "b99724af9e67b0d5b163f8a73fbdd5bafffed4e1ee9776ceeb1da346cf5d7890"
+}

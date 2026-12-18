@@ -117,7 +117,7 @@ test('text-only host can guide a beginner with actual choices and answer-hidden 
  assert.equal(data.interaction.type,'choice');
  for(const choice of data.interaction.choices)assert.ok(text.includes('Choice '+choice.id+': '+choice.label));
  if(data.positions.length)assert.ok(text.includes(data.positions.at(-1).fen));
- assert.match(text,/action:answer/);
+ assert.match(text,/Text board for a host without custom UI/);assert.match(text,/1 R N B Q K B N R/);assert.match(text,/action:answer/);
  assert.ok(!text.includes('solutions'));
  const response=await c.callTool({name:'advance_learning',arguments:{session:data.session,action:'answer',answer:data.interaction.choices[0].id}});
  assert.ok(response.content[0].text.includes(response.structuredContent.feedback.message));
