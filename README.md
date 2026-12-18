@@ -10,8 +10,12 @@ Free. Open source. No software installation required for supported hosted connec
 learn together and shape friendly challenges and tournaments.
 [Share an idea](https://github.com/omnmlr/open-chess/issues) · [Star OpenChess](https://github.com/omnmlr/open-chess)
 
-<!-- Release owner: add the verified community invite above and the official
-     demonstration video here when supplied. No fake invite or demo. -->
+<!-- Release owner: add the verified community invite above when supplied. -->
+
+<p align="center">
+  <a href="https://drive.google.com/file/d/1RbuwgL3J8OhGIlKJceOAE4YP2z841Cz7/view?usp=drivesdk"><strong>▶ Watch the OpenChess launch film</strong></a><br>
+  <sub>56 seconds · 1080p</sub>
+</p>
 
 ---
 
