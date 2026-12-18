@@ -216,3 +216,21 @@ node --test test/career-decision-time.test.mjs test/career-style-evidence.test.m
 The benchmark requires the earlier pinned permitted training-prefix files and
 manifest already available; no new download. No raw PGN, opening label,
 player identity or position key is committed in the aggregate receipt.
+
+### Separate recovered implementation review
+
+A different reviewer at `9be208f` ran 12/14 focused tests (two managed
+Unix socket skips), including real local MCP, CLI and shared typed admission.
+An independently authored 5-game 1.d4 control had 50 roots/45 measured.
+Three exact 300+2 games' per-game medians (10,1), (2,20), (30,29)
+produce a **+1s median paired difference**, while subtracting the two
+pooled medians would misleadingly give −10s. The implementation returned
++1, three games, 24/3 roots; the two separate 300+0 games remained below
+the comparison floor. Equal-date earliest games did not count as earlier
+encounters, and later date filters still counted strictly earlier records.
+An intentionally corrupted indexed remaining clock (59s rather than actual
+290s) could select a low-clock sample, but a replay mismatch withheld its
+elapsed interval from any paired timing statistic. No live provider or
+engine calls. Two text-only context omissions were corrected: exact
+rated status and legal-count context, game-pair units, and explicit
+qualification when response limits omit otherwise eligible contexts.

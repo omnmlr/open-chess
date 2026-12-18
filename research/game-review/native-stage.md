@@ -250,3 +250,18 @@ live-source Lichess traversal evidence is separate.
 ARM and Unix-domain transport qualification with a simulated data source,
 not live provider or named consumer-app behavior, and not an endpoint
 upgrade. No new resources or spending.
+
+## Native ARM decision-time and shared cross-focus admission
+
+The recovered candidate `19b68545461de91ecb4901c7bd237d1a22b70752`
+(tree `ad8498c3f0cc15ef70decdb5f5c4c2bdff543f54`) ran all six
+`test/career-decision-time.test.mjs` cases on the existing private ARM
+pilot, under the same 400 MiB memory / 60% CPU / 48-task cap. All six ran
+and passed, with no skips, including actual local MCP/helper timing,
+CLI, and the real Unix-socket typed cross-focus retry previously blocked
+in the development sandbox. No provider requests or user data were involved.
+Native tests took 15.846s and the complete isolated stage 19.609s; the
+existing stable consumer, public history helper and Caddy all remained
+active. This qualifies actual ARM execution with controlled legal fixtures,
+not a named consumer account or hosted performance guarantee. Minor later
+text-only context qualification did not change the computation or gate.
