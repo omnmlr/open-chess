@@ -22,6 +22,7 @@ import {historyRetryDelay} from './platforms.mjs';
 
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const DAY=86400000,SCAN_OVERLAP_MS=7*DAY;
+const MAX_PARKED_STARTS=2,PARKED_START='Retrieval not started. Resume this saved archive when ready.';
 const LICHESS_TRAVERSAL='creation-unfiltered-v1';
 const HASH=t=>createHash('sha256').update(t).digest('hex');
 const validEpoch=x=>Number.isSafeInteger(x)&&x>=0&&x<=Date.UTC(9999,11,31);
@@ -274,7 +275,17 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     const until=Math.min(Date.UTC(9999,11,31),validNow()+delay);
     db.prepare('INSERT INTO career_archive_provider_backoff(platform,until_ms) VALUES(?,?) ON CONFLICT(platform) DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)').run(platform,until);
   }
-  function providerReady(platform){const until=retryUntil(platform);if(until!==null)throw new RangeError('Provider rate limited this archive; wait before resuming.');}
+  function providerDelaySeconds(platform){
+    const until=retryUntil(platform);
+    return until===null?null:Math.max(1,Math.ceil((until-validNow())/1000));
+  }
+  function providerReady(platform){
+    const retryAfterSeconds=providerDelaySeconds(platform);
+    if(retryAfterSeconds!==null){
+      const error=new RangeError('Provider rate limited this archive; wait before resuming.');
+      error.code='ARCHIVE_PROVIDER_COOLDOWN';error.retryAfterSeconds=retryAfterSeconds;throw error;
+    }
+  }
   function cover(r,includeOperationProgress=false){
     // Small aggregate of the committed archive only. No additional source
     // request, raw game data, or inferred missing-game total.
@@ -342,11 +353,13 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     sweep=setInterval(()=>{try{if(!closed)cleanup();}catch{/* Retry on the next sweep or allocation. */}},5*60_000);
     sweep.unref();
   }catch(error){try{db.close();}finally{writerLock?.close();}throw error;}
-  function create(platform,player,cursor,selection,status){
+  function create(platform,player,cursor,selection,status,{parked=false}={}){
     cleanup();
     if(db.prepare('SELECT count(*) n FROM career_archive_jobs').get().n>=maxJobs)throw new RangeError('Archive storage has no free job slot; delete an unused archive.');
+    if(parked&&db.prepare("SELECT count(*) n FROM career_archive_jobs WHERE status='paused' AND error=?").get(PARKED_START).n>=MAX_PARKED_STARTS)
+      throw new RangeError('Archive has no free parked job slot.');
     const token=randomBytes(32).toString('base64url'),id=HASH(token),ts=validNow();
-    db.prepare('INSERT INTO career_archive_jobs(id,platform,player,created,touched,status,cursor,snapshot_at,selection) VALUES(?,?,?,?,?,?,?,?,?)').run(id,platform,player,ts,ts,status,JSON.stringify(cursor),platform==='pgn'?null:platform==='lichess'?cursor.cutoffAt:ts,selection);
+    db.prepare('INSERT INTO career_archive_jobs(id,platform,player,created,touched,status,cursor,snapshot_at,selection,error) VALUES(?,?,?,?,?,?,?,?,?,?)').run(id,platform,player,ts,ts,status,JSON.stringify(cursor),platform==='pgn'?null:platform==='lichess'?cursor.cutoffAt:ts,selection,parked?PARKED_START:null);
     return token;
   }
   const getGame=db.prepare('SELECT digest,forcing_moves,metadata_conflict FROM career_archive_games WHERE job=? AND gkey=?');
@@ -528,7 +541,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       if(active)throw new RangeError('One archive is already synchronizing. Wait or pause it.');
     }
     const snapshot=validNow(),cursor=platform==='lichess'?lichessCursor(snapshot):{months:null,index:0};
-    const token=create(platform,player,cursor,'full-public-scan','paused');
+    const token=create(platform,player,cursor,'full-public-scan','paused',{parked:defer});
     if(!defer)launch(row(token).id);
     return status(token);
   }
@@ -665,5 +678,5 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     closed=true;try{db.close();}finally{if(writerLock){try{writerLock.exec('ROLLBACK');}finally{writerLock.close();}}}
   }
   return {start,resume,refresh,cancel,status,report,investigate,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
-    retryUntil,noteProviderDelay,get busy(){return !!active;}};
+    retryUntil,providerDelaySeconds,noteProviderDelay,get busy(){return !!active;}};
 }
