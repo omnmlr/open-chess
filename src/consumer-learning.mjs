@@ -67,8 +67,18 @@ function observed(state,row,bank){
   return state.seen.some(id=>sameFamily(bank.all.get(id),row))||row.type==='move'&&
     (state.personalExposureUnknown===true||state.personalExposureKeys?.includes(personalPositionKey(row.fen)));
 }
+const practiceTimingForRow=row=>timePressurePracticeTiming({difficulty:row.difficulty,minutes:row.minutes,kind:row.kind,
+  multiMove:row.proof?.status==='exhaustive-forced-mate'&&row.proof.withinMoves===2});
 function startQuestion(state,at,bank){
   const row=bank.all.get(state.queue[state.index]);
+  // Only new, automatically timed sessions use per-item defaults. Explicit
+  // timers and older signed continuations (whose 60s may have been explicit
+  // or the old default) remain untouched. Advance resets the timer for the
+  // next activity; resume and multi-move replies never reset it.
+  if(state.autoTimedPractice===true){
+    const timing=practiceTimingForRow(row);
+    state.timedSeconds=timing.mode==='timed'?timing.targetSeconds:null;
+  }
   state.question={startedAt:at,hints:0,tries:0,first:null,familiar:row.personal===true||observed(state,row,bank)};
   if(!state.seen.includes(row.id))state.seen.push(row.id);
   state.stage='active';
@@ -247,7 +257,8 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
   const key=secret===undefined?randomBytes(32):createHash('sha256').update(secret).digest();
   const baseBank=learningBank();
   const revisionOf=rows=>createHash('sha256').update(JSON.stringify([...rows.values()].map(x=>[x.id,x.fen,x.family,x.topic,x.goal,x.solutions,x.hints,x.reply,x.choices]))).digest('hex');
-  const revision=revisionOf(baseBank.all),legacyRevision=revisionOf(baseBank.legacyAll);
+  const revision=revisionOf(baseBank.all),priorRevision=revisionOf(baseBank.priorAll),legacyRevision=revisionOf(baseBank.legacyAll);
+  const priorRevisions=new Map([[legacyRevision,baseBank.legacyAll],[priorRevision,baseBank.priorAll]]);
   function bankFor(state){
     const descriptors=state.personal??[];
     if(!Array.isArray(descriptors)||descriptors.length>PERSONAL_LEARNING_LIMIT)throw Error('Too many personal cases.');
@@ -279,12 +290,12 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       const decipher=createDecipheriv('aes-256-gcm',key,iv);
       decipher.setAAD(AAD);decipher.setAuthTag(tag);
       const state=JSON.parse(Buffer.concat([decipher.update(encrypted),decipher.final()]).toString('utf8'));
-      if(state.revision!==revision&&state.revision!==legacyRevision)throw Error();
+      if(state.revision!==revision&&!priorRevisions.has(state.revision))throw Error();
       const exposures=state.personalExposureKeys??[];
       if(!Array.isArray(exposures)||exposures.length>LEARNING_MAX_HISTORY||
         new Set(exposures).size!==exposures.length||!exposures.every(validId)||
         state.personalExposureUnknown!==undefined&&typeof state.personalExposureUnknown!=='boolean')throw Error();
-      const bank=bankFor(state),ids=state.revision===legacyRevision?[...baseBank.legacyAll.keys(),...(state.personal??[]).map(x=>x.id)]:[...bank.all.keys()];
+      const bank=bankFor(state),original=priorRevisions.get(state.revision),ids=original?[...original.keys(),...(state.personal??[]).map(x=>x.id)]:[...bank.all.keys()];
       state.queue=state.queue.map(i=>ids[i]);state.seen=state.seen.map(i=>ids[i]);
       state.history=state.history.map(a=>{const r=unpackRecord(a);r.id=ids[r.id];return r});
       if(Array.isArray(state.reviews)){
@@ -293,6 +304,8 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
         if(new Set(entries.map(([id])=>id)).size!==entries.length)throw Error();
         state.reviews=Object.fromEntries(entries);
       }
+      if(state.autoTimedPractice!==undefined&&(state.autoTimedPractice!==true||state.mode!=='practice'||state.focus!=='time-pressure'||
+        state.stage==='transition'||state.timedSeconds!==null&&!boundedInt(state.timedSeconds,10,300)))throw Error();
       if(state.version!==VERSION||!oneOf(state.mode,LEARNING_MODES)||!oneOf(state.focus,LEARNING_FOCI)||
         !boundedInt(state.expiresAt,t,t+ttl)||!Array.isArray(state.queue)||!state.queue.length||state.queue.length>bank.all.size||
         !state.queue.every(id=>bank.all.has(id))||!boundedInt(state.index,0,state.queue.length)||
@@ -337,10 +350,13 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     function add(row,activity,reason,extra={}){
       if(used.has(row.id)||selectedRows.some(x=>sameFamily(x,row))||row.minutes>remaining||activities.length>=6)return;
       used.add(row.id);selectedRows.push(row);remaining-=row.minutes;
-      const item={exerciseId:row.id,title:row.title,topic:row.topic,activity,plannedMinutes:row.minutes,difficulty:row.difficulty,reason,...extra};
+      // Library checks run via start_learning in practice mode, even if
+      // their authored curriculum kind is diagnostic. Do not advertise
+      // them as independently graded diagnostic items.
+      const practiceCheck=activity==='diagnostic',item={exerciseId:row.id,title:row.title,topic:row.topic,activity:practiceCheck?'practice-check':activity,
+        plannedMinutes:row.minutes,difficulty:row.difficulty,reason:reason+(practiceCheck?' This library check runs in practice mode, not as an independent diagnostic.':''),...extra};
       if(focus==='time-pressure'){
-        const practiceTiming=timePressurePracticeTiming({difficulty:row.difficulty,minutes:row.minutes,kind:row.kind,
-          multiMove:row.proof?.status==='exhaustive-forced-mate'&&row.proof.withinMoves===2});
+        const practiceTiming=practiceTimingForRow(row);
         item.practiceTiming=practiceTiming;
         // These are exactly the existing start_learning fields. For an
         // actual guided lesson omit timedSeconds AND avoid the time-pressure
@@ -425,7 +441,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       return totals;
     },{timedActivities:0,attemptTargetSeconds:0,reservedReviewSeconds:0,untimedInstructionAndReviewSeconds:0,
       plannedSeconds:(minutes-remaining)*60,unallocatedSeconds:remaining*60,
-      howToStart:'Start each selected exercise with its startArguments, reusing the latest learning continuation if present. For saved learning, use the same options and the current saved-session version. Review before beginning the next challenge; targets are adjustable, not a hard stop.'}):null;
+      howToStart:'Start each selected exercise with its startArguments, or start practice in the time-pressure focus without timedSeconds to apply the per-item defaults automatically. An explicitly supplied timer applies to the selected practice session. Reuse the latest continuation; saved learning uses the same options and current saved-session version. Review before the next challenge. Targets are adjustable, not a hard stop.'}):null;
     return {kind:'learning-plan',budgetMinutes:minutes,plannedMinutes:minutes-remaining,unfilledMinutes:remaining,
       focus,activities,nextReviews,evidence:evidence(state,bank),...(timePressureSummary?{timePressureSummary}:{}),
       summary:activities.length?(timePressureSummary?'Start a suggested challenge with its individual target; leave the reserved time to review. Guided activities are untimed.':'Choose a recommended exercise, or keep working through the guided lessons.'):'No suitable new or due exercise fits this plan. Try another focus, time budget, or return when a review is due.',
@@ -487,8 +503,9 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       input.exerciseId!==undefined&&(!validId(input.exerciseId)||mode!=='practice')||
       input.timedSeconds!==undefined&&(!boundedInt(input.timedSeconds,10,300)||mode!=='practice'))throw invalid();
     const t=at(),previous=input.session===undefined?null:decode(input.session,t);
+    const autoTimedPractice=mode==='practice'&&focus==='time-pressure'&&input.timedSeconds===undefined;
     const state={version:VERSION,mode,focus,minutes,index:0,...carry(previous,t),
-      timedSeconds:input.timedSeconds??(focus==='time-pressure'&&mode==='practice'?60:null)};
+      timedSeconds:input.timedSeconds??null,...(autoTimedPractice?{autoTimedPractice:true}:{})};
     const bank=bankFor(state);
     if(mode==='beginner'){state.queue=[...bank.lessons,...bank.games].map(x=>x.id)}
     else if(mode==='diagnostic'){

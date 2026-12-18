@@ -1,0 +1,828 @@
+{
+  "baselineCommit": "b7ef8bb",
+  "candidateCommit": "7634316da4a9810c46bba5d8ba36b0fd13b4e6b6",
+  "captureProvenance": "Previously authorized exact public completed Chess.com game documented in public-presentation-receipts.json; local replay only, no new fetch or raw PGN retained in this receipt.",
+  "nativeFocusedTests": {
+    "passed": 41,
+    "failed": 0,
+    "skipped": 0,
+    "groups": [
+      "engine",
+      "consumer-engine-sequence",
+      "consumer-advanced-analysis",
+      "premium-game-review"
+    ]
+  },
+  "captured": {
+    "scope": "Matched native Stockfish, alternating separately prepared source trees. Node CPU excludes child engine CPU; wall includes the child and local processing. No hosted-capacity claim.",
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "fixture": "locally provided completed PGN",
+    "gameFingerprint": "629d3e11c2b179b5a425858341dd5ba5704118c5b32660b4d126a45bb55eedc9",
+    "totalPlies": 178,
+    "engineBinarySha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+    "nodesPerSearch": 8000,
+    "timeoutMs": 30000,
+    "repeats": 4,
+    "summaries": [
+      {
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335",
+        "baseline": {
+          "medianWallMs": 840.89,
+          "medianNodeCpuMs": 275.76,
+          "wallRangeMs": [
+            675.48,
+            1440.7
+          ]
+        },
+        "candidate": {
+          "medianWallMs": 744.62,
+          "medianNodeCpuMs": 204.01,
+          "wallRangeMs": [
+            606.23,
+            914.52
+          ]
+        },
+        "medianWallSpeedup": 1.13,
+        "medianNodeCpuSpeedup": 1.35
+      },
+      {
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df",
+        "baseline": {
+          "medianWallMs": 5275.43,
+          "medianNodeCpuMs": 4787.63,
+          "wallRangeMs": [
+            5033.17,
+            5791.97
+          ]
+        },
+        "candidate": {
+          "medianWallMs": 856.09,
+          "medianNodeCpuMs": 375.25,
+          "wallRangeMs": [
+            722.78,
+            989.21
+          ]
+        },
+        "medianWallSpeedup": 6.16,
+        "medianNodeCpuSpeedup": 12.76
+      },
+      {
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754",
+        "baseline": {
+          "medianWallMs": 4746,
+          "medianNodeCpuMs": 4292.01,
+          "wallRangeMs": [
+            4595.73,
+            5002.59
+          ]
+        },
+        "candidate": {
+          "medianWallMs": 650.07,
+          "medianNodeCpuMs": 295.29,
+          "wallRangeMs": [
+            595.33,
+            1348.53
+          ]
+        },
+        "medianWallSpeedup": 7.3,
+        "medianNodeCpuSpeedup": 14.53
+      },
+      {
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f",
+        "baseline": {
+          "medianWallMs": 4481.97,
+          "medianNodeCpuMs": 4124.28,
+          "wallRangeMs": [
+            4393.46,
+            5963.85
+          ]
+        },
+        "candidate": {
+          "medianWallMs": 579.9,
+          "medianNodeCpuMs": 163.04,
+          "wallRangeMs": [
+            487.98,
+            891.34
+          ]
+        },
+        "medianWallSpeedup": 7.73,
+        "medianNodeCpuSpeedup": 25.3
+      }
+    ],
+    "runs": [
+      {
+        "repeat": 1,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 1440.7,
+        "nodeCpuMs": 430.77,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 1,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 914.52,
+        "nodeCpuMs": 218.46,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 1,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 916.31,
+        "nodeCpuMs": 397.71,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 1,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 5353.08,
+        "nodeCpuMs": 4859.07,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 1,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 5002.59,
+        "nodeCpuMs": 4453.44,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 1,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 1348.53,
+        "nodeCpuMs": 310.88,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 1,
+        "variant": "candidate",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 891.34,
+        "nodeCpuMs": 247.86,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      },
+      {
+        "repeat": 1,
+        "variant": "baseline",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 5963.85,
+        "nodeCpuMs": 5330.09,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      },
+      {
+        "repeat": 2,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 606.23,
+        "nodeCpuMs": 201.47,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 2,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 840.58,
+        "nodeCpuMs": 277.38,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 2,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 5033.17,
+        "nodeCpuMs": 4701.41,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 2,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 722.78,
+        "nodeCpuMs": 331.8,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 2,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 608.29,
+        "nodeCpuMs": 279.71,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 2,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 4595.73,
+        "nodeCpuMs": 4269.58,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 2,
+        "variant": "baseline",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 4454.88,
+        "nodeCpuMs": 4099.58,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      },
+      {
+        "repeat": 2,
+        "variant": "candidate",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 627.06,
+        "nodeCpuMs": 154.79,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      },
+      {
+        "repeat": 3,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 675.48,
+        "nodeCpuMs": 274.13,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 3,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 643.73,
+        "nodeCpuMs": 177,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 3,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 989.21,
+        "nodeCpuMs": 395.53,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 3,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 5791.97,
+        "nodeCpuMs": 5256.59,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 3,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 4710.44,
+        "nodeCpuMs": 4314.43,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 3,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 595.33,
+        "nodeCpuMs": 226.47,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 3,
+        "variant": "candidate",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 487.98,
+        "nodeCpuMs": 150.4,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      },
+      {
+        "repeat": 3,
+        "variant": "baseline",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 4393.46,
+        "nodeCpuMs": 4068.01,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      },
+      {
+        "repeat": 4,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 845.5,
+        "nodeCpuMs": 206.54,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 4,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 1,
+        "throughPly": 8,
+        "wallMs": 841.2,
+        "nodeCpuMs": 229.99,
+        "completedPlies": 8,
+        "searches": 15,
+        "reportedNodes": 120098,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8b89d03d56947b6aa61ef342b7584caf7caa42a623acc111191be0088237e335"
+      },
+      {
+        "repeat": 4,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 5197.77,
+        "nodeCpuMs": 4716.18,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 4,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 795.86,
+        "nodeCpuMs": 354.97,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 128081,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "80d64675eee3f4477dae85cd6106da48b06d3e167f8312d9db1daf35861a40df"
+      },
+      {
+        "repeat": 4,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 691.84,
+        "nodeCpuMs": 317.32,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 4,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 4781.57,
+        "nodeCpuMs": 4233.23,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "c418921980619732dc7e3a01a50796a91237c8377529455f375b9519e6a63754"
+      },
+      {
+        "repeat": 4,
+        "variant": "baseline",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 4509.06,
+        "nodeCpuMs": 4148.98,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      },
+      {
+        "repeat": 4,
+        "variant": "candidate",
+        "kind": "raw-exact-frames",
+        "fromPly": 171,
+        "throughPly": 178,
+        "wallMs": 532.74,
+        "nodeCpuMs": 171.29,
+        "completedPlies": 8,
+        "searches": 10,
+        "reportedNodes": 68469,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "dab48fb9780d2622f2c5a172b4b804b28ce737fb6cb01810f2f7877d4cb8ff3f"
+      }
+    ]
+  },
+  "authored": {
+    "scope": "Matched native Stockfish, alternating separately prepared source trees. Node CPU excludes child engine CPU; wall includes the child and local processing. No hosted-capacity claim.",
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "fixture": "authored deterministic legal walk (not human data)",
+    "gameFingerprint": "9d5360a912bded07e1a1dd44f8d89c4bbd25874a291a78325155c9ea86d599f5",
+    "totalPlies": 178,
+    "engineBinarySha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+    "nodesPerSearch": 8000,
+    "timeoutMs": 30000,
+    "repeats": 3,
+    "summaries": [
+      {
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "evidenceSha256": "128210a09cf810a9e732f4077728a68fb1cdbe35762452d160c120edc35ee870",
+        "baseline": {
+          "medianWallMs": 4868.78,
+          "medianNodeCpuMs": 4430.73,
+          "wallRangeMs": [
+            4713.07,
+            5114.49
+          ]
+        },
+        "candidate": {
+          "medianWallMs": 821.81,
+          "medianNodeCpuMs": 396.74,
+          "wallRangeMs": [
+            726.58,
+            830.1
+          ]
+        },
+        "medianWallSpeedup": 5.92,
+        "medianNodeCpuSpeedup": 11.17
+      },
+      {
+        "kind": "raw-exact-frames",
+        "fromPly": 161,
+        "throughPly": 168,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "evidenceSha256": "8e3c25b9a2c48085353a27a2fdb6897b1292ee1ff9813ba870038585a2289273",
+        "baseline": {
+          "medianWallMs": 4311.74,
+          "medianNodeCpuMs": 3898.84,
+          "wallRangeMs": [
+            4300.31,
+            4400.25
+          ]
+        },
+        "candidate": {
+          "medianWallMs": 655.65,
+          "medianNodeCpuMs": 183.26,
+          "wallRangeMs": [
+            553.72,
+            693.92
+          ]
+        },
+        "medianWallSpeedup": 6.58,
+        "medianNodeCpuSpeedup": 21.27
+      }
+    ],
+    "runs": [
+      {
+        "repeat": 1,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 5114.49,
+        "nodeCpuMs": 4856.81,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "128210a09cf810a9e732f4077728a68fb1cdbe35762452d160c120edc35ee870"
+      },
+      {
+        "repeat": 1,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 821.81,
+        "nodeCpuMs": 422.64,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "128210a09cf810a9e732f4077728a68fb1cdbe35762452d160c120edc35ee870"
+      },
+      {
+        "repeat": 1,
+        "variant": "candidate",
+        "kind": "raw-exact-frames",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 655.65,
+        "nodeCpuMs": 183.26,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8e3c25b9a2c48085353a27a2fdb6897b1292ee1ff9813ba870038585a2289273"
+      },
+      {
+        "repeat": 1,
+        "variant": "baseline",
+        "kind": "raw-exact-frames",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 4311.74,
+        "nodeCpuMs": 3898.84,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8e3c25b9a2c48085353a27a2fdb6897b1292ee1ff9813ba870038585a2289273"
+      },
+      {
+        "repeat": 2,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 726.58,
+        "nodeCpuMs": 310.71,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "128210a09cf810a9e732f4077728a68fb1cdbe35762452d160c120edc35ee870"
+      },
+      {
+        "repeat": 2,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 4713.07,
+        "nodeCpuMs": 4430.73,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "128210a09cf810a9e732f4077728a68fb1cdbe35762452d160c120edc35ee870"
+      },
+      {
+        "repeat": 2,
+        "variant": "baseline",
+        "kind": "raw-exact-frames",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 4300.31,
+        "nodeCpuMs": 3897.26,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8e3c25b9a2c48085353a27a2fdb6897b1292ee1ff9813ba870038585a2289273"
+      },
+      {
+        "repeat": 2,
+        "variant": "candidate",
+        "kind": "raw-exact-frames",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 693.92,
+        "nodeCpuMs": 261.22,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8e3c25b9a2c48085353a27a2fdb6897b1292ee1ff9813ba870038585a2289273"
+      },
+      {
+        "repeat": 3,
+        "variant": "baseline",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 4868.78,
+        "nodeCpuMs": 4409.83,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "128210a09cf810a9e732f4077728a68fb1cdbe35762452d160c120edc35ee870"
+      },
+      {
+        "repeat": 3,
+        "variant": "candidate",
+        "kind": "consumer-page",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 830.1,
+        "nodeCpuMs": 396.74,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "128210a09cf810a9e732f4077728a68fb1cdbe35762452d160c120edc35ee870"
+      },
+      {
+        "repeat": 3,
+        "variant": "candidate",
+        "kind": "raw-exact-frames",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 553.72,
+        "nodeCpuMs": 169.36,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8e3c25b9a2c48085353a27a2fdb6897b1292ee1ff9813ba870038585a2289273"
+      },
+      {
+        "repeat": 3,
+        "variant": "baseline",
+        "kind": "raw-exact-frames",
+        "fromPly": 161,
+        "throughPly": 168,
+        "wallMs": 4400.25,
+        "nodeCpuMs": 4073.84,
+        "completedPlies": 8,
+        "searches": 16,
+        "reportedNodes": 113202,
+        "engine": "Stockfish 19",
+        "evidenceSha256": "8e3c25b9a2c48085353a27a2fdb6897b1292ee1ff9813ba870038585a2289273"
+      }
+    ]
+  }
+}

@@ -39,7 +39,7 @@ consumer-facing workflow is not a chess-rating product.
    Additional assessment positions reuse the existing held-out curriculum
    catalog (including exhaustive mating proofs and pinned Syzygy win/draw
    outcomes). This records new-family observations separately from practice.
-   A comprehensive diagnostic contains 43 independently graded, distinct-family questions spanning rules, tactics, multi-move candidate selection, opening knowledge, concrete positional features, threat recognition, nominal exchanges and exact three-piece endgames. Focused diagnostics remain available if a short assessment is preferred. The questions measure narrow observable criteria (e.g. a passed pawn or a legal threat defense), not a calibrated underlying ability. A correct new-family attempt following related training is encouraging,
+   A comprehensive diagnostic contains 57 service-graded, distinct-family questions spanning rules, tactics, multi-move candidate selection, opening knowledge, concrete positional features, threat recognition, nominal exchanges and exact three-piece endgames. Focused diagnostics remain available if a short assessment is preferred. The questions measure narrow observable criteria (e.g. a passed pawn or a legal threat defense), not a calibrated underlying ability. A correct new-family attempt following related training is encouraging,
    but does not establish causal learning transfer.
 7. “I lose too many blitz games on the clock.” Once the completed-game
    analytics supports that inference, the assistant can choose the
@@ -48,6 +48,62 @@ consumer-facing workflow is not a chess-rating product.
    and response, including assistant/network latency, **not** a measurement
    of player thinking speed. The host can show a local countdown but should
    not infer a speed rating from these observations.
+
+## Assessment coverage and verification
+
+Fourteen original assessment families expand specifically the previously thin
+bands. The same 23 exact topic/authored-difficulty bands remain; 11 now
+contain at least three distinct families (previously six). The complete
+beginner diagnostic and guided 28-step learning sequence are unchanged.
+
+| Exact authored band | Prior families | Current families | Example new criterion |
+| --- | ---: | ---: | --- |
+| Threat / 2 | 1 | 3 | Predict an immediate back-rank mate or knight fork after a specified hypothetical move |
+| Defense / 2 | 1 | 3 | Prevent every immediate mate; move an attacked queen beyond legal immediate captures |
+| Material / 2 | 1 | 4 | Compare capture/recapture, pinned defenders and a specified exchange's nominal gain |
+| Tactics / 2 | 1 | 4 | Create a skewer, discovered double check or absolute pin |
+| Opening / 1 | 1 | 3 | Develop a bishop that attacks a specified target; legal queenside castling |
+| Calculation / 3 | 3 | 4 | Evaluate every immediate recapture and a legal third-ply recapture of that square |
+| Endgame / 2 | 3 | 4 | Preserve the exact zero-clock draw in a queen endgame |
+
+These narrow, task-specific goals are intentionally not arbitrary engine-best
+move ratings. Different objectives can make another move acceptable; the
+fourteen authored boards and family keys are distinct from all prior lesson,
+practice or diagnostic positions. Difficulty is an authored curriculum label,
+not an empirically equated item parameter. The public repository contains
+the evaluator keys, so this is learning evidence, not a secure exam or proof
+of unassisted external performance. Consumer responses and practice library
+omit private evaluator keys, and diagnostic choice notation omits check/mate
+suffixes that could reveal answers. A comprehensive diagnostic was actually
+run to completion with 57 distinct service-graded family observations.
+
+[Native verification evidence](../research/game-review/evidence/assessment-expansion-native.json)
+records independent root and descendant legal enumeration through Stockfish
+19 (`go perft 1`, 397 checked position-prefix enumerations, including native
+replay of both opening prefixes), separately computed board
+geometry and nominal material, and the exact local KQK Syzygy draw.
+A 12,000-node root search is included only as additional context: six of the
+11 move-objective questions had a different finite-search best move, which
+is expected when the question asks for a specific skill rather than best
+play. At the two hypothetical reply roots, the native engine also returned
+the verified mating/fork reply. The KQK answer captures the queen, leaving
+bare kings and exact draw; both other legal roots lose under the local
+zero-clock tablebase. Reproduce with:
+
+```sh
+OPENCHESS_TEST_STOCKFISH=/absolute/stockfish node scripts/verify-assessment-expansion.mjs
+node --test test/assessment-expansion.test.mjs test/assessment-expansion-mcp.test.mjs
+```
+
+The compact continuation decoder retains both the preceding 127-row bank's
+ordered revision and the older 99-row bank's ordered revision. Those maps
+preserve the old personal-item index offsets before expanding to 141 total
+rows. Real prior-candidate fixtures cover guided progress, an active graded
+but withheld diagnostic, completed diagnostic records, personal practice
+and a locally saved account-owned SQLite continuation. Resume retains the
+same prior queue and evidence; a new assessment can expose new family
+availability without re-crediting earlier families. These are local service
+and account-store checks, not production OAuth qualification.
 
 ## Shared backend contract
 

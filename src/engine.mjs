@@ -15,15 +15,21 @@ export function boundedInteger(value, name, min, max) {
   return value;
 }
 
-export function checkedPosition(fen = DEFAULT_POSITION, moves = []) {
+function startPosition(fen = DEFAULT_POSITION,moves = []) {
   if (typeof fen !== 'string' || fen.length > 110 || !SAFE_FEN.test(fen)) {
     throw new TypeError('Provide a complete standard-chess FEN (six fields)');
   }
   const replay = createReplay(fen);
   if (!Array.isArray(moves) || moves.length > 1024) throw new TypeError('Use at most 1024 UCI moves');
-  const start = replay.board.fen();
-  for (const move of moves) replay.play(move);
-  return { start, board: replay.board, terminal: replay.terminal, moves: [...moves] };
+  return {start:replay.board.fen(),replay,moves:[...moves]};
+}
+function positionAt(replay,start,moves){
+  return {start,board:replay.board,terminal:replay.terminal,moves,fork:replay.fork};
+}
+export function checkedPosition(fen, moves) {
+  const game=startPosition(fen,moves);
+  for (const move of game.moves) game.replay.play(move);
+  return positionAt(game.replay,game.start,game.moves);
 }
 
 function parseInfo(line, perspective) {
@@ -49,8 +55,10 @@ function parseInfo(line, perspective) {
 }
 
 function verifiedLine(row, position) {
-  const replay=createReplay(position.start);
-  for(const move of position.moves)replay.play(move);
+  // Root was already replayed from the original full history before search.
+  // Fork that exact validated state, including every repetition occurrence;
+  // the engine itself still receives the original start + full UCI prefix.
+  const replay=position.fork();
   if(row.pv.length>256)throw new Error('Stockfish PV outside supported bounds');
   const san=[],pv=[];
   // UCI search can continue an analysis assumption beyond a historical
@@ -194,9 +202,14 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
           const best = pushUci(position.board, bestmove);
           position.board.undo();
           if (rootMove && rootMove !== bestmove) throw new Error('Stockfish returned a move outside searchmoves');
-          const lines = snapshot.map(row=>verifiedLine(row,position));
+          // Snapshot, primary and exact-depth receipts can reference the same
+          // parsed UCI frame. Verify that object once per search, not once per
+          // output representation. Each distinct frame still verifies its PV.
+          const verified=new Map();
+          const verify=row=>{if(!verified.has(row))verified.set(row,verifiedLine(row,position));return verified.get(row);};
+          const lines = snapshot.map(verify);
           const bestRow=primary.get(bestmove);
-          const bestMoveEvidence=bestRow ? verifiedLine(bestRow,position) : null;
+          const bestMoveEvidence=bestRow ? verify(bestRow) : null;
           if(multiPv===1 && !bestMoveEvidence) {
             throw new Error('Stockfish best move has no matching primary scored PV; retry with more nodes');
           }
@@ -208,7 +221,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
             fen: position.board.fen(), bestMove: bestmove, bestSan: best.san, lines,
             bestMoveEvidence,
             ...(retainExactEvidence?{bestMoveExactFrames:[...(exactPrimary.get(bestmove)?.values()??[])]
-              .sort((a,b)=>b.depth-a.depth).map(row=>verifiedLine(row,position))}:{}),
+              .sort((a,b)=>b.depth-a.depth).map(verify)}:{}),
             ranking:{ depth:lines[0]?.depth??null, count:lines.length, complete:lines.length===multiPv,
               rootMove:lines[0]?.pv[0]??null, hasBounds:lines.some(row=>row.score.bound!=='exact') },
             engine: { name: engineName, limit: { nodes }, threads: 1, hashMiB: 16, multiPv, rootMove: rootMove ?? null,
@@ -361,16 +374,21 @@ export async function analyzeSelectedMovesBatch({fen,moves,selectedPlies,nodes=8
   const started=performance.now(),deadline=searchDeadline(timeoutMs);
   throwIfAborted(signal);
   boundedInteger(nodes,'nodes',1000,50_000);
-  const validated=checkedPosition(fen,moves);
+  const validated=startPosition(fen,moves);
   if(!Array.isArray(selectedPlies)||selectedPlies.length<1||selectedPlies.length>8)throw new TypeError('Select one to eight distinct ascending game plies');
   for(let i=0;i<selectedPlies.length;i++)boundedInteger(selectedPlies[i],`selectedPlies[${i}]`,i?selectedPlies[i-1]+1:1,validated.moves.length);
-  const tasks=selectedPlies.map(ply=>{
-    const played=validated.moves[ply-1];
-    const position=checkedPosition(validated.start,validated.moves.slice(0,ply-1));
-    if(position.terminal())throw new Error('A game move follows automatic termination');
-    const action=pushUci(position.board,played);position.board.undo();
-    return {position,played,playedSan:action.san,ply};
-  });
+  // Validate the entire supplied game exactly once, including the suffix
+  // beyond the selected page. Capture independent roots along that replay;
+  // each retains the original start/move history for Stockfish and a complete
+  // repetition ledger for verifying returned PVs. No search starts until the
+  // whole input is checked, even for sparse earlier roots.
+  const tasks=[];let selected=0;
+  for(let i=0;i<validated.moves.length;i++){
+    const wanted=selectedPlies[selected]===i+1;
+    const position=wanted?positionAt(validated.replay.fork(),validated.start,validated.moves.slice(0,i)):null;
+    const played=validated.moves[i],action=validated.replay.play(played);
+    if(wanted){tasks.push({position,played,playedSan:action.san,ply:i+1});selected++;}
+  }
   let index=0,forced=false;
   const nextSearch=result=>{
     const task=tasks[index];

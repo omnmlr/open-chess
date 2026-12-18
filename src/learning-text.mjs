@@ -36,17 +36,27 @@ export function learningStepText(r,{includeContinuation=false}={}){
 }
 
 export function trainingPlanText(r){
- const out=[r.summary];
- const activity=a=>[a.title+': '+a.plannedMinutes+' min. '+a.reason,
-  a.practiceTiming?.mode==='timed'?`Starter target ${a.practiceTiming.targetSeconds}s; reserve ${a.practiceTiming.reviewSeconds}s for review. Adjust within the suggested slot; no calibrated player-speed claim.`:
-    a.practiceTiming?.mode==='untimed'?'Guided activity: untimed.':null,
-  a.startArguments?'Start options: '+JSON.stringify(a.startArguments)+'. Reuse the current valid learning continuation or saved-session version where applicable.':null].filter(Boolean).join(' ');
- for(const a of r.activities??[])out.push(activity(a));
- if(r.timePressureSummary)out.push('Timing allocations: '+JSON.stringify(r.timePressureSummary)+'.');
- for(const day of r.week??[]){
-  out.push(`${day.date}: ${day.plannedMinutes} minutes planned; ${day.unfilledMinutes??0} minutes unfilled.`);
-  for(const a of day.activities??[])out.push(activity(a));
- }
- out.push(r.limitations);
- return out.filter(Boolean).join('\n');
+ const days=Array.isArray(r.week)&&r.week.length?r.week:null;
+ const build=compact=>{
+  const out=[r.summary,'Start an exercise with its exact options, reusing the valid learning continuation or current saved-session version where applicable. Time targets are adjustable and include no claim of player-speed calibration.'];
+  const activity=a=>[a.title+' · '+a.plannedMinutes+' min.'+(compact?'':' '+a.reason),
+   a.practiceTiming?.mode==='timed'?`Target ${a.practiceTiming.targetSeconds}s; reserve ${a.practiceTiming.reviewSeconds}s for review.`:
+     a.practiceTiming?.mode==='untimed'?'Guided, untimed.':null,
+   a.startArguments?'Start: '+JSON.stringify(a.startArguments):null].filter(Boolean).join(' ');
+  const timing=p=>p?`Timed targets ${p.attemptTargetSeconds}s; review reserve ${p.reservedReviewSeconds}s; untimed instruction/review ${p.untimedInstructionAndReviewSeconds}s; unallocated ${p.unallocatedSeconds}s.`:null;
+  if(days){
+   for(const day of days){
+    out.push(`${day.date}: ${day.plannedMinutes} minutes planned; ${day.unfilledMinutes??0} minutes unfilled.`,timing(day.timePressureSummary));
+    for(const a of day.activities??[])out.push(activity(a));
+   }
+  }else{
+   out.push(timing(r.timePressureSummary));
+   for(const a of r.activities??[])out.push(activity(a));
+  }
+  if(compact)out.push('Detailed activity reasons are omitted in the compact weekly text; request an individual day for details.');
+  out.push(r.limitations);
+  return out.filter(Boolean).join('\n');
+ };
+ const full=build(false);
+ return full.length<=23_500?full:build(true);
 }

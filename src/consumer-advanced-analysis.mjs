@@ -145,19 +145,22 @@ function matingMoves(replay){
   return replay.board.moves({verbose:true}).filter(m=>m.san.endsWith('#'))
     .map(m=>({uci:m.from+m.to+(m.promotion??''),san:m.san}));
 }
-export function immediateTactics(fen,prefix,played,bestMove){
-  const root=createReplay(fen);for(const m of prefix)root.play(m);
+function immediateTacticsAtRoot(root,played,bestMove){
   const mateAtRoot=matingMoves(root);
   if(mateAtRoot.length&&!mateAtRoot.some(m=>m.uci===played))return {kind:'missed-mate-in-one',legalMates:mateAtRoot,
     basis:'Exhaustive legal mate-in-one enumeration at the pre-move board.'};
   if(bestMove===played)return null;
-  root.play(played);const afterPlayed=matingMoves(root);
+  const playedRoot=root.fork();playedRoot.play(played);const afterPlayed=matingMoves(playedRoot);
   if(!afterPlayed.length)return null;
-  const alternative=createReplay(fen);for(const m of prefix)alternative.play(m);
+  const alternative=root.fork();
   const action=alternative.play(bestMove),afterAlternative=matingMoves(alternative);
   if(afterAlternative.length)return null;
   return {kind:'played-move-allows-immediate-mate',opponentMates:afterPlayed,alternative:{uci:bestMove,san:action.san,opponentMates:afterAlternative},
     basis:'Legal mating replies after the played move; none after the engine alternative. This proves avoidance of immediate mate, not overall survival.'};
+}
+export function immediateTactics(fen,prefix,played,bestMove){
+  const root=createReplay(fen);for(const m of prefix)root.play(m);
+  return immediateTacticsAtRoot(root,played,bestMove);
 }
 function conciseFacts(fact){
   const sides={};
@@ -256,13 +259,19 @@ export async function reviewCompletedGamePage(input,runtime={}){
     if(batch.stopError)stopReason=status(batch.stopError,wall,runtime.signal);
     else if(wall.aborted)stopReason='timeout';
   }catch(e){stopReason=status(e,wall,runtime.signal);}
+  // Reuse one forward historical replay for tactical evidence across this
+  // page. Speculative alternatives fork independently from each exact root.
+  // This avoids replaying an increasing late-game prefix for every move.
+  const tacticalHistory=batch?.comparisons?.length?createReplay(game.startFen):null;
+  let tacticalCursor=0;
   for(const data of batch?.comparisons??[]){
     cancellation(runtime.signal);
     const ply=data.ply,item=game.plies[ply-1];
     const best=data.best.bestMoveEvidence,played=data.forced.bestMoveEvidence;
     const comparison=compareMoveEvidence(best,played);
     const prefix=moves.slice(0,ply-1);
-    const tactical=immediateTactics(game.startFen,prefix,item.uci,data.best.bestMove);
+    while(tacticalCursor<ply-1)tacticalHistory.play(moves[tacticalCursor++]);
+    const tactical=immediateTacticsAtRoot(tacticalHistory,item.uci,data.best.bestMove);
     const scoringEvidence=runtime.retainExactEvidence===true?commonExactScoringFrame(data,best,played,tactical):null;
     const criticalEvidence=tactical||comparison.critical?criticalLineEvidence(game.startFen,prefix,best,played):null;
     const row={ply,side:item.turn==='w'?'white':'black',turn:item.turn,uci:item.uci,san:item.san,before:item.before,after:item.after,

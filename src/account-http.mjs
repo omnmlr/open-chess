@@ -1,3 +1,4 @@
+import {LEARNING_FOCI} from './consumer-learning.mjs';
 import {playerSkillText} from './player-skill-text.mjs';
 import {learningStepText,trainingPlanText} from './learning-text.mjs';
 import {createServer} from 'node:http';
@@ -176,7 +177,7 @@ function makeAccountMcp(account,signal,oauth,assets){
     z.strictObject({exerciseId:id,move:z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),requestId:id,assisted:z.boolean().optional(),saveConfirmed:confirm}),
     ({saveConfirmed,...a})=>account.recordPractice(a),v=>v.attempt.correct?'The submitted move meets the exercise goal. Attempt saved.':'The submitted legal move does not meet the exercise goal. Attempt saved.',{write:true});
   if(account.learningEnabled){
-    const focus=z.enum(['balanced','beginner','tactics','defense','endgame','opening','time-pressure','calculation','material']);
+    const focus=z.enum(LEARNING_FOCI);
     const lessonOptions=z.strictObject({mode:z.enum(['beginner','diagnostic','practice']).optional(),focus:focus.optional(),
       minutes:z.number().int().min(1).max(120).optional(),exerciseId:id.optional(),timedSeconds:z.number().int().min(10).max(300).optional()});
     register('resume_saved_learning','Resume my saved chess learning','Retrieve this authenticated profile’s current lesson, board or question without a conversational continuation token.',
@@ -190,7 +191,7 @@ function makeAccountMcp(account,signal,oauth,assets){
       ({saveConfirmed,...a})=>savedLessonView(account.advanceLearning(a)),savedLessonText,{write:true,resourceUri:ACCOUNT_LEARNING});
     register('plan_saved_learning','Plan my next chess lesson','Use the current profile’s service-graded learning history to select activities for the requested study time. Do not treat reported actions as independent ability or rating.',
       z.strictObject({minutes:z.number().int().min(1).max(120).optional(),focus:focus.optional(),days:z.union([z.literal(1),z.literal(7)]).optional()}),
-      a=>({...account.planLearning(a),readOnly:true}),v=>[trainingPlanText(v),v.accountAttribution].filter(Boolean).join('\n').slice(0,12000));
+      a=>({...account.planLearning(a),readOnly:true}),v=>[trainingPlanText(v),v.accountAttribution].filter(Boolean).join('\n').slice(0,24000));
     register('show_saved_learning_plan','Display my private learning plan','Only on explicit request for a visual plan. No writes.',z.strictObject({minutes:z.number().int().min(1).max(120).optional(),focus:focus.optional(),days:z.union([z.literal(1),z.literal(7)]).optional()}),a=>({...account.planLearning(a),readOnly:true}),v=>v.summary,{resourceUri:ACCOUNT_INSIGHTS});
     register('get_saved_learning_evidence','Inspect my saved learning evidence','Retrieve the latest observed practice/assessment evidence and separately archived expired-session snapshots for this authenticated profile. Never sum snapshots or infer independent ability.',
       z.strictObject({}),()=>savedEvidenceView(account.getLearningEvidence()),savedEvidenceText);

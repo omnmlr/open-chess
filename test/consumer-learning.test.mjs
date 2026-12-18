@@ -243,13 +243,15 @@ test('a focused fresh-family assessment separates post-practice observations fro
   assert.equal(s.evidence.practiceFirstAttempts,1);
   assert.ok(s.evidence.assessmentFirstAttempts>0);
   assert.equal(s.evidence.assessmentFirstAttempts,s.evidence.assessmentFirstCorrect);
-  assert.equal(s.evidence.postPracticeAssessmentAttempts,1);
-  assert.equal(s.evidence.postPracticeAssessmentCorrect,1);
+  assert.equal(s.evidence.postPracticeAssessmentAttempts,4);
+  assert.equal(s.evidence.postPracticeAssessmentCorrect,4);
   const tacticalTopic=s.evidence.topics.find(x=>x.topic==='tactics');
-  assert.equal(tacticalTopic.assessmentObservation.attempts,1);
+  // Three new distinct tactical families are now observable; a four-item
+  // unanimous sample still has wide uncertainty rather than mastery.
+  assert.equal(tacticalTopic.assessmentObservation.attempts,4);
   assert.equal(tacticalTopic.assessmentObservation.observedSuccessPct,100);
-  assert.equal(tacticalTopic.assessmentObservation.status,'insufficient-evidence');
-  assert.ok(tacticalTopic.assessmentObservation.wilson95Pct.lower<30);
+  assert.equal(tacticalTopic.assessmentObservation.status,'limited-sample');
+  assert.ok(tacticalTopic.assessmentObservation.wilson95Pct.lower>45&&tacticalTopic.assessmentObservation.wilson95Pct.lower<55);
   assert.equal(tacticalTopic.assessmentObservation.wilson95Pct.upper,100);
   assert.match(tacticalTopic.assessmentObservation.limitation,/not a calibrated player-skill interval/i);
   assert.match(s.evidence.limitation,/not by itself proof/);
@@ -560,6 +562,70 @@ test('timed mate-in-two from a plan keeps one soft clock through the legal reply
  assert.equal(s.evidence.practiceFirstAttempts,0);
  const finishing=new Chess(s.positions.at(-1).fen).moves({verbose:true}).find(m=>m.san.endsWith('#'));assert.ok(finishing);
  f.advance((target-firstBudget+5)*1000);s=act(service,s,'move',{move:toUci(finishing)});
+ assert.equal(s.feedback.correct,true);assert.equal(s.timing.elapsedSeconds,target+5);assert.equal(s.timing.expired,true);
+ assert.equal(s.evidence.practiceFirstCorrect,1);assert.equal(s.evidence.assessmentFirstAttempts,0);
+});
+
+test('automatic focused queue and plan launches agree on per-item timers after guided remediation; explicit user override remains fixed',()=>{
+ const f=fixture(),service=f.service;
+ const item=service.library({focus:'tactics',difficulty:'beginner'}).items.find(x=>x.title.includes('mate not stalemate'));
+ let previous=service.start({mode:'practice',exerciseId:item.exerciseId,focus:'tactics'});
+ previous=act(service,previous,'move',{move:'g6f5'});previous=act(service,previous,'hint');previous=act(service,previous,'move',{move:'g6g7'});previous=act(service,previous,'next');
+ const plan=service.plan({session:previous.session,focus:'time-pressure',minutes:15});
+ assert.equal(plan.activities[0].activity,'guided-lesson');assert.equal(plan.activities[0].practiceTiming.mode,'untimed');
+ let automatic=service.start({mode:'practice',focus:'time-pressure',minutes:15,session:previous.session});
+ assert.equal(automatic.exerciseId,plan.activities[0].exerciseId);assert.equal(automatic.timing,undefined);
+ const plannedGuided=service.start({...plan.activities[0].startArguments,session:previous.session});
+ assert.equal(plannedGuided.timing,undefined);
+ const checked=[];
+ for(const expected of plan.activities){
+   assert.equal(automatic.exerciseId,expected.exerciseId);
+   if(expected.practiceTiming.mode==='timed'){
+     assert.equal(automatic.timing.targetSeconds,expected.practiceTiming.targetSeconds);checked.push(automatic.timing.targetSeconds);
+   }else assert.equal(automatic.timing,undefined);
+   automatic=act(service,automatic,'skip');
+   if(expected.practiceTiming.mode==='timed')assert.equal(automatic.timing.targetSeconds,expected.practiceTiming.targetSeconds);
+   else assert.equal(automatic.timing,undefined);
+   automatic=act(service,automatic,'next');
+ }
+ assert.equal(automatic.interaction.type,'complete');assert.ok(checked.length);
+ assert.equal(automatic.evidence.assessmentFirstAttempts,0);
+ // A user-supplied timer is intentionally constant, even if they request
+ // one on a guided exercise. Automatic guided practice never gets it.
+ let explicit=service.start({mode:'practice',focus:'time-pressure',minutes:15,session:previous.session,timedSeconds:25});
+ assert.equal(explicit.exerciseId,plan.activities[0].exerciseId);assert.equal(explicit.timing.targetSeconds,25);
+ explicit=act(service,explicit,'skip');explicit=act(service,explicit,'next');
+ assert.equal(explicit.timing.targetSeconds,25);
+ const explicitResume=createConsumerLearning({secret:SECRET,now:f.now});
+ explicit=act(explicitResume,explicit,'resume');assert.equal(explicit.timing.targetSeconds,25);
+});
+
+test('automatic time-pressure queue keeps a plan-suggested mate-in-two timer through both moves and signed resume',()=>{
+ const f=fixture(),service=f.service,p=service.plan({focus:'time-pressure',minutes:15});
+ const practiceCheck=p.activities.find(x=>learningBank().all.get(x.exerciseId).kind==='diagnostic');
+ assert.ok(practiceCheck);assert.equal(practiceCheck.activity,'practice-check');assert.match(practiceCheck.reason,/not as an independent diagnostic/);
+ const planned=p.activities.find(x=>x.practiceTiming.mode==='timed'&&learningBank().all.get(x.exerciseId).proof?.withinMoves===2);
+ assert.ok(planned);
+ let s=service.start({mode:'practice',focus:'time-pressure',minutes:15});
+ for(const expected of p.activities){
+   assert.equal(s.exerciseId,expected.exerciseId);
+   if(expected.practiceTiming.mode==='timed')assert.equal(s.timing.targetSeconds,expected.practiceTiming.targetSeconds);
+   else assert.equal(s.timing,undefined);
+   if(s.exerciseId===planned.exerciseId)break;
+   s=act(service,s,'skip');s=act(service,s,'next');
+ }
+ const row=learningBank().all.get(s.exerciseId),target=planned.practiceTiming.targetSeconds,firstSeconds=Math.floor(target/2);
+ assert.equal(row.proof.withinMoves,2);assert.equal(s.challenge.step,1);assert.equal(s.timing.targetSeconds,target);
+ // Directly choosing a particular item without a timer also uses its
+ // authored default rather than a global 60-second fallback.
+ const selected=service.start({mode:'practice',focus:'time-pressure',exerciseId:planned.exerciseId,minutes:planned.plannedMinutes});
+ assert.equal(selected.timing.targetSeconds,target);
+ f.advance(firstSeconds*1000);s=act(service,s,'move',{move:row.solutions[0]});
+ assert.equal(s.challenge.step,2);assert.equal(s.timing.elapsedSeconds,firstSeconds);assert.equal(s.evidence.practiceFirstAttempts,0);
+ const restarted=createConsumerLearning({secret:SECRET,now:f.now});
+ s=act(restarted,s,'resume');assert.equal(s.timing.targetSeconds,target);assert.equal(s.timing.elapsedSeconds,firstSeconds);
+ const m=new Chess(s.positions.at(-1).fen).moves({verbose:true}).find(x=>x.san.endsWith('#'));assert.ok(m);
+ f.advance((target-firstSeconds+5)*1000);s=act(restarted,s,'move',{move:toUci(m)});
  assert.equal(s.feedback.correct,true);assert.equal(s.timing.elapsedSeconds,target+5);assert.equal(s.timing.expired,true);
  assert.equal(s.evidence.practiceFirstCorrect,1);assert.equal(s.evidence.assessmentFirstAttempts,0);
 });

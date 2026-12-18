@@ -281,110 +281,91 @@ calculated, bounded scores for a sourced historic game, not official ratings
 or consumer platform screenshots. The 69 existing synthetic browser cases
 and separate unfit-scope refusal case passed, alongside 11 widget tests.
 
-## Personal game review design
+## Personal game review design — exact reference revision
 
-The later owner-provided references call for an expressive classification
-comparison and a shareable, personal game card rather than a generic technical
-diagnostic. The reference screenshots contain illustrative identities and
-metrics, not real source data. We also reviewed the publicly documented
-[Chess.com Game Review](https://support.chess.com/en/articles/8584089-how-does-game-review-work)
-and [mobile presentation](https://support.chess.com/en/articles/10328363-how-do-i-use-game-review-on-the-app)
-for the general design principle that shape, color, score and label jointly
-communicate move quality. No proprietary artwork, source code, or grading
-rules were copied.
+The owner’s latest correction explicitly requests recreating the two supplied
+sample artworks as closely as possible, without the surrounding phone/app
+chrome. This replaces the earlier interpretation of the visual design. The
+reference is the visual specification; its player identities and statistics
+are illustrative, not verified data. Both layouts use black artwork, an
+unboxed white OpenChess knight lockup, sampled reference badge colors,
+white vector glyphs, exact relative geometry and one-decimal displayed
+accuracy. No new headings, borders, pills or alternate styling within the art.
+The exported game card's default `reference` (1080×1440) preserves the measured
+899×1200 artboard. Other PNG ratios center the exact same artwork instead of
+reflowing it. The two-player SVG follows the measured 899px artboard and 91.5px
+row pitch, adapting height only for additional actual classification rows.
 
-`scripts/sync-classification-icons.mjs` defines original 32×32 OpenChess
-rounded badges with vibrant colored fills, strongly contrasting vector
-glyphs, distinct star/check/double-check/punctuation/arrow/book shapes and
-semantic text labels. It generates standalone SVGs under
-`assets/classifications/` and embeds the same path data in both MCP resources.
-Canvas shares use those exact paths. `--check` verifies the assets and both
-resources agree. A board review renders a badge only if a validated supplied
-move classification is present; an engine loss flag by itself is not a grade.
+Original badge vectors are generated from a single path system by
+`scripts/sync-classification-icons.mjs`; `--check` verifies both embedded
+resources and standalone SVG assets. The SVG and Canvas paths reproduce
+recognized category symbols and sampled reference colors, using separate
+legible category text as well as color. The official standalone logo asset
+is unchanged. Only the in-art white knight lockup omits its enclosing square.
+The analytical tool path remains unchanged and does not auto-render graphics.
 
-`move-quality.data.match` may supply:
+`move-quality.data.match` supplies optional source player name, rating,
+`ratingBasis` (`pre-game`, `post-game`, `pgn-header`), safe inline avatar,
+`accuracy:{value,scored,eligible?,sampleBased?,tiny?}`, game result, time
+class/control and anonymity state. Ratings use the reported digits in the
+artwork and retain source-basis information in the adjacent scope. The
+in-chat presentation can show explicitly selected identities with a local
+control to hide names/photos. Ratings/result may still identify a game;
+this is not a guarantee of complete anonymity. The share card uses the same
+identity data in `data.player` and game metadata in `data.game`; local identity
+visibility begins off and can be opted in when supplied. The exact
+`accuracyScope` reports scored choices, eligibility, sample status and actual
+partial-review status. Partial/tiny samples use a visible 'Sample accuracy'
+label and print both estimate and reviewed-half-move scope in the artwork.
+Complete reviewed-half-move scope remains accessible outside the graphic and
+in its description. No rating, avatar, username, game result, time or metric
+is invented. Inline bounded raster avatars must be valid server-selected
+image bytes; no external requests are introduced. Missing photos receive
+reference-style side-aware neutral placeholders. Unknown counts are dashes,
+known zero counts muted, and actual unclassified results are retained.
 
-- `white`, `black`: optional `name` (source-reported), `rating`,
-  `ratingBasis` (`pre-game`, `post-game`, `pgn-header`), `avatar` (safe inline
-  raster only), `accuracy:{value,scored,eligible?,sampleBased?,tiny?}`. Values
-  are calculated upstream and never reconstructed in the renderer.
-- `result`: `1-0`, `0-1`, or `1/2-1/2`; `timeClass`, `timeControl` (label or
-  object containing `label`), `anonymous`. Unknown fields are omitted.
+### Private same-data layout comparison
 
-Player colors remain secondary labels. Ratings show their source basis,
-including post-game ratings rather than implying historical pre-game values.
-Zero counts are subdued but visible; missing counts use a dash. The matchup
-can hide names and photos together and restore only what was provided; this
-does not guarantee anonymity from remaining ratings, results and game data.
-Long names show two visible lines with ellipsis when needed, retaining exact
-source text for accessibility.
-
-`share-card.data.player` may contain the same identity fields and mandatory
-`side`; `data.game` supplies actual result/time; secondary metrics may include
-canonical `category` keys. The card is centered around one player, sampled
-OpenChess accuracy, and up to three measured colorful badges. It starts with
-side-aware neutral portrait and color label, even when a name/photo was
-provided: an explicit Show identity action reveals both available identity
-fields in pixels and accessible text; Hide restores the initial anonymous
-image. Legacy non-game cards preserve their prior user-name toggle. No
-duplicate host-side branding or coverage text is displayed around a valid
-self-contained card. The exact essential qualification remains in the PNG in
-readable native type. If text cannot safely fit, export is disabled. Avatar
-input accepts only bounded inline PNG/JPEG/WebP with checked binary magic;
-images outside the supported decoded dimension limit fail to a neutral
-portrait. No remote image or font request, no fabricated photo, no third-
-party account access, and no avatar cache outside the view.
-
-### Actual public-source review acceptance
-
-The visual harness also accepts an operator-provided, previously captured
-array of source-verified `public-completed-game` records from the public game
-resolver. The capture must be a local qualification input, not a checked-in
-profile photograph or private player game:
+The browser harness can render the two owner-supplied illustrative samples
+from a controlled presentation-only fixture (not a real user's game):
 
 ```bash
 OPENCHESS_TEST_CHROME=/absolute/path/to/chromium \
-OPENCHESS_VISUAL_ACCEPTANCE_ROOT=/absolute/path/to/integrated/open-chess \
-OPENCHESS_VISUAL_ACCEPTANCE_STOCKFISH=/absolute/path/to/stockfish \
-OPENCHESS_VISUAL_PUBLIC_CAPTURE=/absolute/path/to/public-source-capture.json \
-OPENCHESS_VISUAL_SCREENSHOT_DIR=/absolute/path/to/actual-screens \
+OPENCHESS_VISUAL_FIXTURE=exact \
+OPENCHESS_VISUAL_SCREENSHOT_DIR=/absolute/path/to/private-qa \
 node scripts/check-visuals-browser.mjs
 ```
 
-On the provider-validation commit `102a363e9c4794e48abcdb660222ae3288d3d33a`
-with the final renderer applied, two independently retrieved public provider
-records were passed through an isolated source adapter and the actual local
-MCP HTTP service. The Lichess sample (30 half-moves) was fully reviewed by
-Stockfish 19; source pre-game ratings, blitz 3+0, identities and game result
-matched the returned visual projections. A Chess.com daily-game sample (178
-half-moves, 3 days/move) was deliberately reviewed for just the first 8
-half-moves, rather than falsely claimed as full analysis; source after-game
-ratings and a verified, provider-obtained, bounded 48×48 JPEG avatar for one
-player were available. The other player used a neutral portrait. The captured
-provider files and images were not committed. The harness makes no fresh
-provider request, does not claim a consumer-platform login, and avoids
-publishing player photo bytes in repository fixtures.
+Both art-only outputs are independently generated from HTML/SVG/Canvas, not
+from screenshot pixels. At the measured 899px scale, the one-player score
+bounding box differs from the sample by about 1–2px, avatar silhouette by
+1px, wordmark by 1px, and the three focal counts by 0–2px. The ruler/badge
+positions agree with the measured geometry. The private comparison crops
+exclude obstructed phone chrome, and the actual art contains none of it.
+Reference screenshots, private comparison files, photos and actual public
+provider game captures are not committed. The synthetic sample values are
+used solely for this controlled visual comparison; real data are provided
+through the actual MCP review tools in the separate public-source harness.
 
-All 26 real browser cases passed: both actual matchup cards at 320, 390 and
-800 CSS px in light and dark, separate identity hide/restore, both sides'
-named phone/desktop share previews, verified name/photo opt-in and removal,
-all three aspect-ratio PNG bitmaps in anonymous and opted-in states, and
-real user-gesture anonymous square downloads. The server's actual move counts,
-ratings and rating bases were checked against the source/review, not invented
-for these screenshots. The actual partial sample's share card displayed
-**Partial review**, the supplied **Tiny sample · 4/89 potential choices**
-next to OpenChess accuracy, and **8/178 half-moves reviewed · partial review**
-under the badge row. Full-but-sampled accuracy similarly remains qualified.
-`data.accuracyScope` supplies scored, eligible, sample-based, tiny and partial
-flags; the renderer does not derive accuracy. W/L/D chips are derived only
-from an actual result and player's side. The coverage type remains at the
-measured 13.11 CSS px square, 11.87 portrait and 11.95 landscape at 390px.
-The 9:16 card redistributes spacing to avoid an unnecessarily empty middle,
-and the matchup puts side/rating on one line and explicit rating basis on a
-second line. An independent visual reviewer inspected the actual rendered
-screens before these final targeted changes.
+### Native-source qualification of the exact revision
 
-The semantic implementation passed 38 focused widget/icon tests and the full
-84-scenario browser suite, including legacy share-card name/ratio export and
-host download acceptance/denial; the final targeted chip/scope refinement
-passed the 14 semantic browser cases and all 26 above real-source cases.
+The exact renderer passed 38 focused widget/icon tests, both measured
+reference-art-only comparison cases, and the 14 semantic browser fixture
+cases covering long names, allowed raster/fallback, anonymization, and all
+four PNG ratios. In a further 26 browser cases, the actual native Stockfish
+review service used separately verified public-source captures: all 30
+Lichess half-moves (pre-game ratings, blitz 3+0, no photo) and a deliberately
+partial 8/178 Chess.com review (after-game ratings, daily 3 days/move, one
+verified bounded public avatar). Both results were independent OpenChess
+engine evaluations, not provider review results. In the partial-card artwork
+actual side/result/time/rating context remained legible, the visible accuracy
+label was 'Sample accuracy', and the footer retained 4/89 possible choices
+and 8/178 reviewed half-moves. Native PNGs were checked for dimensions and
+export, including default 1080×1440 (3:4), optional square, portrait and
+landscape orientations; alternative orientations deliberately letterbox the
+same exact artwork instead of changing the reference design. Local user
+identity selection changed name/photo pixels together and hiding returned
+to the anonymous rendering. No actual provider capture or avatar data,
+reference screenshot or private comparison crop is stored in this commit.
+The browser was a genuine sandboxed host-protocol harness, not a named
+consumer AI platform or a new live provider request.

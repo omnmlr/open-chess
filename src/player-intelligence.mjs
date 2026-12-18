@@ -126,15 +126,18 @@ function nextAssessmentFor(topics,data,focus,assessment){
   // from current-session not-known-exposed counts; never promise that
   // repeating a family after account reset creates new evidence.
   const earlier=b.currentRecordedFamilies===null?0:Math.max(0,attempts-b.currentRecordedFamilies);
-  const unseenFamilies=Math.max(0,b.unseenFamilies-earlier),completable=attempts>0&&attempts<3&&attempts+unseenFamilies>=3;
+  const unseenFamilies=Math.max(0,b.unseenFamilies-earlier),canReach=attempts+unseenFamilies>=3,
+    partiallyComplete=attempts>0&&attempts<3&&canReach;
   const width=current?.interval95?current.interval95[1]-current.interval95[0]:100;
-  return {...b,unseenFamilies,attempts,completable,width};
+  return {...b,unseenFamilies,attempts,canReach,partiallyComplete,width};
  }).filter(x=>x.unseenFamilies>0&&x.foci.length);
  if(!eligible.length)return {status:available.length?'no-unencountered-family':'no-direct-catalogue-band',meaning:'No matching new family can be conservatively established in this catalogue/retained continuation evidence. Practice, review completed games, or collect new verified items; familiar repeats do not establish independent ability.'};
- eligible.sort((a,b)=>Number(b.completable)-Number(a.completable)||(a.completable&&b.completable?b.attempts-a.attempts:a.attempts-b.attempts)||b.width-a.width||a.difficulty-b.difficulty||a.topic.localeCompare(b.topic,'en'));
+ eligible.sort((a,b)=>Number(b.partiallyComplete)-Number(a.partiallyComplete)||Number(b.canReach)-Number(a.canReach)||
+  (a.partiallyComplete&&b.partiallyComplete?b.attempts-a.attempts:a.attempts-b.attempts)||b.width-a.width||a.difficulty-b.difficulty||a.topic.localeCompare(b.topic,'en'));
  const x=eligible[0],selected=x.foci.includes(focus)?focus:(x.foci.find(f=>!['balanced','comprehensive'].includes(f))??x.foci[0]);
  return {status:'available',topic:x.topic,difficulty:x.difficulty,recordedAttemptsInBand:x.attempts,newFamiliesAvailable:x.unseenFamilies,
-  focus:selected,canReachMinimumComparableCount:x.completable,reason:x.completable?'Complete a small comparable band rather than mixing unlike exercises.':'Collect distinct relevant observations in a sparse band.',
+  focus:selected,canReachMinimumComparableCount:x.canReach,completingComparableSample:x.partiallyComplete,
+  reason:x.partiallyComplete?'Complete a small comparable band rather than mixing unlike exercises.':x.attempts>=3?'Collect more distinct observations in this already measured comparable band.':x.canReach?'Begin a comparable band with enough available families to potentially reach the initial three-observation threshold.':'Try the distinct available items; this sparse catalogue band cannot yet reach the initial comparable estimate.',
   meaning:'The count is a conservative current-continuation availability bound, accounting for older recorded first families where known; older practice exposure after a reset and outside familiarity may still be unknown. The existing diagnostic focus may contain other or familiar items; only fresh unhinted first families count. Difficulty labels are authored, not equated.'};
 }
 function observation(label,value,unit,sampleSize,meaning,interval95=null){
@@ -277,8 +280,8 @@ export function buildPlayerSkillProfile({learningEvidence,careerReport}={}){
   title:'Clock discipline',reason:c.timeTroubleGames+'/'+c.observedClockGames+' games with recorded clocks reached the observed time-trouble threshold.',focus:'time-pressure',
   practice:'Try a timed training game. Scan checks, captures and threats; review recorded phase timings afterwards.'});
  if(!recommendations.length)recommendations.push({title:'Build an evidence-based training plan',reason:'Not enough comparable repeated observations to rank weaknesses reliably.',focus:'balanced',practice:'Try a short unhinted diagnostic and review several completed games.'});
- const assessmentPlan=dims.filter(d=>d.nextAssessment.status==='available').sort((a,b)=>Number(b.nextAssessment.canReachMinimumComparableCount)-Number(a.nextAssessment.canReachMinimumComparableCount)||
-   (a.nextAssessment.canReachMinimumComparableCount&&b.nextAssessment.canReachMinimumComparableCount?b.nextAssessment.recordedAttemptsInBand-a.nextAssessment.recordedAttemptsInBand:a.nextAssessment.recordedAttemptsInBand-b.nextAssessment.recordedAttemptsInBand)||a.nextAssessment.difficulty-b.nextAssessment.difficulty).slice(0,4).map(d=>({dimension:d.id,...d.nextAssessment}));
+ const assessmentPlan=dims.filter(d=>d.nextAssessment.status==='available').sort((a,b)=>Number(b.nextAssessment.completingComparableSample)-Number(a.nextAssessment.completingComparableSample)||Number(b.nextAssessment.canReachMinimumComparableCount)-Number(a.nextAssessment.canReachMinimumComparableCount)||
+   (a.nextAssessment.completingComparableSample&&b.nextAssessment.completingComparableSample?b.nextAssessment.recordedAttemptsInBand-a.nextAssessment.recordedAttemptsInBand:a.nextAssessment.recordedAttemptsInBand-b.nextAssessment.recordedAttemptsInBand)||a.nextAssessment.difficulty-b.nextAssessment.difficulty).slice(0,4).map(d=>({dimension:d.id,...d.nextAssessment}));
  const progress={diagnostic:learningProgress(data.records),careerByPool:(careerReport?.pools??[]).filter(x=>x.trends?.length||x.ratings?.length).map(x=>({source:x.source,timeClass:x.timeClass,rated:x.rated,trends:(x.trends??[]).slice(-12),ratings:(x.ratings??[]).slice(-12)}))};
  return {schemaVersion:1,kind:'player-skill-profile',dimensions:dims,patterns:profilePatterns(careerReport),recurringMistakes,progress,assessmentPlan,recommendations:recommendations.slice(0,6),
   coverage:{careerGames:game?.games??0,diagnosticFamilies:data.recorded?data.records.length:null,assessmentAttempts:data.recorded?data.records.length:data.topics.reduce((s,x)=>s+x.attempts,0),duplicateOrRelatedRecordsExcluded:data.excluded,engineMoves:game?.engine?.moves??0,clockMoves:game?.clock?.moves??0,historyTruncated:learningEvidence?.historyTruncated===true},

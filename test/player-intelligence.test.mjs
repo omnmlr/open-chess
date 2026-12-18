@@ -160,3 +160,40 @@ test('next assessment uses trusted finite band availability and conservatively s
  assert.equal(dimension(exhausted,'opening-knowledge').nextAssessment.status,'no-unencountered-family');
  assert.equal(dimension(exhausted,'strategic-planning').nextAssessment.status,'no-direct-catalogue-band');
 });
+
+test('comparable-count reachability is independent of partial-band priority, including fresh or already measured bands',()=>{
+ const band=(topic,difficulty,totalFamilies,currentRecordedFamilies,unseenFamilies,foci)=>({topic,difficulty,totalFamilies,currentRecordedFamilies,unseenFamilies,foci});
+ const availability={noveltyStatus:'not-known-exposed',bands:[
+   band('positional',2,5,0,5,['positional']),
+   band('opening',2,3,1,2,['opening']),
+   band('tactics',2,2,0,2,['tactics']),
+   band('endgame',3,5,3,2,['endgame'])
+ ]};
+ const records=[row(1,true,'opening',2),row(2,true,'endgame',3),row(3,false,'endgame',3),row(4,true,'endgame',3)];
+ const profile=buildPlayerSkillProfile({learningEvidence:{assessmentRecords:records,assessmentAvailability:availability}});
+ const fresh=dimension(profile,'positional-understanding').nextAssessment;
+ assert.equal(fresh.recordedAttemptsInBand,0);assert.equal(fresh.newFamiliesAvailable,5);
+ assert.equal(fresh.canReachMinimumComparableCount,true);assert.equal(fresh.completingComparableSample,false);
+ assert.match(fresh.reason,/Begin a comparable band/);
+ const partial=dimension(profile,'opening-knowledge').nextAssessment;
+ assert.equal(partial.recordedAttemptsInBand,1);assert.equal(partial.newFamiliesAvailable,2);
+ assert.equal(partial.canReachMinimumComparableCount,true);assert.equal(partial.completingComparableSample,true);
+ assert.equal(profile.assessmentPlan[0].dimension,'opening-knowledge');
+ const sparse=dimension(profile,'tactical-awareness').nextAssessment;
+ assert.equal(sparse.canReachMinimumComparableCount,false);assert.equal(sparse.completingComparableSample,false);assert.match(sparse.reason,/cannot yet reach/);
+ const measured=dimension(profile,'endgame-technique').nextAssessment;
+ assert.equal(measured.status,'available');assert.equal(measured.recordedAttemptsInBand,3);
+ assert.equal(measured.canReachMinimumComparableCount,true);assert.equal(measured.completingComparableSample,false);
+ assert.match(measured.reason,/already measured comparable band/);
+});
+test('actual fresh catalogue availability reports reachability consistent with the selected independent-family band',()=>{
+ const service=createConsumerLearning({secret:'a'.repeat(48)}),p=service.plan({focus:'positional',minutes:10});
+ const profile=buildPlayerSkillProfile({learningEvidence:p.evidence});
+ const positional=dimension(profile,'positional-understanding').nextAssessment;
+ assert.equal(positional.status,'available');assert.equal(positional.recordedAttemptsInBand,0);assert.ok(positional.newFamiliesAvailable>=3);
+ assert.equal(positional.canReachMinimumComparableCount,true);assert.equal(positional.completingComparableSample,false);
+ for(const d of profile.dimensions.filter(x=>x.nextAssessment.status==='available')){
+  const a=d.nextAssessment;
+  assert.equal(a.canReachMinimumComparableCount,a.recordedAttemptsInBand+a.newFamiliesAvailable>=3);
+ }
+});

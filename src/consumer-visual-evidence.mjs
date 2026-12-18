@@ -86,7 +86,7 @@ function gameReviewVisuals(r){
     // Lead with meaningful accomplishments, but reserve a visible mistake
     // category when there is one; the complete breakdown remains available.
     secondary.push(...(errors.length&&positive.length?[...positive.slice(0,2),...errors,...positive.slice(2)]:[...positive,...errors]));
-    out.push(visual('share-card',label+' game performance',{headline:'Game performance',player:{side},game:{result:r.result},accuracyScope:{scored:q.eligibleScoredPlies,eligible:integer(q.accuracyCoverage?.potentiallyEligibleChoices)?q.accuracyCoverage.potentiallyEligibleChoices:null,sampleBased:q.sampleBased===true,tiny:q.reliability==='very-few-scored-decisions',partial:!c.complete},primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':q.sampleBased?'Sample-based estimate':'Independent estimate'} · ${q.eligibleScoredPlies}${integer(q.accuracyCoverage?.potentiallyEligibleChoices)?'/'+q.accuracyCoverage.potentiallyEligibleChoices+' potential choices':' scored decisions'}`,layout:'square'},`${c.reviewedPlies}/${c.totalPlies} half-moves reviewed${c.complete?'':' · partial review'}`,label+' game performance'));
+    out.push(visual('share-card',label+' game performance',{headline:'Game performance',player:{side},game:{result:r.result},accuracyScope:{scored:q.eligibleScoredPlies,eligible:integer(q.accuracyCoverage?.potentiallyEligibleChoices)?q.accuracyCoverage.potentiallyEligibleChoices:null,sampleBased:q.sampleBased===true,tiny:q.reliability==='very-few-scored-decisions',partial:!c.complete},primary:{value:String(q.accuracyRms)+'%',label:'OpenChess accuracy'},secondary:secondary.slice(0,3),qualification:`${q.reliability==='very-few-scored-decisions'?'Tiny sample':q.sampleBased?'Sample-based estimate':'Independent estimate'} · ${q.eligibleScoredPlies}${integer(q.accuracyCoverage?.potentiallyEligibleChoices)?'/'+q.accuracyCoverage.potentiallyEligibleChoices+' potential choices':' scored decisions'}`,layout:'reference'},`${c.reviewedPlies}/${c.totalPlies} half-moves reviewed${c.complete?'':' · partial review'}`,label+' game performance'));
   }
   return out;
 }
@@ -153,7 +153,7 @@ export function createVisualEvidence({secret,now=Date.now}={}){
         value.data.player={...value.data.player,...player(value.data.player.side,reveal),anonymous:showName!==true};
         value.data.game={...value.data.game,...gameInfo};
       }else if(showName!==true)delete value.data.playerName;
-      if(layout&&['square','portrait','landscape'].includes(layout))value.data.layout=layout;
+      if(layout&&['reference','square','portrait','landscape'].includes(layout))value.data.layout=layout;
     }
     return {kind:'openchess-visual',visual:value,summary:[value.title,value.coverage].filter(Boolean).join('. ')};
   }

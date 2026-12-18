@@ -103,3 +103,42 @@ test('sparse same-game sampling validates order and omits unrequested moves with
   for(const selectedPlies of [[],[0],[4],[1,1],[3,1],[1,2,3,4,5,6,7,8,9]])
     await assert.rejects(analyzeSelectedMovesBatch({moves,selectedPlies,enginePath:'/not-launched',nodes:1000}),/selectedPlies|ascending game plies/);
 });
+
+test('late selected root sends original full history and PV receipts stop at historical automatic repetition',posix,async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'openchess-sequence-history-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const enginePath=join(dir,'scripted-engine');
+  const cycle=['g1f3','g8f6','f3g1','f6g8'],prefix=Array(3).fill(cycle).flat(),moves=[...prefix,...cycle];
+  await writeFile(enginePath,`#!${process.execPath}
+const fs=require('node:fs'),rl=require('node:readline').createInterface({input:process.stdin});
+rl.on('line',s=>{
+  if(s==='uci')console.log('id name Scripted Fixture (not Stockfish)\\noption name Threads type spin default 1 min 1 max 8\\noption name Hash type spin default 16 min 1 max 1024\\noption name MultiPV type spin default 1 min 1 max 5\\noption name UCI_ShowWDL type check default false\\nuciok');
+  if(s==='isready')console.log('readyok');
+  if(s.startsWith('position '))fs.writeFileSync(__filename+'.position',s);
+  if(s.startsWith('go ')){
+    for(const d of [5,6])console.log('info depth '+d+' score cp 0 wdl 0 1000 0 nodes 1000 pv g1f3 g8f6 f3g1 f6g8 g1f3');
+    console.log('bestmove g1f3');
+  }
+  if(s==='quit')rl.close();
+});`,{mode:0o700});
+  const r=await analyzeSelectedMovesBatch({moves,selectedPlies:[13],nodes:1000,enginePath,retainExactEvidence:true});
+  assert.equal(r.stopError,null);assert.equal(r.comparisons.length,1);
+  assert.match(await readFile(enginePath+'.position','utf8'),new RegExp(' moves '+prefix.join(' ')+'$'));
+  const best=r.comparisons[0].best;
+  for(const line of [...best.lines,best.bestMoveEvidence,...best.bestMoveExactFrames]){
+    assert.deepEqual(line.pv,cycle);assert.deepEqual(line.san,['Nf3','Nf6','Ng1','Ng8']);
+    assert.equal(line.truncatedAtAutomaticTermination,'fivefold-repetition');assert.equal(line.omittedPlies,1);
+  }
+  // A requested early root never lets an unchecked invalid suffix through.
+  await assert.rejects(analyzeSelectedMovesBatch({moves:[...moves,'a2a3'],selectedPlies:[1],nodes:1000,enginePath:'/not-launched'}),/automatic termination: fivefold-repetition/);
+});
+
+test('native late-page and sparse roots retain legal castling and en-passant played candidates',{skip:!real},async()=>{
+  const castle=['e2e4','e7e5','g1f3','b8c6','f1c4','g8f6','e1g1'];
+  const ep=['e2e4','a7a6','e4e5','d7d5','e5d6'];
+  for(const [moves,san] of [[castle,'O-O'],[ep,'exd6']]){
+    const result=await analyzeSelectedMovesBatch({moves,selectedPlies:[1,moves.length],nodes:1000,enginePath:real,timeoutMs:30000,retainExactEvidence:true});
+    assert.equal(result.stopError,null);assert.equal(result.comparisons.length,2);
+    const row=result.comparisons.at(-1);assert.equal(row.playedSan,san);assert.equal(row.forced.bestMove,moves.at(-1));
+    assert.equal(row.forced.bestMoveEvidence.san[0],san);
+  }
+});

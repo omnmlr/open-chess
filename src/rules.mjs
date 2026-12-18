@@ -60,7 +60,15 @@ export function automaticTermination(board, occurrences=1) {
 
 export function createReplay(fen) {
   const board=checkedBoard(fen);
-  const repetitions=new Map([[repetitionKey(board),1]]);
+  return replayFromBoard(board,new Map([[repetitionKey(board),1]]));
+}
+
+// Only an internally validated replay can fork its current board. This is not
+// a FEN-only history substitute: copy the complete occurrence ledger, keep
+// castling/en-passant and both clocks, and give each branch an independent
+// board. No original undo stack is needed for forward legality or termination;
+// callers use the fork for speculative *new* moves, never historic undo.
+function replayFromBoard(board,repetitions) {
   const terminal=()=>automaticTermination(board,repetitions.get(repetitionKey(board))??0);
   function play(move) {
     const ended=terminal();
@@ -70,5 +78,6 @@ export function createReplay(fen) {
     repetitions.set(key,1+(repetitions.get(key)??0));
     return result;
   }
-  return {board,play,terminal,repetitions};
+  const fork=()=>replayFromBoard(new Chess(board.fen()),new Map(repetitions));
+  return {board,play,terminal,repetitions,fork};
 }

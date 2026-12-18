@@ -521,9 +521,17 @@ being forced against the clock. The plan includes exact existing
 focus with its explicit timer or a balanced, untimed focus for a guided
 item. Reuse the latest learning continuation separately. A saved-learning
 client can use the same options with its current saved-session version.
-The existing batch-start default timer and assessment/lesson queues remain
-unchanged; individual recommendations should be executed individually
-to receive their specific timer.
+A subsequent independent consumer QA identified disagreement with the old
+batch-start 60s default. New automatic time-pressure practice sessions now
+use the exact same authored per-item defaults as the plan. An automatic
+guided/worked row has no timer; the next timed row starts a fresh target,
+and the mate-in-two timer remains stable through both moves and resume.
+Explicit user-provided timers remain fixed; existing signed continuations
+without the new optional automatic-policy marker keep their original timer
+because an old 60s value may have been explicitly selected. No assessment
+or beginner queue, signed token format version, or packed history record
+changes. A library curriculum check is labelled a practice-check, not an
+independent diagnostic.
 
 Actual prepublication service acceptance at the current candidate:
 a 15-minute fresh plan chose five activities totalling 14 minutes:
@@ -538,3 +546,16 @@ the defender's legal reply and the final mate. The complete consumer,
 curriculum, account learning/HTTP and player-intelligence test selection
 passed 60/60. No human reaction-time or learning-effect benchmark is
 claimed.
+
+Independent continuation follow-up: a real signed pre-change 4745ae0
+automatic-focus test continuation resumed using the same test-only key
+and clock. All five retained 60s targets—including its old mate-in-two
+target—were preserved intentionally. New direct automatic queues were
+checked against the emitted plan after a real missed/hinted beginner
+exercise and guided remediation: all row targets matched, guided rows
+were untimed, and explicit overrides were preserved. A new automatic
+mate-in-two retained its row-specific target through a signed service
+restart, opponent reply and late legal mate. Actual service execution
+used a controlled clock; this tests timer behavior, not human speed.
+
+Follow-up consumer/curriculum/profile/account regression: 62/62 passed.

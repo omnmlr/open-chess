@@ -7,6 +7,7 @@ import {checkedBoard,pushUci,toUci} from './rules.mjs';
 import {curriculumCatalog} from './curriculum-bank.mjs';
 import {exactMate} from './puzzles.mjs';
 import {skillSupplement} from './learning-skill-supplement.mjs';
+import {assessmentExpansion} from './learning-assessment-expansion.mjs';
 
 const FIDE='https://handbook.fide.com/chapter/e012023';
 const own={type:'original-position',license:'MIT',ruleReference:FIDE};
@@ -295,10 +296,21 @@ export function learningBank(){
   const supplement=skillSupplement(),newPractice=supplement.practice.map(build),newFocused=supplement.assessment.map(build);
   // Retain the exact previous bank ordering to migrate already sealed
   // continuations, including dynamic personal indices. New rows are appended.
-  const library=[...oldLibrary,...newPractice],focusedAssessment=[...oldFocused,...newFocused];
-  const all=new Map([...legacyAll,...[...newPractice,...newFocused].map(x=>[x.id,x])]);
-  if(all.size!==legacyAll.size+newPractice.length+newFocused.length||[...all.values()].some(x=>!x.goal))throw Error('Duplicate or undefined exercise goal.');
+  const library=[...oldLibrary,...newPractice],priorAll=new Map([...legacyAll,...[...newPractice,...newFocused].map(x=>[x.id,x])]);
+  const added=assessmentExpansion().map(build),focusedAssessment=[...oldFocused,...newFocused,...added];
+  // The immediately preceding revision was the skill-supplement bank.
+  // Preserve its ordered map, including old personal-item index offsets,
+  // separately from the older pre-supplement legacy map.
+  const roots=new Set([...priorAll.values()].flatMap(x=>x.fen?[x.fen.split(' ').slice(0,4).join(' ')]:[]));
+  const families=new Set([...priorAll.values()].map(x=>x.family));
+  for(const x of added){
+    const root=x.fen.split(' ').slice(0,4).join(' ');
+    if(roots.has(root)||families.has(x.family))throw Error('Assessment expansion repeats an existing board or family: '+x.key);
+    roots.add(root);families.add(x.family);
+  }
+  const all=new Map([...priorAll,...added.map(x=>[x.id,x])]);
+  if(priorAll.size!==legacyAll.size+newPractice.length+newFocused.length||all.size!==priorAll.size+added.length||[...all.values()].some(x=>!x.goal))throw Error('Duplicate or undefined exercise goal.');
   const beginnerByKey=new Map(lessons.map(x=>[x.key,x]));
-  saved={lessons,assessment,games,library,focusedAssessment,all,legacyAll,beginnerByKey};
+  saved={lessons,assessment,games,library,focusedAssessment,all,legacyAll,priorAll,beginnerByKey};
   return saved;
 }
