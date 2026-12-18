@@ -30,3 +30,56 @@ consumer-client qualification remain separate.
 Hosted private accounts remain disabled. This upgrade did not change DNS,
 open new access, or add AWS resources. The migration and fail-forward
 boundary are documented in [Safe preview schema promotion](preview-schema-promotion.md).
+
+## Second promotion: engine-first analysis and measured job progress
+
+The same existing anonymous preview was subsequently promoted to exact source
+`c9be331d09978b842d6f87e03fedb553075c986f` (tree
+`94b37d05ffdde3becb7851e54d9c882d1d37d7ea`). The active archive schema and
+canonical aggregate counters were unchanged before and after startup; no
+retired archive was restored or recopied. The private loopback gate verified
+65 tools, screenshot transcription with consequential uncertainty handling,
+actual exhaustive mate-in-two proof and real native Stockfish 19 searches.
+Existing memory, CPU, request rate and single-engine limits were retained.
+
+| Controlled offline root | Requested nodes | Actual reported nodes | Ranking depth | Elapsed |
+| --- | ---: | ---: | ---: | ---: |
+| Sacrifice mate, quick | 4,000 | 4,000 | 10 | 621 ms |
+| Sacrifice mate, maximum | 50,000 | 50,049 | 13 | 837 ms |
+| Quiet rook endgame, quick | 4,000 | 4,002 | 7 | 635 ms |
+| Quiet rook endgame, maximum | 50,000 | 50,016 | 13 | 713 ms |
+
+Three PVs per search. The engine may report slightly more nodes than the
+requested stopping limit. These are two finite controlled positions, not
+latency or strength guarantees for difficult positions. The private gate's
+sampled aggregate peak was about 357 MiB under the existing 450 MiB shared
+cap, with no additional OOM events. After this check the explicit optional
+deep cap of 50,000 requested nodes was retained; normal review settings
+and admission limits remained unchanged. The existing trusted TLS endpoint
+reopened without changing its certificate or DNS.
+
+A separate actual hosted full review of a completed 30-half-move Lichess
+game produced progress as follows:
+
+| Verified half-moves | Actual state | Reported remaining-time estimate |
+| ---: | --- | --- |
+| 0 / 30 | Queued, no comparable commits | Unknown |
+| 8 / 30 | Next page queued; partial review available | Unknown |
+| 12 / 30 | Next page queued; partial review available | Unknown |
+| 16 / 30 | Normal self-queue, recent measured throughput | About 14 seconds if that pace held |
+| 20, 24 and 28 / 30 | Waiting for shared engine capacity; partial review available | Unknown, prior estimate withdrawn |
+| 30 / 30 | Verified complete | 0 |
+
+The elapsed background review was approximately 55 seconds in this run;
+its initial prediction was correctly withheld, its later conditional
+estimate was withdrawn when measured conditions changed, and no progress
+was manufactured while waiting. Zero additional OOM events; sampled
+combined peak about 372 MiB. A separate deterministic clock-controlled
+suite verifies that estimates appear on qualifying stable intervals, are
+withheld under shared contention, and cannot treat partial-start reviews as
+full-game completion. Unstable real-time CI runs may legitimately abstain.
+
+Reviewed real screenshots and captured tool-use receipts are documented in
+[the independent screenshot evaluation](../research/host-qualification/engine-first-screenshot-results.md).
+No official public release, new account route, access expansion, domain
+registration or additional AWS resources were part of this update.
