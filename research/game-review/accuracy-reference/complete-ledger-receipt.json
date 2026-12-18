@@ -1,0 +1,11 @@
+{
+  "status": "ALL FROZEN GAMES ATTEMPTED",
+  "rows": 35,
+  "total": 35,
+  "rawSHA256": "3e9601a2abcb95dc453bca58a6d7f22a89f41ab592c2f834ed44952b92534185",
+  "gzipSHA256": "55db8ea53b92c003f43fe48f38341e22d5ce738004f4cd39756f7626b1583fd1",
+  "attemptedPlies": 2005,
+  "measuredPlies": 2005,
+  "failures": 0,
+  "selectionHash": "0195a24effcc54878b5125d77a4bd2b3c8e6e95ebe970da2efda4fd4245adcbd"
+}
