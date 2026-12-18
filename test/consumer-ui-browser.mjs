@@ -87,6 +87,7 @@ const probe=`<script>
 (()=>{
  const by=id=>document.getElementById(id),txt=id=>by(id)?.innerText??'',visible=id=>!!by(id)&&!by(id).hidden;
  const report=()=>parent.postMessage({qa:true,kind:'snapshot',vw:innerWidth,overflow:document.documentElement.scrollWidth,
+   scrollTop:scrollY,documentScrollHeight:document.documentElement.scrollHeight,viewportHeight:innerHeight,
    title:txt('title'),board:by('board')?.childElementCount??0,boardWidth:by('board')?.getBoundingClientRect().width??0,
    move:txt('move'),step:txt('step'),coverage:txt('chartCoverage'),score:txt('evaluation'),chart:visible('chartSection'),
    chartDots:by('scorePlot')?.querySelectorAll('circle').length??0,alternatives:by('alternativeCards')?.childElementCount??0,
@@ -95,6 +96,7 @@ const probe=`<script>
    scope:txt('scope'),scopeSummary:txt('scopeSummary'),compareAvailable:visible('compareTab'),overview:visible('overview')?txt('overview'):'',compare:visible('compare')?txt('compare'):'',
    skills:visible('skills')?txt('skills'):'',wrapped:visible('wrapped')?txt('wrapped'):'',plan:visible('learningContent')?txt('learningReport'):'',planDays:document.querySelectorAll('.plan-day').length,shareText:document.querySelector('.share-summary')?.value??'',theme:document.documentElement.dataset.theme,
    shellHeight:by('shell')?.getBoundingClientRect().height??0,shellBackground:getComputedStyle(by('shell')).backgroundColor,
+   documentBackground:getComputedStyle(document.documentElement).backgroundColor,scrollbarWidth:getComputedStyle(document.documentElement).scrollbarWidth,
    boardTop:by('board')?.getBoundingClientRect().top??0,boardBottom:by('board')?.getBoundingClientRect().bottom??0,
    lessonTop:by('lessonIntro')?.getBoundingClientRect().top??0,clockPanelTop:by('clockPanel')?.getBoundingClientRect().top??0,
    clockStripTop:by('clockStrip')?.getBoundingClientRect().top??0,clockStrip:visible('clockStrip'),
@@ -106,6 +108,8 @@ const probe=`<script>
   if(!m?.qaAction)return;
   const selector=m.qaAction;
   if(selector==='snapshot'){report();return;}
+  if(selector==='scrollToEnd'){window.scrollTo(0,document.documentElement.scrollHeight);setTimeout(report,120);return;}
+  if(selector==='scrollToTop'){window.scrollTo(0,0);setTimeout(report,120);return;}
   if(selector.startsWith('clockConfig:')){
    const [,mode,increment,minutes]=selector.split(':');
    by('clockPreset').value=mode;by('clockIncrement').value=increment;
@@ -121,7 +125,7 @@ const probe=`<script>
  });
 })();
 <\/script>`;
-const htmlFor=(resource,initial,actions,theme)=>`<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${theme==='dark'?'#111114':'#f5f5f6'}}iframe{border:0;width:100%;height:1120px;display:block}</style></head><body><script>
+const htmlFor=(resource,initial,actions,theme)=>`<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden;background:${theme==='dark'?'#000000':'#ffffff'}}iframe{border:0;width:100%;height:1120px;display:block}</style></head><body><script>
  const result=${js(toolResult(initial))},actions=${js(actions)},frame=document.createElement('iframe');
  frame.setAttribute('sandbox','allow-scripts');window.qa=null;window.calls=[];window.failures=[];
  addEventListener('message',e=>{
@@ -135,7 +139,7 @@ const htmlFor=(resource,initial,actions,theme)=>`<!doctype html><html><head><met
    else if(expected.delayMs)setTimeout(()=>frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{structuredContent:expected.response}},'*'),expected.delayMs);
    else frame.contentWindow.postMessage({jsonrpc:'2.0',id:m.id,result:{structuredContent:expected.response}},'*');
   }
-  if(m?.qa&&m.kind==='snapshot'){window.qa=m;frame.style.height=Math.ceil(Math.max(100,Math.min(1450,m.shellHeight+15)))+'px';}
+  if(m?.qa&&m.kind==='snapshot'){window.qa=m;frame.style.height=Math.ceil(Math.max(100,Math.min(innerHeight,m.shellHeight+15)))+'px';}
  });
  window.qaclick=id=>frame.contentWindow.postMessage({qaAction:id},'*');
  frame.srcdoc=${js(resource.replace('</body>',probe+'</body>'))};document.body.appendChild(frame);
@@ -156,6 +160,8 @@ async function browserCase(name,resource,data,width,theme,actions,exercise){
   assert.equal(initial.vw,width);assert.ok(initial.overflow<=width,name+' horizontal overflow '+initial.overflow);
   assert.ok(initial.shellHeight>60);
   assert.equal(initial.shellBackground,theme==='dark'?'rgb(0, 0, 0)':'rgb(255, 255, 255)');
+  assert.equal(initial.documentBackground,initial.shellBackground);
+  assert.equal(initial.scrollbarWidth,width<=600?'none':'thin');
   assert.deepEqual(initial.internalScrollers,[],name+' should have only the embed scroll boundary');
   async function click(id,pred){await evalValue('window.qaclick('+js(id)+')');return waitFor(pred);}
   async function screenshot(label){
@@ -247,6 +253,7 @@ try{
  });
  for(const [width,theme] of [[320,'light'],[390,'dark'],[800,'light']])await browserCase('insights',insightHtml,career,width,theme,[],async({initial,click,screenshot})=>{
   assert.match(initial.overview,/Completed games/);assert.match(initial.scopeSummary,/completed .*analysed/);
+  if(initial.documentScrollHeight>initial.viewportHeight+10){await click('scrollToEnd',q=>q.scrollTop>0);await click('scrollToTop',q=>q.scrollTop===0);}
   const disclosed=await click('coverageToggle',q=>q.scope.includes('eligible games'));assert.match(disclosed.scope,/eligible games/);
   await click('coverageToggle',q=>!q.scope);
   if(width===800)await screenshot('career-overview-desktop-light');

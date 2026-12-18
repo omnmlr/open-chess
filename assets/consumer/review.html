@@ -231,6 +231,18 @@
     .review[data-learning=true]:not(.lesson-only) .board-area{grid-column:1;grid-row:1 / span 2}
     .review[data-learning=true]:not(.lesson-only) .insights{grid-column:2;grid-row:2}
   }
+
+/* Theme the only document scroll boundary; never disable scrolling. */
+:root{--scroll-thumb:#b7b7bd;background:var(--paper);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--paper)}
+:root[data-theme=dark]{--scroll-thumb:#414141}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--scroll-thumb:#414141}}
+:root::-webkit-scrollbar{width:6px;height:6px}
+:root::-webkit-scrollbar-track{background:var(--paper)}
+:root::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:8px}
+@media(max-width:600px){
+ :root{scrollbar-width:none}
+ :root::-webkit-scrollbar{width:0;height:0;display:none}
+}
 </style>
 </head>
 <body>

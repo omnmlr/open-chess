@@ -48,8 +48,8 @@ export function archiveEngineProgress(db,job,filters,snapshot,ready){
     .map(x=>({...x,meanCpLoss:round(x.meanCpLoss),meanExpectedScoreLoss:round(x.meanExpectedScoreLoss),largeLosses:x.largeLosses??0}));
   const measured=db.prepare(`SELECT count(DISTINCT gkey) AS games FROM career_archive_engine_positions WHERE job=? AND gkey IN ${selected}`).get(job,...params).games;
   return {kind:'career-engine-progress',ready:ready===true,selectedGames:count,measuredGames:measured,completedPages:current?.pages??0,
-    nextCursor:current?.cursor?JSON.parse(current.cursor):null,finishedPageScan:current?.done===1,groups,
-    summary:`${measured} of ${count} selected games have at least one recorded engine observation. ${ready?'Continue the next bounded page as needed.':'Wait for the completed archive before beginning a resumable engine scan.'}`,
+    nextCursor:current?.cursor?JSON.parse(current.cursor):null,finishedPageScan:current?.done===1||ready===true&&count===0,groups,
+    summary:ready&&count===0?'No eligible completed games match this engine selection.':`${measured} of ${count} selected games have at least one recorded engine observation. ${ready?(current?.done===1?'The bounded page scan has finished.':'Continue the next bounded page as needed.'):'Wait for the completed archive before beginning a resumable engine scan.'}`,
     limitation:'Each page samples a bounded set of moves per game. Page-scan completion is not exhaustive analysis of all moves. Different engine/search budgets are reported separately. Refreshing a history resets the page cursor; unchanged measurements are retained, removed/changed games discard their evidence.'};
 }
 

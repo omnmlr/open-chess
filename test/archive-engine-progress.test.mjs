@@ -17,6 +17,7 @@ test('actual engine pages persist, resume after reopen, reject stale cursors and
     archive.appendPgn(jobToken,games);archive.finishLocal(jobToken);
     const filters={timeClasses:['rapid']},initial=archive.engineProgress(jobToken,filters);
     assert.equal(initial.selectedGames,5);assert.equal(initial.measuredGames,0);assert.equal(initial.nextCursor,null);
+    const empty=archive.engineProgress(jobToken,{timeClasses:['blitz']});assert.equal(empty.selectedGames,0);assert.equal(empty.finishedPageScan,true);assert.match(empty.summary,/No eligible/);
     const first=archive.page(jobToken,{filters,limit:4}),normalized=normalizeCareerEntries(first.entries).games;
     const result=await analyzeCareerGames({games:normalized,player:first.player,enginePath:process.env.OPENCHESS_TEST_STOCKFISH,nodes:4000,maxGames:4,maxMoves:12,perGameMoves:3,timeoutMs:15000});
     assert.ok(result.measuredMoves>=8);const measured=makeArchiveEnginePage({games:normalized,player:first.player,receipt:result,nextCursor:first.nextCursor});

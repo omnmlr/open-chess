@@ -220,6 +220,18 @@ h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
 .training-focus .card{border-top:1px solid var(--rule);padding-top:12px}
 .plan-summary .metric .value{font-size:clamp(28px,6vw,37px)}
 @media(max-width:350px){.comparison-score{font-size:29px}.profile-assessment strong{font-size:30px}.plan-summary .metric .value{font-size:25px}.tab{font-size:12px}}
+
+/* Theme the only document scroll boundary; never disable scrolling. */
+:root{--scroll-thumb:#b7b7bd;background:var(--page);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--page)}
+:root[data-theme=dark]{--scroll-thumb:#414141}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--scroll-thumb:#414141}}
+:root::-webkit-scrollbar{width:6px;height:6px}
+:root::-webkit-scrollbar-track{background:var(--page)}
+:root::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:8px}
+@media(max-width:600px){
+ :root{scrollbar-width:none}
+ :root::-webkit-scrollbar{width:0;height:0;display:none}
+}
 </style>
 </head>
 <body>
