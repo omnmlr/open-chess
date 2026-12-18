@@ -77,3 +77,37 @@ historical deterioration. No dashboard, invented skill score or private identity
 was exposed. The [actual sanitized trace](blinded-career-trace.jsonl) records
 the five calls. This remains a controlled real-model local MCP test, not
 qualification of a named commercial host or a real human's development.
+
+## Independent decision-time and practice follow-up
+
+At 08:59 UTC on December 18, another independent model received only five
+natural-language requests and the generic harness interface, with the
+`--career` fixture. It discovered tools from the actual live MCP catalog
+without reading source, tests, or previous findings. The fixture contained 20
+authored, completed games, not the founder's or a real player's history.
+The source checkpoint was `bb163c4`. The local MCP server and its private
+history helper performed real work, including real native Stockfish practice.
+
+| User request | Observed outcome |
+| --- | --- |
+| Why am I slower when there are more choices? | Decision-time route found same-game opening medians +3s blitz and +7.25s rapid for 30+ legal moves versus 2–29, eight distinct games each; rapid middlegame reversed direction on four games. 176/200 selected clock intervals usable. No inference of internal thought. |
+| Do I choose captures or checks differently in blitz and rapid? | Style route returned 24/160 optional captures and 0/72 checks; matched opening and middlegame rates identical across the two pools. No causal style diagnosis. |
+| Compare April versus May and suggest a 15-minute practice session | 3W/2D/5L versus 5W/1D/4L; score 40% versus 55%, with small-sample caution. Training route produced bounded independent timed practice and review, no implied measured learning gains. |
+| Show the comparison chart, not a dashboard | Optional visual route reused the comparison receipt. Blitz 33.3% versus rapid 68.8%, 12 versus 8 games. Custom UI advertised; named consumer rendering not tested. |
+| Explain my decisive mistake in the supplied finished game, then let me practice it without the answer | Native practice route identified 2.g4 as the decisive mistake; actual legal board before it, explained the mate in the original game, withheld replacement solution. |
+
+The evaluator identified a concrete communication defect: the comparison's
+clock-trouble rate did not disclose its threshold, making it difficult to
+reconcile with the explicitly named <60-second investigation. The mixed-pool
+median also deserved clearer scope. The shared replay admission cooldown
+required two waits (8s, then 3s) before the subsequent request succeeded;
+it was correctly reported rather than silently bypassed. Ordinary analysis
+receipts advertised no custom visual. The user explicitly requested the chart
+and interactive practice, the only two calls advertising UI.
+
+The actual minimized trace is
+[`blinded-decision-time-trace.jsonl`](blinded-decision-time-trace.jsonl).
+It contains tool names, timestamps, result type and UI-advertising status only,
+no user identity, chess positions, authentication, receipts or source game data.
+This is controlled model-driven MCP selection, not a real commercial client
+trial or a human learning study.
