@@ -38,8 +38,9 @@ export function inspectStyleGame(game,context,{phase=null,clockBand=null,clockTh
     const played=legal.find(m=>toUci(m)===move.uci);
     if(!played||played.san!==move.san||played.color!==turn)throw Error('Recorded style choice did not match its legal root.');
     const choices=legal.map(moveFeatures),actual=moveFeatures(played),openingApplicable=game.startFen===DEFAULT_POSITION&&move.ply<=20;
-    return {phase:careerPhase(move.ply,move.before),legalCount:legal.length,
+    return {ply:move.ply,phase:careerPhase(move.ply,move.before),legalCount:legal.length,inCheck:b.isCheck(),
       options:{capture:{count:choices.filter(x=>x.capture).length,chosen:actual.capture},check:{count:choices.filter(x=>x.check).length,chosen:actual.check},
+        forcing:{count:choices.filter(x=>x.capture||x.check).length,chosen:actual.capture||actual.check},
         openingCastle:openingApplicable?{count:choices.filter(x=>x.castle).length,chosen:Boolean(actual.castle),side:actual.castle}:null}};
   });
   return {context:{source:context.source,timeClass:context.timeClass,rated:context.rated??null,color:context.color,opponentRelativeBand:oppositionBand(context.relativeRating)},
@@ -94,19 +95,16 @@ export function summarizeStyleEvidence(samples,{selectedGames=samples.length,req
  * archive. Full archive totals come from the normal query; sample PGNs are
  * fetched only for evenly spaced ranks and stay in the helper. The cumulative
  * replay cap is enforced on the selected metadata before reading any PGN. */
-export function archiveStyleEvidence(db,{where,params,selectedGames,selectedOwnMoves,phase,clockBand,clockThresholdSeconds}){
+export function collectArchiveChoiceSamples(db,{where,params,selectedGames,selectedOwnMoves,phase,clockBand,clockThresholdSeconds},inspect,{includeTimingContext=false}={}){
   const ranks=spreadStyleIndices(selectedGames,STYLE_LIMITS.games).map(i=>i+1);
   const metadata=ranks.length?db.prepare(`WITH ranked AS (SELECT job,gkey,row_number() OVER(ORDER BY played_at IS NULL,played_at,gkey) rn FROM career_archive_games WHERE ${where})
-    SELECT g.job,g.gkey,g.source,g.time_class,g.rated,g.color,g.relative_rating,g.half_moves FROM ranked r JOIN career_archive_games g USING(job,gkey)
+    SELECT g.job,g.gkey,g.source,g.time_class,g.rated,g.color,g.relative_rating,g.half_moves${includeTimingContext?',g.opening_key,g.played_at':''} FROM ranked r JOIN career_archive_games g USING(job,gkey)
     WHERE r.rn IN (${ranks.map(()=>'?').join(',')}) ORDER BY r.rn`).all(...params,...ranks):[];
-  // If unusually long games exceed the replay budget, thin the *sample ranks*
-  // evenly instead of silently processing only its oldest games.
-  const sum=rows=>rows.reduce((n,g)=>n+g.half_moves,0);
-  let chosen=metadata;
+  const sum=rows=>rows.reduce((n,g)=>n+g.half_moves,0);let chosen=metadata;
   for(let cap=metadata.length;sum(chosen)>STYLE_LIMITS.replayedPlies&&cap>0;){cap--;chosen=cap?spreadStyleIndices(metadata.length,cap).map(i=>metadata[i]):[];}
   const sampleRows=[];let rejectedSampleGames=0,replayPlies=0;
   const get=db.prepare('SELECT pgn FROM career_archive_games WHERE job=? AND gkey=?');
-  const getClocks=clockBand?db.prepare('SELECT ply,remaining FROM career_archive_clocks WHERE job=? AND gkey=?'):null;
+  const getClocks=clockBand||includeTimingContext?db.prepare('SELECT ply,remaining'+(includeTimingContext?',elapsed,relative_budget,reason':'')+' FROM career_archive_clocks WHERE job=? AND gkey=?'):null;
   for(const row of chosen){
     try{
       const pgn=get.get(row.job,row.gkey)?.pgn;
@@ -114,11 +112,17 @@ export function archiveStyleEvidence(db,{where,params,selectedGames,selectedOwnM
       const frames=framePgn(pgn);if(frames.length!==1)throw Error('Invalid sampled game.');
       const game=parseFrame(frames[0],row.source);replayPlies+=game.plies.length;
       if(!game.complete||game.plies.length!==row.half_moves)throw Error('Inconsistent sampled game.');
-      const recordedClockRows=getClocks?new Map(getClocks.all(row.job,row.gkey).map(c=>[c.ply,c.remaining])):null;
-      sampleRows.push(inspectStyleGame(game,{source:row.source,timeClass:row.time_class,rated:row.rated===null?null:!!row.rated,color:row.color,relativeRating:row.relative_rating},{phase,clockBand,clockThresholdSeconds,recordedClockRows}));
+      const indexedRows=getClocks?getClocks.all(row.job,row.gkey):null;
+      const recordedClockRows=indexedRows?new Map(indexedRows.map(c=>[c.ply,c.remaining])):null;
+      sampleRows.push(inspect(game,{source:row.source,timeClass:row.time_class,rated:row.rated===null?null:!!row.rated,color:row.color,relativeRating:row.relative_rating},
+        {phase,clockBand,clockThresholdSeconds,recordedClockRows,...(includeTimingContext?{indexedClockRows:indexedRows,archiveRow:row}:{})}));
     }catch{rejectedSampleGames++;}
   }
-  const result=summarizeStyleEvidence(sampleRows,{selectedGames,selectedOwnMoves,requestedSampleGames:chosen.length,rejectedSampleGames,phase,clockBand,clockThresholdSeconds,replayPlies});
-  result.coverage.initialGameSample=metadata.length;result.coverage.gameRanksThinned=metadata.length-chosen.length;
+  return {samples:sampleRows,summaryOptions:{selectedGames,selectedOwnMoves,requestedSampleGames:chosen.length,rejectedSampleGames,phase,clockBand,clockThresholdSeconds,replayPlies},initialGameSample:metadata.length,gameRanksThinned:metadata.length-chosen.length};
+}
+export function archiveStyleEvidence(db,scope){
+  const collected=collectArchiveChoiceSamples(db,scope,inspectStyleGame);
+  const result=summarizeStyleEvidence(collected.samples,collected.summaryOptions);
+  result.coverage.initialGameSample=collected.initialGameSample;result.coverage.gameRanksThinned=collected.gameRanksThinned;
   return result;
 }

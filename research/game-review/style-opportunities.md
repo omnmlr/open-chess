@@ -196,3 +196,5 @@ without UI, no provider calls. No material blocker; synchronous bounded
 query can briefly delay a concurrent helper read, and normalized ingested
 half-move metadata underlies the replay cap. The separately isolated
 private database is not assumed resilient to an out-of-band corrupt writer.
+
+An explicit `decision-time` investigation shares this ten-second private replay admission and the same bounded archive sampler; see [decision-time evidence](decision-time-evidence.md).

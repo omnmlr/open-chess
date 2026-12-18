@@ -634,3 +634,5 @@ MCP/Stockfish path, native CLI, archive persistence and account-independent
 consumer extension. A deliberately wide 30-group/four-profile scoped
 response stayed within 85 KiB after compacting repeated per-group scope
 metadata without dropping group result counts or denominator bounds.
+
+For bounded paired elapsed-clock evidence with legal choice and prior-opening-record context, see [decision-time research](decision-time-evidence.md).

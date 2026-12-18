@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {archiveGameFilter} from './career-archive-report.mjs';
 import {framePgn,parseFrame} from './history.mjs';
 import {archiveStyleEvidence} from './career-style-evidence.mjs';
+import {archiveDecisionTimeEvidence} from './career-decision-time.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {INVESTIGATION_FOCI,INVESTIGATION_GROUPS,INVESTIGATION_SORTS} from './career-tool-contract.mjs';
 import {playedExchangeFact} from './career-pattern-facts.mjs';
@@ -19,7 +20,7 @@ const pct=(n,d)=>d?rnd(100*n/d,1):null;
 const rates=(n,d)=>{const w=wilson95(n,d);return w?[rnd(w.lower*100,1),rnd(w.upper*100,1)]:null;};
 const clean=s=>String(s??'').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,' ').slice(0,160);
 const optionsKeys=new Set(['filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','clockBand','limit','offset','phase']);
-const defaults={overview:'color',openings:'opening',clock:'timeClass',mistakes:'timeClass',endgame:'timeClass',progress:'month',opponents:'opponentBand',style:'timeClass'};
+const defaults={overview:'color',openings:'opening',clock:'timeClass',mistakes:'timeClass',endgame:'timeClass',progress:'month',opponents:'opponentBand',style:'timeClass','decision-time':'timeClass'};
 const bucketSql={
   timeClass:'time_class',month:"strftime('%Y-%m',played_at/1000,'unixepoch')",
   opening:'opening_key',color:'color',opponentBand:`CASE
@@ -458,7 +459,8 @@ export function investigateArchiveCareer(db,job,player,archiveCoverage,options={
   const allClockBase=` FROM ${clock} c JOIN selected g ON c.job=g.job AND c.gkey=g.gkey WHERE 1=1`;
   const allIndexed=clockBand&&phase?db.prepare(selected+' SELECT count(*) n'+allClockBase).get(...params).n:clockOverall.indexed_n;
   const groupIndexed=clockBand&&phase&&gids.length?db.prepare(selected+' SELECT g.gid,count(*) indexed_n'+allClockBase+' AND g.gid IN ('+gids.map(()=>'?').join(',')+') GROUP BY g.gid').all(...params,...gids):groupClock;
-  const joined=includeEngine?measurements(db,selected,params,settings,gids):{available:false,measuredGames:null,profileCount:null,profiles:[],omittedProfiles:null,phase,...(clockBand?{clockBand,measuredDecisionCount:null}:{})};
+  const decisionTime=settings.focus==='decision-time';
+  const joined=includeEngine&&!decisionTime?measurements(db,selected,params,settings,gids):{available:false,measuredGames:null,profileCount:null,profiles:[],omittedProfiles:null,phase,...(clockBand?{clockBand,measuredDecisionCount:null}:{})};
   const decisionScope=clockBand?clockDecisionScope(clockOverall,totals.moves,allIndexed,settings):null;
   if(decisionScope){
     decisionScope.measuredUniqueDecisions=joined.measuredDecisionCount;
@@ -471,7 +473,7 @@ export function investigateArchiveCareer(db,job,player,archiveCoverage,options={
       nextOffset:offset+grouped.length<groupTotals.eligible_groups?offset+grouped.length:null,
       groups:grouped.map(x=>({groupId:publicGroupId(x.gid),...shapeGame(x,settings,groupClock.find(c=>c.gid===x.gid),groupIndexed.find(c=>c.gid===x.gid)?.indexed_n??0)}))},
     engine:joined,
-    summary:`${totals.games} selected completed games, ${archiveCoverage.complete?'finished archive scan':'partial committed archive only'}. ${joined.available?`${joined.measuredGames} selected games have at least one recorded engine observation${phase?' in '+phase:''}${clockBand?' with '+clockScopeName(settings):''}.`:'Stored engine evidence is not exposed by this operator.'} ${grouped.length} of ${groupTotals.eligible_groups} matching result groups shown.${decisionScope?' Clock-band decision sample: '+(decisionScope.measuredUniqueDecisions??'unavailable')+' measured unique moves / '+(decisionScope.matchingArchiveDecisions??decisionScope.matchingArchiveDecisionsRange.join('–'))+' matching archived moves (not whole-game result totals).':''}`,
+    summary:`${totals.games} selected completed games, ${archiveCoverage.complete?'finished archive scan':'partial committed archive only'}. ${joined.available?`${joined.measuredGames} selected games have at least one recorded engine observation${phase?' in '+phase:''}${clockBand?' with '+clockScopeName(settings):''}.`:decisionTime?'Decision-time evidence uses the archived clock ledger and bounded legal replay, not engine estimates.':'Stored engine evidence is not exposed by this operator.'} ${grouped.length} of ${groupTotals.eligible_groups} matching result groups shown.${decisionScope?' Clock-band engine decision sample: '+(decisionScope.measuredUniqueDecisions??'unavailable')+' measured unique moves / '+(decisionScope.matchingArchiveDecisions??decisionScope.matchingArchiveDecisionsRange.join('–'))+' matching archived moves (not whole-game result totals).':''}`,
     limitations:['Groups separate source/time class/rated status; opening groups also separate player color. Whole-game results are not move-phase results.',
       'The selected archive, including a completed scan, covers eligible provider-returned records only. No fixed game-count truncation; group rows are paginated. Offset views over a changing archive can shift; pause or complete the same scan for consistent pages.',
       'Clock threshold is pre-move time, strict less-than and not equivalent across time controls. Missing clocks remain unknown. No causal time-pressure or player psychology inference.',
@@ -485,7 +487,8 @@ export function investigateArchiveCareer(db,job,player,archiveCoverage,options={
   }
   if(settings.focus==='progress')result.progressWindows=progressWindows(db,selected,params,settings,includeEngine&&joined.profileCount>0);
   if(settings.focus==='style')result.styleEvidence=archiveStyleEvidence(db,{where:f.where,params,selectedGames:totals.games,selectedOwnMoves:totals.moves,phase,clockBand,clockThresholdSeconds});
-  result.practiceSuggestions=priorities(result,group=>verifiedOpeningReference(db,selected,params,grouped,group));
+  if(decisionTime)result.decisionTimeEvidence=archiveDecisionTimeEvidence(db,{where:f.where,params,selectedGames:totals.games,selectedOwnMoves:totals.moves,phase,clockBand,clockThresholdSeconds});
+  result.practiceSuggestions=decisionTime?[]:priorities(result,group=>verifiedOpeningReference(db,selected,params,grouped,group));
   // A large number of distinct openings/long labels/multiple measured
   // profiles must still fit the private helper and model's bounded response.
   // Never drop result groups or exact aggregate counts. First remove excess
@@ -511,6 +514,15 @@ export function investigateArchiveCareer(db,job,player,archiveCoverage,options={
     const s=result.styleEvidence;
     while(s.contextGroups.length&&Buffer.byteLength(JSON.stringify(result))>85*1024){s.contextGroups.pop();s.contextCoverage.returnedStrata=s.contextGroups.length;s.contextCoverage.omittedStrata=s.contextCoverage.observedStrata-s.contextGroups.length;s.contextCoverage.transportTrimmed=true;}
     if(s.contextCoverage.transportTrimmed)result.detailTrimmed='Style strata narrowed to fit transport; aggregate optional-choice and coverage counts remain. Repeat a narrower cohort for matched contexts.';
+  }
+  if(result.decisionTimeEvidence){
+    const d=result.decisionTimeEvidence, opening=d.previousOpeningRecords.matched;
+    while(Buffer.byteLength(JSON.stringify(result))>85*1024&&(d.contexts.length||d.matchedComparisons.length||opening.comparisons.length)){
+      if(d.contexts.length){d.contexts.pop();d.contextCoverage.returnedStrata=d.contexts.length;d.contextCoverage.omittedStrata=d.contextCoverage.observedStrata-d.contexts.length;}
+      else if(opening.comparisons.length){opening.comparisons.pop();opening.omittedQualified=opening.meetingMinimum-opening.comparisons.length;}
+      else{d.matchedComparisons.pop();d.comparisonCoverage.returned=d.matchedComparisons.length;d.comparisonCoverage.omittedQualified=d.comparisonCoverage.meetingMinimum-d.matchedComparisons.length;}
+      result.detailTrimmed='Decision-time contexts narrowed to fit transport; sample and elapsed coverage remain. Repeat a narrower cohort for matched contrasts.';
+    }
   }
   // Remove any references whose evidence was trimmed; never send dangling
   // example identifiers.

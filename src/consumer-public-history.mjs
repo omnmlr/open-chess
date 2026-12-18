@@ -14,10 +14,17 @@ const PRIVATE_EVIDENCE_LIMIT=3*1024*1024;
 // Explicit style investigation enumerates legal options in a bounded replay
 // sample. Keep its CPU work separate from lightweight archive reads/polls.
 const STYLE_INTERVAL_MS=10_000;
-function styleWait(ms){
-  const retryAfterSeconds=Math.max(1,Math.min(STYLE_INTERVAL_MS/1000,Math.ceil(ms/1000)));
-  return {kind:'career-style-wait',status:'rate-limited',retryAfterSeconds,
-    summary:`The bounded playing-style analysis is at its request limit. Retry after ${retryAfterSeconds} seconds; ordinary career statistics remain available. No new style sample was run.`};
+const boundedReplayFocus=focus=>focus==='style'||focus==='decision-time';
+function styleWait(ms,focus='style'){
+  const retryAfterSeconds=Math.max(1,Math.min(STYLE_INTERVAL_MS/1000,Math.ceil(ms/1000))),decisionTime=focus==='decision-time';
+  return {kind:decisionTime?'career-decision-time-wait':'career-style-wait',status:'rate-limited',retryAfterSeconds,summary:`The bounded ${decisionTime?'decision-time':'playing-style'} analysis is at its shared replay request limit. Retry after ${retryAfterSeconds} seconds; ordinary career statistics remain available. No new ${decisionTime?'decision-time':'style'} sample was run.`};
+}
+export function decodeCareerReplayCooldown(statusCode,path,focus,bytes){
+  if(statusCode!==429||path!=='/career/archive/investigate'||!boundedReplayFocus(focus))return null;
+  try{const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    if(value.kind===styleWait(1,focus).kind&&value.status==='rate-limited'&&Number.isSafeInteger(value.retryAfterSeconds)&&value.retryAfterSeconds>=1&&value.retryAfterSeconds<=STYLE_INTERVAL_MS/1000)return styleWait(value.retryAfterSeconds*1000,focus);
+  }catch{}
+  return null;
 }
 const PLATFORMS=new Set(['lichess','chess.com']);
 const CLASSES=new Set(['ultraBullet','bullet','rapid','blitz','classical','correspondence','daily']);
@@ -194,13 +201,13 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       else if(action==='report')result=careerArchive.report(jobToken,filters);
       else if(action==='investigate'){
         const {jobToken:token,...options}=args;
-        if(options.focus==='style'){
+        if(boundedReplayFocus(options.focus)){
           // A known archive is required before an explicit style request can
           // take this process-wide slot. The synchronous replay cannot overlap
           // another style replay, and starts are spaced by at least 10s.
           careerArchive.status(token);
           const t=now(),remaining=STYLE_INTERVAL_MS-(t-lastStyle);
-          if(remaining>0){const wait=styleWait(remaining);res.setHeader('retry-after',String(wait.retryAfterSeconds));json(res,429,wait);return;}
+          if(remaining>0){const wait=styleWait(remaining,options.focus);res.setHeader('retry-after',String(wait.retryAfterSeconds));json(res,429,wait);return;}
           lastStyle=t;
         }
         result=careerArchive.investigate(token,options,{includeEngine:allowEngineEvidence});
@@ -278,13 +285,10 @@ function socketRequest(socketPath,path,args,{signal}={}){
       res.on('end',()=>{
         // This one typed internal cooldown is safe to translate to a visible
         // retry status. Never propagate arbitrary helper/provider error text.
-        if(res.statusCode===429&&path==='/career/archive/investigate'&&args.focus==='style'){
-          try{const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
-            if(value.kind==='career-style-wait'&&value.status==='rate-limited'&&Number.isSafeInteger(value.retryAfterSeconds)&&value.retryAfterSeconds>=1&&value.retryAfterSeconds<=STYLE_INTERVAL_MS/1000){resolve(styleWait(value.retryAfterSeconds*1000));return;}
-          }catch{/* Ordinary bounded error below. */}
-        }
+        const body=Buffer.concat(chunks),wait=decodeCareerReplayCooldown(res.statusCode,path,args.focus,body);
+        if(wait){resolve(wait);return;}
         if(![200,202].includes(res.statusCode)){reject(new Error('Public history retrieval failed.'));return;}
-        try{resolve(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))));}catch{reject(new Error('Invalid public history response.'));}
+        try{resolve(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body)));}catch{reject(new Error('Invalid public history response.'));}
       });
     });
     req.on('error',reject);req.end(body);
