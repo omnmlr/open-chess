@@ -170,6 +170,11 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,monotonicNow=()=>
     const cancelled=phase==='cancelled',remainingUnits=cancelled?null:
       j.last?Math.max(0,j.totalPlies-j.last.reviewCoverage.reviewedThroughPly):
       !j.startedFromContinuation?j.totalPlies:j.initialReviewedPlies===j.totalPlies?0:null;
+    // A sealed continuation may start after ply one. Its annotated count
+    // alone cannot locate the cursor, and a completed tail is not a full game.
+    const unreviewedPrefixUnits=cancelled?null:j.last?j.last.reviewCoverage.reviewedFromPly-1:
+      !j.startedFromContinuation||j.initialReviewedPlies===j.totalPlies?0:null;
+    const fullCoveragePossible=unreviewedPrefixUnits===null?null:unreviewedPrefixUnits===0;
     const samples=cancelled?[]:j.processingSamples.filter(x=>x.pageSize===j.currentPageSize);
     const wall=cancelled?[]:j.wallSamples.filter(x=>x.pageSize===j.currentPageSize);
     const measured=samples.filter(x=>x.full),processingCosts=observedPageCosts(measured),wallCosts=observedPageCosts(wall);
@@ -193,7 +198,8 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,monotonicNow=()=>
         remainingProcessingRangeSeconds=[estimateSeconds(pages*processingCosts.low),estimateSeconds(pages*processingCosts.high)];
         processingBasis='observed-full-page-costs-for-uncommitted-tail; excludes queue, retries and credit for in-flight work';
       }
-      if(queueContended)etaBasis='shared-engine-wait-unknown';
+      if(fullCoveragePossible!==true)etaBasis='earlier-plies-unreviewed; only-tail-processing-estimate';
+      else if(queueContended)etaBasis='shared-engine-wait-unknown';
       else if(j.consecutiveFailures>0)etaBasis='recovering-no-stable-wall-pace';
       else if(wallCosts&&since!==null){
         // Current admission has succeeded, or this is normal scheduling
@@ -209,7 +215,7 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,monotonicNow=()=>
       }
     }
     return {phase,completedUnits:coverage.reviewedPlies,totalUnits:coverage.totalPlies,unit:'half-moves',
-      remainingUnits,observedRatePerSecond:observedRate(samples),observedWallRatePerSecond:observedRate(wall),
+      remainingUnits,unreviewedPrefixUnits,fullCoveragePossible,observedRatePerSecond:observedRate(samples),observedWallRatePerSecond:observedRate(wall),
       measuredPageCount:samples.length,comparablePageCount:measured.length,measuredWallIntervalCount:wall.length,
       etaSeconds,etaRangeSeconds,etaBasis,remainingProcessingSeconds,remainingProcessingRangeSeconds,processingBasis,
       startedAt:iso(j.startedAt),statusSince:iso(j.statusSince),activePageStartedAt:cancelled?null:iso(j.activePage?.startedAt??null),
@@ -221,7 +227,9 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,monotonicNow=()=>
     if(p.phase==='stalled')return 'The page watchdog or bounded retry budget was reached. The last verified checkpoint is unchanged; no additional progress is confirmed.';
     if(!['active','queued','waiting-engine'].includes(p.phase))return null;
     if(p.etaSeconds!==null)return `At the recent measured pace, about ${p.etaSeconds} seconds remaining (observed range ${p.etaRangeSeconds.join('–')} seconds). Future shared-engine waits may change this estimate.`;
-    if(p.remainingProcessingSeconds!==null)return `Recent comparable pages imply about ${p.remainingProcessingSeconds} seconds of processing for uncommitted moves (observed range ${p.remainingProcessingRangeSeconds.join('–')} seconds, counting a shorter final page as a full page). This excludes queue delays, retries and credit for in-flight work; actual completion time is uncertain.`;
+    const partial=p.fullCoveragePossible===false?`This review continues a later cursor; ${p.unreviewedPrefixUnits} earlier half-moves remain unreviewed. `:'';
+    if(p.remainingProcessingSeconds!==null)return `${partial}Recent comparable pages imply about ${p.remainingProcessingSeconds} seconds of processing for the remaining tail (observed range ${p.remainingProcessingRangeSeconds.join('–')} seconds, counting a shorter final page as a full page). This excludes queue delays, retries and credit for in-flight work; actual completion time is uncertain.`;
+    if(partial)return partial+'No reliable remaining-tail duration estimate yet.';
     if(p.phase==='waiting-engine')return 'Completion time is unknown while waiting for shared engine admission; the verified checkpoint is unchanged.';
     return 'No reliable completion estimate yet; more comparable verified pages are needed.';
   }

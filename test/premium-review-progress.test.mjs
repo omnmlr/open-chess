@@ -159,6 +159,18 @@ test('partial prior cursor is unknown until verified; reaching its end is interr
   assert.equal(final.completedUnits,4);assert.equal(final.totalUnits,6);assert.equal(final.remainingUnits,0);assert.equal(final.etaSeconds,null);
 });
 
+test('verified partial-start jobs never announce a full-game ETA, even with abundant stable wall intervals',async t=>{
+  const f=fixture(t,{total:12,from:3,initial:2,pageSize:1});
+  assert.equal(f.start.operationProgress.fullCoveragePossible,null);
+  let result;
+  for(let i=0;i<4;i++)result=await f.commit(await f.next(i?3000:0));
+  const p=result.operationProgress;
+  assert.equal(p.completedUnits,6);assert.equal(p.remainingUnits,4);assert.equal(p.unreviewedPrefixUnits,2);
+  assert.equal(p.fullCoveragePossible,false);assert.equal(p.measuredWallIntervalCount,3);
+  assert.equal(p.etaSeconds,null);assert.equal(p.etaBasis,'earlier-plies-unreviewed; only-tail-processing-estimate');
+  assert.equal(p.remainingProcessingSeconds,4);assert.match(result.summary,/2 earlier half-moves remain unreviewed/);
+});
+
 test('exhausted retries distinguish a stalled checkpoint from active execution; automatic timeout pauses as interrupted',async t=>{
   const f=fixture(t,{total:4,pageSize:1});
   let r;
