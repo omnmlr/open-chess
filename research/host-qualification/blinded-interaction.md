@@ -126,3 +126,40 @@ The explicitly requested chart retained the unadjusted pooled scope,
 relative threshold and sample sizes in its caption. Neither ordinary
 comparison advertised custom UI. [Actual trace](host-eval-clock-fix-trace.jsonl).
 Named consumer client rendering remains unverified.
+
+## Complete beginner journey to independent play
+
+A separately instructed model followed the current tool catalog and actual
+visible learning prompts through the full beginner sequence on checkpoint
+`a8099ce`. It did not read lesson/solution source, fixture answers, or
+automatically extract correct choices. The evaluator manually selected moves
+from the presented positions. This is a simulated learner acting through real
+local MCP and actual chess logic, not a human learning-efficacy study.
+
+- 67 actual tool calls: one start, 64 learning actions, two training-board
+  calls. All 28 guided steps completed; 0 skipped, 0 independent/assessment
+  scores. All opaque continuations retained privately.
+- Four deliberate learner errors: wrong coordinate, a legal pawn move that
+  did not satisfy the requested goal, an illegal move exposing a pinned
+  king, and confusing stalemate with checkmate. All rejected appropriately;
+  board/step preserved. Four hints supported recovery, with progress
+  continuing normally.
+- Topics included board orientation, all pieces, captures, check legality,
+  checkmate/stalemate, castling, promotion, en passant, draws, material,
+  openings, fork, mate and passed pawn. The guided teaching game at steps
+  25–28 legally replayed 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7#. It explicitly
+  disclosed a scripted deliberately imperfect opponent and did not present
+  early queen deployment as ordinary opening advice.
+- Handoff to a new independent offline training board succeeded. The
+  evaluator played e4; actual Stockfish 19 replied e5 (8,010 reported nodes,
+  8,000 requested, depth 9). Exact legal history returned, White to move.
+
+The evaluator noted that some beginner exercise titles disclose the concept
+being taught and some prompts give direct moves. This is appropriate for
+guided learning and does not count toward independent diagnostic evidence;
+the user can request hints instead of guessing. No blocking interaction or
+unexpected answer leak was observed. The actual sanitized
+[call trace](host-eval-beginner-journey-trace.jsonl) records no answer,
+identity, position, or continuation. The interactive learning and training
+tools advertise their board resources because interaction is requested;
+named commercial host rendering was not tested.
