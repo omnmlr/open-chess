@@ -30,6 +30,27 @@ export function decodeCareerReplayCooldown(statusCode,path,focus,bytes){
 const PLATFORMS=new Set(['lichess','chess.com']);
 const CLASSES=new Set(['ultraBullet','bullet','rapid','blitz','classical','correspondence','daily']);
 const GAME_ROUTES=new Set(['/game/start','/game/status','/game/evidence','/game/cancel']);
+const ADMISSION_ROUTES=new Set(['/career/start','/game/start','/career/archive/start','/career/archive/resume','/career/archive/refresh']);
+const WAIT_SUMMARIES=Object.freeze({
+  'shared-worker':'Another public history retrieval is in progress.',
+  'request-spacing':'Public history requests are temporarily spaced to respect provider limits.',
+  'provider-cooldown':'The public provider requested a cooldown.',
+  'job-capacity':'The temporary retrieval queue is full.',
+  'archive-capacity':'The archive has no free slot. Reuse or delete only your own unused archive, or provide a completed PGN.'
+});
+function waitResult(code,retryAfterSeconds){
+  const summary=WAIT_SUMMARIES[code]+(retryAfterSeconds?' Retry no sooner than '+retryAfterSeconds+' seconds; no new retrieval was started.':' No new retrieval was started.');
+  return {kind:'public-history-admission',status:'waiting',code,retryAfterSeconds,summary};
+}
+function decodeAdmission(statusCode,path,bytes){
+  if(statusCode!==429||!ADMISSION_ROUTES.has(path))return null;
+  try{
+    const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    if(x?.kind==='public-history-admission'&&x.status==='waiting'&&Object.hasOwn(WAIT_SUMMARIES,x.code)&&
+      (x.code==='archive-capacity'?x.retryAfterSeconds===null:Number.isSafeInteger(x.retryAfterSeconds)&&x.retryAfterSeconds>=1&&x.retryAfterSeconds<=86400))return waitResult(x.code,x.retryAfterSeconds);
+  }catch{}
+  return null;
+}
 const GAME_KEYS=new Set(['platform','game','username','yearMonth','permitted','includeAvatars']);
 function parseGameArgs(value){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).some(k=>!GAME_KEYS.has(k))||value.permitted!==true||!PLATFORMS.has(value.platform))throw TypeError('Invalid completed public game request');
@@ -204,21 +225,44 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     const summary=entry.status==='running'?pendingSummary(entry,'completed public games'):entry.status==='cancelled'?'Analysis cancelled.':entry.status==='timed-out'?'Provider request timed out; try fewer games or supply completed PGN.':entry.retryAfterSeconds?`The public provider requested a cooldown; this job did not complete. Retry after at least ${entry.retryAfterSeconds} seconds.`:'The bounded public-game request could not complete; retry later or provide PGN.';
     json(res,200,{kind:'career-import-job',status:entry.status,jobToken:raw.jobToken,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:entry.status==='running'?5:null,operationProgress:progress(entry),summary});
   }
+  function waitForAdmission(platform,{checkJobs=false}={}){
+    const until=platform?careerArchive?.retryUntil(platform):null;
+    const remaining=Number.isSafeInteger(until)?until-Date.now():0;
+    if(remaining>0)return waitResult('provider-cooldown',Math.min(86400,Math.ceil(remaining/1000)));
+    if(active||careerArchive?.busy)return waitResult('shared-worker',30);
+    const spacing=30_000-(now()-last);
+    if(spacing>0)return waitResult('request-spacing',Math.max(1,Math.min(30,Math.ceil(spacing/1000))));
+    if(checkJobs&&jobs.size>=MAX_JOBS){
+      const next=Math.min(...[...jobs.values()].map(entry=>entry.created+JOB_TTL));
+      return waitResult('job-capacity',Math.max(1,Math.ceil((next-now())/1000)));
+    }
+    return null;
+  }
+  function sendAdmission(res,wait){
+    if(wait.retryAfterSeconds!==null)res.setHeader('retry-after',String(wait.retryAfterSeconds));
+    json(res,429,wait);
+  }
   function archiveOperation(path,raw,res){
     if(!careerArchive){json(res,404,{error:'Full-history archive is not configured.'});return;}
     const action=path.split('/').at(-1);
     let args;try{args=parseArchiveArgs(action,raw);}catch{json(res,400,{error:'Invalid full-history request.'});return;}
     if(['evidence','engineProgress','recordEnginePage'].includes(action)&&!allowEngineEvidence){json(res,422,{error:'Archive engine evidence is not configured.'});return;}
     const starting=['start','resume','refresh'].includes(action);
-    if(starting&&(active||careerArchive.busy||now()-last<30_000)){
-      json(res,429,{error:'Public history is busy. Try again in 30 seconds.'});return;
-    }
+    const wait=starting?waitForAdmission(args.platform):null;
+    if(wait&&action!=='start'){sendAdmission(res,wait);return;}
     try{
       const {jobToken,filters,limit,cursor,full}=args;
       // All raw evidence flows only along this operator-selected private
       // socket, never the visible MCP archive report.
       let result;
-      if(action==='start')result=careerArchive.start(args);
+      if(action==='start'){
+        result=careerArchive.start(args,{defer:wait!==null});
+        if(wait){
+          result={...result,admission:wait.code,retryAfterSeconds:wait.retryAfterSeconds,
+            summary:wait.summary+' Your archive has been saved without starting retrieval. Resume it using the same private token.'};
+          json(res,202,result);return;
+        }
+      }
       else if(action==='resume')result=careerArchive.resume(jobToken);
       else if(action==='refresh')result=careerArchive.refresh(jobToken,{full});
       else if(action==='status')result=careerArchive.status(jobToken);
@@ -245,8 +289,13 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       json(res,starting?202:200,result,action==='evidence'?PRIVATE_EVIDENCE_LIMIT:OUTPUT_LIMIT);
     }catch(e){
       const unavailable=e instanceof RangeError&&/expired|unavailable/.test(e.message);
+      if(starting&&e instanceof RangeError){
+        if(/job slot/i.test(e.message)){sendAdmission(res,waitResult('archive-capacity',null));return;}
+        if(/rate limited/i.test(e.message)){sendAdmission(res,waitResult('provider-cooldown',30));return;}
+        if(/synchronizing|running job/i.test(e.message)){sendAdmission(res,waitResult('shared-worker',30));return;}
+      }
       const busy=e instanceof RangeError&&/slot|synchronizing|running job|rate limited/i.test(e.message);
-      json(res,unavailable?404:busy?429:400,{error:unavailable?'Archive expired or unavailable.':busy?'Archive storage or synchronization is busy. Pause or delete an unused archive.':'Invalid archive state or filter; inspect status.'});
+      json(res,unavailable?404:busy?429:400,{error:unavailable?'Archive expired or unavailable.':busy?'Archive storage or synchronization is busy.':'Invalid archive state or filter; inspect status.'});
     }
   }
   const server=createServer({requestTimeout:12_000,headersTimeout:4_000,keepAliveTimeout:1_000,maxHeaderSize:4096},async(req,res)=>{
@@ -265,21 +314,20 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       const preflight=chesscomGameLocatorPreflight(args);
       if(preflight){json(res,200,preflight);return;}
       cleanJobs();
-      if(active||careerArchive?.busy||now()-last<30_000||jobs.size>=MAX_JOBS||careerArchive?.retryUntil(args.platform)!=null){json(res,429,{error:'Public retrieval is busy or provider cooldown is active; retry later.'});return;}
+      const wait=waitForAdmission(args.platform,{checkJobs:true});
+      if(wait){sendAdmission(res,wait);return;}
       json(res,202,beginGameJob(args));return;
     }
     if(ARCHIVE_ROUTES.has(req.url)){archiveOperation(req.url,raw,res);return;}
     if(['/career/status','/career/cancel','/career/evidence'].includes(req.url)){getJob(raw,res,{cancel:req.url.endsWith('/cancel'),evidence:req.url.endsWith('/evidence')});return;}
     let args;try{args=parseArgs(raw);}catch{json(res,400,{error:'Provide a public chess username, allowed platform and small sample.'});return;}
-    if(careerArchive?.retryUntil(args.platform)!=null){json(res,429,{error:'The public provider has rate limited requests; respect the saved retry interval.'});return;}
     if(args.engineSample&&(!allowEngineEvidence||req.url!=='/career/start')){json(res,422,{error:'Public engine evidence is not enabled for this job. Use a supplied completed PGN for analysis.'});return;}
     // Check after waiting for body; no overlap.
-    if(active||careerArchive?.busy||now()-last<30_000){json(res,429,{error:'Public history is busy. Try again in 30 seconds.'});return;}
-    if(req.url==='/career/start'){
-      cleanJobs();
-      if(jobs.size>=MAX_JOBS){json(res,429,{error:'Job capacity reached; retry later.'});return;}
-      json(res,202,beginJob(args));return;
-    }
+    const background=req.url==='/career/start';
+    if(background)cleanJobs();
+    const wait=waitForAdmission(args.platform,{checkJobs:background});
+    if(wait){sendAdmission(res,wait);return;}
+    if(background){json(res,202,beginJob(args));return;}
     active=true;last=now();
     const disconnect=new AbortController();
     const aborted=()=>disconnect.abort();
@@ -312,7 +360,7 @@ function socketRequest(socketPath,path,args,{signal}={}){
       res.on('end',()=>{
         // This one typed internal cooldown is safe to translate to a visible
         // retry status. Never propagate arbitrary helper/provider error text.
-        const body=Buffer.concat(chunks),wait=decodeCareerReplayCooldown(res.statusCode,path,args.focus,body);
+        const body=Buffer.concat(chunks),wait=decodeCareerReplayCooldown(res.statusCode,path,args.focus,body)??decodeAdmission(res.statusCode,path,body);
         if(wait){resolve(wait);return;}
         if(![200,202].includes(res.statusCode)){reject(new Error('Public history retrieval failed.'));return;}
         try{resolve(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body)));}catch{reject(new Error('Invalid public history response.'));}
