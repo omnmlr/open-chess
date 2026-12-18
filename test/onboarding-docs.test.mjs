@@ -85,3 +85,26 @@ test('machine-oriented guide and player setup agree on documented HTTPS connecto
     'the assistant guide should point to the same endpoint as INSTALL');
   assert.ok(read('llms.txt').includes('docs/assistant-guide.md'));
 });
+
+test('setup manifest, native reference and clickable README agree on supported routes and exact eligibility',()=>{
+  const m=JSON.parse(read('docs/setup-manifest.json'));
+  const native=read(m.presentation.nativeReference);
+  assert.equal(m.connection.stage,'authorized-preview-only');
+  assert.equal(m.connection.authentication,'none');
+  assert.deepEqual(m.assistants.map(a=>a.id),['chatgpt','claude','gemini']);
+  assert.deepEqual(m.presentation.rowOrder,m.assistants.map(a=>a.id));
+  for(const a of m.assistants){
+    assert.ok(read('README.md').includes(`href="${a.connect.url}"`));
+    assert.ok(native.includes(`href="${a.connect.url}"`));
+    assert.ok(native.includes(a.name));
+    for(const line of a.availability)assert.ok(native.includes(line),line);
+    for(const f of [...Object.values(a.identityAssets),...Object.values(a.connect.assets)]){
+      assert.ok(existsSync(resolve(root,f)),f);
+      assert.doesNotMatch(read(f),/<(?:script|image|foreignObject)\b/i);
+    }
+  }
+  assert.ok(native.includes(m.connection.endpoint));
+  assert.ok(native.includes('Authorized preview testers only'));
+  assert.doesNotMatch(native,/<(?:script|iframe|form)\b|grok\.com/i);
+  assert.doesNotMatch(read('README.md'),/\bGrok\b/);
+});

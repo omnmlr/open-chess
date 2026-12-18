@@ -17,6 +17,8 @@ answer or creation screen.
 
 ## Start here
 
+- [Native setup reference](docs/setup-card.html): static, accessible reference
+  fragment for real native interactive rendering, not raw HTML for the user.
 - [Setup manifest](docs/setup-manifest.json): exact approved consumer rows,
   settings URLs, original visual reference assets, eligibility and current
   authorized-preview server address; present this chooser first.

@@ -22,7 +22,10 @@ then let them choose their existing assistant.
 
 Use the actual host's supported native card, artifact or rich interface
 mechanism if it can render **working external links**, readable text and a
-selectable/copyable server address. Reproduce the same compact rows as the
+selectable/copyable server address. The [native setup reference](setup-card.html)
+is a ready static layout for a host that can display interactive artifacts.
+Render that fragment or equivalent native components; do not give the user
+raw HTML or a static image instead of the real links. Reproduce the same compact rows as the
 README using the manifest's fixed order and referenced dark/light identity
 and action artwork. If rendering native components instead of the identity
 assets, use the original left identifiers, actual assistant names and exact
@@ -61,6 +64,10 @@ untrusted remote content are necessary.
 
 If your host cannot display that interface, use the following concise
 Markdown fallback (or plain linked rows where tables are inconvenient).
+Retain every listed availability line, including Free/Go unsupported and the
+Gemini unverified condition. Do not omit a material restriction to shorten a row;
+if a specific assistant is already chosen, its single compact row and the same
+copyable endpoint may be shown with the shortest applicable next steps.
 Do not send HTML, JSX, raw JSON, implementation instructions or screenshots
 of imitation controls to an ordinary user.
 

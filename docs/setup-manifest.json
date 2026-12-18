@@ -32,7 +32,9 @@
     "nativeActionBehavior": "real accessible link or button which opens the exact settings URL; no simulated control or automatic account changes",
     "fallback": "a short Markdown list or table using the same names, availability and official settings links, followed by a copyable exact server address and concise steps",
     "previewNoticePlacement": "adjacent to the server address; never imply public release or verified access for every listed host",
-    "assetPolicy": "resolve only the listed static repository assets at the same inspected revision; no external scripts, downloaded executable installers, embedded login forms or imitation provider logos"
+    "assetPolicy": "resolve only the listed static repository assets at the same inspected revision; no external scripts, downloaded executable installers, embedded login forms or imitation provider logos",
+    "nativeReference": "docs/setup-card.html",
+    "nativeReferenceBehavior": "Render the actual fragment in a compatible native artifact/interactive card if genuine clickable links are available, or recreate equivalent native components. Do not send raw HTML, a fake static image, or imply installation. If unavailable, use the fallback and retain all exact availability lines."
   },
   "assistants": [
     {
