@@ -184,9 +184,14 @@ The official [Lichess database](https://database.lichess.org/) releases game
 exports under CC0. For this pilot, three exact 1 MiB byte ranges from monthly
 standard-rated .pgn.zst files were obtained over HTTPS (206 range
 responses, not full archives). The decompressed prefixes contain roughly
-9,100 game frames. They cover only very early hours of three months, not
-representative entire months or every population; a partial final game
-is rejected. The source prefixes remain public and their digests are pinned. Decoded
+9,100 game frames. The selected games cover only two to three minutes of each month, not
+representative hours, months or populations: July 1 00:00:01–00:02:43,
+September 1 00:00:02–00:02:17 and November 1 00:00:01–00:02:27 UTC.
+This very narrow temporal sampling window is a severe limitation. The
+selected source timestamps, legal plies, ratings, globally disjoint
+normalized handles and file digests were checked independently using a
+separate parser and chess.js replay (367/367 games, 734 distinct handles).
+A partial final game is rejected. The source prefixes remain public and their digests are pinned. Decoded
 prefix checksums (Zstandard CLI 1.5.7) must also match:
 July `f8627ed1c85cfe20113540080e4e5c1c1054ca840bdcc5328888ae472239a2f3`;
 September `cce009df6ddc441e7540fe332a9a8e957e1683cd8c479ca973d27ef8ae668aeb`;

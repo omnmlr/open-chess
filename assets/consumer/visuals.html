@@ -326,10 +326,17 @@ function redrawShare(){
   y=bottom+29;
  }
  const foot=st.data.qualification;
- if(foot){const fSize=st.layout==='landscape'?24:28;ctx.font=`500 ${fSize}px system-ui,Arial,sans-serif`;const lines=breakLines(ctx,foot,inner);if(lines.length>3)return false;
-  const fy=Math.max(y,h-x-lines.length*fSize*1.2);
-  if(fy+lines.length*fSize*1.2>h-20)return false;
-  ctx.fillStyle=color;lines.forEach((l,i)=>ctx.fillText(l,x,fy+i*fSize*1.2));
+ if(foot){
+  // This embedded preview is often ~350 CSS px wide. Keep material sample
+  // scope at ~12 CSS px on a 390 px phone, rather than shrinking it into
+  // an unreadable footnote. The exported PNG uses these same type sizes.
+  const fSize=st.layout==='landscape'?54:st.layout==='portrait'?44:40;
+  ctx.font=`500 ${fSize}px system-ui,Arial,sans-serif`;
+  const lines=st.data.qualificationParts.flatMap(part=>breakLines(ctx,part,inner));
+  if(lines.length>(st.layout==='portrait'?5:4))return false;
+  const leading=fSize*1.18,fy=Math.max(y,h-x-lines.length*leading);
+  if(fy+lines.length*leading>h-20)return false;
+  ctx.fillStyle='#c4c4cc';lines.forEach((l,i)=>ctx.fillText(l,x,fy+i*leading));
  }else if(y>h-20)return false;
  const parts=[st.data.headline,st.data.period,st.includeName?st.data.playerName:null,st.data.primary.value+' '+st.data.primary.label,...st.data.secondary.map(s=>s.value+' '+s.label),foot].filter(Boolean);
  const summary=parts.join(' · ');
@@ -340,13 +347,14 @@ function shareCard(d,qualification){
  if(!cardText(d.headline,76)||!isObj(primary)||!cardText(primary.value,32)||!cardText(primary.label,52)||!list(second,3)||second.some(s=>!isObj(s)||!cardText(s.value,24)||!cardText(s.label,38))||d.period!==undefined&&!cardText(d.period,70)||d.playerName!==undefined&&!cardText(d.playerName,80)||d.qualification!==undefined&&!cardText(d.qualification,140)||d.layout!==undefined&&!Object.hasOwn(dimensions,d.layout)||d.emblem!==undefined&&d.emblem!=='trophy')return false;
  // Coverage is printed inside the image, not only outside it. If both are
  // supplied, preserve both unless they are identical; reject rather than clip.
- const qual=[d.qualification,qualification].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
+ const qualParts=[d.qualification,qualification].filter((v,i,a)=>v&&a.indexOf(v)===i);
+ const qual=qualParts.join(' · ');
  if(qual.length>180)return false;
  const canvas=el('canvas',undefined,'canvas-preview');canvas.setAttribute('role','img');
  const alt=el('p',undefined,'sr-only');alt.id='share-alt';
  const layout=wrapper('controls');layout.setAttribute('role','group');layout.setAttribute('aria-label','Card aspect ratio');
  const status=el('p',undefined,'status');status.setAttribute('role','status');
- const st={data:{headline:d.headline,primary,secondary:second,period:d.period,playerName:d.playerName,qualification:qual,emblem:d.emblem},layout:d.layout??'square',includeName:false,canvas,alt,status,buttons:[],drawOK:false};
+ const st={data:{headline:d.headline,primary,secondary:second,period:d.period,playerName:d.playerName,qualification:qual,qualificationParts:qualParts,emblem:d.emblem},layout:d.layout??'square',includeName:false,canvas,alt,status,buttons:[],drawOK:false};
  shareState=st;
  const refresh=()=>{if(shareState!==st)return;st.drawOK=redrawShare();st.download.disabled=!st.drawOK;if(st.copy)st.copy.disabled=!st.drawOK;canvas.hidden=!st.drawOK;if(!st.drawOK){alt.textContent=st.data.qualification||'';status.textContent='This layout cannot fit the supplied card details safely. Try another layout or ask for a shorter, verified summary.';}else status.textContent='';size();};
  for(const [name,label,accessible] of [['square','1:1','Square 1:1'],['portrait','9:16','Portrait 9:16'],['landscape','16:9','Landscape 16:9']]){
@@ -387,7 +395,7 @@ function show(result){
  if(result?.isError)return fail('OpenChess could not generate this visual. See chat for details.');
  const s=result?.structuredContent,v=s?.visual;const type=v?.type;
  if(s?.kind!=='openchess-visual'||!isObj(v)||!Object.hasOwn(titleFor,type)||!isObj(v.data)||v.title!==undefined&&!text(v.title,100)||v.subtitle!==undefined&&!text(v.subtitle,120)||v.coverage!==undefined&&!text(v.coverage,180))return fail('No valid visual was returned. See the analysis in chat.');
- clearPendingDownload();root.replaceChildren();shareState=null;set(byId('empty'),null);set(byId('title'),v.title??titleFor[type]);set(byId('subtitle'),v.subtitle);set(byId('coverage'),v.coverage);root.hidden=false;
+ clearPendingDownload();root.replaceChildren();shareState=null;set(byId('empty'),null);const title=v.title??titleFor[type];set(byId('title'),title);set(byId('subtitle'),v.subtitle?.trim().toLowerCase()===title.trim().toLowerCase()?null:v.subtitle);set(byId('coverage'),v.coverage);root.hidden=false;
  let ok=false;try{
   switch(type){case 'rating-history':ok=rating(v.data);break;case 'outcomes':ok=outcomes(v.data);break;case 'move-quality':ok=moveQuality(v.data);break;case 'evaluation':ok=evaluation(v.data);break;case 'skill-profile':ok=skills(v.data);break;case 'comparison':ok=comparison(v.data);break;case 'share-card':ok=shareCard(v.data,v.coverage);break;}
  }catch{ok=false;}

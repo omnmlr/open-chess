@@ -254,3 +254,29 @@ retaining focus; earlier/later page navigation is functional. The 320-ply
 sequence is deterministic synthetic legal movement, not a personal or
 competitive game. The broader legacy browser harness also passed all its
 scenarios, including retrospective anonymity, opt-in name and hide again.
+
+### Final card readability pass
+
+The footer uses 40px square, 44px portrait and 54px landscape native Canvas
+type, with higher-contrast text and separate qualification and coverage lines.
+At 390 CSS px, real Chromium measured effective preview type of 13.11, 11.87
+and 11.95 CSS px respectively. A redundant subtitle identical to the title
+is suppressed; meaningful, distinct subtitles remain. The same footer is
+part of the exported PNG, never a tiny unqualified overlay. The harness
+measures actual Canvas text and bounds, compares the complete painted scope
+with the server-selected strings, and refuses an overfull but otherwise
+valid qualification rather than clipping or silently shrinking it.
+
+Against engine/card-projection commit `26682b69c3b2d2c71308e03c42626fa3117b75ed`,
+with this renderer applied, all fourteen targeted native-review card browser
+cases passed (`OPENCHESS_VISUAL_ACCEPTANCE_CARDS_ONLY=1`). Both sides' cards
+were obtained from the real Stockfish 19 Opera Game review. White displayed
+99.49%, 15 best, 1 excellent, 1 good and 17/17 potential choices; Black
+showed 91.47%, 1 blunder, 5 best, 6 excellent and 14/15 potential choices
+(sample-based); both displayed 33/33 reviewed half-moves. All three native
+layout bitmaps for both players were saved as PNGs; the square cards also
+passed actual user-gesture download. No numbers were supplied by the
+renderer or generated for this appearance check. These are independently
+calculated, bounded scores for a sourced historic game, not official ratings
+or consumer platform screenshots. The 69 existing synthetic browser cases
+and separate unfit-scope refusal case passed, alongside 11 widget tests.

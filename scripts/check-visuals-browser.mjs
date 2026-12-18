@@ -48,29 +48,32 @@ const invalids={
  invalidShare:mk('share-card','Invalid',{headline:'Sample',primary:{value:'x',label:'Sample'},layout:'__proto__'}),
 };
 const extras={
+ overfullShare:mk('share-card','Share a game review',{headline:'Game summary',primary:{value:'94.2%',label:'Accuracy'},qualification:'W'.repeat(130),layout:'square'},null,'W'.repeat(45)),
  zero:mk('outcomes','Game results',{wins:0,draws:0,losses:0}),
  single:mk('rating-history','Rating history',{pool:'Chess.com · Blitz',points:[{at:dt(6,1),rating:900}]}),
  inert:mk('comparison','Comparison <img src=x onerror=alert(1)>',{firstLabel:'<b>A</b>',secondLabel:'B',rows:[{label:'<script>bad</script>',first:1,second:null}]}),
  unknownSkills:mk('skill-profile','Skill evidence',{items:Array.from({length:12},(_,i)=>({label:'Unmeasured area '+i,value:null,detail:'Insufficient evidence'}))},'Independent observations','No independent diagnostic attempts'),
  pagination:mk('rating-history','Rating history',{pool:'Rapid',points:Array.from({length:40},(_,i)=>({at:dt(1,1)+i*86400000,rating:900+i}))}),
 };
-function host(payload,width,theme,{allowDownload=false,mode='normal',mediated=null,asset=html}={}){
+function host(payload,width,theme,{allowDownload=false,mode='normal',mediated=null,asset=html,actual=false}={}){
+ const instrument=`<script>(()=>{const p=CanvasRenderingContext2D.prototype,rect=p.fillRect,draw=p.fillText;window.__qaFooter=[];p.fillRect=function(x,y,w,h){if(x===0&&y===0&&w===this.canvas.width&&h===this.canvas.height)window.__qaFooter=[];return rect.apply(this,arguments);};p.fillText=function(value,x,y){if(this.fillStyle==='#c4c4cc'){window.__qaFooter.push({text:String(value),x,y,fontPx:parseFloat(this.font.match(/([0-9.]+)px/)?.[1]),width:this.measureText(value).width,canvasWidth:this.canvas.width,canvasHeight:this.canvas.height});}return draw.apply(this,arguments);};})();</script>`;
  const probe=`<script>
- const mode=${js(mode)};
+ const mode=${js(mode)},captureLayouts=${js(actual&&mode==='share-layouts')};
  addEventListener('message',ev=>{
   if(ev.source!==parent||ev.data?.method!=='ui/notifications/tool-result')return;
   setTimeout(()=>{
    const el=id=>document.getElementById(id),canvas=el('visual').querySelector('canvas'),value=()=>canvas?.toDataURL('image/png');
    const text=()=>document.body.innerText;
-   const out={qa:true,vw:innerWidth,sw:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme,bg:getComputedStyle(el('shell')).backgroundColor,text:text(),title:el('title').innerText,height:Math.ceil(el('shell').getBoundingClientRect().bottom+4),scrollAreas:[...document.querySelectorAll('*')].filter(e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight).length,svgs:el('visual').querySelectorAll('svg').length,paths:[...el('visual').querySelectorAll('path.series')].map(p=>p.getAttribute('d')),tableRows:el('visual').querySelectorAll('tbody tr').length,imgCount:document.querySelectorAll('img').length,detail:!!el('visual').querySelector('details')};
+   const out={qa:true,vw:innerWidth,sw:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme,bg:getComputedStyle(el('shell')).backgroundColor,text:text(),title:el('title').innerText,height:Math.ceil(el('shell').getBoundingClientRect().bottom+4),scrollAreas:[...document.querySelectorAll('*')].filter(e=>['auto','scroll'].includes(getComputedStyle(e).overflowY)&&e.scrollHeight>e.clientHeight).length,svgs:el('visual').querySelectorAll('svg').length,paths:[...el('visual').querySelectorAll('path.series')].map(p=>p.getAttribute('d')),tableRows:el('visual').querySelectorAll('tbody tr').length,imgCount:document.querySelectorAll('img').length,detail:!!el('visual').querySelector('details'),subtitleHidden:el('subtitle').hidden,canvasHidden:canvas?.hidden,downloadDisabled:el('visual').querySelector('button.primary')?.disabled};
    if(mode==='pagination'){
      const d=el('visual').querySelector('details');d.open=true;const rows=()=>[...d.querySelectorAll('tbody tr')].map(r=>r.innerText);out.page1=rows();const next=[...d.querySelectorAll('button')].find(b=>b.textContent==='Next');next.click();out.page2=rows();next.click();out.page3=rows();out.nextDisabled=next.disabled;out.pageHeight=el('shell').scrollHeight;
    }
    if(canvas&&!canvas.hidden){
+     const footer=()=>window.__qaFooter.map(row=>({...row,effectivePx:row.fontPx*(canvas.getBoundingClientRect().width-2)/canvas.width}));
      const buttons=[...el('visual').querySelectorAll('button')],initial=value(),alt=()=>canvas.getAttribute('aria-label'),name=buttons.find(b=>b.textContent==='Show player name'),show=()=>name?.click();
-     out.png=initial.startsWith('data:image/png;base64,');out.initialAlt=alt();out.initialDims=[canvas.width,canvas.height];out.initialNameDOM=text().includes('FixturePrivateName');
+     out.footer=footer();out.png=initial.startsWith('data:image/png;base64,');out.initialAlt=alt();out.initialDims=[canvas.width,canvas.height];out.initialNameDOM=text().includes('FixturePrivateName');
      if(mode==='share-check'||mode==='share-layouts'){
-      out.layouts={};for(const lab of ['1:1','9:16','16:9']){const b=buttons.find(b=>b.textContent===lab);b.click();const url=value(),header=Uint8Array.from(atob(url.split(',')[1]).slice(0,24),c=>c.charCodeAt(0)),view=new DataView(header.buffer);out.layouts[lab]={dims:[canvas.width,canvas.height],encoded:[view.getUint32(16),view.getUint32(20)],signature:[...header.slice(0,8)].join(','),hidden:canvas.hidden,disabled:buttons.find(x=>x.textContent==='Download PNG').disabled,alt:alt(),png:url.slice(0,22)};}
+      out.layouts={};for(const lab of ['1:1','9:16','16:9']){const b=buttons.find(b=>b.textContent===lab);b.click();const url=value(),header=Uint8Array.from(atob(url.split(',')[1]).slice(0,24),c=>c.charCodeAt(0)),view=new DataView(header.buffer);out.layouts[lab]={dims:[canvas.width,canvas.height],encoded:[view.getUint32(16),view.getUint32(20)],signature:[...header.slice(0,8)].join(','),hidden:canvas.hidden,disabled:buttons.find(x=>x.textContent==='Download PNG').disabled,alt:alt(),png:url.slice(0,22),footer:footer(),...(captureLayouts?{image:url.slice(22)}:{})};}
       const sq=buttons.find(b=>b.textContent==='1:1');sq.click();if(mode==='share-check'){show();out.withNameAlt=alt();out.withNamePixels=value()!==initial;show();out.hiddenAgainAlt=alt();out.hiddenAgainPixels=value()===initial;}
      }
      out.minTarget=Math.min(...buttons.map(b=>b.getBoundingClientRect().height));out.disabled=buttons.find(b=>b.textContent==='Download PNG').disabled;
@@ -97,7 +100,7 @@ function host(payload,width,theme,{allowDownload=false,mode='normal',mediated=nu
  if(m?.focus)document.body.dataset.focus=JSON.stringify(m);
  if(m?.downloadStatus)document.body.dataset.download=JSON.stringify(m);
  });
- f.srcdoc=${js(asset.replace('</body>',probe+'</body>'))};document.body.append(f);
+ f.srcdoc=${js(asset.replace('<script>',instrument+'<script>').replace('</body>',probe+'</body>'))};document.body.append(f);
  </script></body></html>`;
 }
 async function run(label,payload,width,theme,options={}){
@@ -118,9 +121,13 @@ async function run(label,payload,width,theme,options={}){
   if(label==='skills')assert.ok(qa.text.includes('Not measured')&&qa.text.includes('7 / 10'));
   if(label==='comparison')assert.ok(qa.text.includes('— means not measured'));
   if(label==='share'){assert.ok(qa.png&&!qa.disabled);assert.equal(qa.initialNameDOM,false);assert.ok(!qa.initialAlt.includes('FixturePrivateName'));assert.ok(qa.initialAlt.includes('42 of 44 plies reviewed'));assert.deepEqual(qa.initialDims,[1080,1080]);assert.ok(qa.minTarget>=44);}
+  const isShare=payload.structuredContent.visual.type==='share-card'&&!(label in invalids)&&label!=='overfullShare';
+  const normalized=value=>value.replace(/\s+/g,' ').trim();
+  const verifyFoot=(rows,dims)=>{const visual=payload.structuredContent.visual,qual=[visual.data.qualification,visual.coverage].filter((v,i,a)=>v&&a.indexOf(v)===i);if(!qual.length)return;assert.ok(rows?.length,'Missing material card scope');assert.equal(normalized(rows.map(x=>x.text).join(' ')),normalized(qual.join(' ')));for(const row of rows){assert.ok(row.x>=64&&row.x+row.width<=dims[0]-64+.5&&row.y+row.fontPx*1.18<=dims[1]-20,JSON.stringify(row));if(width===390)assert.ok(row.effectivePx>=11.5,JSON.stringify(row));}};
+  if(isShare){verifyFoot(qa.footer,qa.initialDims);const v=payload.structuredContent.visual;if(v.subtitle?.trim().toLowerCase()===v.title.trim().toLowerCase())assert.equal(qa.subtitleHidden,true);}
   if(options.mode==='share-check'||options.mode==='share-layouts'){
    assert.deepEqual(qa.layouts['1:1'].dims,[1080,1080]);assert.deepEqual(qa.layouts['9:16'].dims,[1080,1920]);assert.deepEqual(qa.layouts['16:9'].dims,[1600,900]);
-   for(const l of Object.values(qa.layouts))assert.ok(!l.hidden&&!l.disabled&&l.png==='data:image/png;base64,'&&l.signature==='137,80,78,71,13,10,26,10'&&l.dims.every((n,i)=>n===l.encoded[i]),JSON.stringify(qa));
+   for(const [layout,l] of Object.entries(qa.layouts)){assert.ok(!l.hidden&&!l.disabled&&l.png==='data:image/png;base64,'&&l.signature==='137,80,78,71,13,10,26,10'&&l.dims.every((n,i)=>n===l.encoded[i]),JSON.stringify({...l,image:undefined}));verifyFoot(l.footer,l.dims);if(screenshotDir&&l.image)writeFileSync(join(screenshotDir,'rendered-'+label+'-'+layout.replace(':','x')+'.png'),Buffer.from(l.image,'base64'));}
    if(options.mode==='share-check'){assert.ok(qa.withNameAlt.includes('FixturePrivateName')&&qa.withNamePixels);assert.ok(!qa.hiddenAgainAlt.includes('FixturePrivateName')&&qa.hiddenAgainPixels);}
    // A real keyboard Tab enters the sandboxed UI; focus ring must be visible.
    await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
@@ -145,6 +152,7 @@ async function run(label,payload,width,theme,options={}){
   }
   if(label==='milestone'||label==='wrapped')assert.ok(qa.png&&!qa.disabled&&qa.initialAlt.includes('Sample'))
   if(label==='unknownSkills')assert.ok(qa.height<=320&&qa.text.includes('Not measured · 12 areas')&&qa.tableRows===12&&qa.detail,JSON.stringify(qa));
+  if(label==='overfullShare')assert.ok(qa.canvasHidden&&qa.downloadDisabled&&/cannot fit the supplied card details safely/.test(qa.text)&&!qa.png,JSON.stringify(qa));
   if(label==='zero')assert.match(qa.text,/No completed games/);
   if(label==='single')assert.match(qa.text,/no trend yet/);
   if(label==='inert')assert.ok(qa.text.includes('<script>bad</script>')&&qa.imgCount===0);
@@ -164,7 +172,7 @@ async function run(label,payload,width,theme,options={}){
    const capture=await cmd('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:Math.min(980,qa.height),scale:1}});
    writeFileSync(join(screenshotDir,`${label}-${width}-${theme}.png`),Buffer.from(capture.data,'base64'));
   }
-  console.log(JSON.stringify({label,width,theme,height:qa.height,scrollWidth:qa.sw,mode:options.mode??'normal'}));
+  console.log(JSON.stringify({label,width,theme,height:qa.height,scrollWidth:qa.sw,mode:options.mode??'normal',...(isShare?{footerCssPx:Math.round(qa.footer[0]?.effectivePx*100)/100,footerLines:qa.footer.length,subtitleHidden:qa.subtitleHidden,...qa.layouts?{layoutFooterCssPx:Object.fromEntries(Object.entries(qa.layouts).map(([k,v])=>[k,Math.round(v.footer[0]?.effectivePx*100)/100]))}:{}}:{})}));
  }finally{await send('Target.closeTarget',{targetId});}
 }
 
@@ -185,8 +193,9 @@ async function premiumAcceptance({client,tools,asset,call,loadRules}){
  assert.equal(review.reviewCoverage.reviewedPlies,33);assert.equal(review.reviewCoverage.totalPlies,33);
  assert.equal(review.quality.sides.white.totalPlies,17);assert.equal(review.quality.sides.black.totalPlies,16);
  for(const side of ['white','black']){const q=review.quality.sides[side];assert.ok(q.accuracyRms>=0&&q.accuracyRms<=100);assert.equal(q.gameRating.estimate,null);console.log(JSON.stringify({side,accuracy:q.accuracyRms,reliability:q.reliability,coverage:q.accuracyCoverage,classified:q.categories,gameRating:q.gameRating.status}));}
- const returned=[];
+ const returned=[],cardsOnly=process.env.OPENCHESS_VISUAL_ACCEPTANCE_CARDS_ONLY==='1';
  for(const option of review.visualOptions){
+  if(cardsOnly&&option.type!=='share-card')continue;
   const result=await call('show_chess_visual',{receipt:review.visualReceipt,index:option.index}),v=result.structuredContent.visual;
   const label='premium-'+v.type+(v.type==='share-card'?'-'+(v.title.startsWith('White')?'white':'black'):'');
   assert.equal(v.type,option.type);assert.match(v.coverage,/33 of 33 half-moves reviewed/);
@@ -201,6 +210,7 @@ async function premiumAcceptance({client,tools,asset,call,loadRules}){
   for(const theme of ['light','dark'])for(const width of [320,390,800])await run(label,result,width,theme,{asset,actual:true});
   if(v.type==='share-card')await run(label,result,390,'dark',{asset,actual:true,mode:'share-layouts',allowDownload:true});
  }
+ if(cardsOnly){assert.deepEqual(returned,['share-card','share-card']);console.log(JSON.stringify({premiumCards:true,source:'actual historical Opera Game; native Stockfish',reviewedPlies:33,pages,renderedCases:14,host:'browser protocol harness'}));return;}
  assert.deepEqual(returned,['move-quality','evaluation','share-card','share-card']);
  const boardUri=tool('show_chess_replay')._meta.ui.resourceUri;assert.equal(tool('practice_reviewed_chess_mistake')._meta.ui.resourceUri,boardUri);
  const boardAsset=(await client.readResource({uri:boardUri})).contents[0].text;
@@ -338,6 +348,7 @@ try{
  if(process.env.OPENCHESS_VISUAL_ACCEPTANCE_ROOT){
    await integratedCheckout(process.env.OPENCHESS_VISUAL_ACCEPTANCE_ROOT);
  }else{
+  if(process.env.OPENCHESS_VISUAL_FIXTURE==='overfullShare'){await run('overfullShare',extras.overfullShare,390,'dark');console.log('PASS: extreme scope remains unreadable-safe, export disabled rather than clipped');}else{
   for(const [label,payload] of Object.entries(fixtures))for(const width of [320,390,800])for(const theme of ['light','dark'])await run(label,payload,width,theme);
   for(const [label,payload] of Object.entries(invalids))await run(label,payload,320,'dark');
   for(const [label,payload] of Object.entries(extras))await run(label,payload,390,'dark',{mode:label==='pagination'?'pagination':'normal'});
@@ -347,6 +358,7 @@ try{
   await run('share',fixtures.share,390,'dark',{mode:'share-check',mediated:'deny'});
   await run('milestone',fixtures.milestone,390,'dark',{mode:'share-layouts',allowDownload:true});
   await run('wrapped',fixtures.wrapped,390,'dark',{mode:'share-layouts',allowDownload:true});
-  console.log('PASS: 69 real browser scenarios, including compact missing evidence, exportable card examples, optional host-mediated PNG, direct saving and blocked-host fallback');
+  console.log('PASS: 70 real browser scenarios, including compact missing evidence, exportable card examples, unfit-scope refusal, optional host-mediated PNG, direct saving and blocked-host fallback');
+ }
  }
 }finally{browser.kill();await delay(200);rmSync(temp,{recursive:true,force:true});}

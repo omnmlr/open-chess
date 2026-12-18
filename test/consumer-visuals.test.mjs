@@ -36,6 +36,12 @@ test('safe text in the actual widget; unknown values distinct from zero and part
  assert.equal(c.nodes.visual.hidden,false);assert.equal(tags(c.nodes.visual,'img').length,0);assert.equal(tags(c.nodes.visual,'script').length,0);
  assert.match(c.nodes.visual.textContent,/<script>bad<\/script>/);assert.match(c.nodes.visual.textContent,/— means not measured/);assert.match(c.nodes.visual.textContent,/0/);assert.equal(c.nodes.coverage.textContent,'Partial history · 1 of 2 games');
 });
+test('identical title and subtitle are shown once, meaningful subtitles remain',()=>{
+ const c=mount();connect(c);show(c,result('outcomes',{wins:3,draws:2,losses:1},{title:'Game outcomes',subtitle:'Game outcomes'}));
+ assert.equal(c.nodes.title.textContent,'Game outcomes');assert.equal(c.nodes.subtitle.hidden,true);assert.equal(c.nodes.subtitle.textContent,'');
+ show(c,result('outcomes',{wins:3,draws:2,losses:1},{title:'Game outcomes',subtitle:'Rapid · December'}));
+ assert.equal(c.nodes.subtitle.hidden,false);assert.equal(c.nodes.subtitle.textContent,'Rapid · December');
+});
 test('rating chronology enforced, a single point does not become a trend, malformed report clears earlier view',()=>{
  const c=mount();connect(c);const t=Date.UTC(2026,0,1);
  show(c,result('rating-history',{pool:'Rapid',points:[{at:t,rating:1200}]}));assert.match(c.nodes.visual.textContent,/no trend yet/);assert.equal(tags(c.nodes.visual,'svg').length,0);

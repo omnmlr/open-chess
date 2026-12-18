@@ -70,6 +70,17 @@ def calibration(rows,pred):
         bins.append(item)
     return bins
 
+def cluster_mse_improvement(rows,raw,selected):
+    _,y,w=arrays(rows)
+    groups=defaultdict(float)
+    for r,d,weight in zip(rows,(raw-y)**2-(selected-y)**2,w):
+        groups[r["key"]]+=float(d)*float(weight)
+    values=np.array([groups[k] for k in sorted(groups)],dtype=float)
+    if not len(values):return None
+    rng=np.random.default_rng(20261218)
+    samples=values[rng.integers(len(values),size=(1000,len(values)))].mean(axis=1)
+    return [num(np.quantile(samples,.025)),num(np.quantile(samples,.975))]
+
 def fit_pool(rows,pool):
     train=[r for r in rows if r["pool"]==pool and r["split"]=="train"]
     val=[r for r in rows if r["pool"]==pool and r["split"]=="validation"]
@@ -102,6 +113,7 @@ def fit_pool(rows,pool):
     return {"pool":pool,"training":len(train),"validation":len(val),"heldOut":len(test),
       "validationCandidates":val_metrics,"selected":chosen,"heldOutMetrics":test_metrics,
       "stockfishCalibrationBins":calibration(test,p_raw),"selectedCalibrationBins":calibration(test,p_model),
+      "sampledGameClusterBootstrapSquaredErrorImprovement95":cluster_mse_improvement(test,p_raw,p_model),
       "heldOutSubgroups":subgroups}
 
 def main():

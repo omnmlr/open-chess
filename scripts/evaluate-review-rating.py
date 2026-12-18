@@ -249,26 +249,13 @@ def evaluate_pool(pool,all_rows,selection):
     summary["releaseGate"]["allPassed"]=all(g.values())
     return summary
 
-def benchmark_depth(primary,repeats):
-    bykey={g["key"]:g for g in primary}
-    paired=[]
-    accuracies=[]
-    for other in repeats:
-        original=bykey[other["key"]]
-        initial={r["ply"]:r for r in original["receipts"]}
-        for r in other["receipts"]:
-            a=initial.get(r["ply"])
-            if a is None:continue
-            if a["side"]!=r["side"]:raise ValueError("misaligned depth repeat")
-            paired.append((a,r))
-        for side in ("white","black"):
-            a=original["accuracy"][side]
-            b=other["accuracy"][side]
-            if a["accuracyRms"] is not None and b["accuracyRms"] is not None:
-                accuracies.append(abs(a["accuracyRms"]-b["accuracyRms"]))
+def summarize_depth_pairs(paired):
     valid=[(a,b) for a,b in paired if a["accuracyEligible"] and b["accuracyEligible"]]
     shifts=[abs(a["expectedScoreLoss"]-b["expectedScoreLoss"]) for a,b in valid]
-    return {"games":len(repeats),"matchedReceipts":len(paired),"scoreableBoth":len(valid),
+    severe_a=[(a,b) for a,b in valid if a["expectedScoreLoss"]>.20]
+    severe_b=[(a,b) for a,b in valid if b["expectedScoreLoss"]>.20]
+    overlap=sum(a["expectedScoreLoss"]>.20 and b["expectedScoreLoss"]>.20 for a,b in valid)
+    return {"matchedReceipts":len(paired),"scoreableBoth":len(valid),
         "lowNodeScoreable":sum(a["accuracyEligible"] for a,b in paired),
         "highNodeScoreable":sum(b["accuracyEligible"] for a,b in paired),
         "lowNodeOnlyScoreable":sum(a["accuracyEligible"] and not b["accuracyEligible"] for a,b in paired),
@@ -278,8 +265,50 @@ def benchmark_depth(primary,repeats):
         "medianAbsoluteLossChange":fnum(np.median(shifts)) if shifts else None,
         "p90AbsoluteLossChange":fnum(np.quantile(shifts,.9)) if shifts else None,
         "fractionLossChangeAbove10ExpectedPoints":fnum(np.mean(np.array(shifts)>.10)) if shifts else None,
-        "accuracyRmsChangeAcrossSideSamplesNotMatchedCoverage":fnum(np.mean(accuracies)) if accuracies else None,
+        "severeLossAbove20Points": {"lowNode":len(severe_a),"highNode":len(severe_b),
+          "both":overlap,"agreementOfSevereLowAtHigh":fnum(overlap/len(severe_a)) if severe_a else None,
+          "agreementOfSevereHighAtLow":fnum(overlap/len(severe_b)) if severe_b else None},
         "categoryTransitions":dict(Counter(a["category"]+"→"+b["category"] for a,b in valid))}
+
+def benchmark_depth(primary,repeats):
+    bykey={g["key"]:g for g in primary}
+    paired=[]
+    by_cell=defaultdict(list)
+    accuracies=[]
+    matched_accuracies=[]
+    for other in repeats:
+        original=bykey[other["key"]]
+        initial={r["ply"]:r for r in original["receipts"]}
+        if original["selectedPlies"]!=other["selectedPlies"]:raise ValueError("depth selection mismatch")
+        game_pairs=[]
+        seen=set()
+        for r in other["receipts"]:
+            a=initial.get(r["ply"])
+            if r["ply"] in seen:raise ValueError("duplicate depth receipt")
+            seen.add(r["ply"])
+            if a is None:continue
+            if a["side"]!=r["side"]:raise ValueError("misaligned depth repeat")
+            game_pairs.append((a,r))
+        paired.extend(game_pairs)
+        by_cell[other["pool"]+"/"+other["length"]].extend(game_pairs)
+        for side in ("white","black"):
+            a=original["accuracy"][side]
+            b=other["accuracy"][side]
+            if a["accuracyRms"] is not None and b["accuracyRms"] is not None:
+                accuracies.append(abs(a["accuracyRms"]-b["accuracyRms"]))
+            common=[(x,y) for x,y in game_pairs if x["side"]==side and x["accuracyEligible"] and y["accuracyEligible"]]
+            if common:
+                low=[x["expectedScoreLoss"] for x,y in common]
+                high=[y["expectedScoreLoss"] for x,y in common]
+                matched_accuracies.append(100*abs(rms(low)-rms(high)))
+    return {"games":len(repeats),**summarize_depth_pairs(paired),
+      "accuracyRmsChangeAcrossSideSamplesNotMatchedCoverage":fnum(np.mean(accuracies)) if accuracies else None,
+      "matchedSideAccuracyRmsAbsoluteChange":{"sides":len(matched_accuracies),
+        "mean":fnum(np.mean(matched_accuracies)) if matched_accuracies else None,
+        "median":fnum(np.median(matched_accuracies)) if matched_accuracies else None,
+        "p90":fnum(np.quantile(matched_accuracies,.9)) if matched_accuracies else None,
+        "max":fnum(max(matched_accuracies)) if matched_accuracies else None},
+      "subgroups":{cell:summarize_depth_pairs(group) for cell,group in sorted(by_cell.items())}}
 
 def main():
     root=Path(sys.argv[1])
