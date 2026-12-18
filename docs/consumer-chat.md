@@ -1,10 +1,10 @@
 # OpenChess in consumer chat: implementation and release gates
 
-The stable anonymous preview runs the Stockfish supervisor and chess replay
-without mounting the private player database. The final development candidate
-also provides opt-in guided learning, full public career synchronization and
-progressive measured analysis through an isolated helper, and a separately
-protected account service that is not hosted yet. Desktop/CLI,
+The limited anonymous preview runs the final candidate, with Stockfish, chess
+replay, opt-in guided learning, resumable public career synchronization and
+progressive measured analysis through an isolated helper. It does not mount
+a private account database. A separately protected account service is not
+hosted yet. Desktop/CLI,
 MCP stdio, and self-hosted local workflows remain available as before.
 
 ## What qualifies an integration
@@ -44,14 +44,15 @@ Default server binds **only** `127.0.0.1:8787`; existing
 `node bin/openchess.mjs mcp` continues to use stdio. The optional
 `OPENCHESS_CONSUMER_ORIGIN` declares an operator-approved external HTTPS
 origin behind a correctly configured reverse proxy; it does not open a
-network interface or provision TLS by itself. The existing transport pilot is
-separate from the final candidate and is not an official release.
+network interface or provision TLS by itself. The existing transport pilot runs the final candidate; it remains limited
+to pre-launch testing and is not an official release.
 
 The service accepts a single bounded JSON request, no compressed request or
 origin wildcards, does not trust caller forwarding headers, and limits total
 requests and expensive reviews separately. Review only finished PGNs
-included by explicit user choice, not live games. It makes no provider calls
-and stores no games, but ChatGPT/Claude/Gemini/Grok may see submitted game data.
+included by explicit user choice, not live games. The basic position/review path makes no provider calls and stores no games.
+Explicit public career synchronization uses a separate provider helper and
+bounded archive. ChatGPT/Claude/Gemini/Grok may see submitted game data.
 Disclose this before uploading any PGN. A direct local workflow can keep data
 on-device. Proxies and host request logging must exclude payloads, cookies,
 game texts, and tokens. Access and error logs are separate from data retention.
@@ -66,9 +67,9 @@ before bundling one. Maintain explicit upstream and operator references.
 
 ## Infrastructure decision gate
 
-There is an existing isolated AWS HTTPS transport pilot, not the final
-candidate. The final candidate must be privately staged, budget and resource
-limits reverified, then authorized before any public launch. See the
+The final candidate was privately staged and promoted on the existing isolated
+AWS HTTPS transport pilot with budget and resource limits verified. A public
+launch remains separate and requires authorization. See [the live pilot qualification](final-refinement-handoff.md#native-hosted-pilot-qualification-18-december-2026). See the
 [isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md),
 [Stockfish capacity runbook](consumer-capacity.md), and
 [existing-domain and Gemini verification guide](../examples/consumer-hosting/gemini-domain-verification.md).

@@ -9,7 +9,11 @@ any of my games.”
 You don't need a terminal or a public directory listing to add a direct connector
 if your account supports one. You do need the **exact HTTPS MCP URL** supplied
 by a trusted OpenChess operator. Use the URL including its `/mcp` path; the
-GitHub link is not a connector URL. If no verified URL is supplied, use the
+GitHub link is not a connector URL. For authorized preview testers, the current operator-supplied URL is
+`https://16.170.51.127/mcp`. This is a limited pre-launch service, not a
+public directory listing. Use the full URL and normal HTTPS validation. If a
+client cannot connect to this IP-based certificate, do not bypass validation.
+If no verified URL is supplied, use the
 [local route](#install-locally) or ask the operator about
 [self-hosting](docs/consumer-chat.md#phase-1-run-privately).
 
@@ -36,11 +40,14 @@ client offers that setting**. Don't enter a fake key, install an unfamiliar
 connector, upgrade a plan just to test, or publish a private connector. If
 the custom option is missing, OpenChess can't enable it for that account.
 
-**Privacy:** Hosted OpenChess receives only the positions or completed games
-sent to its tools; it cannot access your local files or persistent training
-history. Your chat provider also receives that game data. If it must stay on
-your device, use the local CLI and check what your assistant itself sends to a
-model before granting file or tool access.
+**Privacy:** The hosted preview receives tool inputs, which can include board
+positions, completed games or public player handles. Explicit full-career
+requests create a bounded public archive that expires after seven days of
+inactivity and can be deleted using its private continuation. Basic anonymous
+analysis saves no player profile. Hosted accounts are not enabled. Your chat
+provider also receives the arguments and results; see the [privacy policy](PRIVACY.md).
+For on-device history use the local route, and check what your assistant sends
+to its model before granting file access.
 
 ## Verify with Stockfish
 

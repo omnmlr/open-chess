@@ -70,7 +70,7 @@ const insightsProbe=`<script>addEventListener('message',e=>{if(e.source!==parent
   for(const [tab,panel] of [['overviewTab','overview'],['compareTab','compare'],['skillsTab','skills'],['wrappedTab','wrapped']]){
    el(tab).click();widths.push(document.documentElement.scrollWidth);info[panel]=el(panel).innerText.slice(0,5500);
   }
-  const card=el('wrapped').querySelector('.poster');const share=el('wrapped').querySelector('textarea');const hide=[...el('wrapped').querySelectorAll('button')].find(b=>b.textContent.includes('Hide name'));
+  const card=el('wrapped').querySelector('.poster');const share=el('wrapped').querySelector('textarea');const hide=[...el('wrapped').querySelectorAll('button')].find(b=>b.textContent.includes('Hide player name'));
   const nameBefore=card?.innerText.includes('ReviewStudent');hide?.click();const nameAfter=card?.innerText.includes('ReviewStudent');
   parent.postMessage({qa:true,viewport:innerWidth,maxWidth:Math.max(...widths),theme:document.documentElement.dataset.theme,info,nameBefore,nameAfter,shareable:!!share,shareContainsName:share?.value.includes('ReviewStudent')},'*');
  },200);
