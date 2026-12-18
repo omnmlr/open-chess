@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** Operator acceptance through the real TLS edge. Run once against an authorized pilot. */
+import {pathToFileURL} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {Chess} from 'chess.js';
 
@@ -20,6 +21,20 @@ const mates=[
   {fen:'7k/5K2/6Q1/8/8/8/8/8 w - - 0 1',side:'white'},
 ];
 const resourceUri='ui://openchess/game-review-v1.html';
+
+// Only an explicit admission refusal may accompany a verified parallel mate.
+// Keep capacity contention distinct from the longer review rate limit.
+export function admissionStatus(result){
+  if(result?.isError!==true || result.structuredContent || result.content?.length!==1 ||
+    result.content[0]?.type!=='text')return null;
+  switch(result.content[0].text){
+    case 'OpenChess is temporarily busy with another bounded operation. Retry in a few seconds; non-engine chess questions can continue.':
+      return 'engine-busy';
+    case 'OpenChess is at its review limit. Wait one minute and try again.':
+      return 'engine-limit';
+    default: return null;
+  }
+}
 
 async function accept(url){
   let id=0;
@@ -119,8 +134,8 @@ async function accept(url){
     const began=performance.now();
     const result=await call('analyze_offline_position',{fen,permitted:true});
     const ms=Math.round(performance.now()-began);
-    if(result.isError&&result.content?.[0]?.text==='OpenChess is at its review limit. Wait one minute and try again.')
-      return {status:'engine-limit',ms};
+    const status=admissionStatus(result);
+    if(status)return {status,ms};
     const data=engine(result,'Parallel position analysis');
     const row=data.positions?.[0],replay=new Chess(fen);
     requireCheck(row?.evaluation?.perspective===side&&row.evaluation.label==='Mate +1'
@@ -146,9 +161,11 @@ async function accept(url){
     limitations:'Not a host restart, quota saturation, port scan, load test, or named assistant verification.'};
 }
 
-try{console.log(JSON.stringify(await accept(endpoint(process.argv.slice(2))),null,2));}
-catch(error){
-  console.error('HTTPS acceptance failed:',error.message,
-    error.cause?.code?'('+error.cause.code+')':'');
-  process.exitCode=1;
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  try{console.log(JSON.stringify(await accept(endpoint(process.argv.slice(2))),null,2));}
+  catch(error){
+    console.error('HTTPS acceptance failed:',error.message,
+      error.cause?.code?'('+error.cause.code+')':'');
+    process.exitCode=1;
+  }
 }
