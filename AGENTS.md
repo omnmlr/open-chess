@@ -36,3 +36,10 @@ mode. Use bounded inputs, time budgets and locally stored data. Exercise the
 integrated workflow with meaningful chess fixtures and the real engine where
 appropriate; report client and provider qualifications separately. Respect
 platform fair-play policies and preserve the isolation of unassisted benchmarks.
+
+## Consumer design
+
+Before changing consumer-facing UI, read [the OpenChess design skill](design/SKILL.md).
+Preserve the host tool contracts and chess behavior. Review actual rendered output
+in both themes and on narrow screens. The [offline review preview](design/preview.html)
+uses fictional fixtures and is not a consumer deployment; download and open locally.
