@@ -12,6 +12,7 @@ const USER=/^[a-zA-Z0-9_-]{1,32}$/;
 const MAX_PGN=64*1024;
 const MAX_RECORD=512*1024;
 const MAX_LIST=2*1024*1024;
+export const CAREER_PROVIDER_REQUEST_MS=90_000;
 const FINISHED=new Set(['mate','resign','stalemate','timeout','draw','outoftime','insufficientMaterialClaim']);
 const LICHESS_CLASSES=new Set(['ultraBullet','bullet','blitz','rapid','classical','correspondence']);
 const CLASSES=new Set([...LICHESS_CLASSES,'daily']);
@@ -37,7 +38,7 @@ async function withResponse({platform,url,accept,fetchImpl=globalThis.fetch,sign
     error.retryDelayMs=remaining;throw error;
   }
   const release=acquireHistoryProvider(platform);
-  const deadline=AbortSignal.timeout(90_000);
+  const deadline=AbortSignal.timeout(CAREER_PROVIDER_REQUEST_MS);
   const signal=outer?AbortSignal.any([outer,deadline]):deadline;
   let response;
   try{
@@ -80,7 +81,7 @@ async function textBound(response,signal,max=MAX_LIST){
 /** Raw cursor is based on provider rows, including rejected PGNs, not accepted
  * games. Overlap oldest millisecond on next page, dedup in storage, and fail
  * closed rather than skipping a saturated timestamp. */
-export async function lichessSyncPage({username,upper,lower=0,limit=100,fetchImpl,signal}){
+export async function lichessSyncPage({username,upper,lower=0,limit=100,fetchImpl,signal,onPhase}){
   username=checkCareerProvider('lichess',username);
   if(!epoch(upper)||!epoch(lower)||lower>upper||![100,200].includes(limit))throw new TypeError('Invalid Lichess cursor.');
   // The documented unfiltered user export sorts by creation date. Live
@@ -93,6 +94,7 @@ export async function lichessSyncPage({username,upper,lower=0,limit=100,fetchImp
   if(lower-1>=SINCE_MIN)params.set('since',String(lower-1));
   const url=LICHESS+'/api/games/user/'+username+'?'+params;
   return withResponse({platform:'lichess',url,accept:'application/x-ndjson',fetchImpl,signal},async(response,sig)=>{
+    onPhase?.();
     let remaining='',raw=0,rejected=0,oldest=null,previous=null;
     const entries=[];
     function consume(line){
@@ -117,10 +119,11 @@ export async function lichessSyncPage({username,upper,lower=0,limit=100,fetchImp
     return {entries,raw,rejected,oldest,complete:raw<limit||oldest!==null&&oldest<lower};
   });
 }
-export async function chesscomArchiveList({username,fetchImpl,signal}){
+export async function chesscomArchiveList({username,fetchImpl,signal,onPhase}){
   username=checkCareerProvider('chess.com',username);
   const base=CHESSCOM+'/pub/player/'+username+'/games';
   return withResponse({platform:'chess.com',url:base+'/archives',accept:'application/json',fetchImpl,signal},async(response,sig)=>{
+    onPhase?.();
     const data=JSON.parse(await textBound(response,sig));
     if(!Array.isArray(data?.archives))throw new HistoryError('Invalid Chess.com archive list.');
     const months=new Set();
@@ -176,11 +179,12 @@ async function streamArchive(response,signal,consume){
 function header(response,key){
   const s=response.headers.get(key);return typeof s==='string'&&s.length<=512&&!/[\u0000-\u001f\u007f]/.test(s)?s:null;
 }
-export async function chesscomSyncMonth({username,month,etag,modified,fetchImpl,signal,onBatch}){
+export async function chesscomSyncMonth({username,month,etag,modified,fetchImpl,signal,onBatch,onPhase}){
   username=checkCareerProvider('chess.com',username);
   if(typeof month!=='string'||!/^\d{4}\/(?:0[1-9]|1[0-2])$/.test(month)||typeof onBatch!=='function')throw new TypeError('Invalid Chess.com archive cursor.');
   const url=CHESSCOM+'/pub/player/'+username+'/games/'+month;
   return withResponse({platform:'chess.com',url,accept:'application/json',fetchImpl,signal,etag,modified},async(response,sig)=>{
+    onPhase?.();
     let entries=[],rejected=0,raw=0,batchRaw=0;
     const flush=async()=>{if(!batchRaw)return;await onBatch({entries,rejected,raw:batchRaw});entries=[];rejected=0;batchRaw=0;};
     await streamArchive(response,sig,async(g)=>{
