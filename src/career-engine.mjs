@@ -7,6 +7,7 @@ import {careerPhase,careerTimeClass} from './career-clocks.mjs';
 import {digest} from './history.mjs';
 import {reviewMoveMotifs,proveImmediateDefense} from './review-tactical-geometry.mjs';
 import {normalizePositionFocus,focusedCareerMoves} from './career-position-focus.mjs';
+import {playedExchangeFact,playedReplyFact} from './career-pattern-facts.mjs';
 
 // Only the actual in-process analyzer can issue an evidence receipt. Serialized
 // data sent by an assistant or user is never trusted as a measured evaluation.
@@ -135,7 +136,11 @@ export async function analyzeCareerGames({games,player,from,through,timeClasses,
         if(proof.status==='exact-enumeration')immediateDefenseFailure=proof.safeMoves.length>0&&proof.played.opponentMates.length>0;
       }catch{/* No verified proof: leave unknown. */}
     }
+    const seriousLoss=r.cpLoss>=100||expectedScoreLoss>=0.1||mateInOneOpportunity&&!mateInOneHandled||missingMate(s,f)||immediateDefenseFailure===true;
+    const exchange=playedExchangeFact(g,move),reply=playedReplyFact(g,move,seriousLoss);
     return {ply:move.ply,phase:careerPhase(move.ply,move.before),fen:move.before,playedSan:move.san,bestSan:r.best.bestSan,bestUci:r.best.bestMove,
+      playedExchange:exchange?{plies:exchange.plies,nominalMaterialChangeCp:exchange.nominalMaterialChangeCp,truncated:exchange.truncated}:null,
+      actualReplyMotifs:reply?.tags??null,
       bestLine:r.best.bestMoveEvidence?.san?.slice(0,8)??[],bestCp:cp(s),bestMate:mate(s),
       bestExpected:s?.bound==='exact'?eb:null,playedCp:cp(f),playedMate:mate(f),playedExpected:f?.bound==='exact'?ef:null,
       motifCandidates,immediateDefenseFailure,cpLoss:Number.isFinite(r.cpLoss)?r.cpLoss:null,expectedScoreLoss,

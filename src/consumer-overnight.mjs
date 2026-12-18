@@ -239,9 +239,18 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       const lines=[r.summary];
       for(const side of ['white','black']){
         const q=r.quality?.sides?.[side];if(!q)continue;
-        lines.push(side+': '+q.eligibleScoredPlies+'/'+q.totalPlies+' scored decisions; OpenChess accuracy '+(q.accuracyRms===null?'unavailable':q.accuracyRms+'%')+'; '+Object.entries(q.categories).filter(([,n])=>n>0).map(([k,n])=>k+' '+n).join(', ')+'. Game rating '+(q.gameRating?.estimate??'unavailable')+'.');
+        lines.push(side+': '+q.eligibleScoredPlies+'/'+(q.accuracyCoverage?.potentiallyEligibleChoices??q.totalPlies)+' potentially eligible choices scored; OpenChess accuracy '+(q.accuracyRms===null?'unavailable':q.accuracyRms+'%')+'; '+Object.entries(q.categories).filter(([,n])=>n>0).map(([k,n])=>k+' '+n).join(', ')+'. Game rating '+(q.gameRating?.estimate??'unavailable')+'.');
       }
-      for(const m of (r.criticalMoments??[]).slice(0,4))lines.push('Ply '+m.ply+' '+m.san+' · '+m.kind+(m.bestSan?' · candidate '+m.bestSan:''));
+      for(const m of (r.criticalMoments??[]).slice(0,4)){
+        const e=m.explanationEvidence,played=e?.played?.san,alternative=e?.alternative?.san;
+        const facts=[...(e?.played?.events??[]),...(e?.alternative?.events??[])].filter(x=>x.shownTargetCapture).slice(0,2);
+        lines.push('Ply '+m.ply+' '+m.san+' · '+m.kind+(m.bestSan?' · candidate '+m.bestSan:'')+
+          (Number.isFinite(m.expectedScoreLoss)?' · expected-score loss '+m.expectedScoreLoss:'')+
+          (played?.length?' · engine continuation after recorded move '+played.join(' '):'')+
+          (alternative?.length?' · engine alternative '+alternative.join(' '):'')+
+          (facts.length?' · shown target capture(s) '+facts.map(x=>JSON.stringify(x.shownTargetCapture)).join('; '):''));
+      }
+      if(r.criticalMoments?.some(m=>m.explanationEvidence))lines.push('Line evidence is legal and bounded; geometric observations and shown captures are not a claim of forced causation or player intent.');
       return lines.join('\n');
     };
     const reviewJobToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);

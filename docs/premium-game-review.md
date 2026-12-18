@@ -116,7 +116,38 @@ ungraded comparison evidence where no exact answer contract is established.
   from legal enumeration; fork, absolute king pin, skewer, discovered check,
   double check, and nominal material changes are confirmed legal-line
   geometric facts. An observed fork is not proof of forced profit, and an
-  alternative motif is not automatically a missed tactic.
+  alternative motif is not automatically a missed tactic. For explanatory
+  comparisons, replay up to six plies of the actual selected lines, using the
+  same retained exact scoring frame's lines when it supplied the metric.
+  Detect tactics on either player's turn (including relative pin, value
+  skewer and discovered attack geometry). Track the original attacker and
+  targets across legal moves, captures, promotion, castling and en passant.
+  If the same attacker captures an original target later in that exact line,
+  report the SAN, target square, material change and immediate legal recapture
+  options. A pinned pseudo-attack or an unrelated new occupant is not evidence
+  of realized profit. The bounded event list prioritizes shown target captures.
+- **Concrete comparisons:** `explanationEvidence` shows the selected played-root and
+  alternative SAN/UCI prefixes, search depths, capture/check sequences and
+  immediate recaptures, nominal material at an identical ply horizon, and
+  exact scored gap when available. Only the first move of the played-root
+  line was recorded in the completed game; subsequent moves in that line,
+  and the entire alternative, are hypothetical selected engine continuations.
+  It also shows first-move changes in king
+  ring attack geometry (with newly attacking squares), nearby pawn shields,
+  passed/isolated/doubled pawn squares, open/semi-open rook files and bishop
+  pairs. A pawn changing squares is not necessarily a newly created weakness;
+  moving a king changes its ring rather than establishing a safety score.
+  `tacticalContrast`, when present, requires an observed scored gap, material
+  difference at the matched horizon and an actual target capture in that
+  horizon. This supports a grounded discussion, not a proof of forced gain,
+  causal evaluation attribution or the player's internal thinking.
+- **Advantage handling:** counts exact comparable non-forced choices with a
+  best expected score of at least 0.75, and separates preserved (still ≥0.75),
+  reduced and relinquished advantages (played <0.60, loss ≥0.15). Also
+  identifies decisions giving the opponent an advantageous expected-score
+  estimate (best ≥0.40, played ≤0.25, loss ≥0.15). Examples are bounded to five
+  per category and side. These are observed decision opportunities, not
+  separate games, guaranteed wins or a human advantage-conversion probability.
 - **Phases and opening:** packaged opening index recognizes the latest named
   standard-start position within an initial 32-ply prefix. Opening/middle/endgame
   statistics use a simple phase heuristic and actual reviewed coverage.
@@ -148,7 +179,21 @@ does **not** upload or open any external chess site.
 
 The main review result contains `moveEvidence` for the latest page, cumulative
 `quality` and `reviewCoverage`, `criticalMoments`, `opening`, `phases`,
-`clocks`, `motifs`, `evaluationGraph`, and a private `continuation`.
+`clocks`, `motifs`, `advantageHandling`, `evaluationGraph`, and a private
+`continuation`. The eight highest-ranked turning points retain the verified
+played and alternative line prefixes inside the private continuation, so a
+later page or a key-preserving restart can discuss earlier pivots without a
+new engine search. A current page move referencing `explanationAt` has its
+explanation under the same ply in `criticalMoments`; the background-review
+queue resolves that reference when storing bounded per-move details. Older
+compatible tokens did not contain those line prefixes, so an older pivot can
+remain listed without its detailed explanation. No missing line is fabricated.
+Optional explanation attachments have a 24 KiB budget and aim to leave
+headroom within the existing 96 KiB consumer extension result limit.
+`explanationCoverage` reports compact, line-only or omitted details for this
+response. The private continuation, review counts, scores and underlying move
+receipts are not truncated by this budget. Request the exact position for
+more detailed analysis if necessary.
 The assistant should summarize those findings naturally and offer replay,
 a specific alternative, a graph/card or practice only where useful or
 requested. Do not automatically render a dashboard.
@@ -157,7 +202,9 @@ requested. Do not automatically render a dashboard.
 
 Run `OPENCHESS_TEST_STOCKFISH=/absolute/path/to/verified/stockfish node --test
 test/premium-game-review.test.mjs test/review-exact-frames.test.mjs
-test/review-tactical-geometry.test.mjs test/review-metrics.test.mjs`.
+test/review-tactical-geometry.test.mjs test/review-explanations.test.mjs
+test/review-metrics.test.mjs test/premium-review-jobs.test.mjs
+test/review-explanations-mcp.test.mjs`.
 The current pinned official Stockfish 19 implementation was exercised with:
 
 - A four-ply Fool's Mate PGN, two separate two-ply pages with a new service
@@ -189,8 +236,8 @@ For a full historical-game native convenience benchmark:
 scripts/benchmark-premium-review.mjs`. This does not establish population
 quality, rating calibration, or a named consumer AI integration.
 
-Measured locally with Stockfish 19 on the four historical factual scores
-already pinned in the teaching catalog (182 half-moves each budget). All eight
+Baseline before the explanatory line expansion, measured locally with
+Stockfish 19 on the four historical factual scores already pinned in the teaching catalog (182 half-moves each budget). All eight
 full reviews completed and all exported games replayed identically; service
 objects were recreated for every page with the same fixture key.
 
@@ -237,3 +284,68 @@ practice request calls `practice_reviewed_chess_mistake`, and optional
 visuals are requested through `show_chess_visual` using encrypted evidence.
 No ordinary analysis attaches a custom UI. The game rating is unavailable
 unless qualified, not extrapolated from accuracy.
+
+
+### Concrete explanation controls
+
+Run `OPENCHESS_TEST_STOCKFISH=/absolute/path/to/verified/stockfish node
+scripts/benchmark-review-explanations.mjs` for four authored, legally replayed
+completed-game controls. These are not a representative accuracy or tactic
+recall dataset. On the actual pinned Stockfish 19 binary at 12,000 requested
+nodes, each result showed the named control motif in the selected engine line:
+
+- Missing a knight fork with `Kb2`: candidate `Nf5+ Kf6 Nxd6`, original queen
+  captured on d6, 0.495 expected-score loss. The line ends with insufficient
+  material, demonstrating why nominal +900 cp is not a win claim.
+- `a3` allowing the opposing `Nf4+` fork: `Kd2 Nxd3 Kxd3`; the queen is
+  captured and the knight legally recaptured, net −600 nominal cp for White
+  in the shown exchange, 0.500 expected-score loss. The verified candidate's
+  matched prefix preserves more material.
+- Missing a king skewer with `Rb1`: retained scoring-frame line `Re1+ Kd7
+  Rxe8 Kxe8`, 0.509 expected-score loss. It explicitly includes the rook
+  recapture, not a claim of a free queen.
+- `Nf4` opening a discovered attack on the queen: the queen instead captures
+  the rook with `Qxd1` along the selected played line, 0.4975 expected-score
+  loss. The motif is geometry with no fabricated successful capture.
+
+The exact [native control receipts](../research/game-review/explanation-native-controls.json)
+include the two engine lines, observed motifs, matched horizons, search
+frames, requested nodes and output size. Additional authored controls reject
+illegal pinned-knight captures and prevent a later unrelated piece occupying
+an old target square from falsely inheriting a tactic. The tests also cover
+legal recapture chains, castling, en passant, promotion, relative pins and
+value skewer geometry, old pivot recovery, and bounded background detail
+retention/eviction. A real v1 continuation generated using the prior integrated
+implementation also resumed to complete without inventing its missing line
+prefixes.
+
+A real local streamable HTTP MCP client discovered and invoked
+`review_chess_game_page` against the native Stockfish engine, obtained the
+missed-fork explanation, resumed the complete game and retrieved the earlier
+line. The analytical tool had no automatic UI resource. This qualifies the
+actual MCP service path in a local test environment, not a named consumer
+account or public deployment.
+
+### Historical transport check with expanded explanations
+
+The same four historical factual games were fully reviewed again at both
+budgets after adding the explanation budget and bounded pivot retention
+(Stockfish 19, implementation `06e0ae3`, same script above). All eight reviews
+completed; all eight annotated mainlines round-tripped legally, including
+service-object recreation at every page.
+
+| Nodes/search | Reviewed plies | Scored non-forced | Max response | Max continuation | Worst page |
+|---:|---:|---:|---:|---:|---:|
+| 6,000 | 182 | 165 / 180 | 52,639 B | 1,900 chars | 3.791 s |
+| 12,000 | 182 | 162 / 180 | 57,931 B | 1,864 chars | 2.700 s |
+
+These are measured core JSON sizes before small consumer visual/transport
+wrappers. The whole four-game runs took 31.712 s and 28.363 s respectively,
+including optional special-move verification on this shared test host. The
+same counts as the earlier baseline confirm no numerical scoring changes
+on this limited sample. Output remained below the 96 KiB extension limit in
+these core runs. A distinct synthetic transport stress test bounded optional
+explanations while preserving the exact 24,000-character continuation and
+core review metrics. The local HTTP MCP control separately exercised actual
+serialization. None of these convenience measurements establishes a
+concurrent-user SLA. See the [expanded review receipts](../research/game-review/premium-review-explanations-benchmark.json).

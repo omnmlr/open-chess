@@ -22,7 +22,8 @@ test('background waits for shared budget, pauses/resumes, and finishes genuine r
  q.control({reviewJobToken:token,action:'resume'});
  const final=await until(read,x=>x.status==='complete'||x.status==='failed');
  assert.equal(final.status,'complete',JSON.stringify(final));assert.equal(final.reviewCoverage.reviewedPlies,4);
- assert.equal(final.retainedMoveDetails,4);assert.equal(q.detail({reviewJobToken:token,ply:3}).move.san,'g4');assert.equal(peak,1);assert.equal(admitted,2);
+ assert.equal(final.retainedMoveDetails,4);const detail=q.detail({reviewJobToken:token,ply:3}).move;assert.equal(detail.san,'g4');
+ assert.ok(detail.explanationEvidence.played.san.length>=1);assert.equal(detail.explanationAt,undefined);assert.equal(peak,1);assert.equal(admitted,2);
  const resume=final.continuation;assert.ok(resume);assert.ok(reviewer.exportGame({continuation:resume,permitted:true}).completeReview);
  assert.equal(q.control({reviewJobToken:token,action:'cancel'}).status,'cancelled');assert.equal(q.detail({reviewJobToken:token,ply:3}).available,false);
 });
@@ -42,4 +43,24 @@ test('cancel frees an active or paused slot immediately; completed results are r
  const fresh=start();assert.ok(fresh.reviewJobToken,'terminal job must not block a new review');
  q.control({reviewJobToken:fresh.reviewJobToken,action:'cancel'});
  const again=start();assert.ok(again.reviewJobToken,'cancelled job must free memory slot immediately');
+});
+
+
+test('retained critical detail resolves its aggregate reference and obeys byte cap even after top moments change',async t=>{
+ // Trusted reviewer fixture for queue retention only, not native chess evidence.
+ let page=0;const reviewer={exportGame:()=>({pgn,totalPlies:4,annotatedPlies:0}),reviewPage:async()=>{
+  page++;const bytes=page===4?1_600_000:800_000;
+  const explanationEvidence={source:'retention-fixture',large:'x'.repeat(bytes),pivot:page};
+  return {kind:'premium-game-review-page',continuation:'sealed-fixture-'+page,reviewCoverage:{totalPlies:4,reviewedPlies:page,complete:page===4},
+    complete:page===4,nextPly:page===4?null:page+1,moveEvidence:[{ply:page,explanationAt:'criticalMoments (same ply)'}],
+    criticalMoments:[{ply:page,explanationEvidence}]};
+ }};
+ const q=createPremiumReviewJobs({reviewer,pollMs:10});t.after(()=>q.close());
+ const {reviewJobToken}=q.start({pgn,permitted:true},{},()=>()=>{});
+ const final=await until(()=>q.status({reviewJobToken}),x=>x.status==='complete');
+ assert.equal(final.retainedMoveDetails,1);assert.equal(q.detail({reviewJobToken,ply:1}).available,false);
+ assert.equal(q.detail({reviewJobToken,ply:2}).available,false);assert.equal(q.detail({reviewJobToken,ply:4}).available,false);
+ const retained=q.detail({reviewJobToken,ply:3});assert.equal(retained.available,true);
+ assert.equal(retained.move.explanationEvidence.pivot,3);assert.equal(retained.move.explanationAt,undefined);
+ assert.ok(Buffer.byteLength(JSON.stringify(retained.move))<1_500_000);
 });

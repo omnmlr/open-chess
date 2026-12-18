@@ -190,3 +190,47 @@ test('real missed mating opportunity becomes a privately graded exercise with ev
   assert.equal(s.feedback.correct,true);assert.equal(s.evidence.familiarCompletions,1);
   assert.equal(s.evidence.assessmentFirstAttempts,0);
 });
+
+
+test('real missed fork exposes exact named targets and capture, preserving earlier turning-point lines across review restart',REAL,async()=>{
+  // Hand-constructed control: K+N versus K+Q, no source player identity.
+  const fen='8/4k3/3q4/8/8/4N3/8/K7 w - - 0 1';
+  const game=customGame(fen,'0-1','1. Kb2 Qc6 2. Nc2');
+  const first=await createPremiumGameReviewer({secret}).reviewPage({pgn:game,permitted:true,pageSize:1,verifySpecialMoves:false},profile);
+  const pivot=first.criticalMoments.find(m=>m.ply===1),r=first.moveEvidence[0];
+  if(/Stockfish 19\b/.test(first.engine)){
+    assert.equal(r.quality.category,'blunder');assert.equal(pivot.category,'blunder');
+    const evidence=pivot.explanationEvidence;
+    assert.equal(evidence.alternative.san[0],'Nf5+');
+    const fork=evidence.alternative.events.find(e=>e.kind==='fork-geometry');
+    assert.deepEqual(fork.targets.map(p=>p.square).sort(),['d6','e7']);
+    assert.equal(fork.shownTargetCapture.san,'Nxd6');assert.equal(fork.shownTargetCapture.captured,'q');
+    assert.ok(evidence.comparison.expectedScoreLoss>=.20);
+    assert.equal(evidence.comparison.tacticalContrast.alternativeMoverEvents[0].captureSan,'Nxd6');
+    assert.equal(r.explanationAt,'criticalMoments (same ply)');
+    assert.ok(Number.isSafeInteger(evidence.achievedSearchDepth.alternative));
+    const resumed=await createPremiumGameReviewer({secret}).reviewPage({continuation:first.continuation,permitted:true,pageSize:2},profile);
+    assert.equal(resumed.complete,true);assert.equal(resumed.advantageHandling.reviewedPlies,3);
+    assert.deepEqual(resumed.criticalMoments.find(m=>m.ply===1).explanationEvidence,evidence);
+    assert.ok(Buffer.byteLength(JSON.stringify(resumed))<96*1024);
+  }
+});
+
+test('real opponent fork exposes material consequences, legal recapture and opponent opportunity from one recorded move',REAL,async()=>{
+  const fen='k7/8/4n3/8/8/3Q4/P3K3/8 w - - 0 1';
+  const game=customGame(fen,'0-1','1. a3 Nf4+ 2. Kf1 Nxd3');
+  const first=await createPremiumGameReviewer({secret}).reviewPage({pgn:game,permitted:true,pageSize:1,verifySpecialMoves:false},profile);
+  if(/Stockfish 19\b/.test(first.engine)){
+    assert.equal(first.moveEvidence[0].quality.category,'blunder');
+    const e=first.criticalMoments[0].explanationEvidence;
+    const fork=e.played.events.find(f=>f.kind==='fork-geometry'&&f.side==='black');
+    assert.equal(fork.ply,2);assert.equal(fork.shownTargetCapture.san,'Nxd3');
+    assert.ok(fork.shownTargetCapture.recaptureExamples.includes('Kxd3'));
+    assert.equal(e.played.recaptureSequences[0].nominalChangeCp,-600);
+    assert.ok(e.comparison.nominalDifferenceCp>=100);
+    assert.match(e.comparison.materialContrast,/nominal material/);
+    assert.equal(e.comparison.tacticalContrast.playedOpponentEvents[0].captureSan,'Nxd3');
+    assert.equal(first.advantageHandling.sides.white.advantageChoices,1);
+    assert.equal(first.advantageHandling.sides.white.relinquished,1);
+  }
+});

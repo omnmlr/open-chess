@@ -15,6 +15,7 @@ import {analyzeRootCandidatesBatch,boundedInteger} from './engine.mjs';
 import {careerClockRows,careerPhase,careerTimeControl} from './career-clocks.mjs';
 import {identifyOpening} from './openings.mjs';
 import {reviewMoveMotifs,proveImmediateDefense} from './review-tactical-geometry.mjs';
+import {explainReviewChoicesBatch,summarizeAdvantageHandling,fitReviewExplanationBudget} from './review-explanations.mjs';
 import {scoreMoveQuality,summarizeMoveQuality,MOVE_QUALITY_CATEGORIES,REVIEW_METRICS_VERSION} from './review-metrics.mjs';
 
 export const PREMIUM_REVIEW_LIMITS=Object.freeze({
@@ -159,7 +160,7 @@ function unseal(key,token,now){
       !Number.isSafeInteger(state.nodes)||state.nodes<1000||state.nodes>50_000)throw Error();
     const game=unpackGame(state.game);
     if(state.start>game.plies.length||state.start+state.rows.length-1>game.plies.length||
-      !state.rows.every(validRecord))throw Error();
+      !state.rows.every(validRecord)||!validHighlights(state,game))throw Error();
     return {state,game};
   }catch{throw invalidToken();}
 }
@@ -174,11 +175,54 @@ function validRecord(r){
     Number.isSafeInteger(r[8])&&r[8]>=0&&r[8]<=CRITICAL_KINDS.length&&
     Number.isSafeInteger(r[9])&&r[9]>=0&&r[9]<2**(2*MOTIFS.length)&&typeof r[10]==='string'&&/^[a-z-]{1,60}$/.test(r[10]);
 }
+// The optional extension preserves already issued v1 continuations. Store
+// only the ranked eight most important line pairs, not private headers or a
+// large archive of every principal variation. Old tokens have no such detail.
+const validHighlightLine=line=>Array.isArray(line)&&line.length>=1&&line.length<=6&&line.every(u=>typeof u==='string'&&UCI.test(u));
+function validHighlights(state,game){
+  if(state.highlights===undefined)return true;
+  if(!Array.isArray(state.highlights)||state.highlights.length>PREMIUM_REVIEW_LIMITS.criticalMoments)return false;
+  const seen=new Set();
+  for(const r of state.highlights){
+    if(!Array.isArray(r)||r.length!==6||!Number.isSafeInteger(r[0])||r[0]<state.start||r[0]>=state.start+state.rows.length||
+      ![0,1].includes(r[1])||!validHighlightLine(r[2])||!validHighlightLine(r[3])||![r[4],r[5]].every(d=>d===null||Number.isSafeInteger(d)&&d>=0&&d<=1024)||seen.has(r[0])||
+      r[2][0]!==game.plies[r[0]-1].uci||r[3][0]!==state.rows[r[0]-state.start][3])return false;
+    seen.add(r[0]);
+  }
+  return true;
+}
+function highlightForEntry(e){
+  return [e.row.ply,Number(!!e.row.scoringEvidence),e.scoringRow.played.pv.slice(0,6),e.scoringRow.best.pv.slice(0,6),e.scoringRow.played.depth??null,e.scoringRow.best.depth??null];
+}
+function rankedCritical(rows){
+  return rows.filter(r=>r.critical!==null).sort((a,b)=>
+    Number(b.critical==='missed-mate-in-one'||b.critical==='played-move-allows-immediate-mate')-
+    Number(a.critical==='missed-mate-in-one'||a.critical==='played-move-allows-immediate-mate')||
+    (b.expectedScoreLoss??-1)-(a.expectedScoreLoss??-1)||a.ply-b.ply).slice(0,PREMIUM_REVIEW_LIMITS.criticalMoments);
+}
+function retainHighlights(state,game,entries,prior){
+  const available=new Map([...(prior?.highlights??[]),...entries.map(highlightForEntry)].map(h=>[h[0],h]));
+  const highlights=rankedCritical(allRecords(state,game)).flatMap(r=>available.has(r.ply)?[available.get(r.ply)]:[]);
+  if(!validHighlights({...state,highlights},game))throw fail('invalid_engine_evidence','The selected turning-point lines did not match the verified root choices.');
+  return highlights;
+}
+function explainHighlights(game,records,highlights){
+  const byPly=new Map(highlights.map(h=>[h[0],h]));
+  const requests=records.flatMap(r=>{
+    const h=byPly.get(r.ply);if(!h)return [];
+    return [{ply:r.ply,source:h[1]?'retained-scoring-frame-lines':'final-engine-lines',playedLine:h[2],bestLine:h[3],
+      quality:{accuracyEligible:r.accuracyEligible,expectedScoreLoss:r.expectedScoreLoss}}];
+  });
+  const explained=explainReviewChoicesBatch({fen:game.startFen,moves:game.plies.map(m=>m.uci),requests});
+  for(const [ply,evidence] of explained){const h=byPly.get(ply);evidence.achievedSearchDepth={played:h[4],alternative:h[5]};}
+  return explained;
+}
 function criticalKind(row,quality){
   if(row.tactical?.kind)return row.tactical.kind;
   if(quality.category==='great'||quality.category==='brilliant')return quality.category;
   if(quality.expectedScore.best>=.75&&quality.expectedScore.played!==null&&quality.expectedScore.played<.6&&quality.expectedScoreLoss>=.18)
     return 'expected-score-advantage-not-preserved';
+  if(quality.accuracyEligible&&quality.expectedScoreLoss>=.15)return 'large-expected-score-loss';
   return row.comparison?.critical??null;
 }
 function motifBits(facts){
@@ -260,19 +304,17 @@ function graph(rows){
   return {points,stride,reviewedPoints:rows.length,shownPoints:points.length,
     basis:'Estimates of the actual played root move, white perspective. Expected score from Stockfish self-play WDL, not human odds. Null = unavailable. Page-to-page search noise remains.'};
 }
-function moments(game,rows){
-  return rows.filter(r=>r.critical!==null).sort((a,b)=>
-    Number(b.critical==='missed-mate-in-one'||b.critical==='played-move-allows-immediate-mate')-
-    Number(a.critical==='missed-mate-in-one'||a.critical==='played-move-allows-immediate-mate')||
-    (b.expectedScoreLoss??-1)-(a.expectedScoreLoss??-1)||a.ply-b.ply)
-    .slice(0,PREMIUM_REVIEW_LIMITS.criticalMoments).map(r=>{
-      const m=game.plies[r.ply-1];
-      return {ply:r.ply,side:r.side,san:m.san,category:r.category,kind:r.critical,expectedScoreLoss:r.expectedScoreLoss,
-        bestSan:bestSan(m,r.bestUci),bestUci:r.bestUci,position:followUp(m.before),
-        ...(r.critical==='missed-mate-in-one'?{practiceGoal:'Find a legal checkmate in one.'}:
-          r.critical==='played-move-allows-immediate-mate'?{practiceGoal:'Find a legal move that permits no immediate opposing checkmate.'}:
-          {practiceGoal:'Compare legal candidate moves; a unique puzzle answer is not established.'})};
-    });
+function moments(game,rows,highlights=[]){
+  const critical=rankedCritical(rows),explained=explainHighlights(game,critical,highlights);
+  return critical.map(r=>{
+    const m=game.plies[r.ply-1],evidence=explained.get(r.ply);
+    return {ply:r.ply,side:r.side,san:m.san,category:r.category,kind:r.critical,expectedScoreLoss:r.expectedScoreLoss,
+      bestSan:bestSan(m,r.bestUci),bestUci:r.bestUci,position:followUp(m.before),
+      ...(evidence?{explanationEvidence:evidence}:{}),
+      ...(r.critical==='missed-mate-in-one'?{practiceGoal:'Find a legal checkmate in one.'}:
+        r.critical==='played-move-allows-immediate-mate'?{practiceGoal:'Find a legal move that permits no immediate opposing checkmate.'}:
+        {practiceGoal:'Compare legal candidate moves; a unique puzzle answer is not established.'})};
+  });
 }
 function motifReport(rows){
   const counts=Object.fromEntries(['white','black'].map(c=>[c,{played:{},engineAlternative:{}}]));
@@ -286,7 +328,8 @@ function motifReport(rows){
 function aggregate(state,game){
   const rows=allRecords(state,game),quality=summarizeMoveQuality(rows,{totalPlies:game.plies.length,startTurn:side(game.plies[0].turn)});
   return {quality,opening:openingReport(game),phases:phaseReport(game,rows),clocks:clockReport(game,rows),
-    criticalMoments:moments(game,rows),motifs:motifReport(rows),evaluationGraph:graph(rows)};
+    criticalMoments:moments(game,rows,state.highlights),advantageHandling:summarizeAdvantageHandling(rows,{totalPlies:game.plies.length,result:game.result}),
+    motifs:motifReport(rows),evaluationGraph:graph(rows)};
 }
 function pageClockMap(game){
   return new Map(['w','b'].flatMap(c=>careerClockRows(game,c).map(row=>[row.ply,row])));
@@ -404,12 +447,14 @@ async function verifySpecial(entries,game,{confirmCandidates,nodes,enginePath,si
     chosen.specialVerification={status:'verification-unavailable',note:'Optional special-move verification did not finish; no higher label awarded.'};
   }
 }
-function presentEntry(entry){
+function presentEntry(entry,highlightedPlies,explained){
   const {row,move,actual,alternative,quality,clock,specialVerification}=entry;
+  const highlighted=highlightedPlies.has(row.ply),explanation=explained.get(row.ply);
   return {ply:row.ply,side:row.side,san:row.san,uci:row.uci,phase:careerPhase(move.ply,move.before),
     played:conciseLine(row.played),best:conciseLine(row.best),comparison:row.comparison,
     quality,...(row.scoringEvidence?{scoringEvidence:row.scoringEvidence}:{}),clock:clock?{elapsedSeconds:clock.elapsed,remainingBefore:clock.remainingBefore,inTrouble:clock.inTrouble,reason:clock.reason}:null,
     tactical:row.tactical,boardFacts:boardFacts(row),
+    ...(highlighted?{explanationAt:'criticalMoments (same ply)'}:explanation?{explanationEvidence:explanation}:{}),
     playedLineMotifs:actual.motifs,alternativeLineMotifs:alternative?.motifs??[],
     playedNominalMaterialChangeCp:actual.line.nominalChangeCp,
     alternativeNominalMaterialChangeCp:alternative?.line.nominalChangeCp??null,
@@ -450,12 +495,12 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       if(prior&&from!==next)throw fail('review_cursor_mismatch','Use the next ply in this continuation without skipping or repeating pages.');
       if(next===total+1){
         const a=aggregate(prior,game);
-        return {kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:prior.engine,
+        return fitReviewExplanationBudget({kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:prior.engine,
           totalPlies:total,fromPly:prior.start,throughPly:total,nextPly:null,complete:prior.start===1,
           moveEvidence:[],...a,continuation:input.continuation,reviewCoverage:{reviewedFromPly:prior.start,reviewedThroughPly:total,
             reviewedPlies:prior.rows.length,totalPlies:total,complete:prior.start===1,nodesPerSearch:prior.nodes,
             specialVerification:prior.special?'one-eligible-recheck-per-page':'disabled',
-            continuationExpiresAt:new Date(prior.expires).toISOString(),persistentAcrossRestart:secret!==undefined},summary:prior.start===1?'The completed-game review is already finished.':'The end of this partial review was reached; start at ply 1 for the entire game.'};
+            continuationExpiresAt:new Date(prior.expires).toISOString(),persistentAcrossRestart:secret!==undefined},summary:prior.start===1?'The completed-game review is already finished.':'The end of this partial review was reached; start at ply 1 for the entire game.'});
       }
       boundedInteger(from,'fromPly',1,total);
       const pageSize=boundedInteger(input.pageSize??PREMIUM_REVIEW_LIMITS.defaultPageSize,'pageSize',1,PREMIUM_REVIEW_LIMITS.maxPageSize);
@@ -478,18 +523,23 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       const updated={v:VERSION,metric:REVIEW_METRICS_VERSION,expires:now()+PREMIUM_REVIEW_LIMITS.tokenTtlMs,
         game:prior?.game??data,start:prior?.start??from,nodes,engine:page.engine,special,
         rows:[...(prior?.rows??[]),...entries.map(e=>makeRecord(e.row,e.quality,e.actual,e.alternative))]};
+      updated.highlights=retainHighlights(updated,game,entries,prior);
       const reviewedThrough=updated.start+updated.rows.length-1,nextPly=reviewedThrough<total?reviewedThrough+1:null;
       const continuation=seal(key,updated),a=aggregate(updated,game);
+      const highlightedPlies=new Set(updated.highlights.map(h=>h[0]));
+      const extra=entries.filter(({row,quality,actual,alternative})=>!highlightedPlies.has(row.ply)&&
+        (criticalKind(row,quality)!==null||quality.expectedScoreLoss>=.05||actual.motifs.length||alternative?.motifs.length));
+      const explained=explainHighlights(game,extra.map(e=>({ply:e.row.ply,accuracyEligible:e.quality.accuracyEligible,expectedScoreLoss:e.quality.expectedScoreLoss})),extra.map(highlightForEntry));
       const complete=updated.start===1&&nextPly===null;
-      return {kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:page.engine,
+      return fitReviewExplanationBudget({kind:'premium-game-review-page',gameFingerprint:gameFingerprint(game),result:game.result,engine:page.engine,
         totalPlies:total,fromPly:from,throughPly:reviewedThrough,nextPly,complete,pageComplete:page.pageComplete,
-        stopReason:page.stopReason,moveEvidence:entries.map(presentEntry),...a,continuation,
+        stopReason:page.stopReason,moveEvidence:entries.map(e=>presentEntry(e,highlightedPlies,explained)),...a,continuation,
         resources:{page:page.resources,specialVerification:entries.find(e=>e.specialVerification?.resources)?.specialVerification.resources??null,
           higherBudgetSpecialRecheck:entries.find(e=>e.specialVerification?.depthRecheck)?.specialVerification.depthRecheck.resources??null},
         reviewCoverage:{reviewedFromPly:updated.start,reviewedThroughPly:reviewedThrough,reviewedPlies:updated.rows.length,totalPlies:total,complete,
           nodesPerSearch:nodes,specialVerification:special?'one-eligible-recheck-per-page':'disabled',
           continuationExpiresAt:new Date(updated.expires).toISOString(),persistentAcrossRestart:secret!==undefined},
-        summary:`OpenChess reviewed ${updated.rows.length} of ${total} half-moves (${updated.start}–${reviewedThrough}) with ${page.engine}. ${complete?'Full game analyzed; consult both players’ scored coverage.':nextPly!==null?`Continue with the exact private continuation at ply ${nextPly}.`:'End reached, but earlier moves are unreviewed.'} Accuracy is an independent engine estimate; game rating is reported only with validated evidence.`};
+        summary:`OpenChess reviewed ${updated.rows.length} of ${total} half-moves (${updated.start}–${reviewedThrough}) with ${page.engine}. ${complete?'Full game analyzed; consult both players’ scored coverage.':nextPly!==null?`Continue with the exact private continuation at ply ${nextPly}.`:'End reached, but earlier moves are unreviewed.'} Accuracy is an independent engine estimate; game rating is reported only with validated evidence.`});
     },
     /** Derive a private capability from an authenticated, reviewed tactical
      * event. The teaching service receives only a checked, exact familiar

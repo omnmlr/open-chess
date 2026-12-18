@@ -5,6 +5,10 @@ import {archiveGameFilter} from './career-archive-report.mjs';
 import {readCareerEngineEvidence} from './career-engine.mjs';
 import {normalizePositionFocus,matchingClockBand,focusLedgerSql} from './career-position-focus.mjs';
 import {wilson95} from './evidence-model.mjs';
+import {framePgn,parseFrame} from './history.mjs';
+import {playedExchangeFact,playedReplyFact} from './career-pattern-facts.mjs';
+import {careerPhase} from './career-clocks.mjs';
+import {collectPatternCounts} from './career-pattern-summary.mjs';
 
 const integer=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const number=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -27,7 +31,7 @@ export function makeArchiveEnginePage({games,player,receipt,cursor=null,nextCurs
   for(const [key,findings] of observations)for(const x of findings){
     rows.push({key,ply:x.ply,phase:x.phase,final:x.finalPosition===true,cpLoss:Number.isFinite(x.cpLoss)?x.cpLoss:null,
       expectedLoss:Number.isFinite(x.expectedScoreLoss)?x.expectedScoreLoss:null,mateOpportunity:x.mateInOneOpportunity===true,mateHandled:x.mateInOneHandled===true,
-      evidenceVersion:2,bestCp:Number.isFinite(x.bestCp)?x.bestCp:null,bestMate:Number.isFinite(x.bestMate)?x.bestMate:null,
+      evidenceVersion:3,playedExchange:x.playedExchange??null,actualReplyMotifs:x.actualReplyMotifs??null,bestCp:Number.isFinite(x.bestCp)?x.bestCp:null,bestMate:Number.isFinite(x.bestMate)?x.bestMate:null,
       bestExpected:Number.isFinite(x.bestExpected)?x.bestExpected:null,playedCp:Number.isFinite(x.playedCp)?x.playedCp:null,
       playedMate:Number.isFinite(x.playedMate)?x.playedMate:null,playedExpected:Number.isFinite(x.playedExpected)?x.playedExpected:null,
       bestUci:x.bestUci??null,motifCandidates:x.motifCandidates??[],immediateDefenseFailure:x.immediateDefenseFailure??null});
@@ -42,6 +46,7 @@ export function initArchiveEngineProgress(db){
     job TEXT NOT NULL,gkey TEXT NOT NULL,ply INTEGER NOT NULL,engine TEXT NOT NULL,nodes INTEGER NOT NULL,phase TEXT NOT NULL,
     final INTEGER NOT NULL,cp_loss REAL,expected_loss REAL,mate_opportunity INTEGER NOT NULL,mate_handled INTEGER NOT NULL,
     evidence_version INTEGER NOT NULL DEFAULT 1,best_cp REAL,best_mate INTEGER,best_expected REAL,played_cp REAL,played_mate INTEGER,played_expected REAL,best_uci TEXT,motifs_json TEXT,immediate_defense_failure INTEGER,
+    exchange_plies INTEGER,exchange_material_cp INTEGER,exchange_truncated INTEGER,reply_motifs_json TEXT,
     PRIMARY KEY(job,gkey,ply,engine,nodes),FOREIGN KEY(job,gkey) REFERENCES career_archive_games(job,gkey) ON DELETE CASCADE
   ) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS career_archive_engine_checkpoints(
@@ -53,7 +58,7 @@ export function initArchiveEngineProgress(db){
   // Existing pilot archives lack these optional facts. Preserve all measured
   // rows, mark them legacy and never reinterpret absent data as zero.
   const columns=new Set(db.prepare('PRAGMA table_info(career_archive_engine_positions)').all().map(c=>c.name));
-  const migrations={evidence_version:'INTEGER NOT NULL DEFAULT 1',best_cp:'REAL',best_mate:'INTEGER',best_expected:'REAL',played_cp:'REAL',played_mate:'INTEGER',played_expected:'REAL',best_uci:'TEXT',motifs_json:'TEXT',immediate_defense_failure:'INTEGER'};
+  const migrations={evidence_version:'INTEGER NOT NULL DEFAULT 1',best_cp:'REAL',best_mate:'INTEGER',best_expected:'REAL',played_cp:'REAL',played_mate:'INTEGER',played_expected:'REAL',best_uci:'TEXT',motifs_json:'TEXT',immediate_defense_failure:'INTEGER',exchange_plies:'INTEGER',exchange_material_cp:'INTEGER',exchange_truncated:'INTEGER',reply_motifs_json:'TEXT'};
   for(const [column,definition] of Object.entries(migrations))if(!columns.has(column))db.exec('ALTER TABLE career_archive_engine_positions ADD COLUMN '+column+' '+definition);
   const checkpoints=new Set(db.prepare('PRAGMA table_info(career_archive_engine_checkpoints)').all().map(c=>c.name));
   for(const c of ['scanned_games','matching_games','matching_decisions','sampled_decisions'])if(!checkpoints.has(c))db.exec('ALTER TABLE career_archive_engine_checkpoints ADD COLUMN '+c+' INTEGER');
@@ -64,12 +69,12 @@ export function initArchiveEngineProgress(db){
  * Missing legacy facts abstain. Never combine unlike engine profiles. */
 function measuredObservations(db,{where,params},group){
   const cte=`WITH matched AS (
-    SELECT e.*,g.outcome,g.flagged,c.trouble FROM career_archive_engine_positions e
+    SELECT e.*,g.outcome,g.flagged,c.trouble,c.remaining FROM career_archive_engine_positions e
     JOIN (SELECT job,gkey,outcome,flagged FROM career_archive_games WHERE ${where}) g ON g.job=e.job AND g.gkey=e.gkey
     LEFT JOIN career_archive_clocks c ON c.job=e.job AND c.gkey=e.gkey AND c.ply=e.ply
     WHERE e.engine=? AND e.nodes=?
   ) `,args=[...params,group.engine,group.nodes];
-  const run=(sql)=>db.prepare(cte+sql).all(...args);
+  const run=(sql,extra=[])=>db.prepare(cte+sql).all(...args,...extra);
   const pct=(n,d)=>d?round(100*n/d):null,ci=(n,d)=>{const x=wilson95(n,d);return x?[round(100*x.lower),round(100*x.upper)]:null;};
   // Only exact CP comparisons enter these denominators. The clock rows
   // independently report pressure with their natural per-control threshold.
@@ -97,7 +102,8 @@ function measuredObservations(db,{where,params},group){
   const outcome=(kind,o)=>outcomes.find(x=>x.outcome===o)?.[kind]??0;
   const rec=kind=>{const wins=outcome(kind,'win'),draws=outcome(kind,'draw'),losses=outcome(kind,'loss'),games=wins+draws+losses,p=games?(wins+.5*draws)/games:null,d=games?Math.sqrt(Math.log(40)/(2*games)):null;return {games,wins,draws,losses,scorePercentage:pct(wins+.5*draws,games),winPercentage:pct(wins,games),winInterval95:ci(wins,games),scoreInterval95:games?[round(100*Math.max(0,p-d)),round(100*Math.min(1,p+d))]:null};};
   const winning=rec('favorable'),unfavorable=rec('unfavorable'),modest=rec('modest_deficit'),finalEvaluated=outcome('flagged_evaluated','loss'),finalFavorable=outcome('flagged_favorable','loss');
-  return {medianCpLoss:slice('overall').medianCpLoss,underTimeTrouble:slice('trouble'),outsideTimeTrouble:slice('not-trouble'),
+  const patterns=collectPatternCounts(run,' FROM matched e WHERE 1=1',[],60,{archiveMatched:true});
+  return {patterns,medianCpLoss:slice('overall').medianCpLoss,underTimeTrouble:slice('trouble'),outsideTimeTrouble:slice('not-trouble'),
     byPhase:Object.fromEntries(['opening','middle','endgame'].map(p=>[p,slice(p)])),
     winningPositionGames:winning.games,winningPositionOutcomes:winning,earlierDisadvantageGames:unfavorable.games,earlierDisadvantageOutcomes:unfavorable,
     recoverableDisadvantageGames:modest.games,recoverableDisadvantageOutcomes:modest,
@@ -161,14 +167,37 @@ export function persistArchiveEnginePage(db,job,filters,snapshot,ready,page,posi
     pageKeys=new Set(next.slice(0,scan.scannedGames).map(r=>r.gkey));
   }
   const clock=db.prepare('SELECT remaining,phase FROM career_archive_clocks WHERE job=? AND gkey=? AND ply=?');
-  const selectedKeys=db.prepare('SELECT 1 FROM career_archive_games WHERE '+where+' AND gkey=?');
+  const selectedKeys=db.prepare('SELECT 1 FROM career_archive_games WHERE '+where+' AND gkey=?'),
+    replayLookup=db.prepare('SELECT pgn,color FROM career_archive_games WHERE '+where+' AND gkey=?'),replays=new Map();
+  const verifiedTags=tags=>Array.isArray(tags)&&tags.length<=motifs.size&&new Set(tags).size===tags.length&&tags.every(t=>motifs.has(t));
+  function validatePlayedFacts(x){
+    const exchange=x.playedExchange,reply=x.actualReplyMotifs;
+    if(x.final){if(exchange!=null||reply!=null)throw new TypeError('Final positions cannot have played-move patterns.');return;}
+    if(exchange!=null&&(!exchange||Object.getPrototypeOf(exchange)!==Object.prototype||Object.keys(exchange).sort().join(',')!=='nominalMaterialChangeCp,plies,truncated'||
+       !integer(exchange.plies,2,6)||!integer(exchange.nominalMaterialChangeCp,-20000,20000)||typeof exchange.truncated!=='boolean')||reply!=null&&!verifiedTags(reply))
+      throw new TypeError('Invalid played-move facts.');
+    if(!replays.has(x.key)){
+      const record=replayLookup.get(...params,x.key),g=parseFrame(framePgn(record.pgn)[0]);
+      replays.set(x.key,{g,turn:record.color==='white'?'w':'b'});
+    }
+    const {g,turn}=replays.get(x.key),move=g.plies[x.ply-1];
+    if(!move||move.turn!==turn||careerPhase(move.ply,move.before)!==x.phase)throw new TypeError('Played fact does not identify a sampled player move.');
+    const observed=playedExchangeFact(g,move);
+    if(!!exchange!==!!observed||observed&&(exchange.plies!==observed.plies||exchange.nominalMaterialChangeCp!==observed.nominalMaterialChangeCp||exchange.truncated!==observed.truncated))
+      throw new TypeError('Exchange fact does not match completed replay.');
+    if(reply!=null){
+      const serious=x.cpLoss>=100||x.expectedLoss>=.1||x.mateOpportunity&&!x.mateHandled||x.bestMate>0&&!(x.playedMate>0)&&(x.playedMate!=null||x.playedCp!=null)||x.immediateDefenseFailure===true;
+      const evidence=playedReplyFact(g,move,serious);
+      if(!evidence||reply.join(',')!==evidence.tags.join(','))throw new TypeError('Opponent reply geometry does not match completed replay and measured-loss scope.');
+    }
+  }
   const insert=db.prepare(`INSERT INTO career_archive_engine_positions(job,gkey,ply,engine,nodes,phase,final,cp_loss,expected_loss,mate_opportunity,mate_handled,
-    evidence_version,best_cp,best_mate,best_expected,played_cp,played_mate,played_expected,best_uci,motifs_json,immediate_defense_failure)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    evidence_version,best_cp,best_mate,best_expected,played_cp,played_mate,played_expected,best_uci,motifs_json,immediate_defense_failure,exchange_plies,exchange_material_cp,exchange_truncated,reply_motifs_json)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(job,gkey,ply,engine,nodes) DO UPDATE SET phase=excluded.phase,final=excluded.final,cp_loss=excluded.cp_loss,expected_loss=excluded.expected_loss,
     mate_opportunity=excluded.mate_opportunity,mate_handled=excluded.mate_handled,evidence_version=excluded.evidence_version,best_cp=excluded.best_cp,best_mate=excluded.best_mate,
     best_expected=excluded.best_expected,played_cp=excluded.played_cp,played_mate=excluded.played_mate,played_expected=excluded.played_expected,best_uci=excluded.best_uci,
-    motifs_json=excluded.motifs_json,immediate_defense_failure=excluded.immediate_defense_failure
+    motifs_json=excluded.motifs_json,immediate_defense_failure=excluded.immediate_defense_failure,exchange_plies=excluded.exchange_plies,exchange_material_cp=excluded.exchange_material_cp,exchange_truncated=excluded.exchange_truncated,reply_motifs_json=excluded.reply_motifs_json
     WHERE career_archive_engine_positions.evidence_version<excluded.evidence_version`);
   for(const x of page.rows){
     if(!x||typeof x.key!=='string'||x.key.length>160||!integer(x.ply,1,1001)||!['opening','middle','endgame'].includes(x.phase)||
@@ -176,15 +205,18 @@ export function persistArchiveEnginePage(db,job,filters,snapshot,ready,page,posi
        typeof x.mateOpportunity!=='boolean'||typeof x.mateHandled!=='boolean'||x.mateHandled&&!x.mateOpportunity||!selectedKeys.get(...params,x.key)||pageKeys&&!pageKeys.has(x.key))
       throw new TypeError('Invalid measured position evidence.');
     if(focus){const observed=clock.get(job,x.key,x.ply);if(x.final||observed&&observed.phase!==x.phase||focus.phase&&x.phase!==focus.phase||!matchingClockBand(focus,observed?.remaining??null))throw new TypeError('Position is outside of the requested focus.');}
-    const version=x.evidenceVersion??1,extended=version===2,tags=x.motifCandidates??[];
-    if(![1,2].includes(version)||extended&&(!vcp(x.bestCp)||!vmate(x.bestMate)||!vexpected(x.bestExpected)||!vcp(x.playedCp)||!vmate(x.playedMate)||!vexpected(x.playedExpected)||
+    const version=x.evidenceVersion??1,extended=version>=2,tags=x.motifCandidates??[];
+    if(![1,2,3].includes(version)||extended&&(!vcp(x.bestCp)||!vmate(x.bestMate)||!vexpected(x.bestExpected)||!vcp(x.playedCp)||!vmate(x.playedMate)||!vexpected(x.playedExpected)||
       x.bestUci!=null&&(typeof x.bestUci!=='string'||!uci.test(x.bestUci))||!Array.isArray(tags)||tags.length>motifs.size||new Set(tags).size!==tags.length||tags.some(t=>!motifs.has(t))||
       x.immediateDefenseFailure!=null&&typeof x.immediateDefenseFailure!=='boolean'||x.bestCp!=null&&x.bestMate!=null||x.playedCp!=null&&x.playedMate!=null))
       throw new TypeError('Invalid enriched engine evidence.');
+    if(version===3)validatePlayedFacts(x);
     insert.run(job,x.key,x.ply,page.engine,page.nodes,x.phase,Number(x.final),x.cpLoss,x.expectedLoss,Number(x.mateOpportunity),Number(x.mateHandled),
       version,extended?x.bestCp??null:null,extended?x.bestMate??null:null,extended?x.bestExpected??null:null,
       extended?x.playedCp??null:null,extended?x.playedMate??null:null,extended?x.playedExpected??null:null,extended?x.bestUci??null:null,
-      extended?JSON.stringify(tags):null,extended&&x.immediateDefenseFailure!=null?Number(x.immediateDefenseFailure):null);
+      extended?JSON.stringify(tags):null,extended&&x.immediateDefenseFailure!=null?Number(x.immediateDefenseFailure):null,
+      version===3?x.playedExchange?.plies??null:null,version===3?x.playedExchange?.nominalMaterialChangeCp??null:null,
+      version===3&&x.playedExchange!=null?Number(x.playedExchange.truncated):null,version===3&&x.actualReplyMotifs!=null?JSON.stringify(x.actualReplyMotifs):null);
   }
   if(page.advance){
     const accumulate=(old,n)=>old===null||n===undefined?null:old+n;

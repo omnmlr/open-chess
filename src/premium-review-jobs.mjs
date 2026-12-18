@@ -42,11 +42,18 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,pollMs=3000}={}){
       j.continuation=next.continuation;j.pgn=null;j.last=next;j.attempts=0;j.touched=now();
       // Preserve per-ply exact evidence while bounded; an evicted detail can be
       // re-investigated through the legal PGN/FEN export. Aggregates stay exact.
+      const explanations=new Map((next.criticalMoments??[]).filter(m=>m.explanationEvidence).map(m=>[m.ply,m.explanationEvidence]));
       for(const row of next.moveEvidence??[]){
-        const bytes=Buffer.byteLength(JSON.stringify(row));
+        // A current pivot can reference the ranked aggregate to avoid sending
+        // duplicate explanations. Resolve that reference in the retained move
+        // detail now; a later page may displace it from the top-eight list.
+        const explanation=row.explanationEvidence??explanations.get(row.ply);
+        const {explanationAt,...base}=row;
+        const detail=explanation?{...base,explanationEvidence:explanation}:row;
+        const bytes=Buffer.byteLength(JSON.stringify(detail));
         if(bytes>MAX_DETAILS)continue;
         if(j.details.has(row.ply))j.bytes-=j.details.get(row.ply).bytes;
-        j.details.set(row.ply,{row,bytes});j.bytes+=bytes;
+        j.details.set(row.ply,{row:detail,bytes});j.bytes+=bytes;
         while(j.bytes>MAX_DETAILS){const key=j.details.keys().next().value;j.bytes-=j.details.get(key).bytes;j.details.delete(key);}
       }
       if(next.complete){j.status='complete';j.reason='Full contiguous review finished.';}

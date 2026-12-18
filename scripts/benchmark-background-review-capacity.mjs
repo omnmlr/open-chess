@@ -15,6 +15,7 @@ const stat=()=>{try{
 const memEvents=()=>{try{return readFileSync(samplePath+'/memory.events','utf8').trim().split('\n').reduce((o,s)=>{const [k,v]=s.split(' ');o[k]=Number(v);return o;},{});}catch{return null;}};
 const ms=()=>Math.round(performance.now());
 const sleep=n=>new Promise(r=>setTimeout(r,n));
+const pageSize=Number(process.env.OPENCHESS_STAGE_PAGE_SIZE||8);assert.ok(Number.isSafeInteger(pageSize)&&pageSize>=1&&pageSize<=8);
 const client=new Client({name:'OpenChess bounded mixed-workload benchmark',version:'1'});
 const games=[
  {name:'Scholar mate',plies:7,pgn:'[Result "1-0"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0'},
@@ -29,7 +30,7 @@ try{
  initial=stat();eventsBefore=memEvents();const startedAt=ms();
  sampler=setInterval(()=>{const s=stat();if(s)for(const [k,v] of Object.entries(s))peak[k]=Math.max(peak[k]??0,v??0);},150);
  for(const g of games){
-  const r=data(await ask('start_chess_game_review',{pgn:g.pgn,pageSize:8,verifySpecialMoves:true,permitted:true}));
+  const r=data(await ask('start_chess_game_review',{pgn:g.pgn,pageSize,verifySpecialMoves:true,permitted:true}));
   assert.ok(r.reviewJobToken);jobs.push({...g,token:r.reviewJobToken,status:r.status,reviewed:0});
  }
  for(let i=0;i<26;i++){
@@ -52,7 +53,7 @@ try{
  assert.ok(foreground.some(x=>x.ok),'foreground unable to obtain a reserved slot');
  const eventsAfter=memEvents();
  console.log(JSON.stringify({initialMemory:initial,peakMemory:peak,eventsBefore,eventsAfter,
-   stageCgroup:cgroup?true:false,elapsedMs:ms()-startedAt,
+   pageSize,stageCgroup:cgroup?true:false,elapsedMs:ms()-startedAt,
    jobs:jobs.map(({name,plies,reviewed,completedMs})=>({name,plies,reviewed,completedMs})),foreground,timeline}));
 }finally{
  clearInterval(sampler);

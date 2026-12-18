@@ -130,7 +130,19 @@ function mistakes(report){
  if(mate?.missed>=1)out.push({id:'missed-mate-in-one',title:'Missed immediate checkmates',count:mate.missed,denominator:mate.games,recurrence:mate.missed>=2?'repeated':'one-observed',focus:'tactics',meaning:'First sampled exact mate-in-one opportunity per completed game.',examples:(e.tacticalExamples??[]).slice(0,3).map(({gameId,ply,played,reason})=>({gameId,ply,played,reason}))});
  if(c?.flaggedLosses>=1)out.push({id:'flagged-losses',title:'Losses on time',count:c.flaggedLosses,denominator:g.games,recurrence:c.flaggedLosses>=2?'repeated':'one-observed',focus:'time-pressure',meaning:'Explicit recorded time-forfeit losses.'});
  if(e?.games>=2&&e.largeLosses>=2)out.push({id:'measured-large-losses',title:'Repeated large engine losses',count:e.largeLosses,denominator:e.comparableMoves,recurrence:'multiple-observed-moves',focus:'calculation',meaning:'Sampled completed-game moves losing at least 100cp. Multiple moves may share a game; no tactical motif inferred.'});
- return out;
+ const patterns=e?.patterns;
+ if(patterns?.exchanges.gamesWithSuchError>=2)out.push({id:'exchange-start-errors',title:'Repeated measured errors when initiating capture sequences',count:patterns.exchanges.gamesWithSuchError,
+   denominator:patterns.exchanges.gamesWithCaptureRecapture,recurrence:'repeated-across-games',focus:'calculation',
+   meaning:'Sampled actual same-square capture/recapture starts with a measured engine loss or mate error. Not proof that exchanging caused the loss.'});
+ for(const m of (patterns?.actualReplyMotifs??[]).slice(0,3))if(m.games>=2)out.push({id:'opponent-'+m.motif,title:'Recurring opponent '+m.motif+' after measured errors',count:m.games,
+   denominator:patterns.coverage.actualReplyGamesChecked,recurrence:'repeated-across-games',focus:'tactics',
+   meaning:'Geometry in actual opponent replies selectively examined after sampled errors, not a miss percentage across all tactical opportunities.'});
+ const low=patterns?.conversionUnderClock.buckets.below;
+ if(low?.suchGamesEventuallyLost>=2)out.push({id:'favorable-under-clock-loss',title:'Favorable sampled positions with low observed clock followed by losses',count:low.suchGamesEventuallyLost,
+   denominator:low.gamesWithFavorableRoot,recurrence:'repeated-across-games',focus:'time-pressure',
+   meaning:'Sampled favorable root at less than 60 seconds, followed by a completed loss. Exact sampled transitions and separate flags are in the career investigation; no time-pressure causal diagnosis.'});
+
+ return out.sort((a,b)=>Number(a.id==='measured-large-losses')-Number(b.id==='measured-large-losses'));
 }
 function learningProgress(records){
  const groups=new Map();
@@ -178,7 +190,8 @@ export function buildPlayerSkillProfile({learningEvidence,careerReport}={}){
   return {id,label,status,assessment:a,gameObservations,nextAction:action,assessmentFocus:focus};
  });
  const recurringMistakes=mistakes(careerReport),recommendations=[];
- for(const m of recurringMistakes.filter(x=>x.count>=2))recommendations.push({title:m.title,reason:m.count+'/'+m.denominator+' observed. '+m.meaning,focus:m.focus});
+ for(const m of recurringMistakes.filter(x=>x.count>=2))recommendations.push({title:m.title,reason:m.count+'/'+m.denominator+' observed. '+m.meaning,focus:m.focus,
+   ...(careerReport?.archiveCoverage?{followUp:{tool:'investigate_full_chess_history',suggestedArguments:{focus:m.focus==='time-pressure'?'clock':'mistakes'},lookForPatternId:m.id,meaning:'Reuse the current archive continuation and same filters. Look for the indicated pattern in returned position references; it is not an input argument.'}}:{})});
  // Prefer conservative evidence of a missed goal over raw miss counts,
  // which systematically prioritize heavily-sampled topics. This is a
  // practice selection heuristic, not an ordering of latent skill levels.

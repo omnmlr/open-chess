@@ -1,0 +1,377 @@
+{
+  "schema": 1,
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "basis": "Four deterministic authored controls, actual native selected line evidence. No claim of forced profit, player-strength measurement or population-level motif recall. Re-run may differ if engine or bounded search changes.",
+  "records": [
+    {
+      "id": "missed-knight-fork",
+      "source": "OpenChess hand-constructed legal control; recorded result is an exercise boundary, not player evidence.",
+      "fen": "8/4k3/3q4/8/8/4N3/8/K7 w - - 0 1",
+      "pgn": "[SetUp \"1\"]\n[FEN \"8/4k3/3q4/8/8/4N3/8/K7 w - - 0 1\"]\n[Result \"0-1\"]\n\n1. Kb2 0-1",
+      "engine": "Stockfish 19",
+      "requestedNodes": 12000,
+      "wallMs": 653,
+      "resultBytes": 13731,
+      "category": "blunder",
+      "expectedScoreLoss": 0.495,
+      "lineSource": "final-engine-lines",
+      "depth": {
+        "played": 13,
+        "alternative": 13
+      },
+      "played": {
+        "san": [
+          "Kb2",
+          "Qc6",
+          "Nc2"
+        ],
+        "nominalChangeCp": 0,
+        "recaptureSequences": []
+      },
+      "alternative": {
+        "san": [
+          "Nf5+",
+          "Kf6",
+          "Nxd6"
+        ],
+        "nominalChangeCp": 900
+      },
+      "matchedPrefix": {
+        "matchedPlies": 3,
+        "playedNominalChangeCp": 0,
+        "alternativeNominalChangeCp": 900,
+        "nominalDifferenceCp": 900,
+        "expectedScoreLoss": 0.495,
+        "materialContrast": "The alternative retains or wins more nominal material at the same shown ply horizon, alongside an observed engine expected-score gap.",
+        "tacticalContrast": {
+          "alternativeMoverEvents": [
+            {
+              "kind": "fork-geometry",
+              "ply": 1,
+              "san": "Nf5+",
+              "capturePly": 3,
+              "captureSan": "Nxd6"
+            }
+          ],
+          "playedOpponentEvents": [],
+          "basis": "Subsequent captures of the original geometric targets appear within the matched line horizon; this supports discussion of the candidate and reply, not a forced tactic or the player’s intent."
+        },
+        "basis": "Matched line prefix only, mover perspective. Material is nominal, not an evaluation; neither shown opponent response nor deeper gain is proved forced."
+      },
+      "motif": {
+        "kind": "fork-geometry",
+        "ply": 1,
+        "san": "Nf5+",
+        "side": "white",
+        "attacker": {
+          "square": "f5",
+          "piece": "n"
+        },
+        "targets": [
+          {
+            "square": "e7",
+            "piece": "k"
+          },
+          {
+            "square": "d6",
+            "piece": "q"
+          }
+        ],
+        "shownTargetCapture": {
+          "ply": 3,
+          "san": "Nxd6",
+          "from": "f5",
+          "to": "d6",
+          "originalTarget": "d6",
+          "captured": "q",
+          "actorMaterialChangeSinceRootCp": 900,
+          "immediateLegalRecaptureCount": 0,
+          "recaptureExamples": [],
+          "terminalAfterCapture": "insufficient-material"
+        }
+      },
+      "expectedControl": {
+        "branch": "alternative",
+        "kind": "fork-geometry",
+        "capture": "Nxd6"
+      }
+    },
+    {
+      "id": "opponent-fork-recapture",
+      "source": "OpenChess hand-constructed legal control; recorded result is an exercise boundary, not player evidence.",
+      "fen": "k7/8/4n3/8/8/3Q4/P3K3/8 w - - 0 1",
+      "pgn": "[SetUp \"1\"]\n[FEN \"k7/8/4n3/8/8/3Q4/P3K3/8 w - - 0 1\"]\n[Result \"0-1\"]\n\n1. a3 Nf4+ 2. Kf1 Nxd3 0-1",
+      "engine": "Stockfish 19",
+      "requestedNodes": 12000,
+      "wallMs": 422,
+      "resultBytes": 14221,
+      "category": "blunder",
+      "expectedScoreLoss": 0.5,
+      "lineSource": "final-engine-lines",
+      "depth": {
+        "played": 14,
+        "alternative": 13
+      },
+      "played": {
+        "san": [
+          "a3",
+          "Nf4+",
+          "Kd2",
+          "Nxd3",
+          "Kxd3",
+          "Kb7"
+        ],
+        "nominalChangeCp": -600,
+        "recaptureSequences": [
+          {
+            "startPly": 4,
+            "endPly": 5,
+            "san": [
+              "Nxd3",
+              "Kxd3"
+            ],
+            "nominalChangeCp": -600
+          }
+        ]
+      },
+      "alternative": {
+        "san": [
+          "Kd1",
+          "Nc7",
+          "Qd8+",
+          "Ka7",
+          "Qe7"
+        ],
+        "nominalChangeCp": 0
+      },
+      "matchedPrefix": {
+        "matchedPlies": 5,
+        "playedNominalChangeCp": -600,
+        "alternativeNominalChangeCp": 0,
+        "nominalDifferenceCp": 600,
+        "expectedScoreLoss": 0.5,
+        "materialContrast": "The alternative retains or wins more nominal material at the same shown ply horizon, alongside an observed engine expected-score gap.",
+        "tacticalContrast": {
+          "alternativeMoverEvents": [],
+          "playedOpponentEvents": [
+            {
+              "kind": "fork-geometry",
+              "ply": 2,
+              "san": "Nf4+",
+              "capturePly": 4,
+              "captureSan": "Nxd3"
+            }
+          ],
+          "basis": "Subsequent captures of the original geometric targets appear within the matched line horizon; this supports discussion of the candidate and reply, not a forced tactic or the player’s intent."
+        },
+        "basis": "Matched line prefix only, mover perspective. Material is nominal, not an evaluation; neither shown opponent response nor deeper gain is proved forced."
+      },
+      "motif": {
+        "kind": "fork-geometry",
+        "ply": 2,
+        "san": "Nf4+",
+        "side": "black",
+        "attacker": {
+          "square": "f4",
+          "piece": "n"
+        },
+        "targets": [
+          {
+            "square": "d3",
+            "piece": "q"
+          },
+          {
+            "square": "e2",
+            "piece": "k"
+          }
+        ],
+        "shownTargetCapture": {
+          "ply": 4,
+          "san": "Nxd3",
+          "from": "f4",
+          "to": "d3",
+          "originalTarget": "d3",
+          "captured": "q",
+          "actorMaterialChangeSinceRootCp": 900,
+          "immediateLegalRecaptureCount": 1,
+          "recaptureExamples": [
+            "Kxd3"
+          ],
+          "terminalAfterCapture": null
+        }
+      },
+      "expectedControl": {
+        "branch": "played",
+        "kind": "fork-geometry",
+        "capture": "Nxd3",
+        "recapture": "Kxd3"
+      }
+    },
+    {
+      "id": "missed-king-skewer",
+      "source": "OpenChess hand-constructed legal control; recorded result is an exercise boundary, not player evidence.",
+      "fen": "4q3/8/4k3/8/8/8/8/R6K w - - 0 1",
+      "pgn": "[SetUp \"1\"]\n[FEN \"4q3/8/4k3/8/8/8/8/R6K w - - 0 1\"]\n[Result \"0-1\"]\n\n1. Rb1 0-1",
+      "engine": "Stockfish 19",
+      "requestedNodes": 12000,
+      "wallMs": 343,
+      "resultBytes": 15707,
+      "category": "blunder",
+      "expectedScoreLoss": 0.509,
+      "lineSource": "retained-scoring-frame-lines",
+      "depth": {
+        "played": 10,
+        "alternative": 10
+      },
+      "played": {
+        "san": [
+          "Rb1",
+          "Qh5+",
+          "Kg2",
+          "Qg6+",
+          "Kf1",
+          "Qf5+"
+        ],
+        "nominalChangeCp": 0,
+        "recaptureSequences": []
+      },
+      "alternative": {
+        "san": [
+          "Re1+",
+          "Kd7",
+          "Rxe8",
+          "Kxe8"
+        ],
+        "nominalChangeCp": 400
+      },
+      "matchedPrefix": {
+        "matchedPlies": 4,
+        "playedNominalChangeCp": 0,
+        "alternativeNominalChangeCp": 400,
+        "nominalDifferenceCp": 400,
+        "expectedScoreLoss": 0.509,
+        "materialContrast": "The alternative retains or wins more nominal material at the same shown ply horizon, alongside an observed engine expected-score gap.",
+        "tacticalContrast": {
+          "alternativeMoverEvents": [
+            {
+              "kind": "king-skewer-geometry",
+              "ply": 1,
+              "san": "Re1+",
+              "capturePly": 3,
+              "captureSan": "Rxe8"
+            }
+          ],
+          "playedOpponentEvents": [],
+          "basis": "Subsequent captures of the original geometric targets appear within the matched line horizon; this supports discussion of the candidate and reply, not a forced tactic or the player’s intent."
+        },
+        "basis": "Matched line prefix only, mover perspective. Material is nominal, not an evaluation; neither shown opponent response nor deeper gain is proved forced."
+      },
+      "motif": {
+        "kind": "king-skewer-geometry",
+        "ply": 1,
+        "san": "Re1+",
+        "side": "white",
+        "attacker": {
+          "square": "e1",
+          "piece": "r"
+        },
+        "front": {
+          "square": "e6",
+          "piece": "k"
+        },
+        "behind": {
+          "square": "e8",
+          "piece": "q"
+        },
+        "shownTargetCapture": {
+          "ply": 3,
+          "san": "Rxe8",
+          "from": "e1",
+          "to": "e8",
+          "originalTarget": "e8",
+          "captured": "q",
+          "actorMaterialChangeSinceRootCp": 900,
+          "immediateLegalRecaptureCount": 1,
+          "recaptureExamples": [
+            "Kxe8"
+          ],
+          "terminalAfterCapture": null
+        }
+      },
+      "expectedControl": {
+        "branch": "alternative",
+        "kind": "king-skewer-geometry",
+        "capture": "Rxe8"
+      }
+    },
+    {
+      "id": "discovered-attack-not-profit",
+      "source": "OpenChess hand-constructed legal control; recorded result is an exercise boundary, not player evidence.",
+      "fen": "4k3/8/8/3q4/8/3N4/7K/3R4 w - - 0 1",
+      "pgn": "[SetUp \"1\"]\n[FEN \"4k3/8/8/3q4/8/3N4/7K/3R4 w - - 0 1\"]\n[Result \"0-1\"]\n\n1. Nf4 Qxd1 0-1",
+      "engine": "Stockfish 19",
+      "requestedNodes": 12000,
+      "wallMs": 457,
+      "resultBytes": 13228,
+      "category": "blunder",
+      "expectedScoreLoss": 0.4975,
+      "lineSource": "retained-scoring-frame-lines",
+      "depth": {
+        "played": 10,
+        "alternative": 10
+      },
+      "played": {
+        "san": [
+          "Nf4",
+          "Qxd1",
+          "Kg2"
+        ],
+        "nominalChangeCp": -500,
+        "recaptureSequences": []
+      },
+      "alternative": {
+        "san": [
+          "Nf2",
+          "Qg5",
+          "Rd3",
+          "Qh5+",
+          "Rh3",
+          "Qc5"
+        ],
+        "nominalChangeCp": 0
+      },
+      "matchedPrefix": {
+        "matchedPlies": 3,
+        "playedNominalChangeCp": -500,
+        "alternativeNominalChangeCp": 0,
+        "nominalDifferenceCp": 500,
+        "expectedScoreLoss": 0.4975,
+        "materialContrast": "The alternative retains or wins more nominal material at the same shown ply horizon, alongside an observed engine expected-score gap.",
+        "basis": "Matched line prefix only, mover perspective. Material is nominal, not an evaluation; neither shown opponent response nor deeper gain is proved forced."
+      },
+      "motif": {
+        "kind": "discovered-attack-geometry",
+        "ply": 1,
+        "san": "Nf4",
+        "side": "white",
+        "attacker": {
+          "square": "d1",
+          "piece": "r"
+        },
+        "target": {
+          "square": "d5",
+          "piece": "q"
+        },
+        "vacated": "d3"
+      },
+      "expectedControl": {
+        "branch": "played",
+        "kind": "discovered-attack-geometry",
+        "capture": null,
+        "negativeMaterial": true
+      }
+    }
+  ]
+}

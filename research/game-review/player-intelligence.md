@@ -244,3 +244,128 @@ advantage-conversion evidence, Wrapped sample label, pedagogical suggestion
 and profile/ledger migration. The combined focused suite now passes 52 of 53
 tests; the one managed Unix-domain-listener skip is unchanged. The migration
 and stale report-attachment assertions were rerun separately (8/8).
+
+### Recurring mistakes, clock-sensitive conversion and longitudinal evidence
+
+Subsequent implementation on the integrated candidate extends the private
+position ledger to evidence version 3. All sampled legal decisions can now
+record the actual short, same-square capture/recapture sequence initiated by
+the player's move. The ledger preserves the nominal before/after material
+change and marks chains truncated at six plies. Separately, when a bounded
+measured loss or mate error justifies inspection, it records geometry in the
+actual opponent reply, such as a fork, pin or discovered check. A geometric
+pattern is not a forced tactic, and a loss coincident with an exchange does
+not prove the exchange caused it. The helper replays the archived completed
+game before accepting a v3 exchange/reply fact. Earlier v1/v2 rows retain
+their legitimate observations; played-pattern coverage is unknown until
+a compatible measurement enriches the row, rather than zero opportunities.
+
+The investigation distinguishes:
+
+- Distinct completed games with an observed capture/recapture start and
+  a measured loss or mate error at that sampled starting decision; whether
+  the short executed chain also had negative nominal material change.
+- Distinct games with opponent-reply geometry after selectively checked
+  errors; separately from geometry in better hypothetical engine lines.
+- Below, equal-or-above, and unknown pre-move clocks. For each category,
+  favorable exact bounded root estimates (+200cp or positive mate),
+  corresponding actual played root estimates, moves crossing to nonpositive
+  (<=0cp or negative mate), eventual completed-game losses, and explicit
+  flags. A favorable root is not a mathematically forced win, and clock
+  associations do not identify the player's internal reasoning or prove a
+  causal time-pressure effect. A game can contain positions in multiple
+  clock bands.
+- Specific reviewed-position references for each prioritized pattern.
+  The assistant can inspect the actual FEN, played legal move, observed
+  replay facts and bounded scores; if using the position for training, hide
+  those review facts until the player attempts the goal. Public source
+  links are constructed only from recognized public provider IDs, never
+  from arbitrary PGN URLs.
+- Opening results compared with other named openings in the same selected
+  color/source/time/rated pool, with no inferred causal opening ranking.
+  Opening group engine evidence can include its sampled opening phase.
+- Earliest three versus latest three observed calendar months within the
+  selected pool and date scope, independent of visible group pagination.
+  At least six distinct months are needed; month gaps and filtered partial
+  months remain possible. Score trends, mean reported pre-game ratings and
+  rated opponent-relative baseline differences are descriptive, not
+  causal skill progression. Matching engine/search-budget samples in each
+  window can be compared in the selected phase; mismatched or absent
+  profiles abstain from a delta. These are not matched position sets.
+
+Actual native controlled verification, Stockfish 19 (Dec 18):
+- Two legal completed controls selected Qxd5+ followed by Rxd5; actual
+  nominal mover balance dropped 800cp in that observed exchange. Their
+  measured root and played comparisons lost a favorable estimate. One
+  pre-move clock was 30s, the other exactly 60s, correctly in different
+  buckets. A balanced queen exchange has zero nominal change, and the
+  analogous black control is mover-relative, not White-relative.
+- Two separate legal completed controls yielded an Nf3+ opponent fork
+  following a measured error. The 16,000-node genuine samples yielded
+  recurring observed fork and exchange game counts, exact position review
+  references and grounded practice suggestions. Deliberate alteration of
+  exchange material sign or opponent geometry was rejected by the helper.
+- Six chronological controlled games (three Qxd5+ loss decisions, three
+  Qf4+ best decisions in the same low-material position). At 16,000 nodes
+  the selected earlier window had 100% and recent window 0% large sampled
+  loss, a descriptive -100pp. A separate 8,000-node earlier-only profile
+  correctly has no delta. This proves the pipeline on controls, not that
+  arbitrary human players will improve by this amount.
+- One independent bounded real public Lichess API request, four completed
+  games from a publicly accessible test username, 136 player moves and
+  132 observable pre-move clocks. Real Stockfish 19 at 4,000 nodes
+  measured 12 decisions across four games. All 12 have v3 replay-pattern
+  coverage. This particular sampled set had no capture/recapture starts
+  and zero replies selected for error-based motif inspection. Therefore it
+  supplies no positive recurring weakness claim. Favorable paired
+  decisions: one below 60s, five at-or-above; zero crossed to nonpositive.
+  The temporary selected public-game cache was erased. The username and
+  aggregate evidence are for qualification only, not a personal diagnosis.
+
+Independent dense query-scale test (synthetic measurement values, **not**
+engine output): 20,000 legal controlled completed-game PGNs, one deliberately
+generated storage fixture decision per game. A temporary archive was
+populated without provider requests; separate native tests above establish
+chess correctness. The independent ledger oracle confirmed 10,000 exchange
+error games, 5,000 actual-fork fixture games and 5,000 favorable-to-nonpositive
+fixture moves in each clock category. Actual run: 48.876s local ingestion,
+86ms synthetic ledger write, all-pattern query 748ms/24,876 bytes, endgame
+query 495ms/24,536 bytes (15,000 measured games; 20,000 whole-game denominator),
+initial monthly progress view 574ms/26,140 bytes, single-profile aggregate
+294ms, DB 33,718,272 bytes, process RSS 279,199,744 bytes including the
+benchmark fixture array. The later phase-specific window join was qualified
+on real native controls, not timed in that initial scale run. The benchmark
+script now exercises the integrated query path if repeated. No claim of
+production capacity, actual tactical rates or player performance.
+
+Reproduce:
+
+```sh
+OPENCHESS_TEST_STOCKFISH=/path/to/stockfish node --test test/career-patterns.test.mjs
+node scripts/benchmark-career-patterns.mjs
+# Optional explicitly bounded real public-source check (results change):
+OPENCHESS_TEST_STOCKFISH=/path/to/stockfish node scripts/qualify-career-pattern-public.mjs DrNykterstein
+```
+
+Focused combined regression on the integrated candidate: 58 of 59 tests
+passed; the single managed Unix-domain-listener qualification remained
+skipped. Native v3 migration, replay facts and calendar acceptance were
+also run separately. No deployment, private-account access or spend.
+
+#### Resource-query trust boundary
+
+A PGN Opening or ECO header can contain arbitrary source text, including
+private or misleading content. The local statistical report preserves the
+source label as display data, but the coaching recommendation never emits
+that raw label as an external search query. An opening-specific query may use
+only an exact name from the checksum-verified bundled opening reference,
+corroborated by up to two selected representative standard-start legal
+replays (a recognized named family is also acceptable). Ambiguous
+ECO-only labels, mismatches, custom-FEN positions, and unverified names
+fall back to a fixed generic opening-preparation query without the raw
+label. This is representative corroboration, not proof that all source
+labels in the group are correct. Search guidance explicitly excludes raw
+PGN metadata, usernames, game IDs and arbitrary private text. Controlled
+tests verified a malicious private-string header and a false Sicilian
+label both use the generic fallback, while the correct Italian Game
+replay obtains the pinned canonical name.
