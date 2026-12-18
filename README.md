@@ -67,6 +67,25 @@ You can stay in the conversation, ask about a move, or request a board, graph or
 replay when it helps. No separate OpenChess account is required for basic
 anonymous use.
 
+### See it in action
+
+<p align="center">
+  <a href="assets/readme/game-performance.png"><img src="assets/readme/game-performance.png" width="300" alt="An anonymous OpenChess game-performance card showing independently estimated accuracy and move classifications"></a><br>
+  <sub>Shareable card from an actual completed public Lichess game. Identity hidden; accuracy is OpenChess's independent, sample-based estimate.</sub>
+</p>
+
+<details>
+<summary><strong>See a guided practice exercise from a missed defense</strong></summary>
+
+<p align="center">
+  <a href="assets/readme/review-practice.png"><img src="assets/readme/review-practice.png" width="360" alt="An interactive chess lesson showing a verified defensive correction on the board"></a><br>
+  <sub>Actual local practice interface, using a controlled completed-game exercise and verified correction.</sub>
+</p>
+
+</details>
+
+[About these examples](assets/readme/SCREENSHOTS.md) · Both were rendered locally; appearance inside an AI assistant depends on its interface support.
+
 ## Try asking
 
 > I've never played chess before. Teach me the basics, one move at a time.

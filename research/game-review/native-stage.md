@@ -217,3 +217,36 @@ This is a controlled same-game latency observation, not a hosted SLA or
 production deployment. CPU contention, provider timing, admissions and
 cache state mean the measured ratio need not generalize. Independent local
 native replay-equivalence evidence is in `replay-reuse.md`.
+
+## Real ARM Unix history transport with migrated synthetic archive
+
+Exact candidate `cec830cbb0e2e40b12ce0d34b5ee2989d25565a9` (tree
+`012ceaf026a62fd4eeac7fa259e400002f9ed238`) ran the committed private
+`scripts/qualify-archive-unix-stage.mjs` on the existing ARM pilot. The
+native Unix socket used actual mode 0660 and the real MCP HTTP client,
+server, history bridge, versioned archive and style admission. Provider
+responses exclusively came from a local, explicitly synthetic pre-fix
+SQLite fixture, not real accounts or public HTTP traffic. The existing
+live-source Lichess traversal evidence is separate.
+
+- On opening the legacy archive, 100 retained rows remained readable,
+  complete was false and zero were confirmed under corrected traversal.
+  A separate formerly complete 15-game archive also became incomplete.
+- Explicit style focus sampled 24 games/48 roots, with no automatic UI.
+  A second archive was refused by the real socket admission and received
+  a typed 10-second retry through actual MCP; ordinary report returned
+  all 15 retained games, then style successfully retried once the interval
+  expired.
+- Actual MCP resume reconciled the old 100-row archive to 111 eligible
+  fixture games, with a committed terminal page and complete traversal.
+  Two local synthetic provider page calls, no live provider path invoked.
+- Both formerly sandbox-skipped Unix socket tests ran and passed, no
+  skips. Combined process peak 77,606,912 bytes under existing 400 MiB /
+  60% CPU cap; zero max-bound, OOM, kill or socket throttle events. Stage
+  finished in 25.889s including installation and teardown; existing
+  stable Caddy, consumer and history helper all remained active.
+
+[Native receipt](evidence/native-unix-archive-stage.json). This is actual
+ARM and Unix-domain transport qualification with a simulated data source,
+not live provider or named consumer-app behavior, and not an endpoint
+upgrade. No new resources or spending.
