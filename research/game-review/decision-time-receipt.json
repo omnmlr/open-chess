@@ -8,7 +8,7 @@
   "selectedGameKeysSha256": "98418ff2f8fa856b720012bdd7d9115ee0b15b6f7c11099564327bb885907bf4",
   "sourceGames": 48,
   "gameSides": 96,
-  "processingWallMs": 1362.9326609999998,
+  "processingWallMs": 1318.182104,
   "realClockCoverage": {
     "sampledRoots": 1142,
     "measuredElapsedRoots": 1096,
@@ -1362,5 +1362,192 @@
     "returned": 12,
     "omittedQualified": 17,
     "minimumDistinctGames": 3
+  },
+  "compositePrivateArchive": {
+    "scope": "Anonymized composite legal replay workload, not an individual career; local PGN source, no engine/provider call.",
+    "timing": {
+      "overview": {
+        "medianWallMs": 2.3267359999999826,
+        "medianNodeCpuMs": 2.3975,
+        "wallRangeMs": [
+          1.8684619999999086,
+          5.116309999999885
+        ]
+      },
+      "decision-time": {
+        "medianWallMs": 363.25192049999987,
+        "medianNodeCpuMs": 376.2745,
+        "wallRangeMs": [
+          351.86528,
+          388.15945999999985
+        ]
+      }
+    },
+    "runs": [
+      {
+        "trial": 1,
+        "focus": "overview",
+        "wallMs": 5.116309999999885,
+        "nodeCpuMs": 5.107,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      },
+      {
+        "trial": 1,
+        "focus": "decision-time",
+        "wallMs": 388.15945999999985,
+        "nodeCpuMs": 408.073,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 2,
+        "focus": "decision-time",
+        "wallMs": 369.582801,
+        "nodeCpuMs": 380.463,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 2,
+        "focus": "overview",
+        "wallMs": 2.371266999999989,
+        "nodeCpuMs": 2.509,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      },
+      {
+        "trial": 3,
+        "focus": "overview",
+        "wallMs": 1.8684619999999086,
+        "nodeCpuMs": 1.869,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      },
+      {
+        "trial": 3,
+        "focus": "decision-time",
+        "wallMs": 356.9210399999997,
+        "nodeCpuMs": 372.086,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 4,
+        "focus": "decision-time",
+        "wallMs": 351.86528,
+        "nodeCpuMs": 354.277,
+        "responseBytes": 33274,
+        "selectedGames": 24,
+        "coverage": {
+          "selectedGames": 24,
+          "selectedOwnMoves": 630,
+          "requestedSampleGames": 24,
+          "replayedSampleGames": 24,
+          "rejectedSampleGames": 0,
+          "eligibleRootsWithinReplayedGames": 630,
+          "sampledRoots": 286,
+          "gamesWithSampledRoots": 24,
+          "measuredElapsedRoots": 275,
+          "gamesWithMeasuredElapsed": 24,
+          "indexedBudgetRoots": 275,
+          "missingElapsedRoots": 11,
+          "elapsedCoveragePercentage": 96.15,
+          "missingReasons": {
+            "no-adjacent-same-color-clock": 11
+          },
+          "replayPlies": 1245,
+          "gameSampleCap": 24,
+          "rootCapPerGame": 12,
+          "replayPlyCap": 3000,
+          "selection": "Evenly spaced chronological filtered archive game ranks, then evenly spaced eligible own move ranks; not exhaustive, random or a representative estimate.",
+          "initialGameSample": 24,
+          "gameRanksThinned": 0
+        }
+      },
+      {
+        "trial": 4,
+        "focus": "overview",
+        "wallMs": 2.2822049999999763,
+        "nodeCpuMs": 2.286,
+        "responseBytes": 5987,
+        "selectedGames": 24
+      }
+    ]
   }
 }

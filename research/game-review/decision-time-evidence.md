@@ -172,14 +172,19 @@ controls as a causal comparison, or turn these numbers into a benchmark
 threshold for users. The [receipt](decision-time-receipt.json) includes the
 full bounded context output, digests and omissions.
 
-**Pre-reset actual local runtime check (original raw timing receipt lost):** a temporary anonymized composite of 24 source
+**Actual local runtime check, then exact recovery repeat:** a temporary anonymized composite of 24 source
 games (not one real subject) preserved actual legal moves and clock comments
 while replacing participant names and assigning PGN provenance. Using the
 actual private indexed archive query, 275/286 sampled roots had usable elapsed
 clock evidence (630 own moves in the selected records, 1,245 replayed plies).
-Four alternating overview/decision-time queries: median wall 2.81 ms / 501.83
-ms, decision-time range 478.52–550.09 ms; first decision-time response 33,274
-bytes. Local CPU and timing are not ARM hosted latency guarantees. This cost
+Four alternating overview/decision-time queries before the reset: median wall
+2.81 ms / 501.83 ms, decision-time range 478.52–550.09 ms; first decision-time
+response 33,274 bytes. The exact recovered source and reconstructed workflow
+again returned 24 games, 630 own moves, 1,245 replayed plies, 286 roots,
+275 measured intervals and 33,274 response bytes. Four new alternating
+queries measured overview median 2.327 ms, decision-time median 363.252 ms
+(range 351.865–388.159 ms), now included in the committed receipt. Timing
+varies with shared CPU; neither run is an ARM hosted latency guarantee. This cost
 is the reason the focus is explicit, bounded and not automatic.
 
 ## Admission and qualification
