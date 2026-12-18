@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {once} from 'node:events';
+import {Chess} from 'chess.js';
 import {registerHooks} from 'node:module';
 import {tmpdir} from 'node:os';
 import {join,isAbsolute} from 'node:path';
@@ -20,6 +21,8 @@ const enginePath=process.env.OPENCHESS_STOCKFISH;
 assert.ok(process.platform==='linux'&&[1,2,5,10,20].includes(participants)&&
   ['healthy','rate-limit','timeout','reconnect'].includes(scenario)&&Number.isInteger(offset)&&offset>=0&&offset<8&&isAbsolute(enginePath??''),
   'Usage: OPENCHESS_STOCKFISH=/trusted/stockfish node scripts/benchmark-consumer-mixed-fixtures.mjs 1|2|5|10|20 healthy|rate-limit|timeout|reconnect [0..7 route offset]');
+assert.ok(scenario!=='timeout'||(participants===1&&offset===2),
+  'Timeout qualification requires a single short game lookup: 1 timeout 2.');
 const clk=Number(execFileSync('getconf',['CLK_TCK'],{encoding:'utf8'}));
 const fixtureDate=Date.UTC(2020,0,1);
 const mateFen='r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 4';
@@ -36,24 +39,28 @@ function usage(){
     read('/proc/'+id+'/status')?.match(/^PPid:\s+(\d+)/m)?.[1]===String(process.pid)):
     listed.split(/\s+/).filter(x=>/^\d+$/.test(x));
   return {rss:kb(process.pid)+children.reduce((n,id)=>n+kb(id),0),subprocesses:children.length,
+    stockfishChildren:children.filter(id=>/^Name:\s+stockfish/i.test(read('/proc/'+id+'/status')??'')).length,
     parent:(Number(parent[11])+Number(parent[12]))/clk,
     reaped:(Number(parent[13])+Number(parent[14]))/clk};
 }
 
-let providerCalls=0, providerActive=0, peakProvider=0, faultUsed=false;
+let providerCalls=0, providerActive=0, peakProvider=0, faultUsed=false, providerTimeoutAborted=false, fixtureViolations=0;
 async function fixtures(url,{method,signal}={}){
-  const u=new URL(url);
-  assert.equal(method,'GET');
+  let u;try{u=new URL(url);}catch{fixtureViolations++;throw Error('Unexpected fixture URL');}
   const chess=/^\/pub\/player\/(test[a-z]+)\/games\/(archives|2020\/01)$/u.exec(u.pathname);
   const lichess=/^\/api\/games\/user\/(test[a-z]+)$/u.exec(u.pathname);
-  assert.ok((u.origin==='https://api.chess.com'&&chess)||(u.origin==='https://lichess.org'&&lichess),
-    'No provider network or unexpected fixture pathname permitted');
+  if(method!=='GET'||!((u.origin==='https://api.chess.com'&&chess)||(u.origin==='https://lichess.org'&&lichess))){
+    fixtureViolations++;throw Error('No provider network or unexpected fixture pathname permitted');
+  }
   providerCalls++; providerActive++; peakProvider=Math.max(providerActive,peakProvider);
   try{
     if(!faultUsed){
       faultUsed=true;
       if(scenario==='rate-limit')return new Response(null,{status:429,headers:{'retry-after':'60'}});
-      if(scenario==='timeout')await sleep(60_000,undefined,{signal});
+      if(scenario==='timeout'){
+        try{await sleep(60_000,undefined,{signal});}
+        catch(error){providerTimeoutAborted=signal?.aborted===true;throw error;}
+      }
     }
     await sleep(65,undefined,{signal});
     if(chess){
@@ -100,12 +107,24 @@ async function loadHelper(){
 }
 let helper, consumer, extension, archive, timer, serial=0;
 const started=performance.now();
-const stats={}; let peakRss=0,peakEngine=0;
-function sample(){const a=usage();peakRss=Math.max(peakRss,a.rss);peakEngine=Math.max(peakEngine,a.subprocesses);}
+const stats={}; let peakRss=0,peakDirectChildren=0,peakStockfishChildren=0;
+function sample(){const a=usage();peakRss=Math.max(peakRss,a.rss);peakDirectChildren=Math.max(peakDirectChildren,a.subprocesses);peakStockfishChildren=Math.max(peakStockfishChildren,a.stockfishChildren);}
 function measure(tool,start,classification){
-  const r=stats[tool]??={elapsed:[],outcomes:{}};
-  r.elapsed.push(performance.now()-start);
+  const r=stats[tool]??={elapsed:{},outcomes:{}};
+  (r.elapsed[classification]??=[]).push(performance.now()-start);
   r.outcomes[classification]=(r.outcomes[classification]??0)+1;
+}
+function hasVerifiedEngineLine(result,tool){
+  if(!/Stockfish/i.test(result.engine??'')||!result.coverage?.analyzedPlies?.length||
+      (tool==='review_completed_game'&&result.coverage.plies!==8))return false;
+  return Array.isArray(result.positions)&&result.positions.some(row=>{
+    if(typeof row.fen!=='string'||!Array.isArray(row.variation)||row.variation.length===0)return false;
+    try{
+      const board=new Chess(row.fen);
+      for(const san of row.variation)if(!board.move(san,{strict:true}))return false;
+      return true;
+    }catch{return false;}
+  });
 }
 const jobs=[
   ['start_full_chess_history',{platform:'chess.com',username:'testlarge',permitted:true},'get_full_chess_history_status','archive'],
@@ -159,7 +178,7 @@ try{
         const result=await call('advance_learning',{session:first.session,action:'move',move:'g2g3'});
         return {kind,terminal:result?.feedback?.legal&&result.feedback.correct?'exercise-verified':'exercise-not-graded',ms:performance.now()-begin};
       }
-      const terminal=kind==='engine'&&/Stockfish/i.test(first.engine??'')?'engine-complete':kind==='light'?'reply':kind==='personal-practice'?(first.kind==='personal-practice-unavailable'?'no-supported-exercise':'exercise-reply'):'unverified-engine';
+      const terminal=kind==='engine'&&hasVerifiedEngineLine(first,tool)?'engine-complete':kind==='light'?'reply':kind==='personal-practice'?(first.kind==='personal-practice-unavailable'?'no-supported-exercise':'exercise-reply'):'unverified-engine';
       return {kind,terminal,ms:performance.now()-begin};
     }
     let response=first, token=response.jobToken;
@@ -169,18 +188,27 @@ try{
     }
     const terminal=response.status??response.jobStatus??(response.complete?'complete':'no-token');
     const imported=response.imported??response.coverage?.eligibleGames??null;
-    if(kind!=='game'&&terminal==='complete')assert.ok(Number.isInteger(imported)&&imported>0,'Archive/quick result must contain completed games');
+    if(terminal==='complete'){
+      if(kind==='game')assert.deepEqual([response.game?.platform,response.game?.sourceId,response.game?.totalPlies],
+        ['chess.com','live/1',8],'Completed game must be the requested exact legally replayed fixture.');
+      else assert.equal(imported,kind==='quick'?args.latestLimit:size(args.username),'History must contain the expected completed fixture cohort.');
+    }
     return {kind,terminal,imported,ms:performance.now()-begin};
   }));
+  assert.equal(fixtureViolations,0,'The injected provider refused an unexpected route or HTTP method.');
+  if(scenario==='timeout')assert.deepEqual([providerCalls,faultUsed,providerTimeoutAborted,journeys[0]?.terminal],
+    [1,true,true,'timed-out'],'Expected induced provider abort and a terminal game timeout; do not report an unexercised fault.');
   sample();const after=usage();
   for(const r of Object.values(stats)){
-    r.elapsed.sort((a,b)=>a-b);const at=p=>Math.round(r.elapsed[Math.ceil(r.elapsed.length*p)-1]);
-    r.latency={p50Ms:at(.5),p95Ms:at(.95),p99Ms:at(.99)};delete r.elapsed;
+    r.latencyByOutcome=Object.fromEntries(Object.entries(r.elapsed).map(([outcome,values])=>{
+      values.sort((a,b)=>a-b);const at=p=>Math.round(values[Math.ceil(values.length*p)-1]);
+      return [outcome,{samples:values.length,p50Ms:at(.5),p95Ms:at(.95),p99Ms:at(.99)}];
+    }));delete r.elapsed;
   }
   console.log(JSON.stringify({participants,scenario,fixtures:true,logicalClientWorkflows:participants,authenticatedUsers:false,helperTransport:tcpBridge?'loopback-tcp-test-substitution':'unix-socket',routeOffset:offset,elapsedMs:Math.round(performance.now()-started),
-    providerCalls,peakProvider,peakSumRssMiB:Math.round(peakRss/1024),peakEngine,
+    providerCalls,peakProvider,providerTimeoutAborted,sampledProcessAndDirectChildrenSumRssMiB:Math.round(peakRss/1024),peakDirectChildren,peakStockfishChildren,
     parentCpuSeconds:after.parent-before.parent,reapedChildCpuSeconds:after.reaped-before.reaped,
-    cgroup:{memoryMax:read('/sys/fs/cgroup/memory.max'),cpuMax:read('/sys/fs/cgroup/cpu.max')},
+    cgroupMountRoot:{memoryMax:read('/sys/fs/cgroup/memory.max'),cpuMax:read('/sys/fs/cgroup/cpu.max'),processMembership:read('/proc/self/cgroup')},
     stats,journeys:journeys.map(x=>({...x,ms:Math.round(x.ms)}))},null,2));
 }finally{
   clearInterval(timer);if(!consumer)extension?.close();
