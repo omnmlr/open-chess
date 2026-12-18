@@ -12,10 +12,9 @@ learn together and shape friendly challenges and tournaments.
 
 <!-- Release owner: add the verified community invite above when supplied. -->
 
-<p align="center">
-  <a href="https://drive.google.com/file/d/1RbuwgL3J8OhGIlKJceOAE4YP2z841Cz7/view?usp=drivesdk"><strong>▶ Watch the OpenChess launch film</strong></a><br>
-  <sub>56 seconds · 1080p</sub>
-</p>
+[![Watch the OpenChess launch film](assets/readme/launch-preview.jpg)](assets/readme/launch-film.mp4)
+
+**[Watch the launch film](assets/readme/launch-film.mp4)** · [Download MP4](https://raw.githubusercontent.com/omnmlr/open-chess/main/assets/readme/launch-film.mp4) · 56 seconds · 1080p
 
 ---
 
