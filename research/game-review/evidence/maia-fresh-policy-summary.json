@@ -1,0 +1,292 @@
+{
+  "kind": "maia-fresh-policy-independent-summary-v1",
+  "selectionSha256": "e7e78ccacdeca8ff93d5ab06bf50ed008a1f01972616d87afd4a40ec44c63d21",
+  "measuredSha256": "07d38a0b1f3f9f36dd4950f25eb4818a861765e5b830c3fb1ebc9d28aa1450c3",
+  "stockfishSha256": "ec7e597e66e399e43449ec0afe7c87e506f11906701cf409c0cd601de9073354",
+  "overall": {
+    "n": 32,
+    "actualRating": {
+      "n": 32,
+      "top1": 19,
+      "top3": 26,
+      "top5": 29,
+      "top1ObservedWilson95": [
+        0.42260024875382873,
+        0.7448036515733456
+      ],
+      "meanNll": 1.4458868769692015,
+      "meanObservedProbability": 0.4487533629381891,
+      "meanNormalizedEntropy": 0.38036497940912545,
+      "meanStockfishCandidateProbability": 0.4004653612066519
+    },
+    "fixed1500": {
+      "n": 32,
+      "top1": 19,
+      "top3": 26,
+      "top5": 30,
+      "top1ObservedWilson95": [
+        0.42260024875382873,
+        0.7448036515733456
+      ],
+      "meanNll": 1.4299625016649216,
+      "meanObservedProbability": 0.44015846371795947,
+      "meanNormalizedEntropy": 0.40905782553490244,
+      "meanStockfishCandidateProbability": 0.3712993233789448
+    },
+    "uniform": {
+      "meanNll": 3.412299611365433,
+      "meanObservedProbability": 0.044051320142248766
+    },
+    "meanFixedMinusActualNll": -0.015924375304279884,
+    "actualLowerNll": 19,
+    "fixedLowerNll": 13,
+    "tiedNll": 0,
+    "stockfish": {
+      "singlePvTop1": 14,
+      "singlePvTop1ObservedWilson95": [
+        0.2816533111504036,
+        0.6067440886314801
+      ],
+      "multiPvTop3": 23,
+      "multiPvTop5": 25,
+      "singlePvBoundedSearches": 17,
+      "multiPvBoundedSearches": 5
+    },
+    "maiaOnlyMatches": 8,
+    "stockfishOnlyMatches": 3
+  },
+  "byBand": [
+    {
+      "min": 1000,
+      "max": 1399,
+      "n": 8,
+      "actualRating": {
+        "n": 8,
+        "top1": 4,
+        "top3": 6,
+        "top5": 8,
+        "top1ObservedWilson95": [
+          0.21521606221387757,
+          0.7847839377861224
+        ],
+        "meanNll": 1.1109432028439479,
+        "meanObservedProbability": 0.5415875703386582,
+        "meanNormalizedEntropy": 0.2621446766244674,
+        "meanStockfishCandidateProbability": 0.6234355461015006
+      },
+      "fixed1500": {
+        "n": 8,
+        "top1": 4,
+        "top3": 6,
+        "top5": 8,
+        "top1ObservedWilson95": [
+          0.21521606221387757,
+          0.7847839377861224
+        ],
+        "meanNll": 1.1057131328175032,
+        "meanObservedProbability": 0.5521094884800899,
+        "meanNormalizedEntropy": 0.2627146774731885,
+        "meanStockfishCandidateProbability": 0.6145326898594851
+      },
+      "uniform": {
+        "meanNll": 3.352394967189404,
+        "meanObservedProbability": 0.04931220908819001
+      },
+      "meanFixedMinusActualNll": -0.0052300700264447456,
+      "actualLowerNll": 3,
+      "fixedLowerNll": 5,
+      "tiedNll": 0,
+      "stockfish": {
+        "singlePvTop1": 3,
+        "singlePvTop1ObservedWilson95": [
+          0.13684428582359742,
+          0.6942576053973727
+        ],
+        "multiPvTop3": 7,
+        "multiPvTop5": 7,
+        "singlePvBoundedSearches": 4,
+        "multiPvBoundedSearches": 1
+      },
+      "maiaOnlyMatches": 1,
+      "stockfishOnlyMatches": 0
+    },
+    {
+      "min": 1400,
+      "max": 1699,
+      "n": 8,
+      "actualRating": {
+        "n": 8,
+        "top1": 5,
+        "top3": 6,
+        "top5": 6,
+        "top1ObservedWilson95": [
+          0.30574239460262737,
+          0.8631557141764026
+        ],
+        "meanNll": 1.424831425994786,
+        "meanObservedProbability": 0.397484294723547,
+        "meanNormalizedEntropy": 0.4613642858178455,
+        "meanStockfishCandidateProbability": 0.23764546159482453
+      },
+      "fixed1500": {
+        "n": 8,
+        "top1": 5,
+        "top3": 6,
+        "top5": 7,
+        "top1ObservedWilson95": [
+          0.30574239460262737,
+          0.8631557141764026
+        ],
+        "meanNll": 1.4354724586068281,
+        "meanObservedProbability": 0.3915431748796968,
+        "meanNormalizedEntropy": 0.47029618679995927,
+        "meanStockfishCandidateProbability": 0.2345391400058035
+      },
+      "uniform": {
+        "meanNll": 3.531960694315062,
+        "meanObservedProbability": 0.029775389274363278
+      },
+      "meanFixedMinusActualNll": 0.010641032612042266,
+      "actualLowerNll": 6,
+      "fixedLowerNll": 2,
+      "tiedNll": 0,
+      "stockfish": {
+        "singlePvTop1": 4,
+        "singlePvTop1ObservedWilson95": [
+          0.21521606221387757,
+          0.7847839377861224
+        ],
+        "multiPvTop3": 5,
+        "multiPvTop5": 7,
+        "singlePvBoundedSearches": 4,
+        "multiPvBoundedSearches": 2
+      },
+      "maiaOnlyMatches": 3,
+      "stockfishOnlyMatches": 2
+    },
+    {
+      "min": 1700,
+      "max": 1999,
+      "n": 8,
+      "actualRating": {
+        "n": 8,
+        "top1": 5,
+        "top3": 6,
+        "top5": 7,
+        "top1ObservedWilson95": [
+          0.30574239460262737,
+          0.8631557141764026
+        ],
+        "meanNll": 2.370649883972931,
+        "meanObservedProbability": 0.3394211835599289,
+        "meanNormalizedEntropy": 0.4529852637170305,
+        "meanStockfishCandidateProbability": 0.3294915611529549
+      },
+      "fixed1500": {
+        "n": 8,
+        "top1": 5,
+        "top3": 6,
+        "top5": 7,
+        "top1ObservedWilson95": [
+          0.30574239460262737,
+          0.8631557141764026
+        ],
+        "meanNll": 2.2448332130605846,
+        "meanObservedProbability": 0.3098271292818395,
+        "meanNormalizedEntropy": 0.5076509920000603,
+        "meanStockfishCandidateProbability": 0.287710206054584
+      },
+      "uniform": {
+        "meanNll": 3.564706614228518,
+        "meanObservedProbability": 0.028803542948279786
+      },
+      "meanFixedMinusActualNll": -0.12581667091234708,
+      "actualLowerNll": 5,
+      "fixedLowerNll": 3,
+      "tiedNll": 0,
+      "stockfish": {
+        "singlePvTop1": 3,
+        "singlePvTop1ObservedWilson95": [
+          0.13684428582359742,
+          0.6942576053973727
+        ],
+        "multiPvTop3": 5,
+        "multiPvTop5": 5,
+        "singlePvBoundedSearches": 4,
+        "multiPvBoundedSearches": 0
+      },
+      "maiaOnlyMatches": 2,
+      "stockfishOnlyMatches": 0
+    },
+    {
+      "min": 2000,
+      "max": 2399,
+      "n": 8,
+      "actualRating": {
+        "n": 8,
+        "top1": 5,
+        "top3": 8,
+        "top5": 8,
+        "top1ObservedWilson95": [
+          0.30574239460262737,
+          0.8631557141764026
+        ],
+        "meanNll": 0.8771229950651395,
+        "meanObservedProbability": 0.5165204031306226,
+        "meanNormalizedEntropy": 0.3449656914771582,
+        "meanStockfishCandidateProbability": 0.4112888759773278
+      },
+      "fixed1500": {
+        "n": 8,
+        "top1": 5,
+        "top3": 8,
+        "top5": 8,
+        "top1ObservedWilson95": [
+          0.30574239460262737,
+          0.8631557141764026
+        ],
+        "meanNll": 0.9338312021747696,
+        "meanObservedProbability": 0.5071540622302114,
+        "meanNormalizedEntropy": 0.3955694458664019,
+        "meanStockfishCandidateProbability": 0.3484152575959067
+      },
+      "uniform": {
+        "meanNll": 3.2001361697287467,
+        "meanObservedProbability": 0.06831413925816202
+      },
+      "meanFixedMinusActualNll": 0.05670820710963001,
+      "actualLowerNll": 5,
+      "fixedLowerNll": 3,
+      "tiedNll": 0,
+      "stockfish": {
+        "singlePvTop1": 4,
+        "singlePvTop1ObservedWilson95": [
+          0.21521606221387757,
+          0.7847839377861224
+        ],
+        "multiPvTop3": 6,
+        "multiPvTop5": 6,
+        "singlePvBoundedSearches": 5,
+        "multiPvBoundedSearches": 2
+      },
+      "maiaOnlyMatches": 2,
+      "stockfishOnlyMatches": 1
+    }
+  ],
+  "resource": {
+    "modelLoadMs": 69.4469529998969,
+    "initialHwmKiB": 227728,
+    "loadedHwmKiB": 271248,
+    "warmedDirectSingleHwmKiB": 283408,
+    "warmedOfficialFullHwmKiB": 285200,
+    "combinedPeakHwmKiB": 305680,
+    "note": "Process RSS high-water is cumulative, not independent direct/full peak or service capacity. Same warmed process alternating direct/full order. Full score_moves includes candidate value-head forwards; direct policy-only includes validating and reading every legal policy value.",
+    "directWarmMedianMs": 11.879502500050876,
+    "directWarmP95Ms": 19.596410999838554,
+    "officialFullWarmMedianMs": 51.069945500330505,
+    "officialFullWarmP95Ms": 67.7931529999114,
+    "medianSpeedRatio": 4.298996990834573
+  },
+  "modelPathParityChecks": 32,
+  "uciTextChecks": 4
+}
