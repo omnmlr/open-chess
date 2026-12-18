@@ -160,3 +160,21 @@ test('account profile read-only card shows safe counts and allowlisted settings,
  report(c,{kind:'account-profile',readOnly:true,enrolled:false});
  assert.match(text(n.learningReport),/No saved profile/);
 });
+
+
+test('rating-pool selector keeps the displayed rating separate from career totals',()=>{
+ const c=mount();connect(c);report(c);
+ const root=c.nodes.overview;
+ const picker=root.children.find(x=>x.className==='pool-picker');
+ const panels=root.children.find(x=>x.className==='pool-grid');
+ assert.equal(picker.children.length,2);
+ assert.equal(panels.children[0].hidden,false);assert.equal(panels.children[1].hidden,true);
+ assert.equal(picker.children[0].attrs['aria-pressed'],'true');
+ picker.children[1].listeners.click();
+ assert.equal(panels.children[0].hidden,true);assert.equal(panels.children[1].hidden,false);
+ assert.equal(picker.children[0].attrs['aria-pressed'],'false');assert.equal(picker.children[1].attrs['aria-pressed'],'true');
+ assert.match(text(panels.children[1]),/1,189/);
+ const stats=root.children.find(x=>x.className==='grid overview-metrics');
+ assert.match(text(stats),/Completed games.*41\.7%.*Win rate.*342.*Moves played/);
+ assert.equal(c.sent.some(x=>x.m.method==='tools/call'),false);
+});
