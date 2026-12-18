@@ -75,3 +75,30 @@ foreground user must occasionally retry. No throughput guarantee, pricing
 change, capacity expansion or public deployment resulted. Next experiment:
 compare smaller adaptive page sizes and foreground contention under the same
 memory/CPU cap, with a distinct comparable run and real quality/latency evidence.
+
+## Controlled page-size comparison
+
+At exact candidate `7c259288dc0d59943f6acaba1a02efd1cee7658d` (tree
+`465f1e92a57b5c762bd90fbcbfab2b3425d0ad33`), the identical three
+short completed-game fixture workload and foreground query ran at page sizes
+4 then 8 in separate, sequential private stages with fresh process state.
+Engine budget 6,000 nodes, special verification enabled, 400 MiB/60% cap,
+one engine slot and five engine admissions/minute remained unchanged.
+
+| Requested page size | All three full reviews | Foreground | Max-bound events | OOM |
+| --- | ---: | --- | ---: | ---: |
+| 4 | 81.471 s | First probe success, 1.090 s | 227 | 0 |
+| 8 | 41.628 s | First probe busy (97 ms), second success (981 ms) | 7 | 0 |
+
+Both successfully reviewed 32 legal half-moves. Peak memory reached the
+same 400 MiB cap. Sampled maximum anonymous memory was 234,983,424 B
+(page 4) versus 233,385,984 B (page 8); maximum file memory was 184,926,208
+versus 179,138,560 B. The second condition could benefit from previously
+cached code/engine pages; this one ordered pair does not establish a causal
+memory reduction. The larger page uses fewer per-minute admissions but
+can occupy the engine longer per call; the smaller page exposes more
+foreground opportunities at a substantial total-duration cost. Keep the
+balanced four-ply default for interactive work, permit larger pages for
+bulk review, and reduce page size only after a bounded failure without
+changing the engine/node metric. Do not infer a public concurrency SLA
+from three selected short games.

@@ -268,12 +268,40 @@ foreground interactive work when possible. Status reports actual half-moves
 reviewed and total, quality and critical moments seen so far, and whether
 the engine is waiting, paused, failed or complete. It does not create a
 hosted player profile. Use `control_chess_game_review` to pause, resume or
-cancel; cancel removes temporary input/result. Jobs are capped at three,
-an active run at sixty minutes, paused/terminal inactivity at twenty minutes
-and retained per-ply detailed evidence at 1.5 MB per job. Completed/failed result slots may be reclaimed earlier when needed; a saved continuation can reconstitute the review. Cancelling frees its slot immediately. An expired detail
-can be investigated again from the exact legal FEN/PGN. A process restart
-loses in-memory jobs; the latest private page continuation survives only
-with a stable server key. Check actual coverage before claiming full review.
+cancel; cancel removes temporary input/result. Jobs are capped at three, an active run at sixty minutes, terminal result
+inactivity at twenty minutes, and retained per-ply detailed evidence at
+1.5 MB per job. An explicit or automatic pause reserves its slot for at most
+twenty minutes **from the pause event** (`pausedExpiresAt`); repeated status
+reads or another pause request cannot extend this window. Deliberately
+resuming, then pausing again, creates a new pause window. Completed/failed
+result slots may be reclaimed earlier when needed. Cancelling frees its
+slot immediately. An expired detail can be investigated again from the
+exact legal FEN/PGN. A process restart or job expiry loses in-memory input
+and detailed state. Save the latest private authenticated continuation to
+resume from the last committed page with a stable compatible server key
+and unchanged search settings. If a job expired before its first verified
+page, it has no continuation: provide the completed PGN again. Check actual
+coverage before claiming full review.
+
+Background pages default to four half-moves. If an engine attempt fails
+before producing a verified page, the queue automatically reduces its
+current page size while keeping the requested search settings, metric
+version and previous authenticated checkpoint unchanged (for example,
+8 → 4 → 2 → 1). Each committed page must be contiguous and advances the
+checkpoint once; a verified partial page is useful progress and does not
+get discarded merely because a later move in it timed out. At a one-move
+page, at most three failed attempts are made for that checkpoint. The job
+then reports `failed` and retains the checkpoint; explicitly resume when
+ready to retry. An incompatible or invalid review receipt fails without
+blind retries. Time spent waiting for shared engine admission and a user's
+pause/cancel do not consume the attempt budget. Status reports
+`requestedPageSize`, `currentPageSize`, `reason`, recovery counts, and the
+checkpoint at the most recent reduction. Reduced page size remains in
+use; it does not grow automatically. A deliberate foreground single-move
+review can consider a broad special-move candidate check, but adaptive
+background singletons do not trigger that extra search solely because of
+the smaller page. Other bounded promising/constrained/sacrifice checks
+are retained.
 
 The direct `review_chess_game_page` remains available for user-directed
 bounded pages. Public game retrieval uses a separate fixed-provider

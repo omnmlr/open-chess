@@ -134,3 +134,18 @@ test('text-only host receives untruncated private continuations and optional vis
  assert.ok(r.content.some(x=>x.text.endsWith(continuation)));
  assert.ok(r.content.some(x=>x.text.includes(receipt)&&x.text.includes('Evaluation')));
 });
+test('text-first career investigation preserves scoped findings and safe resource search',async t=>{
+ const unused=()=>({summary:'unused'}),token='a'.repeat(43),job={kind:'career-investigation',summary:'20 selected completed games; partial committed archive only.',
+  clockThresholdSeconds:60,overall:{games:20,wins:8,draws:2,losses:10,explicitTimeForfeitLosses:2},engine:{profiles:[{engine:'Stockfish 19',requestedNodesPerSearch:16000,
+   patterns:{coverage:{sampledDecisions:8,playedPatternFactsMoves:7},exchanges:{observedCaptureRecaptureStarts:5,gamesWithSuchError:2,gamesWithCaptureRecapture:5},actualReplyMotifs:[{motif:'fork-geometry',games:2}],
+   conversionUnderClock:{buckets:{below:{suchGamesEventuallyLost:2,gamesWithFavorableRoot:3,favorableToNonpositiveMoves:1,pairsWithExactPlayedEvaluation:3,suchGamesExplicitlyFlagged:1}}}},
+   patternExamples:[{positionRef:'ref-1',ply:9,phase:'middle',played:'Qd4',positionFen:'7k/5K2/6Q1/8/8/8/8/8 w - - 0 1',practice:{goal:'Find a forcing move.'}}]}]},
+   practiceSuggestions:[{topic:'Exchange calculation',observation:'Two measured errors.',action:'Replay.',positionRefs:['ref-1'],searchQuery:'chess capture recapture exercises'}],
+   groupPage:{groups:[]},limitations:['Sample only.']};
+ const jobs={start:unused,status:unused,cancel:unused,archiveStart:unused,archiveStatus:unused,archiveResume:unused,archiveRefresh:unused,archiveCancel:unused,archiveReport:unused,archiveDelete:unused,archiveInvestigate:()=>job};
+ const c=await open(t,{extension:createOvernightConsumerExtension({publicHistoryJobs:jobs})});
+ const r=await c.callTool({name:'investigate_full_chess_history',arguments:{jobToken:token}});
+ assert.ok(!r.isError);assert.match(r.content[0].text,/partial committed archive/);assert.match(r.content[0].text,/16000 nodes/);
+ assert.match(r.content[0].text,/2\/5 observed games/);assert.match(r.content[0].text,/2\/3 favorable-root games/);
+ assert.match(r.content[0].text,/ref-1/);assert.match(r.content[0].text,/chess capture recapture exercises/);assert.match(r.content[0].text,/do not add user IDs/);
+});

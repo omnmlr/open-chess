@@ -518,7 +518,7 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
         prior&&prior.engine!==page.engine)throw fail('invalid_engine_evidence','The engine page did not match this completed-game review or its prior search profile.');
       const entries=buildReviewRows(page,game);
       if(special&&!page.stopReason)await verifySpecial(entries,game,{confirmCandidates,nodes,enginePath:runtime.enginePath,
-        signal:runtime.signal,deadline,pageEngine:page.engine,explicitSingleMove:pageSize===1});
+        signal:runtime.signal,deadline,pageEngine:page.engine,explicitSingleMove:pageSize===1&&runtime.backgroundPage!==true});
       cancel(runtime.signal);
       const updated={v:VERSION,metric:REVIEW_METRICS_VERSION,expires:now()+PREMIUM_REVIEW_LIMITS.tokenTtlMs,
         game:prior?.game??data,start:prior?.start??from,nodes,engine:page.engine,special,
