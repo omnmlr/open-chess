@@ -106,3 +106,29 @@ node --test --test-concurrency=1 test/career-background-jobs.test.mjs \
   test/career-background-native.test.mjs test/archive-engine-progress.test.mjs \
   test/career-archive.test.mjs test/career-summary.test.mjs
 ```
+
+## Independent natural-language agent workflow
+
+A separate model evaluator received the user-level request to investigate
+repeated tactical misses under a minute using the synced authored history
+and to let a bounded background review progress. It discovered the actual
+local MCP tools without implementation guidance or precomputed answers.
+It issued six genuine calls (sync status, one start, three polls, focused
+investigation); no analytical call advertised custom UI.
+
+The 20-game fixture was already synchronized. One background start with
+below-60-second focus, two pages/eight game slots, progressed from queued
+to one committed page (4 scanned, 3 matching/measured, 5/8 encountered
+decisions sampled) to budget-ended partial (8 scanned, 5 matching/measured,
+11/17 encountered decisions sampled). A subsequent actual investigation
+found 11 measured decisions out of 41 eligible observed low-clock decisions
+from the full archive, with 2 rule-proven missed immediate-mate defenses
+in distinct sampled games (g4 at 43s and 38s, both followed by Qh4#).
+The evaluator recommended checking immediate opposing threats before
+pushing a pawn and explained that the sparse sample does not establish a
+larger miss rate or a causal impact of clock pressure. No own mate-in-one
+opportunity was observed; this is not evidence of no offensive misses.
+
+This is actual controlled local model/MCP/Stockfish tool discovery and
+bounded progress, not a real player's analysis, a named consumer app test,
+or a demonstration of automatic exhaustive analysis.
