@@ -275,7 +275,7 @@ test('MCP consumer: anonymous integrated capability discovery and real natural-t
   try{
     const base=await listen(server);client=await connect(base,'/mcp');
     const listed=(await client.listTools()).tools;const names=listed.map(x=>x.name);
-    for(const name of ['start_learning','advance_learning','plan_chess_training','analyze_chess_history','review_completed_game_page','analyze_deep_position','play_adaptive_training_turn','explore_chess_opening'])assert.ok(names.includes(name),name);
+    for(const name of ['start_learning','advance_learning','plan_chess_training','analyze_chess_history','compare_chess_performance','get_player_skill_profile','play_endgame_training_turn','review_completed_game_page','analyze_deep_position','play_adaptive_training_turn','explore_chess_opening'])assert.ok(names.includes(name),name);
     assert.ok(!names.includes('analyze_public_chess_history'),'without configured IPC, do not advertise network capability');
     assert.ok(!names.some(n=>/player_profile|saved_game|record_practice_attempt/.test(n)),'anonymous route must not expose authenticated state');
     const by=n=>listed.find(x=>x.name===n);
@@ -294,6 +294,9 @@ test('MCP consumer: anonymous integrated capability discovery and real natural-t
     assert.ok((await call(client,'analyze_chess_history',{pgn:fixture('controlled-career'),player:'ReviewStudent',permitted:false})).isError);
     const reportResult=await call(client,'analyze_chess_history',{pgn:fixture('controlled-career'),player:'ReviewStudent',permitted:true});
     const report=data(reportResult);assert.equal(report.wrapped.games,12);assert.match(reportResult.content[0].text,/rapid|blitz/i);assert.ok(report.trainingPlan.length);
+    const cohort=data(await call(client,'compare_chess_performance',{pgn:fixture('controlled-career'),player:'ReviewStudent',left:{timeClasses:['rapid']},right:{timeClasses:['blitz']},phase:'opening',permitted:true}));
+    assert.equal(cohort.kind,'career-comparison');assert.equal(cohort.left.games,6);assert.equal(cohort.right.games,6);
+    const skills=data(await call(client,'get_player_skill_profile',{pgn:fixture('controlled-career'),player:'ReviewStudent',permitted:true}));assert.equal(skills.coverage.careerGames,12);assert.ok(skills.dimensions.every(x=>x.assessment.estimatePct===null));
     const game=data(await call(client,'review_completed_game_page',{pgn:quickGame,permitted:true,pageSize:4}));
     assert.equal(game.complete,true);assert.ok(game.criticalMoments.some(x=>x.ply===3));
     const pos=data(await call(client,'analyze_deep_position',{fen:'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2',permitted:true}));

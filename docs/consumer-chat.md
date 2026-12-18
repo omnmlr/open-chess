@@ -1,8 +1,10 @@
 # OpenChess in consumer chat: implementation and release gates
 
-This is the shared stateless consumer preview. It runs the existing Stockfish
-supervisor and chess replay, without mounting the local player database or
-exposing shared matches, saved history, or other local tools over HTTP. Desktop/CLI,
+The stable anonymous preview runs the Stockfish supervisor and chess replay
+without mounting the private player database. The final development candidate
+also provides opt-in guided learning, full public career synchronization and
+progressive measured analysis through an isolated helper, and a separately
+protected account service that is not hosted yet. Desktop/CLI,
 MCP stdio, and self-hosted local workflows remain available as before.
 
 ## What qualifies an integration
@@ -42,7 +44,8 @@ Default server binds **only** `127.0.0.1:8787`; existing
 `node bin/openchess.mjs mcp` continues to use stdio. The optional
 `OPENCHESS_CONSUMER_ORIGIN` declares an operator-approved external HTTPS
 origin behind a correctly configured reverse proxy; it does not open a
-network interface or provision TLS by itself. No public endpoint is configured.
+network interface or provision TLS by itself. The existing transport pilot is
+separate from the final candidate and is not an official release.
 
 The service accepts a single bounded JSON request, no compressed request or
 origin wildcards, does not trust caller forwarding headers, and limits total
@@ -63,7 +66,9 @@ before bundling one. Maintain explicit upstream and operator references.
 
 ## Infrastructure decision gate
 
-There is no official hosted endpoint yet. See the
+There is an existing isolated AWS HTTPS transport pilot, not the final
+candidate. The final candidate must be privately staged, budget and resource
+limits reverified, then authorized before any public launch. See the
 [isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md),
 [Stockfish capacity runbook](consumer-capacity.md), and
 [existing-domain and Gemini verification guide](../examples/consumer-hosting/gemini-domain-verification.md).
