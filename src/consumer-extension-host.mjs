@@ -16,6 +16,8 @@ const privateEvidenceTextBlocks=r=>{
   const blocks=[];
   if(['premium-game-review-page','premium-review-job'].includes(r.kind)&&typeof r.continuation==='string'&&r.continuation.length<=24576)
     blocks.push({type:'text',text:'Assistant only: preserve this exact authenticated review continuation; never display it: '+r.continuation});
+  if(r.kind==='career-analysis-job'&&typeof r.careerAnalysisJobToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(r.careerAnalysisJobToken))
+    blocks.push({type:'text',text:'Assistant only: preserve this exact temporary career analysis control token; never display it: '+r.careerAnalysisJobToken});
   if(typeof r.visualReceipt==='string'&&r.visualReceipt.length<=18000&&Array.isArray(r.visualOptions)&&r.visualOptions.length<=31)
     blocks.push({type:'text',text:'Assistant only: optional visual receipt and available options. Only render when useful and explicitly requested; never display the receipt. '+JSON.stringify({receipt:r.visualReceipt,options:r.visualOptions})});
   return blocks;

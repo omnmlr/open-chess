@@ -101,8 +101,10 @@ export function localCareerTools({op,withDb,getLearning}){
     analyze_full_history_positions:tool('Analyze the next bounded career archive page with the configured local Stockfish engine, persist genuine evidence and continue from the saved checkpoint on the next invocation. Optionally focus on a game phase or observed clock band. Not exhaustive move analysis.',archiveEngineQuery,async({jobToken,filters,positionFocus},{signal}={})=>{
       const a=await get(),progress=a.engineProgress(jobToken,filters,positionFocus);if(!progress.ready||progress.finishedPageScan||progress.selectedGames===0)return progress;
       const page=a.page(jobToken,{filters,limit:4,cursor:progress.nextCursor});if(!page.entries.length)return progress;
+      if(page.archiveRevision!==progress.archiveRevision||page.archiveSnapshot!==progress.archiveSnapshot||!page.archiveCoverage.complete)throw TypeError('Archive changed; reload the saved checkpoint.');
       const {games}=normalizeCareerEntries(page.entries),receipt=await analyzeCareerGames({games,player:page.player,positionFocus,maxGames:4,maxMoves:12,perGameMoves:3,nodes:4000,timeoutMs:30000,signal});
-      const engineProgress=a.recordEnginePage(jobToken,{filters,positionFocus,page:makeArchiveEnginePage({games,player:page.player,receipt,cursor:progress.nextCursor,nextCursor:page.nextCursor})});
+      signal?.throwIfAborted();
+      const engineProgress=a.recordEnginePage(jobToken,{filters,positionFocus,expectedArchiveRevision:progress.archiveRevision,expectedArchiveSnapshot:progress.archiveSnapshot,page:makeArchiveEnginePage({games,player:page.player,receipt,cursor:progress.nextCursor,nextCursor:page.nextCursor})});
       return {...buildCareerReport({games,player:page.player,engineEvidence:receipt}),engineProgress};
     },localWrite),
     compare_full_chess_history:tool('Compare two filtered cohorts from the same durable archive, including whole-game results and selected game-phase clock observations.',archiveComparison,async({jobToken,left,right,leftLabel,rightLabel,phase})=>{

@@ -72,9 +72,32 @@ optional graphics consume the full report's verified visual evidence and are
 shown only on request. Ask for a comparison or skill profile naturally. `analyze_full_history_positions` runs
 the next small real Stockfish page once the archive scan completes, and
 `get_full_history_engine_progress` summarizes durable measured game/position
-counts by exact engine and search budget. This is resumable page-by-page
-sampling, not an automatic exhaustive search of every move, and there is no
-promise that the host AI schedules every following page itself.
+counts by exact engine and search budget. A user can also explicitly request
+progressive background sampling with `start_full_history_analysis`, choose a
+specific archive filter or move phase/clock band, and check the actual ledger
+counts through `get_full_history_analysis_status`. The default is up to four
+page attempts and 16 reserved game slots; each session is capped at eight
+page attempts, 32 game slots, and a five-minute admission window (a dispatched commit and bounded reconciliation can settle afterward). A page samples up to three
+decisions per game (plus separately eligible final flag positions within the
+engine budget). It does not analyze every move or automatically exhaust large
+careers. No provider retrieval or separate engine pool is used.
+
+The temporary control token supports explicit pause/resume/stop via
+`control_full_history_analysis`. Pausing or stopping prevents further pages;
+an atomic commit already dispatched may settle before control reports the
+final checkpoint. A paused job retains its archive reservation until stopped,
+expired or completed; it cannot conflict with a manual page in this consumer
+process. The existing shared engine admission reserves a foreground token
+when configured capacity permits, but cannot preempt an already-running
+page. A failed or unadvanced page ends the bounded session rather than
+retrying indefinitely. Committed evidence persists in the existing local
+archive database. After a service restart, the temporary control token is
+gone: explicitly start a new bounded sample using the original archive
+continuation and exact filter/focus. Refresh/reopen resets the traversal
+checkpoint and advances the archive revision; stale in-flight engine pages
+cannot be applied to the newer revision. The helper's private write endpoint
+requires the exact expected generation and snapshot, in addition to its
+existing cursor check. Upgrade the consumer and helper together.
 
 For local files, create a PGN archive using `start_pgn_career_archive`, then
 run `openchess career-import-file games.pgn -` with the exact continuation

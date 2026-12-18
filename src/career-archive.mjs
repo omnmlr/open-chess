@@ -488,7 +488,10 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   function finishLocal(token){const r=localRow(token);markComplete(r.id);return status(token);}
   function resumeLocal(token){const r=row(token);if(r.platform!=='pgn')throw new TypeError('Choose a local archive.');
     tx(db,()=>{
-      if(r.status==='complete')db.prepare('DELETE FROM career_archive_engine_checkpoints WHERE job=?').run(r.id);
+      if(r.status==='complete'){
+        db.prepare('DELETE FROM career_archive_engine_checkpoints WHERE job=?').run(r.id);
+        db.prepare('UPDATE career_archive_jobs SET scan_generation=scan_generation+1 WHERE id=?').run(r.id);
+      }
       db.prepare("UPDATE career_archive_jobs SET status='importing',touched=? WHERE id=?").run(validNow(),r.id);
     });return status(token);}
   function report(token,filters={}){
@@ -501,11 +504,22 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     return investigateArchiveCareer(db,r.id,r.player,cover(r),options,policy);
   }
+  const engineSnapshot=r=>r.snapshot_at??r.last_completed_at??0;
   function engineProgress(token,filters={},positionFocus){
-    const r=row(token);return archiveEngineProgress(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete',positionFocus);
+    const r=row(token);return {...archiveEngineProgress(db,r.id,filters,engineSnapshot(r),r.status==='complete',positionFocus),archiveRevision:r.scan_generation};
   }
-  function recordEnginePage(token,{filters={},page,positionFocus}={}){
-    const r=row(token);return tx(db,()=>persistArchiveEnginePage(db,r.id,filters,r.snapshot_at??r.last_completed_at??0,r.status==='complete',page,positionFocus));
+  function recordEnginePage(token,{filters={},page,positionFocus,expectedArchiveRevision,expectedArchiveSnapshot}={}){
+    return tx(db,()=>{
+      const r=row(token);
+      // The private helper and local runtime must name the revision/snapshot
+      // captured before engine work. The only omission path is for trusted
+      // direct in-process proof fixtures; it is not a network endpoint.
+      if((expectedArchiveRevision!==undefined||expectedArchiveSnapshot!==undefined)&&
+        (!Number.isSafeInteger(expectedArchiveRevision)||expectedArchiveRevision<1||!validEpoch(expectedArchiveSnapshot)||
+        expectedArchiveRevision!==r.scan_generation||expectedArchiveSnapshot!==engineSnapshot(r)))
+        throw new RangeError('Archive revision or snapshot changed; no measured page was committed.');
+      return {...persistArchiveEnginePage(db,r.id,filters,engineSnapshot(r),r.status==='complete',page,positionFocus),archiveRevision:r.scan_generation};
+    });
   }
   /** Private engine/sample route only. No raw data is returned by status/report.
    * Ordered by latest dates, then key. A bounded page is not a history cap. */
@@ -525,7 +539,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
       entries.push({pgn:g.pgn,source:g.source,sourceId:g.source_id,playedAt:g.played_at,timeClass:g.time_class,rated:g.rated===null?undefined:!!g.rated});
       bytes+=size;final={at:g.played_at,id:g.gkey};
     }
-    return {kind:'career-archive-evidence',entries,nextCursor:more?final:null,player:r.player,filters,archiveCoverage:cover(r)};
+    return {kind:'career-archive-evidence',entries,nextCursor:more?final:null,player:r.player,filters,archiveCoverage:cover(r),archiveRevision:r.scan_generation,archiveSnapshot:engineSnapshot(r)};
   }
   function remove(token){const r=row(token);if(active?.id===r.id)throw new RangeError('Pause the running job before deleting it.');
     db.prepare('DELETE FROM career_archive_jobs WHERE id=?').run(r.id);return {kind:'career-history-deleted'};}

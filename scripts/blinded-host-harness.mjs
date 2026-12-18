@@ -50,7 +50,7 @@ async function controlledArchive(){
     ...Object.fromEntries(['status','report','investigate','evidence','engineProgress','recordEnginePage','cancel','delete'].map(action=>['archive'+action[0].toUpperCase()+action.slice(1),invoke(action)]))});
  }catch(error){if(helper?.listening)await close(helper);else await archive.close();helper=undefined;throw error;}
 }
-const privateKeys=new Set(['continuation','session','reviewJobToken','jobToken','visualReceipt']);
+const privateKeys=new Set(['continuation','session','reviewJobToken','careerAnalysisJobToken','jobToken','visualReceipt']);
 const redact=(value,path='')=>{
  if(Array.isArray(value))return value.map((x,i)=>redact(x,path+'.'+i));
  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,privateKeys.has(k)&&typeof v==='string'?'[private capability; use a saved $ref to '+path+'.'+k+']':redact(v,path+'.'+k)]));

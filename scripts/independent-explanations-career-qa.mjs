@@ -102,9 +102,11 @@ try{
  const hasPatternText=/capture.recapture|fork-geometry|below 60s/i.test(raw.content[0].text);
  if(baseline)assert.equal(hasPatternText,false);else assert.ok(hasPatternText);
  const adversarial=archive.startLocal({player:'IndependentLearner',permitted:true});archive.appendPgn(adversarial.jobToken,[trade(1,'0:00:25','Time forfeit'),trade(2,'0:01:00'),reply(3),reply(4)].join('\n'));archive.finishLocal(adversarial.jobToken);
- const forged=structuredClone(capturedPage);forged.page.advance=false;const original=forged.page.rows.find(x=>x.playedExchange);assert.ok(original);original.playedExchange.nominalMaterialChangeCp=800;
+ const testRevision=archive.engineProgress(adversarial.jobToken);
+ const bindRevision=page=>({...structuredClone(page),expectedArchiveRevision:testRevision.archiveRevision,expectedArchiveSnapshot:testRevision.archiveSnapshot});
+ const forged=bindRevision(capturedPage);forged.page.advance=false;const original=forged.page.rows.find(x=>x.playedExchange);assert.ok(original);original.playedExchange.nominalMaterialChangeCp=800;
  assert.throws(()=>archive.recordEnginePage(adversarial.jobToken,forged),/does not match completed replay/);
- const forgedReply=structuredClone(capturedPage);forgedReply.page.advance=false;const target=forgedReply.page.rows.find(x=>x.actualReplyMotifs?.includes('fork-geometry'));assert.ok(target);target.actualReplyMotifs=['absolute-pin-geometry'];
+ const forgedReply=bindRevision(capturedPage);forgedReply.page.advance=false;const target=forgedReply.page.rows.find(x=>x.actualReplyMotifs?.includes('fork-geometry'));assert.ok(target);target.actualReplyMotifs=['absolute-pin-geometry'];
  assert.throws(()=>archive.recordEnginePage(adversarial.jobToken,forgedReply),/reply geometry does not match/);assert.equal(archive.engineProgress(adversarial.jobToken).measuredGames,0);
  const invalid=await ask('analyze_full_history_positions',{jobToken,engineEvidence:{measuredMoves:999}});assert.ok(invalid.isError);
  const clocked=data(await query('clock'));assert.ok(clocked.practiceSuggestions.some(x=>x.id==='favorable-under-clock-loss'));

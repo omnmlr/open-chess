@@ -22,7 +22,7 @@ const ratingBands=['600–1599','1600–2600'];
 const lengthBands=['18–34','35–69','70–100'];
 const who=s=>s.trim().toLowerCase();
 const site=s=>s.replace('/game/','/');
-const grade=s=>s.endsWith('??')?'blunder':s.endsWith('?!')?'inaccuracy':s.endsWith('?')?'mistake':null;
+const grade=s=>({ '??':'blunder','?!':'inaccuracy','?':'mistake' })[s.match(/[!?]+$/)?.[0]]??null;
 export function extractAnnotations(block,game){
   const sep=block.indexOf('\n\n');
   if(sep<0)throw Error('No movetext');

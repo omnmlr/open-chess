@@ -20,6 +20,7 @@ import {archiveQuery,archiveStatus,archiveComparison,publicArchiveStart,comparis
 import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile,selectCareerCohort} from './player-intelligence.mjs';
 import {makeArchiveEnginePage,attachArchiveEngineObservations} from './archive-engine-progress.mjs';
 import {CAREER_SUMMARY_PROFILE,projectCareerSummary} from './career-summary.mjs';
+import {createCareerBackgroundJobs,CAREER_BACKGROUND_LIMITS,sameCareerRevision,sameCareerCheckpoint} from './career-background-jobs.mjs';
 
 const BOARD='ui://openchess/game-review-v1.html',INSIGHTS='ui://openchess/insights-v1.html',VISUALS='ui://openchess/visuals-v1.html';
 const move=z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
@@ -144,8 +145,9 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
   const visualEvidence=createVisualEvidence({secret:learningSecret});
   const premium=createPremiumGameReviewer({secret:learningSecret});
   const reviewJobs=createPremiumReviewJobs({reviewer:premium});
+  const careerJobs=createCareerBackgroundJobs();
   if(publicHistoryJobs!==undefined&&!['start','status','cancel'].every(k=>typeof publicHistoryJobs?.[k]==='function'))throw new TypeError('Invalid configured public history job transport.');
-  return {hasDurablePublicArchive:typeof publicHistoryJobs?.archiveStart==='function',close:reviewJobs.close,register({registerResource,registerTool:registerRawTool}){
+  return {hasDurablePublicArchive:typeof publicHistoryJobs?.archiveStart==='function',close:()=>{reviewJobs.close();careerJobs.close();},register({registerResource,registerTool:registerRawTool}){
     const registerTool=({projectResult,...spec})=>registerRawTool({...spec,run:async(args,ctx)=>{
       const r=await spec.run(args,ctx);
       // Visual choices come from complete evidence, before any conversation
@@ -276,24 +278,56 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         const selection={...archiveEngineQuery,cursor:cursor.optional()};
         const durable=typeof publicHistoryJobs.archiveEngineProgress==='function'&&typeof publicHistoryJobs.archiveRecordEnginePage==='function';
         if(durable)registerTool({name:'get_full_history_engine_progress',title:'Check the accumulated Stockfish career evidence',description:'Read measured game and move counts per engine/search budget, and whether sampled page traversal has finished. This does not claim every move was analyzed.',inputSchema:schema(archiveEngineQuery),cost:'poll',run:publicHistoryJobs.archiveEngineProgress,textResult:r=>r.summary+' '+r.limitation});
-        async function fullArchiveSample({jobToken,filters,cursor,positionFocus},ctx,persist=true){
+        const archiveChanged=()=>Object.assign(Error('Archive checkpoint changed; reload durable progress.'),{code:'archive-checkpoint-changed'});
+        async function fullArchiveSample({jobToken,filters,cursor,positionFocus},ctx,persist=true,{limit=4,expectedProgress,beforeCommit}={}){
           let progress;
-          if(durable&&persist){progress=await publicHistoryJobs.archiveEngineProgress({jobToken,filters,positionFocus},ctx);if(!progress.ready||progress.finishedPageScan)return {progress};
+          if(durable&&persist){
+            progress=await publicHistoryJobs.archiveEngineProgress({jobToken,filters,positionFocus},ctx);
+            if(expectedProgress&&!sameCareerCheckpoint(expectedProgress,progress))throw archiveChanged();
+            if(!progress.ready||progress.finishedPageScan)return {progress};
+            if(!sameCareerRevision(progress,progress))throw archiveChanged();
             if(cursor!==undefined&&JSON.stringify(cursor)!==JSON.stringify(progress.nextCursor))throw TypeError('Use the current saved engine checkpoint.');
             cursor=progress.nextCursor??undefined;
           }
-          const page=await publicHistoryJobs.archiveEvidence({jobToken,filters,cursor,limit:4},ctx);
-          if(page?.kind!=='career-archive-evidence'||!Array.isArray(page.entries)||typeof page.player!=='string')throw TypeError('Invalid public archive sample');
+          const page=await publicHistoryJobs.archiveEvidence({jobToken,filters,cursor,limit},ctx);
+          if(page?.kind!=='career-archive-evidence'||!Array.isArray(page.entries)||page.entries.length>limit||typeof page.player!=='string')throw TypeError('Invalid public archive sample');
+          if(durable&&persist&&(!page.archiveCoverage?.complete||!sameCareerRevision(progress,page)))throw archiveChanged();
           if(page.entries.length===0)return {page,progress};
           const {games}=normalizeCareerEntries(page.entries);
-          const receipt=await analyzeCareerGames({games,player:page.player,positionFocus,nodes:4000,maxGames:4,maxMoves:12,perGameMoves:3,enginePath:ctx.enginePath,timeoutMs:9500,signal:ctx.signal});
-          if(durable&&persist)progress=await publicHistoryJobs.archiveRecordEnginePage({jobToken,filters,positionFocus,page:makeArchiveEnginePage({games,player:page.player,receipt,cursor,nextCursor:page.nextCursor})},ctx);
+          if(games.length!==page.entries.length)throw TypeError('Incomplete normalized archive page.');
+          ctx.signal?.throwIfAborted();
+          const receipt=await analyzeCareerGames({games,player:page.player,positionFocus,nodes:4000,maxGames:limit,maxMoves:12,perGameMoves:3,enginePath:ctx.enginePath,timeoutMs:9500,signal:ctx.signal});
+          if(durable&&persist){
+            const measured=makeArchiveEnginePage({games,player:page.player,receipt,cursor,nextCursor:page.nextCursor});
+            // No canceled engine receipt is dispatched. After this boundary
+            // a helper commit may be atomic even if its HTTP result is lost.
+            ctx.signal?.throwIfAborted();beforeCommit?.();
+            progress=await publicHistoryJobs.archiveRecordEnginePage({jobToken,filters,positionFocus,expectedArchiveRevision:progress.archiveRevision,expectedArchiveSnapshot:progress.archiveSnapshot,page:measured},ctx);
+          }
           return {page,games,receipt,progress};
         }
-        registerTool({name:'analyze_full_history_positions',title:'Investigate a bounded page of career mistakes with Stockfish',description:'Progress through selected completed-game archive pages using real engine analysis. Optionally focus measured decisions by opening/middle/endgame phase or recorded pre-move clock band; separate checkpoints retain exact scope. Return measured coverage and next cursor, not a claim of exhaustive analysis.',inputSchema:schema(selection),cost:'engine',readOnly:!durable,idempotent:!durable,run:async(args,ctx)=>{
-          const {page,games,receipt,progress}=await fullArchiveSample(args,ctx);
-          if(!receipt)return progress??{kind:'career-engine-progress',summary:'No eligible completed games in this selection.'};
-          return {...buildCareerReport({games,player:page.player,engineEvidence:receipt}),analysisScope:{kind:'bounded-engine-page',nextCursor:progress?progress.nextCursor:page.nextCursor,archiveCoverage:page.archiveCoverage},...(progress?{engineProgress:progress}:{})};
+        if(durable){
+          const careerAnalysisJobToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+          const lane={read:(scope,ctx)=>publicHistoryJobs.archiveEngineProgress(scope,ctx),
+            sample:(scope,ctx,options)=>fullArchiveSample(scope,ctx,true,options)};
+          const backgroundText=r=>[r.summary,r.limitation].filter(Boolean).join(' ');
+          registerTool({name:'start_full_history_analysis',title:'Start bounded background engine sampling of a synced chess career',
+            description:'Only when the user explicitly asks to run a progressive engine investigation on a completed synchronized archive. Automatically traverses bounded pages using the shared engine admission; no provider fetch. Default up to four pages/16 game slots; choose at most eight pages/32 game slots and a five-minute session. Each page samples moves, not exhaustive game analysis. Resume after pause or explicitly start another bounded sample from the same durable scope when the temporary job ends or the service restarts. Returns actual progress and a private analysis job token; no dashboard.',
+            inputSchema:schema({...archiveEngineQuery,permitted,maxPages:z.number().int().min(1).max(CAREER_BACKGROUND_LIMITS.maxPages).optional(),maxGames:z.number().int().min(1).max(CAREER_BACKGROUND_LIMITS.maxGames).optional()}),
+            cost:'poll',readOnly:false,idempotent:false,run:({permitted,...args},ctx)=>careerJobs.start(args,ctx,lane),textResult:backgroundText});
+          registerTool({name:'get_full_history_analysis_status',title:'Inspect background career engine progress',description:'Use the exact private career-analysis job token. Actual last verified archive scan/measurement counts, shared-engine waiting or running state, pause/stop and bounded completion. A complete traversal is sampled, not every move. If the temporary job is lost, use the archive continuation and the same filters/focus to inspect durable progress.',
+            inputSchema:schema({careerAnalysisJobToken}),cost:'poll',run:careerJobs.status,textResult:backgroundText});
+          registerTool({name:'control_full_history_analysis',title:'Pause, resume or stop background career engine sampling',description:'Only at the user’s request. Pause prevents additional pages and aborts uncommitted work; a dispatched atomic page may settle. Resume a paused job within its remaining budget, or stop without deleting committed measurements. A fresh explicit analysis can continue the durable archive scope.',
+            inputSchema:schema({careerAnalysisJobToken,action:z.enum(['pause','resume','stop'])}),cost:'light',readOnly:false,idempotent:false,run:careerJobs.control,textResult:backgroundText});
+        }
+        registerTool({name:'analyze_full_history_positions',title:'Investigate a bounded page of career mistakes with Stockfish',description:'Advance one bounded manual page of completed-game engine analysis (use start_full_history_analysis for explicitly authorized automatic bounded traversal). Optionally focus measured decisions by opening/middle/endgame phase or recorded pre-move clock band; separate checkpoints retain exact scope. Return measured coverage and next cursor, not a claim of exhaustive analysis.',inputSchema:schema(selection),cost:'engine',readOnly:!durable,idempotent:!durable,run:async(args,ctx)=>{
+          const release=durable?careerJobs.acquireManual(args.jobToken):()=>{};
+          if(!release)return {kind:'career-engine-progress',status:'unavailable',summary:'This archive already has an active or paused analysis. Stop it before advancing the manual engine checkpoint.'};
+          try{
+            const {page,games,receipt,progress}=await fullArchiveSample(args,ctx);
+            if(!receipt)return progress??{kind:'career-engine-progress',summary:'No eligible completed games in this selection.'};
+            return {...buildCareerReport({games,player:page.player,engineEvidence:receipt}),analysisScope:{kind:'bounded-engine-page',nextCursor:progress?progress.nextCursor:page.nextCursor,archiveCoverage:page.archiveCoverage},...(progress?{engineProgress:progress}:{})};
+          }finally{release();}
         },textResult:r=>r.kind==='career-engine-progress'?r.summary:careerText(r)+'\nEngine evidence covers only this bounded page; '+(r.engineProgress?.summary??'more pages may be available.')});
         registerTool({name:'start_full_history_personal_practice',title:'Practice a verified mistake from the full career archive',description:'Use a bounded page of the completed public archive to select an answer-hidden exercise from an exactly verified missed mate, failure to defend mate in one or qualifying missed checking knight fork. Not a new independent assessment.',inputSchema:schema({...selection,session:session.optional(),minutes:z.number().int().min(2).max(120).optional(),timedSeconds:z.number().int().min(10).max(300).optional()}),resourceUri:BOARD,cost:'engine',idempotent:false,textLimit:24_000,run:async({session,minutes,timedSeconds,...args},ctx)=>{
           const {page,games,receipt,progress}=await fullArchiveSample(args,ctx,false);

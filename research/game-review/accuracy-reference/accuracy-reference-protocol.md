@@ -41,3 +41,24 @@ On matched nonforced side-specific moves report reference vs OpenChess loss RMS/
 
 No test-loss optimization, no product release gate for numeric Elo, no claim of official Lichess/Chess.com accuracy or cheating detection.
 
+
+### Pre-execution clarification (no engine scoring yet)
+
+Baseline classification does not enable the additional independently confirmed
+Great/Brilliant verification searches: those are separate tested product
+capabilities, not part of this fixed-budget comparative baseline. Immediate
+mate proof, equal-current-root comparisons, and common exact scoring frames
+remain included. No assertion of special-label parity is intended.
+
+Before scoring, the selector's source error glyph parsing was narrowed to
+exactly the three error glyph suffixes (?!, ?, ??), rather than treating
+an unrelated composite positive suffix as a mistake. This has no effect on
+selection. The full selector was rerun and the frozen manifest reproduced
+byte-for-byte; its final script SHA256 is
+7665496f0e12242a2d9d8822706ca019bd0c80240a95b1e569eab91c4b104ccc.
+The scorer SHA256 is 1d4f7ed9fdf2f7f19574dcd96716e8c50591c3b13111fc7c4fe80eaa143dc224
+and aggregate script SHA256 f8de5f660de0673778f90cf239ac0d07d5d42ced79e46f7551747feb08d5a29e.
+Independent pure mathematical synthetic controls (symmetry, bounds,
+same-score, missing pairs, zero-loss score, ties, optional final omission,
+interior-gap rejection) passed. No actual dataset outcomes or engine searches
+were scored before protocol and manifest freeze.

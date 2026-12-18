@@ -37,13 +37,14 @@ function parseGameArgs(value){
 }
 const ARCHIVE_ROUTES=new Set(['/career/archive/start','/career/archive/status','/career/archive/resume','/career/archive/refresh','/career/archive/cancel','/career/archive/report','/career/archive/investigate','/career/archive/evidence','/career/archive/delete','/career/archive/engineProgress','/career/archive/recordEnginePage']);
 const ARCHIVE_KEYS={start:['platform','username','permitted'],status:['jobToken'],resume:['jobToken'],refresh:['jobToken','full'],cancel:['jobToken'],
-  report:['jobToken','filters'],investigate:['jobToken','filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','clockBand','limit','offset','phase'],evidence:['jobToken','filters','limit','cursor'],delete:['jobToken'],engineProgress:['jobToken','filters','positionFocus'],recordEnginePage:['jobToken','filters','page','positionFocus']};
+  report:['jobToken','filters'],investigate:['jobToken','filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','clockBand','limit','offset','phase'],evidence:['jobToken','filters','limit','cursor'],delete:['jobToken'],engineProgress:['jobToken','filters','positionFocus'],recordEnginePage:['jobToken','filters','page','positionFocus','expectedArchiveRevision','expectedArchiveSnapshot']};
 function parseArchiveArgs(action,value){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype||!ARCHIVE_KEYS[action]||Object.keys(value).some(k=>!ARCHIVE_KEYS[action].includes(k)))throw new TypeError('Invalid archive request.');
   if(action==='start'){
     if(value.permitted!==true||!PLATFORMS.has(value.platform)||typeof value.username!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(value.username))throw new TypeError('Choose a public provider and username.');
   }else if(typeof value.jobToken!=='string'||!JOB_TOKEN.test(value.jobToken))throw new TypeError('Provide the exact archive token.');
   if(action==='refresh'&&value.full!==undefined&&typeof value.full!=='boolean')throw new TypeError('Invalid refresh mode.');
+  if(action==='recordEnginePage'&&(!Number.isSafeInteger(value.expectedArchiveRevision)||value.expectedArchiveRevision<1||!Number.isSafeInteger(value.expectedArchiveSnapshot)||value.expectedArchiveSnapshot<0||value.expectedArchiveSnapshot>Date.UTC(9999,11,31)))throw new TypeError('Expected prior archive revision and snapshot are required.');
   return {...value};
 }
 const FIELDS=new Set(['platform','username','perPoolLimit','timeClasses','since','through','permitted','engineSample','latestLimit']);
@@ -214,7 +215,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       }
       else if(action==='evidence')result=careerArchive.page(jobToken,{filters,limit,cursor});
       else if(action==='engineProgress')result=careerArchive.engineProgress(jobToken,filters,args.positionFocus);
-      else if(action==='recordEnginePage')result=careerArchive.recordEnginePage(jobToken,{filters,page:args.page,positionFocus:args.positionFocus});
+      else if(action==='recordEnginePage')result=careerArchive.recordEnginePage(jobToken,{filters,page:args.page,positionFocus:args.positionFocus,expectedArchiveRevision:args.expectedArchiveRevision,expectedArchiveSnapshot:args.expectedArchiveSnapshot});
       else result=careerArchive.delete(jobToken);
       if(starting)last=now();
       json(res,starting?202:200,result,action==='evidence'?PRIVATE_EVIDENCE_LIMIT:OUTPUT_LIMIT);

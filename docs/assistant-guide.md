@@ -245,7 +245,20 @@ credentials unless the user expressly chooses that action.
   optional chart receipt remains usable without another analysis.
 - To enrich with real engine evidence, follow `get_full_history_engine_progress`
   and `analyze_full_history_positions` if available, respecting provider,
-  concurrency, cursor and search limits. The smaller historic engine sample
+  concurrency, cursor and search limits. For an explicit user request to
+  progressively analyze the synchronized completed career in the background,
+  use `start_full_history_analysis` when available. Choose a bounded page/game
+  allowance (default four pages, up to 16 reserved game slots; maximum eight
+  pages, 32 slots and five minutes). Preserve the temporary
+  `careerAnalysisJobToken` privately and check actual status with
+  `get_full_history_analysis_status`, without manually invoking the next page
+  while the controller owns the archive. Use `control_full_history_analysis`
+  only when the user asks to pause, resume or stop. Report the last verified
+  counts and distinguish a dispatched commit settling from a stopped job.
+  After service restart or a partial/budget stop, a fresh explicit start with
+  the original archive continuation and exact scope continues the durable
+  checkpoint. Never promise exhaustive analysis or resurrect work without
+  an explicit request. The smaller historic engine sample
   is distinct from exact all-game results. Report every estimate's scope;
   unmeasured or untested skills are unknown. For “Why do I spend so long on some moves?”, choose the explicit `investigate_full_chess_history` focus `decision-time`. Explain the actual elapsed-clock sample, exact source/time-control context and same-game matched differences where enough observations exist. Legal alternatives and previous same-opening records are observable context, not objective complexity, the player's knowledge or their thoughts. Use `get_full_history_skill_profile`
   or `get_player_skill_profile` only with genuine data and compatible
