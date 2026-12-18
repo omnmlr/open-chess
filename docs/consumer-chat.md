@@ -175,9 +175,13 @@ isolated fixture container may explicitly opt out with
   to the packaged Lichess dataset. Its suggested continuations are names from
   the dataset, not frequencies, evaluations or up-to-date recommendations.
 - `compare_offline_move` gives bounded, same-side scores for an actual move
-  and the Stockfish alternative from the same FEN. The board replays the
-  alternative. It does not use earlier repetition history, infer why a
-  person made a mistake, or classify every move in a game. In-chat coaching
+  and the Stockfish alternative from the identical offline root. When reviewing
+  a completed game, supply the starting FEN and chronological UCI moves before
+  the candidate; the engine and replay preserve the supplied history. Without
+  moves, earlier repetition history is unknown. The board evidence replays
+  the alternative, rule-based endings are distinct from engine estimates, and
+  the supplied history length is reported. It does not infer thoughts or
+  classify every move in a game. In-chat coaching
   can use the current game and the player's stated goals; persistent adaptive
   profiles are still limited to the local toolkit.
 - Engine-backed review and training share the same global concurrency and

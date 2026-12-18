@@ -129,8 +129,8 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
       'Analyze a training or analysis position in FEN with Stockfish, not a game currently in play.',
       {fen:z.string().min(1).max(160)},reviewPosition);
     tool('compare_offline_move','Compare one played move with Stockfish',
-      'Compare a legal move with the engine alternative from the same standalone, offline FEN. Returns verified alternatives as evidence. For completed games, use the exact position immediately before the played move. Never use in a live game.',
-      {fen:z.string().min(1).max(160),move:z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)},compareOfflineMove);
+      'Compare a hypothetical or played legal move with the engine alternative at the identical offline root. For a completed game, supply its starting FEN and all chronological UCI moves BEFORE the candidate in moves (up to 1,000). Without moves, fen is the standalone root and earlier repetitions are unknown. Returns evidence only, never use in a live game.',
+      {fen:z.string().min(1).max(160).describe('Starting FEN when moves are supplied; otherwise the exact offline analysis root.'),moves:z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(CONSUMER_REVIEW_LIMITS.comparisonHistoryPlies).optional().describe('Chronological UCI moves from fen up to, but NOT including, the candidate.'),move:z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)},compareOfflineMove);
     tool('show_review_board','Display the engine review board',
       'Only when the user explicitly asks for an interactive engine review, show the replay and a bounded Stockfish sample. Otherwise use review_completed_game.',
       {pgn:z.string().min(1).max(24_000)},reviewGame,true);

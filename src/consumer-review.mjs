@@ -1,10 +1,9 @@
 import {analyzePlayed,analyzePosition,checkedPosition} from './engine.mjs';
 import {framePgn,parseFrame} from './history.mjs';
-import {createReplay,pushUci} from './rules.mjs';
 
 export const CONSUMER_REVIEW_LIMITS=Object.freeze({
   pgnBytes:32*1024, plies:200, searches:5, requestedNodesPerSearch:6000,
-  timeoutMs:8000, variationPlies:8,
+  timeoutMs:8000, variationPlies:8, comparisonHistoryPlies:1000,
 });
 
 // Keep operator profiles separate from inputs controlled by the assistant.
@@ -135,40 +134,51 @@ export async function reviewPosition({fen,signal,enginePath,
     coverage:{plies:0,analyzedPlies:finding.terminal?[]:[0],method:'position',requestedNodesPerSearch:nodes}};
 }
 
-/** Same-root bounded comparison, never a label or full-game ranking. */
-export async function compareOfflineMove({fen,move,signal,enginePath,nodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch}={}){
+function comparisonLine(root,evidence,first){
+  if(!Array.isArray(evidence?.pv)||evidence.pv[0]!==first)throw Error('Missing verified comparison line.');
+  const branch=root.fork(),positions=[];
+  for(const uci of evidence.pv.slice(0,CONSUMER_REVIEW_LIMITS.variationPlies)){
+    const step=branch.play(uci),fen=branch.board.fen(),terminal=branch.terminal();
+    positions.push({ply:positions.length+1,fen,san:step.san,turn:turnFromFen(fen),...(terminal?{terminal}:{})});
+    if(terminal)break;
+  }
+  return {positions,variation:positions.map(x=>x.san),terminal:positions[0]?.terminal??null,shownLineTerminal:positions.at(-1)?.terminal??null};
+}
+/** Same-root bounded comparison, with the caller's exact supplied prefix. */
+export async function compareOfflineMove({fen,moves=[],move,signal,enginePath,nodes=CONSUMER_REVIEW_LIMITS.requestedNodesPerSearch}={}){
   throwIfCancelled(signal);
-  let clean;
+  let root;
+  if(!Array.isArray(moves)||moves.length>CONSUMER_REVIEW_LIMITS.comparisonHistoryPlies)throw error('invalid_history','Provide at most 1,000 legal chronological UCI half-moves from the starting FEN.');
   try{
-    clean=checkedPosition(fen).board.fen();
-    const position=checkedPosition(clean);
-    if(position.terminal())throw Error();
-    pushUci(position.board,move);
-  }catch{throw error('invalid_candidate','Provide a legal offline position and a legal move in coordinate notation.');}
+    if(typeof fen!=='string')throw TypeError();
+    root=checkedPosition(fen,moves);
+  }catch(e){
+    const terminal=/^Move after automatic termination: (checkmate|stalemate|insufficient-material|fivefold-repetition|seventy-five-moves)$/.exec(e?.message??'')?.[1];
+    if(terminal)throw error('invalid_history',`The supplied history continues after ${terminalText(terminal).toLowerCase()}. No engine search was run.`);
+    throw error(moves.length?'invalid_history':'invalid_candidate',moves.length?'Provide a valid starting FEN and a legal chronological UCI move history.':'Provide a legal offline position and a legal move in coordinate notation.');
+  }
+  const ended=root.terminal();
+  if(ended)throw error('terminal_position',`The analysis position has already ended: ${terminalText(ended)}. No engine search was run.`);
+  let candidateTerminal;
+  try{const branch=root.fork();branch.play(move);candidateTerminal=branch.terminal();}
+  catch{throw error('invalid_candidate','Provide a legal candidate move in coordinate notation at the selected offline position.');}
   const run=signals(signal);
-  let result;
   try{
-    result=await analyzePlayed({fen:clean,played:move,enginePath,nodes,signal:run.combined,
-      timeoutMs:CONSUMER_REVIEW_LIMITS.timeoutMs});
-    throwIfCancelled(signal);
-    if(run.wall.aborted)throw Error();
+    const result=await analyzePlayed({fen:root.start,moves:root.moves,played:move,enginePath,nodes,signal:run.combined,timeoutMs:CONSUMER_REVIEW_LIMITS.timeoutMs});
+    throwIfCancelled(signal);if(run.wall.aborted)throw Error();
+    const {best,forced}=result,clean=root.board.fen(),historyPlies=root.moves.length;
+    if(result.fen!==clean)throw Error('Comparison root changed.');
+    const main=comparisonLine(root,best.bestMoveEvidence,best.bestMove),candidate=comparisonLine(root,forced.bestMoveEvidence,move);
+    if(candidate.terminal!==candidateTerminal)throw Error('Candidate termination mismatch.');
+    const row={ply:0,fen:clean,turn:turnFromFen(clean),evaluation:formatScore(best.bestMoveEvidence.score),variation:main.variation};
+    const candidateScore=formatScore(forced.bestMoveEvidence.score);
+    const observed=(x,line,score)=>line.terminal?`${x}: ${terminalText(line.terminal)} immediately by rule (engine estimate ${score.label})`:`${x}: ${score.label}${line.shownLineTerminal?`; the shown variation reaches ${terminalText(line.shownLineTerminal).toLowerCase()}, not a proof of a forced result`:''}`;
+    const scope=historyPlies?`Replayed ${historyPlies} supplied chronological half-moves from the starting FEN. Any history before that FEN is unknown.`:'Standalone FEN: no earlier repetition history was supplied.';
+    const summary=`${observed('Candidate '+result.playedSan,candidate,candidateScore)}. ${observed('Stockfish alternative '+best.bestSan,main,row.evaluation)}. Engine scores are bounded estimates from ${row.turn}’s perspective; verified automatic game endings take precedence. ${scope}`;
+    return {positions:[row,...main.positions],engine:displayEngine(best.engine?.name),candidate:{san:result.playedSan,evaluation:candidateScore,variation:candidate.variation,terminal:candidate.terminal,shownLineTerminal:candidate.shownLineTerminal},
+      alternative:{san:best.bestSan,terminal:main.terminal,shownLineTerminal:main.shownLineTerminal},summary,coverage:{analyzedPlies:[0],historyPlies,historyScope:historyPlies?'supplied-prefix':'standalone-fen',method:'same-root-bounded-candidate-comparison',requestedNodesPerSearch:nodes,searches:result.resources.searches}};
   }catch{
     throwIfCancelled(signal);
-    throw error('unavailable','Stockfish could not finish the move comparison within its search budget.');
+    throw error('unavailable',candidateTerminal?`The candidate immediately ends the game by rule: ${terminalText(candidateTerminal)}. Stockfish could not return a verified bounded alternative comparison.`:'Stockfish could not return a verified bounded move comparison.');
   }
-  const {best,forced}=result;
-  const row={ply:0,fen:clean,turn:turnFromFen(clean)};
-  enrich(row,best);
-  const replay=createReplay(clean);
-  const positions=[row];
-  for(const uci of best.bestMoveEvidence.pv.slice(0,CONSUMER_REVIEW_LIMITS.variationPlies)){
-    const step=replay.play(uci);
-    positions.push({ply:positions.length,fen:replay.board.fen(),san:step.san,turn:turnFromFen(replay.board.fen())});
-  }
-  const candidateScore=formatScore(forced.bestMoveEvidence.score);
-  const line=forced.bestMoveEvidence.san.slice(0,CONSUMER_REVIEW_LIMITS.variationPlies);
-  const summary=`Played ${result.playedSan}: ${candidateScore.label}. Stockfish alternative ${best.bestSan}: ${row.evaluation.label}. Both are bounded estimates from ${row.turn}’s perspective. The board replays the Stockfish alternative. This standalone position does not include earlier repetition history.`;
-  return {positions,engine:displayEngine(best.engine?.name),candidate:{san:result.playedSan,evaluation:candidateScore,variation:line},
-    summary,coverage:{analyzedPlies:[0],method:'same-root-bounded-candidate-comparison',
-      requestedNodesPerSearch:nodes,searches:result.resources.searches}};
 }
