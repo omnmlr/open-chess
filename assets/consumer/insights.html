@@ -166,6 +166,11 @@ h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;font-weight:650}
 .pool-picker{display:flex;flex-wrap:wrap;gap:6px;margin-top:-9px}
 .pool-button{font-size:12px;padding:7px 10px;min-height:44px;color:var(--sub);border:1px solid var(--rule);border-radius:8px;font-weight:550}
 .pool-button[aria-pressed=true]{color:var(--ink);background:var(--soft);border-color:transparent;font-weight:650}
+.overview-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.overview-metrics .metric .value{font-size:clamp(23px,6vw,32px);overflow-wrap:anywhere}
+.overview-metrics .metric .caption{font-size:11px}
+@media(min-width:640px){.overview-metrics{gap:20px}}
+@media(max-width:350px){.overview-metrics{gap:6px}.overview-metrics .metric .value{font-size:20px}}
 </style>
 </head>
 <body>
@@ -279,27 +284,30 @@ function scope(s){
 }
 function showOverview(s){
  const root=byId('overview'),overall=s.overall??{};root.replaceChildren();
- const m=wrap('grid');
- m.append(metric('Completed games',fmt(integer(overall.games))),metric('Score percentage',pc(overall.scorePercentage),interval(overall.scoreInterval95)?'95% interval: '+pc(overall.scoreInterval95[0])+'–'+pc(overall.scoreInterval95[1]):''),metric('Average moves',fmt(overall.averageMoves,1)));
+ const m=wrap('grid overview-metrics');
+ const winRate=overall.games>0?100*overall.wins/overall.games:null;
+ const moveCount=integer(s.wrapped?.moves);
+ m.append(metric('Completed games',fmt(integer(overall.games))),metric('Win rate',pc(winRate)),moveCount!==null?metric('Moves played',fmt(moveCount)):metric('Average moves',fmt(overall.averageMoves,1)));
  
  const pools=objects(s.pools,24);
- root.append(heading('Rating & game history'));
+ root.append(heading('Rating history'));
  if(!pools.length)root.append(empty('No comparable rating pools are available.'));
  const poolGrid=wrap('pool-grid'),poolButtons=wrap('pool-picker'),panels=[],buttons=[];
  poolButtons.setAttribute('role','group');poolButtons.setAttribute('aria-label','Choose a rating pool');
  for(const p of pools){
-  const clock=p?.clock??{},card=wrap('rating-panel stack',textEl('h3',sourceLabel(p)||'Unspecified pool'),ratingChart(p?.ratings),counts(p));
-  const details=wrap('evidence',textEl('span',pc(p.scorePercentage)+' score','sub'),textEl('span',integer(clock.games)!==null?fmt(clock.games)+' clocked games':'Clock coverage unknown','sub'));card.append(details);
+  const clock=p?.clock??{},card=wrap('rating-panel stack',textEl('h3',sourceLabel(p)||'Unspecified pool'),ratingChart(p?.ratings));
+  const details=wrap('evidence',textEl('span',pc(p.scorePercentage)+' score','sub'),textEl('span',integer(clock.games)!==null?fmt(clock.games)+' clocked games':'Clock coverage unknown','sub'));card.append(details,counts(p));
   const idx=panels.length;
   const btn=textEl('button',sourceLabel(p)||'Unspecified pool','pool-button');btn.type='button';btn.setAttribute('aria-pressed',String(idx===0));
   btn.addEventListener('click',()=>{panels.forEach((panel,i)=>{panel.hidden=i!==idx;buttons[i].setAttribute('aria-pressed',String(i===idx));});size();});
   card.hidden=idx!==0;panels.push(card);buttons.push(btn);poolButtons.append(btn);poolGrid.append(card);
  }
  if(pools.length){if(pools.length>1)root.append(poolButtons);root.append(poolGrid);}
- root.append(m,wrap('card stack',textEl('h2','Results'),counts(overall)));
+ root.append(m,wrap('card stack',textEl('h2','Results'),counts(overall),textEl('p','Score: '+pc(overall.scorePercentage)+(interval(overall.scoreInterval95)?' · 95% interval: '+pc(overall.scoreInterval95[0])+'–'+pc(overall.scoreInterval95[1]):''),'sub')));
+ root.append(heading('Your training focus'),recommendations(s.trainingPlan));
  const openings=arr(s.wrapped?.openings,8);if(openings.length)root.append(heading('Most played openings'),wrap('card',openingList(openings)));
  if(arr(overall.trends,24).length)root.append(heading('Monthly results'),wrap('card',trendList(overall.trends)));
- root.append(heading('Training priorities'),recommendations(s.trainingPlan));
+
 }
 function comparedValue(x,unit){
  if(finite(x)===null)return 'Not available';
