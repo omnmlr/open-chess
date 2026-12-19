@@ -94,7 +94,8 @@ export function buildDesktopPlugin({sourceRoot=checkout,output,cache,templateRoo
       throw Error('Committed package must declare a semantic version.');
     write(plugin,'plugin.json',plain({...manifest,version}));
     write(plugin,'mcp.json',plain(mcp));
-    write(plugin,'assets/knight.svg',template(templateRoot,'assets/knight.svg'));
+    for(const icon of ['knight.svg','knight-dark.svg'])
+      write(plugin,'assets/'+icon,template(templateRoot,'assets/'+icon));
     const installedCache=resolve(cache??join(homedir(),'.npm'));
     if(contained(target,installedCache))throw Error('Supply an npm cache outside the new package folder.');
     const pkgNpm=join(target,'npm-isolated-empty');

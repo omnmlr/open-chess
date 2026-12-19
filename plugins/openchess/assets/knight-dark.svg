@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="t">
+  <title id="t">OpenChess knight</title>
+  <rect x="1" y="1" width="94" height="94" rx="23" fill="#0B0B0D" stroke="#A1A1AA" stroke-width="1.5"/>
+  <path fill="#F5F5F5" d="M29 75h38a3 3 0 0 1 0 6H29a3 3 0 0 1 0-6Zm3-5 2-9c2-9 9-15 16-21-5 1-8 4-11 7l-7 1-4-4 2-7 13-13 1-8 8 6c9-1 15 3 18 10 3 7 1 14-3 22-2 5-2 9-1 16H32Z"/>
+  <circle cx="54" cy="31" r="2.8" fill="#0B0B0D"/>
+</svg>
