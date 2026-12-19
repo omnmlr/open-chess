@@ -36,4 +36,4 @@ node research/game-review/provider-accuracy-replay/grade-histogram-envelope.mjs 
 node research/game-review/provider-accuracy-replay/grade-histogram-envelope.mjs INPUT.json
 ```
 
-The included example and tests are invented. The module performs no fitting, queries, sales, data acquisition, or deployment. Do not publish private histogram inputs or expand the result to claim CAPS2 parity.
+The included example and tests are invented. The module performs no fitting, network queries, data acquisition, or deployment. Do not publish private histogram inputs or expand the result to claim CAPS2 parity.
