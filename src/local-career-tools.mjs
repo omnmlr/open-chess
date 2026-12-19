@@ -4,7 +4,8 @@ import {z} from 'zod';
 import {existsSync,mkdirSync,openSync,closeSync,lstatSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {defaultDb,localCareerPage,localCareerSnapshot} from './store.mjs';
-import {archiveStatus,archiveQuery,archiveEngineQuery,archiveInvestigation,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase} from './career-tool-contract.mjs';
+import {archiveStatus,archiveQuery,archiveEngineQuery,archiveInvestigation,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase,coachingPurpose} from './career-tool-contract.mjs';
+import {readCurrentCoachingReport} from './current-coaching-scope.mjs';
 import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile} from './player-intelligence.mjs';
 import {normalizeCareerPgns} from './career-history.mjs';
 import {buildCareerReport} from './career.mjs';
@@ -83,6 +84,11 @@ export function localCareerTools({op,withDb,getLearning}){
   async function reportWithMeasured(archive,jobToken,filters){
     return attachArchiveEngineObservations(archive.report(jobToken,filters),archive.engineProgress(jobToken,filters));
   }
+  const reportQuery={...archiveQuery,purpose:coachingPurpose};
+  async function selectedReport({jobToken,filters,purpose}){
+    const archive=await get();
+    return readCurrentCoachingReport({purpose,filters,readReport:selected=>reportWithMeasured(archive,jobToken,selected)});
+  }
   const session=z.string().min(1).max(24000);
   return {
     start_full_chess_history:tool('Start a resumable synchronization of all available completed PUBLIC standard games for an explicitly selected Lichess or Chess.com username. Stores locally; no account authentication or extra inference subscription.',publicArchiveStart,async x=>(await get()).start(x),networkWrite),
@@ -95,7 +101,7 @@ export function localCareerTools({op,withDb,getLearning}){
     start_pgn_career_archive:tool('Open a private durable local career archive for supplied completed PGN batches, without a total game-count cap.',{player:name,permitted},async({player,permitted})=>(await get()).startLocal({player,permitted,sourceKind:'pgn'}),localWrite),
     append_pgn_career_archive:tool('Append the next bounded legal PGN batch. Duplicate source games are not counted twice. Finish only when all supplied records have been ingested.',{...archiveStatus,pgn,permitted},async({jobToken,pgn})=>(await get()).appendPgn(jobToken,pgn),localWrite),
     finish_pgn_career_archive:tool('Mark the PGN dataset complete after the user has supplied all records. This does not prove full external provider coverage.',archiveStatus,async({jobToken})=>{const a=await get();if(a.status(jobToken).sourceKind!=='pgn')throw Error('Choose a PGN import.');return a.finishLocal(jobToken);},localWrite),
-    analyze_full_chess_history:tool('Return all committed career statistics and Chess Wrapped filtered by period, opening, color, time control, opponent rating or source. Clearly distinguishes incomplete sync and engine-sampled vs statistical evidence.',archiveQuery,async({jobToken,filters})=>reportWithMeasured(await get(),jobToken,filters)),
+    analyze_full_chess_history:tool('Return committed career statistics and Chess Wrapped filtered by period, opening, color, time control, opponent rating or source. Use purpose:current-coaching for recent evidence and retain coachingScope.requestedFilters for follow-ups.',reportQuery,selectedReport),
     investigate_full_chess_history:tool('Investigate a focused question about all matching archived completed games. Group by time control, month, opening, color or relative opponent strength; compare clock-threshold and measured engine observations or restrict stored mistakes to an exact clockBand, with coverage and actionable practice. Focus style gives a bounded sample of capture, direct check and opening castling choices conditional on legal alternatives; not an identity, personality or skill score. Focus decision-time joins bounded replay with genuine elapsed Fischer-clock intervals, legal choices, check state, previous recorded opening encounters and same-game matched differences; never infer thoughts or objective difficulty. No chart, new provider request, or engine search is started.',archiveInvestigation,async({jobToken,...options})=>(await get()).investigate(jobToken,options)),
     get_full_history_engine_progress:tool('Review accumulated real engine position samples and page-scan progress across the selected career archive and optional move phase or clock-band focus.',archiveEngineQuery,async({jobToken,filters,positionFocus})=>(await get()).engineProgress(jobToken,filters,positionFocus)),
     analyze_full_history_positions:tool('Analyze the next bounded career archive page with the configured local Stockfish engine, persist genuine evidence and continue from the saved checkpoint on the next invocation. Optionally focus on a game phase or observed clock band. Not exhaustive move analysis.',archiveEngineQuery,async({jobToken,filters,positionFocus},{signal}={})=>{
@@ -111,8 +117,12 @@ export function localCareerTools({op,withDb,getLearning}){
       const a=await get(),leftReport=await reportWithMeasured(a,jobToken,left),rightReport=await reportWithMeasured(a,jobToken,right);
       return {...compareCareerReports({leftReport,rightReport,leftLabel,rightLabel,phase}),archiveCoverage:{left:leftReport.archiveCoverage,right:rightReport.archiveCoverage}};
     }),
-    get_full_history_skill_profile:tool('Build evidenced skill profile from the complete committed archive and optional service-graded diagnostic continuation, with uncertainty and no arbitrary ability ratings.',{...archiveQuery,learningSession:session.optional()},async({jobToken,filters,learningSession})=>{
-      const careerReport=await reportWithMeasured(await get(),jobToken,filters);return {...await profile({learningSession,careerReport}),archiveCoverage:careerReport.archiveCoverage,engineProgress:careerReport.engineProgress};
+    get_full_history_skill_profile:tool('Build a skill profile from committed games and optional graded diagnostic evidence. Use purpose:current-coaching for a recent scope.',{...reportQuery,learningSession:session.optional()},async({learningSession,...query})=>{
+      const careerReport=await selectedReport(query);
+      return {...await profile({learningSession,careerReport}),archiveCoverage:careerReport.archiveCoverage,
+        ...(careerReport.coachingScope?{coachingScope:careerReport.coachingScope}:{}),
+        ...(careerReport.overall?.engine?.terminalFlagContext?{terminalFlagContext:careerReport.overall.engine.terminalFlagContext}:{}),
+        engineProgress:careerReport.engineProgress};
     }),
     compare_chess_performance:tool('Compare any supported two cohorts of explicitly supplied completed PGNs, with sample sizes and limitations.',{pgn,player:name,left:comparisonFilter,right:comparisonFilter,phase:phase.optional(),permitted},x=>compareCareerGames({...x,games:normalizeCareerPgns(x.pgn).games})),
     get_player_skill_profile:tool('Use genuine service-graded learning evidence or explicitly supplied completed PGNs to review demonstrated skills and target practice. No client-supplied grades or inferred Elo.',{learningSession:session.optional(),pgn:pgn.optional(),player:name.optional(),permitted},x=>{

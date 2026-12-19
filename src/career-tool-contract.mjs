@@ -3,6 +3,8 @@
 import {z} from 'zod';
 
 export const careerTimeClass=z.enum(['ultraBullet','bullet','blitz','rapid','classical','correspondence','daily','unclassified']);
+export const coachingPurpose=z.enum(['career','current-coaching']).optional().describe('Use current-coaching for current strengths, weaknesses or training: recent 30-day default with explicit sparse fallback for a completed archive; career retains ordinary aggregate scope. Explicit period filters are never widened.');
+export const playBudget={playAndReview:z.literal(true).optional(),playMinutes:z.number().int().min(0).max(120).optional()};
 const epoch=z.number().int().min(0).max(Date.UTC(9999,11,31));
 const rating=z.number().int().min(1).max(10000);
 const difference=z.number().int().min(-10000).max(10000);

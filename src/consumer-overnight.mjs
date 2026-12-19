@@ -19,10 +19,10 @@ import {playEndgameTrainingTurn,ENDGAME_TRAINING_PRESETS} from './consumer-endga
 import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
 import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
 import {listTeachingGames,getTeachingGame,TEACHING_GAME_THEMES,TEACHING_GAME_DIFFICULTIES} from './teaching-games.mjs';
-import {archiveQuery,archiveStatus,archiveComparison,publicArchiveStart,comparisonFilter,phase,archiveInvestigation,archiveEngineQuery,pgnCareerFilters} from './career-tool-contract.mjs';
+import {coachingPurpose,playBudget,archiveQuery,archiveStatus,archiveComparison,publicArchiveStart,comparisonFilter,phase,archiveInvestigation,archiveEngineQuery,pgnCareerFilters} from './career-tool-contract.mjs';
 import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile,selectCareerCohort} from './player-intelligence.mjs';
 import {makeArchiveEnginePage,attachArchiveEngineObservations} from './archive-engine-progress.mjs';
-import {readCurrentCoachingReport,currentQuickHistoryArgs,buildPlayAndReviewPlan} from './current-coaching-scope.mjs';
+import {readCurrentCoachingReport,currentQuickHistoryArgs,planChessTraining} from './current-coaching-scope.mjs';
 import {CAREER_SUMMARY_PROFILE,projectCareerSummary} from './career-summary.mjs';
 import {createCareerBackgroundJobs,CAREER_BACKGROUND_LIMITS,sameCareerRevision,sameCareerCheckpoint} from './career-background-jobs.mjs';
 
@@ -34,7 +34,6 @@ const timeClass=z.enum(['ultraBullet','bullet','blitz','rapid','classical','corr
 const epoch=z.number().int().min(0).max(Date.UTC(9999,11,31));
 const session=z.string().min(1).max(LEARNING_TOKEN_LIMIT).describe('Opaque continuation returned by the previous learning tool; preserve exactly, never reconstruct or ask the user to type it.');
 const schema=(object)=>z.strictObject(object);
-const coachingPurpose=z.enum(['career','current-coaching']).optional().describe('Use current-coaching for current strengths, weaknesses or training: recent 30-day default with explicit sparse fallback for a completed archive; career retains ordinary aggregate scope. Explicit period filters are never widened.');
 
 const deepLevelNodes=Object.freeze({quick:4000,standard:16_000,deep:32_000,maximum:50_000});
 function deepRuntime(ctx,level='standard'){
@@ -288,8 +287,8 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       inputSchema:schema({session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()}),
       resourceUri:BOARD,widget:true,idempotent:false,textLimit:24_000,run:args=>learning.act(args),textResult:learningText});
     registerTool({name:'plan_chess_training',title:'Plan a personalized chess practice session',description:'Practice-only uses demonstrated learning evidence and the prior continuation. For a general improvement/training plan, use playAndReview:true to reserve real game time and give at most three practical actions; optionally pass user-chosen playMinutes. Do not invent a split or automatic time-management weakness. Missing evidence is not mastery.',
-      inputSchema:schema({session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional(),playAndReview:z.literal(true).optional(),playMinutes:z.number().int().min(0).max(120).optional()}),
-      run:({playAndReview,playMinutes,...args})=>{if(playAndReview){if(args.session){const e=learning.getEvidence({session:args.session});if(e.withheld)throw TypeError('Complete the diagnostic before planning.');}return buildPlayAndReviewPlan({...args,playMinutes});}if(playMinutes!==undefined)throw TypeError('Choose playAndReview for a play-time budget.');return learning.plan(args);},textResult:r=>r.kind==='coaching-play-and-review-plan'?[r.summary,...r.actions.map(x=>x.action),r.weekNotice,r.limitations].filter(Boolean).join('\n'):trainingPlanText(r),textLimit:24_000});
+      inputSchema:schema({session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional(),...playBudget}),
+      run:args=>planChessTraining(learning,args),textResult:r=>r.kind==='coaching-play-and-review-plan'?[r.summary,...r.actions.map(x=>x.action),r.weekNotice,r.limitations].filter(Boolean).join('\n'):trainingPlanText(r),textLimit:24_000});
     if(typeof learning.library==='function')registerTool({name:'search_learning_library',title:'Find chess exercises by topic',description:'Search the verified learning library; return goals and evidence metadata, not the answer key.',
       inputSchema:schema({focus:z.enum(LEARNING_FOCI).optional(),difficulty:z.string().max(32).optional(),query:z.string().max(80).optional(),limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(500).optional()}),
       run:args=>learning.library(args),textResult:r=>JSON.stringify(r).slice(0,6500)});

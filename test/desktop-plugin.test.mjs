@@ -49,6 +49,13 @@ test('private offline package is reproducible and its actual manifest command sp
     assert.equal(imported.inserted,1);
     const history=await call('history',{player:'FixtureOne',result:'loss'});
     assert.equal(history.length,1);assert.equal(history[0].result,'0-1');
+    assert.equal(client.getServerVersion().version,manifest.version);
+    const skill=readFileSync(join(root,'skills/openchess/SKILL.md'),'utf8');
+    assert.match(skill,/current-coaching/);
+    assert.match(skill,/playAndReview/);
+    const plan=await call('plan_chess_training',{minutes:45,playAndReview:true,playMinutes:30});
+    assert.equal(plan.remainingMinutes,15);
+    assert.equal(plan.actions[0].kind,'play');
     const proof=await call('prove_mate',{fen:'7k/5Q2/6K1/8/8/8/8/8 w - - 0 1',maxMoves:1,permitted:true});
     assert.equal(proof.status,'proven');
     assert.equal(proof.solutions.length,4);

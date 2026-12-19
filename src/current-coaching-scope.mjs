@@ -48,6 +48,16 @@ export function currentQuickHistoryArgs({purpose,...args},now=Date.now()){
   return {...args,since:bounds.from,through:bounds.through};
 }
 
+export function planChessTraining(learning,{playAndReview,playMinutes,...args}){
+  if(!playAndReview){
+    if(playMinutes!==undefined)throw TypeError('Choose playAndReview for a play-time budget.');
+    return learning.plan(args);
+  }
+  if(args.session&&learning.getEvidence({session:args.session}).withheld)
+    throw TypeError('Complete the diagnostic before planning.');
+  return buildPlayAndReviewPlan({...args,playMinutes});
+}
+
 /** General improvement is distinct from a drill-only request. Work with the
  * user's chosen game duration; no universal play/practice ratio or claim
  * that a given time control necessarily finishes within a fixed budget. */
