@@ -69,11 +69,15 @@ export function requests(cases) {
   assert.equal(new Set(rows.map(x=>[x.slot,x.engine,x.kind].join(':'))).size,settings.maxSearches);
   return rows;
 }
-const statuses=new Set(['exact-cp','exact-mate','bound','missing-frame','invalid-pv','missing-bestmove','invalid-bestmove','restricted-root-mismatch','timeout','engine-error','setup-invalid','not-attempted']);
+const statuses=new Set(['exact-cp','exact-mate','bound','missing-frame','invalid-pv','missing-bestmove','invalid-bestmove','restricted-root-mismatch','timeout','missing-wall-time','engine-error','setup-invalid','not-attempted']);
 const nil=status=>({status});
 const uint=x=>typeof x==='string'&&/^\d+$/.test(x)&&Number.isSafeInteger(+x);
 export function interpret(req,transport) {
   if(transport?.status!=='complete')return nil(statuses.has(transport?.status)&&['timeout','engine-error','setup-invalid','not-attempted'].includes(transport.status)?transport.status:'engine-error');
+  // A complete transcript without a trustworthy monotonic duration is not
+  // a qualifying result. Reject before consuming score or telemetry.
+  if(!Number.isFinite(transport.wallMs)||transport.wallMs<0)return nil('missing-wall-time');
+  if(transport.wallMs>settings.searchMs)return nil('timeout');
   if(!Array.isArray(transport.lines)||transport.lines.length>1000||transport.lines.some(l=>typeof l!=='string'||l.length>4096))return nil('engine-error');
   const lines=transport.lines.map(x=>x.trim());
   const best=lines.filter(x=>/^bestmove(?:\s|$)/.test(x));
@@ -96,7 +100,7 @@ export function interpret(req,transport) {
   const w=t.indexOf('wdl'), slice=w<0?[]:t.slice(w+1,w+4);
   const wdl=slice.length===3&&slice.every(uint)&&slice.reduce((a,x)=>a+Number(x),0)===1000?slice.map(Number):null;
   return {status:'exact-'+kind,bestmove,value:+value,wdl,depth:t.includes('depth')&&uint(at('depth'))?+at('depth'):null,
-    nodes:t.includes('nodes')&&uint(at('nodes'))?+at('nodes'):null,wallMs:Number.isFinite(transport.wallMs)&&transport.wallMs>=0?transport.wallMs:null};
+    nodes:t.includes('nodes')&&uint(at('nodes'))?+at('nodes'):null,wallMs:transport.wallMs};
 }
 const S=x=>1/(1+Math.exp(-x));
 const wdlPts=r=>r.wdl===null?null:2*r.wdl[0]+r.wdl[1];
