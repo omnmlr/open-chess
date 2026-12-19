@@ -14,6 +14,8 @@ export const MOVE_QUALITY_CATEGORIES = Object.freeze([
 const CATEGORY_SET = new Set(MOVE_QUALITY_CATEGORIES);
 const SIDES = ['white', 'black'];
 const COMPARABLE = new Set(['same-returned-move', 'exact-estimates', 'different-score-kinds']);
+const ABSTENTION_REASONS = new Set(['unstable-search-order','bounded-search','missing-exact-wdl',
+  'mismatched-same-returned-receipt','invalid-receipt','unresolved-search']);
 const BASIS = 'Same-root Stockfish self-play expected score; not human win probability or official platform metric.';
 const MAX_PLIES = 1_000;
 const isUci = v => typeof v === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(v);
@@ -162,7 +164,12 @@ export function scoreMoveQuality(row, options = {}) {
       accuracyEligible: false, legalMoveCount, basis: 'Exactly one legal move; no choice to assess.',
       flags, evidence: null};
   }
-  if (!COMPARABLE.has(row.comparison?.status)) return invalid('unresolved-search', flags, legalMoveCount);
+  const comparisonStatus = row.comparison?.status;
+  if (!COMPARABLE.has(comparisonStatus)) {
+    const reason = comparisonStatus === 'unstable-search-order' ? comparisonStatus
+      : comparisonStatus === 'bounded' ? 'bounded-search' : 'unresolved-search';
+    return invalid(reason, flags, legalMoveCount);
+  }
   const bestPoints = exactPoints(row.best, row.side);
   const playedPoints = exactPoints(row.played, row.side);
   if (row.comparison.status === 'same-returned-move' && !sameReturnedChoice(row)) {
@@ -244,7 +251,7 @@ export function summarizeMoveQuality(rows, {totalPlies, startTurn = 'white'} = {
     const total = side === startTurn ? Math.ceil(totalPlies / 2) : Math.floor(totalPlies / 2);
     return [side, {totalPlies: total, analyzedPlies: 0, classifiedPlies: 0,
       eligibleScoredPlies: 0, exactAbsoluteWdlScoredPlies: 0,
-      sameReturnedChoiceWithoutExactWdlPlies: 0, forcedPlies: 0, unclassifiedPlies: 0,
+      sameReturnedChoiceWithoutExactWdlPlies: 0, forcedPlies: 0, unclassifiedPlies: 0, unclassifiedReasons: {},
       categories: Object.fromEntries(MOVE_QUALITY_CATEGORIES.map(c => [c, 0])),
       sum: 0, squares: 0}];
   }));
@@ -270,7 +277,13 @@ export function summarizeMoveQuality(rows, {totalPlies, startTurn = 'white'} = {
     c.analyzedPlies += 1;
     c.categories[q.category] += 1;
     if (q.category === 'forced') c.forcedPlies++;
-    else if (q.category === 'unclassified') c.unclassifiedPlies++;
+    else if (q.category === 'unclassified') {
+      c.unclassifiedPlies++;
+      // Continuations from earlier builds may already contain the generic
+      // unresolved-search status. Do not invent a more specific reason.
+      const reason = ABSTENTION_REASONS.has(q.status) ? q.status : 'other';
+      c.unclassifiedReasons[reason] = (c.unclassifiedReasons[reason] ?? 0) + 1;
+    }
     else c.classifiedPlies++;
     if (q.accuracyEligible) {
       c.eligibleScoredPlies++;

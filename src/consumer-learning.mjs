@@ -4,8 +4,10 @@ import {planCurriculum,timePressurePracticeTiming} from './curriculum-plan.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {assessmentBandKey,rankObservedMissBands} from './assessment-strata.mjs';
 import {checkedBoard,pushUci,toUci} from './rules.mjs';
+import {ADAPTIVE_ASSESSMENT_LIMITS,selectAdaptiveAssessmentItem} from './adaptive-assessment-policy.mjs';
 import {verifiedPersonalMates,verifiedReviewPracticeDrills,personalLesson,personalPositionKey,PERSONAL_LEARNING_LIMIT} from './personal-learning.mjs';
 
+export const DIAGNOSTIC_LEVELS=Object.freeze(['foundations','intermediate','advanced']);
 export const LEARNING_MODES=Object.freeze(['beginner','diagnostic','practice']);
 export const LEARNING_ACTIONS=Object.freeze(['move','answer','hint','next','skip','resume']);
 export const LEARNING_FOCI=Object.freeze(['balanced','beginner','tactics','defense','endgame','opening','time-pressure','calculation','material','positional','strategy','threat','comprehensive']);
@@ -18,6 +20,8 @@ const DAY=86_400_000;
 const DEFAULT_TTL_DAYS=31;
 const VERSION=1;
 const AAD=Buffer.from('openchess-consumer-learning-v1');
+const ADAPTIVE_AAD=Buffer.from('openchess-local-adaptive-learning-v1');
+const ADAPTIVE_VERSION=1;
 const INTERVALS=[1,3,7,14,30];
 const scoreKinds=['independent','guided','hinted','familiar'];
 const outcomes=['correct','incorrect','abandoned','skipped'];
@@ -48,6 +52,58 @@ const validId=value=>typeof value==='string'&&ITEM.test(value);
 const validMove=value=>typeof value==='string'&&UCI.test(value);
 const base64=x=>Buffer.from(x).toString('base64url');
 const ISO=t=>new Date(t).toISOString();
+const answerText=value=>typeof value==='string'&&value.trim().length>0&&value.length<=160&&!/[\u0000-\u001f\u007f]/u.test(value);
+const ambiguousAnswer=()=>bad('LEARNING_CLARIFY_ANSWER','I could not identify one answer. Give a single move, square, or choice as requested, or say skip.');
+const normalizedText=t=>t.normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").trim();
+function unwrapAnswer(text){
+  return normalizedText(text)
+    .replace(/^(?:(?:i (?:think|choose|pick|would play|play|would choose)(?: it(?: is|'s))?|my answer is|it is|it's|isn't it|maybe)\s+)/u,'')
+    .replace(/(?:\s+or (?:something|sth))?[.?!]+$/u,'').replace(/\s+or (?:something|sth)$/u,'').trim();
+}
+function resolveChoice(row,answer){
+  const raw=normalizedText(answer),value=unwrapAnswer(answer);
+  const byId=row.choices.find(c=>c.id===raw);if(byId)return byId.id;
+  const option=raw.match(/^option\s+([a-z]|[0-9]{1,2})[.?!]?$/u);
+  if(option){
+    const key=option[1];const choice=/^[a-z]$/u.test(key)?row.choices[key.charCodeAt(0)-97]:row.choices.find(c=>c.id===key);
+    if(choice)return choice.id;
+  }
+  const labels=row.choices.filter(c=>normalizedText(c.label).replace(/[.?!]+$/u,'')===value);
+  if(labels.length===1)return labels[0].id;
+  // The displayed choices are distractors, not the domain of chess squares.
+  // A single definite square outside the options is a real wrong attempt.
+  if(row.choices.every(c=>/^[a-h][1-8]$/iu.test(c.label))&&/^[a-h][1-8]$/u.test(value))return null;
+  throw ambiguousAnswer();
+}
+
+
+function resolveTypedMove(row,answer){
+  const value=unwrapAnswer(answer).replace(/[–—]/g,'-');
+  const coordinates=value.replace(/[-\s]/g,'');
+  const legalMoves=()=>checkedBoard(row.fen).moves({verbose:true});
+  const multiplePromotions=moves=>new Set(moves.map(move=>move.promotion).filter(Boolean)).size>1;
+  if(validMove(coordinates)){
+    if(coordinates.length===4&&/[18]$/u.test(coordinates)&&multiplePromotions(legalMoves()
+      .filter(move=>move.from+move.to===coordinates)))throw ambiguousAnswer();
+    return coordinates;
+  }
+  const sanKey=m=>m.toLowerCase().replace(/0/g,'o').replace(/[+#]$/u,'').replace(/([a-h][18])=?([qrbn])$/u,'$1=$2');
+  const wanted=sanKey(value);
+  if(!/^(?:o-o(?:-o)?|[kqrbn]?[a-h]?[1-8]?x?[a-h][1-8](?:=?[qrbn])?)$/u.test(wanted))throw ambiguousAnswer();
+  const moves=legalMoves();
+  const candidates=moves.filter(move=>sanKey(move.san)===wanted);
+  if(candidates.length===1)return toUci(candidates[0]);
+  if(candidates.length>1)throw ambiguousAnswer();
+  // A legal promotion destination does not specify which piece to promote
+  // to. Compare the exact pre-suffix SAN, so e.g. a8 does not silently turn
+  // into a different move like bxa8.
+  if(multiplePromotions(moves.filter(move=>move.promotion&&sanKey(move.san).replace(/=[qrbn]$/u,'')===wanted)))throw ambiguousAnswer();
+  // An incomplete SAN file/rank qualifier can refer to more than one
+  // legal piece. Do not choose a move or count the ambiguity as wrong.
+  const pieceTarget=wanted.match(/^([kqrbn])x?([a-h][1-8])$/u);
+  if(pieceTarget&&moves.filter(move=>move.piece===pieceTarget[1]&&move.to===pieceTarget[2]).length>1)throw ambiguousAnswer();
+  return null;
+}
 
 function focusItems(items,focus){
   const wanted={
@@ -123,6 +179,24 @@ function onboardSkip(state,bank){
   return new Set(bank.assessment.filter(r=>successes.has(r.id)).flatMap(r=>r.assesses));
 }
 const measuredTopic=row=>row.proof?.withinMoves===2?'calculation':row.topic;
+// These are authored difficulty tiers, not Elo bands or calibrated scores.
+// Pick at most one item per covered topic and prefer the shortest item at
+// the selected authored tier, so an overview samples more than two skills.
+function selectLevelItems(rows,level,minutes){
+  const topics=new Map();
+  for(const row of rows){
+    if(level==='foundations'?row.difficulty!==1:row.difficulty<2)continue;
+    const key=measuredTopic(row);
+    if(!topics.has(key))topics.set(key,[]);
+    topics.get(key).push(row);
+  }
+  const selected=[];
+  for(const group of topics.values()){
+    group.sort((a,b)=>(level==='advanced'?b.difficulty-a.difficulty:a.difficulty-b.difficulty)||a.minutes-b.minutes);
+    if(group[0].minutes<=minutes){selected.push(group[0]);minutes-=group[0].minutes;}
+  }
+  return selected;
+}
 const validAssessmentBand=b=>shape(b,['topic','difficulty'])&&typeof b.topic==='string'&&b.topic.length>=1&&b.topic.length<=80&&boundedInt(b.difficulty,1,3);
 const matchesAssessmentBand=(row,b)=>measuredTopic(row)===b.topic&&row.difficulty===b.difficulty;
 /** Availability describes this finite, trusted bank, not access to test
@@ -247,7 +321,7 @@ function userHint(row,level){
  * to preserve sessions across restarts. Otherwise use a process-local key.
  * A saved token can be copied or branched deliberately; it is not an identity
  * credential or evidence that work occurred outside this record. */
-export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAULT_TTL_DAYS}={}){
+export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAULT_TTL_DAYS,enableLocalAdaptiveDiagnostic=false}={}){
   if(secret!==undefined&&(typeof secret!=='string'&&!Buffer.isBuffer(secret)||Buffer.byteLength(secret)<32))
     throw new TypeError('Learning session secret must contain at least 32 bytes.');
   if(typeof now!=='function')throw new TypeError('Invalid clock.');
@@ -255,11 +329,17 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
   // records never exposed as anonymous bearer tokens. Require a stable key.
   if(!boundedInt(sessionTtlDays,DEFAULT_TTL_DAYS,3650)||sessionTtlDays!==DEFAULT_TTL_DAYS&&secret===undefined)
     throw new TypeError('Learning continuation lifetime must be 31–3650 days; longer lifetimes require a configured secret.');
+  if(typeof enableLocalAdaptiveDiagnostic!=='boolean'||enableLocalAdaptiveDiagnostic&&sessionTtlDays!==DEFAULT_TTL_DAYS)
+    throw new TypeError('Experimental adaptive assessment uses only the local anonymous lifetime.');
   const ttl=sessionTtlDays*DAY;
   const key=secret===undefined?randomBytes(32):createHash('sha256').update(secret).digest();
   const baseBank=learningBank();
   const revisionOf=rows=>createHash('sha256').update(JSON.stringify([...rows.values()].map(x=>[x.id,x.fen,x.family,x.topic,x.goal,x.solutions,x.hints,x.reply,x.choices]))).digest('hex');
   const revision=revisionOf(baseBank.all),priorRevision=revisionOf(baseBank.priorAll),legacyRevision=revisionOf(baseBank.legacyAll);
+  // The adaptive route depends on item timing and tier metadata in addition
+  // to the legacy checker revision. Fail closed when either changes.
+  const adaptiveRevision=enableLocalAdaptiveDiagnostic?createHash('sha256').update(JSON.stringify(
+    [...baseBank.all.values()].map(r=>[r.id,r.kind,r.type,r.skill,r.topic,r.family,r.difficulty,r.minutes,r.proof?.withinMoves]))).digest('hex'):null;
   const priorRevisions=new Map([[legacyRevision,baseBank.legacyAll],[priorRevision,baseBank.priorAll]]);
   function bankFor(state){
     const descriptors=state.personal??[];
@@ -275,24 +355,28 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     state.expiresAt=t+ttl;
     const ids=[...bankFor(state).all.keys()],indexes=new Map(ids.map((id,index)=>[id,index]));
     const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);
-    cipher.setAAD(AAD);
-    const data=Buffer.concat([cipher.update(JSON.stringify({...state,revision,queue:state.queue.map(id=>indexes.get(id)),seen:state.seen.map(id=>indexes.get(id)),
+    const adaptive=state.adaptiveVersion===ADAPTIVE_VERSION;
+    cipher.setAAD(adaptive?ADAPTIVE_AAD:AAD);
+    const data=Buffer.concat([cipher.update(JSON.stringify({...state,revision,...(adaptive?{adaptiveRevision}:{}),queue:state.queue.map(id=>indexes.get(id)),seen:state.seen.map(id=>indexes.get(id)),
       reviews:Object.entries(state.reviews).map(([id,r])=>[indexes.get(id),r.interval,r.dueAt,r.credited]),
       history:state.history.map(r=>{const a=packRecord(r);a[0]=indexes.get(r.id);return a})}),'utf8'),cipher.final()]);
-    const token=['oclearn1',base64(iv),base64(data),base64(cipher.getAuthTag())].join('.');
+    const token=[adaptive?'oclearn2':'oclearn1',base64(iv),base64(data),base64(cipher.getAuthTag())].join('.');
     if(token.length>LEARNING_TOKEN_LIMIT)throw Error('Learning continuation exceeds configured bound.');
     return token;
   }
   function decode(token,t){
-    if(typeof token!=='string'||token.length>LEARNING_TOKEN_LIMIT||!/^oclearn1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{22}$/.test(token))throw noToken();
+    if(typeof token!=='string'||token.length>LEARNING_TOKEN_LIMIT||!/^oclearn[12]\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{22}$/.test(token))throw noToken();
     try{
-      const [,i,d,g]=token.split('.');
+      const [envelope,i,d,g]=token.split('.'),adaptive=envelope==='oclearn2';
+      if(adaptive&&!enableLocalAdaptiveDiagnostic)throw Error();
       const iv=Buffer.from(i,'base64url'),encrypted=Buffer.from(d,'base64url'),tag=Buffer.from(g,'base64url');
       if(base64(iv)!==i||base64(encrypted)!==d||base64(tag)!==g)throw Error();
       const decipher=createDecipheriv('aes-256-gcm',key,iv);
-      decipher.setAAD(AAD);decipher.setAuthTag(tag);
+      decipher.setAAD(adaptive?ADAPTIVE_AAD:AAD);decipher.setAuthTag(tag);
       const state=JSON.parse(Buffer.concat([decipher.update(encrypted),decipher.final()]).toString('utf8'));
       if(state.revision!==revision&&!priorRevisions.has(state.revision))throw Error();
+      if(adaptive?(state.adaptiveVersion!==ADAPTIVE_VERSION||state.revision!==revision||state.adaptiveRevision!==adaptiveRevision):
+        (state.adaptiveVersion!==undefined||state.adaptiveRevision!==undefined))throw Error();
       const exposures=state.personalExposureKeys??[];
       if(!Array.isArray(exposures)||exposures.length>LEARNING_MAX_HISTORY||
         new Set(exposures).size!==exposures.length||!exposures.every(validId)||
@@ -316,7 +400,14 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
         !state.reviews||typeof state.reviews!=='object'||Array.isArray(state.reviews)||
         Object.keys(state.reviews).length>bank.library.length||!Object.entries(state.reviews).every(([id,r])=>bank.library.some(x=>x.id===id)&&boundedInt(r.interval,0,INTERVALS.length-1)&&boundedInt(r.credited,0,Number.MAX_SAFE_INTEGER)&&boundedInt(r.dueAt,0,8e15))||
         !Array.isArray(state.seen)||state.seen.length>bank.all.size||new Set(state.seen).size!==state.seen.length||!state.seen.every(id=>bank.all.has(id))||state.stage==='active'&&(!state.question||state.index>=state.queue.length))throw Error();
+      if(state.diagnosticLevel!==undefined&&(!oneOf(state.diagnosticLevel,DIAGNOSTIC_LEVELS)||state.mode!=='diagnostic'||state.stage==='transition'||state.assessmentBand!==undefined))throw Error();
       if(state.assessmentBand!==undefined&&(!validAssessmentBand(state.assessmentBand)||state.mode!=='diagnostic'||state.stage==='transition'||state.queue.some(id=>!matchesAssessmentBand(bank.all.get(id),state.assessmentBand))))throw Error();
+      if(adaptive&&(
+        state.mode!=='diagnostic'||!oneOf(state.diagnosticLevel,DIAGNOSTIC_LEVELS)||state.focus==='time-pressure'||
+        state.stage==='transition'||state.queue.length>ADAPTIVE_ASSESSMENT_LIMITS.sessionItems||
+        new Set(state.queue).size!==state.queue.length||state.queue.some(id=>bank.all.get(id).kind!=='diagnostic'||!state.seen.includes(id))||
+        !boundedInt(state.minutes,1,ADAPTIVE_ASSESSMENT_LIMITS.minutes)||adaptiveSpent(state,bank)>state.minutes||
+        state.index!==(state.stage==='complete'?state.queue.length:state.queue.length-1)))throw Error();
       return state;
     }catch{throw noToken()}
   }
@@ -450,10 +541,35 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       summary:activities.length?(timePressureSummary?'Start a suggested challenge with its individual target; leave the reserved time to review. Guided activities are untimed.':'Choose a recommended exercise, or keep working through the guided lessons.'):'No suitable new or due exercise fits this plan. Try another focus, time budget, or return when a review is due.',
       limitations:'Review intervals (1, 3, 7, 14, 30 days) and difficulty selection are coaching heuristics; no claim of personal rating, mastery, or empirically optimized chess learning.'};
   }
+  function adaptiveSpent(state,bank){return state.queue.reduce((sum,id)=>sum+bank.all.get(id).minutes,0);}
+  function adaptiveNext(state,bank){
+    const scope=focusItems([...bank.assessment,...bank.focusedAssessment],state.focus);
+    const history=state.history.map(record=>({
+      itemId:record.id,
+      outcome:record.mode==='diagnostic'&&record.firstIndependent?record.first:record.outcome,
+      // Never let practice serve as assessment evidence. The sealed history
+      // and core familiarity gate are authoritative, not host-supplied grades.
+      condition:record.mode==='diagnostic'&&record.firstIndependent?'independent':record.condition==='independent'?'familiar':record.condition,
+      firstAttempt:record.mode==='diagnostic'&&record.firstIndependent,
+      hintsUsed:record.hints,
+      session:state.queue.includes(record.id)?'current':'previous',
+    }));
+    return selectAdaptiveAssessmentItem({catalog:[...bank.all.values()],history,
+      // Older terminal rows can be compacted, but known novelty exclusions
+      // do not age out. observed() also abstains on move candidates when
+      // verified personal exposure inventory overflowed.
+      knownExposedItemIds:scope.filter(row=>observed(state,row,bank)).map(row=>row.id),
+      topics:[...new Set(scope.map(measuredTopic))],startingLevel:state.diagnosticLevel,
+      minutesRemaining:state.minutes-adaptiveSpent(state,bank)});
+  }
   function response(state,t,{feedback,hint,positions,receipt}={}){
     const bank=bankFor(state);
     const row=currentItem(state,bank);
     const isTransition=state.stage==='transition',done=state.stage==='complete';
+    const adaptive=state.adaptiveVersion===ADAPTIVE_VERSION;
+    // Terminal history owns the outcome; resume and routing no longer
+    // need the old adaptive question's transient state.
+    if(adaptive&&state.stage!=='active')delete state.question;
     const active=state.stage==='active',hasBoard=!done&&!isTransition&&!!row.fen;
     const diagnosticInProgress=state.mode==='diagnostic'&&!isTransition&&!done;
     const ev=diagnosticInProgress?{withheld:true,limitation:'Results appear at the end of the diagnostic.'}:evidence(state,bank);
@@ -465,8 +581,9 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       canHint:active&&!levelQuestion,canSkip:active,
     };
     const progress={mode:state.mode,completed:Math.min(state.index+(state.stage==='feedback'?1:0),state.queue.length),
-      total:state.queue.length,step:Math.min(state.index+1,state.queue.length),topic:done||isTransition?null:state.assessmentBand?measuredTopic(row):row.topic};
+      total:state.queue.length,step:Math.min(state.index+1,state.queue.length),topic:done||isTransition?null:(state.assessmentBand||state.diagnosticLevel)?measuredTopic(row):row.topic};
     if(done||isTransition)progress.completed=state.queue.length;
+    if(adaptive&&!done)progress.total=null;
     const last=state.history.at(-1);
     const timing=state.timedSeconds==null?undefined:{targetSeconds:state.timedSeconds,
       elapsedSeconds:Math.floor((active?Math.max(0,t-state.question.startedAt):last?.elapsedMs??0)/1000),
@@ -474,7 +591,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       interpretation:'Service-observed elapsed time includes tool and network delay; this is a practice target, not a player-speed measurement.'};
     const skipped=isTransition?[...onboardSkip(state,bank)].map(id=>bank.beginnerByKey.get(id).title):undefined;
     const remaining=isTransition?bank.lessons.length-skipped.length:undefined;
-    const remainingMinutes=done?0:isTransition?undefined:state.queue.slice(state.index+(active?0:1)).reduce((sum,id)=>sum+bank.all.get(id).minutes,0);
+    const remainingMinutes=done?0:isTransition||adaptive?undefined:state.queue.slice(state.index+(active?0:1)).reduce((sum,id)=>sum+bank.all.get(id).minutes,0);
     const title=done?(state.mode==='diagnostic'?'Assessment complete':'Learning session complete'):isTransition?'Diagnostic complete':row.title;
     const goal=done?'Keep practicing or play independently.':isTransition?'Continue with the lessons not demonstrated in this diagnostic.':playThrough&&active?(mateSequence.length?'Finish the forcing sequence. Deliver checkmate now.':'Find the first move of a forced mate in two, then finish the mate after the defender replies.'):row.goal;
     const summary=done?((state.mode==='diagnostic'?'Assessment complete. ':'Session complete. ')+(state.mode==='beginner'?'You have reached the end of the guided sequence. Try your first independent game against Stockfish, or revisit missed lessons. ':'Plan another practice session or review later. ')+ev.limitation):
@@ -482,6 +599,8 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       feedback?.message??hint?.text??(levelQuestion?'Answer without a hint. ':row.guided?'Scripted teaching game with a deliberately imperfect opponent. ':'')+goal;
     return {kind:'learning-step',session:encode(state,t),exerciseId:done||isTransition?null:row.id,title,goal,
       ...(state.assessmentBand?{assessmentBand:state.assessmentBand}:{}),
+      ...(state.diagnosticLevel?{diagnosticLevel:state.diagnosticLevel}:{}),
+      ...(adaptive?{adaptiveDiagnostic:true}:{}),
       positions:positions??(hasBoard?rowPositions(row,state.stage==='feedback'?state.acceptedMove:null,mateSequence):[]),
       ...(row.personal&&!done&&!isTransition?{personalPractice:{source:'verified-completed-game',ply:row.sourcePly,familiar:true}}:{}),
       ...(playThrough&&!done&&!isTransition?{challenge:{type:'play-through-mate',step:mateSequence.length>=2?2:1,total:2}}:{}),
@@ -490,8 +609,13 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       ...(done?{nextSteps:state.mode==='beginner'?['Try open_training_board to play independently.','Ask for a short practice plan.']:['Ask for a short practice plan.','Start a new exercise from the plan.']}:{}),
       summary,sessionNotice:secret===undefined?'Keep the latest continuation. A service restart invalidates anonymous progress.':'Keep the latest continuation. This remains usable until expiry if the service retains its configured secret and compatible curriculum revision.'};
   }
-  function isOnboardDiagnostic(s){return s.mode==='diagnostic'&&s.assessmentBand===undefined&&['balanced','beginner'].includes(s.focus)}
+  function isOnboardDiagnostic(s){return s.mode==='diagnostic'&&s.assessmentBand===undefined&&s.diagnosticLevel===undefined&&['balanced','beginner'].includes(s.focus)}
+  function requireCompletedAdaptive(previous){
+    if(previous?.adaptiveVersion===ADAPTIVE_VERSION&&previous.stage!=='complete')
+      throw bad('LEARNING_DIAGNOSTIC_ACTIVE','Finish the current diagnostic, skipping remaining questions if needed, or start a separate session without carrying this one forward.');
+  }
   function carry(previous,t){
+    requireCompletedAdaptive(previous);
     if(previous?.stage==='active'){
       const bank=bankFor(previous);
       historyEntry(previous,currentItem(previous,bank),t,'abandoned',bank);
@@ -501,32 +625,45 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       personalExposureUnknown:previous?.personalExposureUnknown??false,historyTruncated:previous?.historyTruncated??false};
   }
   function start(input={}, {priorAssessmentRecords=[]}={}){
-    if(!shape(input,['mode','minutes','focus','session','exerciseId','timedSeconds','assessmentBand']))throw invalid();
+    if(!shape(input,['mode','minutes','focus','session','exerciseId','timedSeconds','assessmentBand','diagnosticLevel','adaptiveDiagnostic']))throw invalid();
     const mode=input.mode??'beginner',focus=input.focus??(mode==='beginner'?'beginner':'balanced'),minutes=input.minutes??15;
     if(!oneOf(mode,LEARNING_MODES)||!oneOf(focus,LEARNING_FOCI)||!boundedInt(minutes,1,LEARNING_MAX_MINUTES)||
       input.exerciseId!==undefined&&(!validId(input.exerciseId)||mode!=='practice')||
       input.assessmentBand!==undefined&&(mode!=='diagnostic'||!validAssessmentBand(input.assessmentBand))||
+      input.diagnosticLevel!==undefined&&(mode!=='diagnostic'||input.assessmentBand!==undefined||!oneOf(input.diagnosticLevel,DIAGNOSTIC_LEVELS))||
+      input.adaptiveDiagnostic!==undefined&&(!enableLocalAdaptiveDiagnostic||input.adaptiveDiagnostic!==true||mode!=='diagnostic'||
+        !oneOf(input.diagnosticLevel,DIAGNOSTIC_LEVELS)||input.assessmentBand!==undefined||focus==='time-pressure')||
       input.timedSeconds!==undefined&&(!boundedInt(input.timedSeconds,10,300)||mode!=='practice'))throw invalid();
     const t=at(),previous=input.session===undefined?null:decode(input.session,t);
     const autoTimedPractice=mode==='practice'&&focus==='time-pressure'&&input.timedSeconds===undefined;
     const state={version:VERSION,mode,focus,minutes,index:0,...carry(previous,t),
       timedSeconds:input.timedSeconds??null,...(autoTimedPractice?{autoTimedPractice:true}:{}),
-      ...(input.assessmentBand?{assessmentBand:{...input.assessmentBand}}:{})};
+      ...(input.assessmentBand?{assessmentBand:{...input.assessmentBand}}:{}),
+      ...(input.diagnosticLevel?{diagnosticLevel:input.diagnosticLevel}:{}),
+      ...(input.adaptiveDiagnostic?{adaptiveVersion:ADAPTIVE_VERSION}:{})};
     const bank=bankFor(state);
     if(mode==='beginner'){state.queue=[...bank.lessons,...bank.games].map(x=>x.id)}
+    else if(state.adaptiveVersion===ADAPTIVE_VERSION){
+      state.queue=[];
+      const next=adaptiveNext(state,bank);
+      if(next.action!=='present')throw bad('NO_UNSEEN_ASSESSMENT','No comparable unseen assessment fits this local diagnostic. Choose a different focus or available tier; do not reuse a familiar item as independent evidence.');
+      state.queue.push(next.itemId);
+    }
     else if(mode==='diagnostic'){
-      const choices=['balanced','beginner'].includes(focus)?bank.assessment:focusItems([...bank.assessment,...bank.focusedAssessment],focus);
+      const choices=!state.diagnosticLevel&&['balanced','beginner'].includes(focus)?bank.assessment:focusItems([...bank.assessment,...bank.focusedAssessment],focus);
       const band=state.assessmentBand,matching=band?choices.filter(row=>matchesAssessmentBand(row,band)):choices;
       if(!matching.length)throw bad('NO_LEARNING_EXERCISE',band?'No assessment items match that authored topic and difficulty in this focus.':'No assessment matches that focus.');
       const priorFamilies=new Set(priorAssessmentRecords.map(x=>x.family));
       const priorRows=priorAssessmentRecords.map(x=>bank.all.get(x.itemId)).filter(Boolean);
       const unique=[];
       for(const row of matching){
-        if(band&&(observed(state,row,bank)||priorFamilies.has(row.family)||priorRows.some(x=>sameFamily(x,row))))continue;
+        if((band||state.diagnosticLevel)&&(observed(state,row,bank)||priorFamilies.has(row.family)||priorRows.some(x=>sameFamily(x,row))))continue;
         if(!unique.some(r=>sameFamily(r,row)))unique.push(row);
       }
       if(!unique.length)throw bad('NO_UNSEEN_ASSESSMENT','There are no matching assessment families not already known exposed in this record. Practise the topic or choose another available band; familiar retries do not add independent evidence.');
-      state.queue=unique.map(x=>x.id);
+      const selected=state.diagnosticLevel?selectLevelItems(unique,state.diagnosticLevel,minutes):unique;
+      if(!selected.length)throw bad('NO_LEARNING_EXERCISE','No unseen authored items fit that combination of focus, difficulty, and study time. Choose a different focus or allow more time.');
+      state.queue=selected.map(x=>x.id);
     }
     else if(input.exerciseId!==undefined){
       if(![...bank.library,...bank.lessons].some(x=>x.id===input.exerciseId))throw invalid();
@@ -551,6 +688,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       input.timedSeconds!==undefined&&!boundedInt(input.timedSeconds,10,300))throw invalid();
     const t=at(),minutes=input.minutes??15;
     const previous=input.session===undefined?null:decode(input.session,t);
+    requireCompletedAdaptive(previous);
     const verified=verifiedPersonalMates({games:input.games,player:input.player,engineEvidence:input.engineEvidence,
       limit:Math.min(input.limit??PERSONAL_LEARNING_LIMIT,Math.floor(minutes/2))});
     if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one, avoidable immediate mate or qualifying checking knight fork or checking king skewer was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
@@ -562,6 +700,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       !boundedInt(input.minutes??5,2,LEARNING_MAX_MINUTES)||
       input.timedSeconds!==undefined&&!boundedInt(input.timedSeconds,10,300))throw invalid();
     const t=at(),minutes=input.minutes??5,previous=input.session===undefined?null:decode(input.session,t);
+    requireCompletedAdaptive(previous);
     const verified=verifiedReviewPracticeDrills(input.reviewReceipt);
     return beginPersonal(input,verified,t,minutes,previous,'Authenticated exact reviewed position, not an independent diagnostic. Prior exposure makes this familiar practice.');
   }
@@ -591,7 +730,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
   function act(input){
     if(!shape(input,['session','action','move','answer'])||!oneOf(input.action,LEARNING_ACTIONS)||
       (input.action==='move'?!validMove(input.move):input.move!==undefined)||
-      (input.action==='answer'?typeof input.answer!=='string'||!/^\d{1,2}$/.test(input.answer):input.answer!==undefined))throw invalid();
+      (input.action==='answer'?!answerText(input.answer):input.answer!==undefined))throw invalid();
     const t=at(),s=decode(input.session,t),bank=bankFor(s),row=currentItem(s,bank);
     const receipt={action:input.action,exerciseId:['transition','complete'].includes(s.stage)?null:row.id};
     if(input.action==='resume'){
@@ -612,6 +751,10 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     if(s.stage==='feedback'){
       if(input.action!=='next')throw bad('LEARNING_NEXT_REQUIRED','Continue to the next step before attempting another exercise.');
       s.index++;delete s.acceptedMove;
+      if(s.adaptiveVersion===ADAPTIVE_VERSION&&s.queue.length<ADAPTIVE_ASSESSMENT_LIMITS.sessionItems){
+        const next=adaptiveNext(s,bank);
+        if(next.action==='present')s.queue.push(next.itemId);
+      }
       if(s.index>=s.queue.length)s.stage=isOnboardDiagnostic(s)?'transition':'complete';
       else startQuestion(s,t,bank);
       return response(s,t,{receipt});
@@ -629,12 +772,11 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       if(playsThrough(s,row)){q.stepHints=next;q.hints+=next-old;}else q.hints=next;
       return response(s,t,{hint:questionHint(s,row),receipt});
     }
-    if(input.action!== (row.type==='choice'?'answer':'move'))throw invalid();
-    if(row.type==='choice'&&!row.choices.some(c=>c.id===input.answer))throw invalid();
-    const value=row.type==='choice'?input.answer:input.move;
+    if(row.type==='choice'?input.action!=='answer':!['move','answer'].includes(input.action))throw invalid();
     const current=activeRow(s,row),playThrough=playsThrough(s,row);
+    const value=row.type==='choice'?resolveChoice(row,input.answer):input.action==='move'?input.move:resolveTypedMove(current,input.answer);
     let legal=true;
-    if(row.type==='move'){try{pushUci(checkedBoard(current.fen),value)}catch{legal=false}}
+    if(row.type==='move'){if(value===null)legal=false;else try{pushUci(checkedBoard(current.fen),value)}catch{legal=false}}
     const correct=legal&&current.solutions.includes(value),q=s.question;
     if(q.tries>=30)throw bad('LEARNING_ATTEMPT_LIMIT','This exercise has reached its retry limit. Skip it or start another exercise.');
     q.tries++;

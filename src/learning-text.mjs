@@ -23,9 +23,9 @@ export function learningStepText(r,{includeContinuation=false}={}){
  if(interaction?.type==='choice'){
    lines.push('Ask the learner to choose; do not select the answer for them.');
    for(const c of interaction.choices??[])lines.push('Choice '+c.id+': '+c.label);
-   lines.push('Submit their chosen ID using action:answer.');
- }else if(interaction?.type==='move')lines.push('Ask the learner for their move, then submit it using action:move and the exact UCI coordinate move. Translate ordinary notation from the supplied legal board; do not play for them.');
- else if(interaction?.type==='next')lines.push('Advance with action:next only when the learner is ready.');
+   lines.push('Submit their actual choice text or exact choice ID using action:answer. Do not replace an unlisted answer with a listed one.');
+ }else if(interaction?.type==='move')lines.push('Ask the learner for their move. Submit a board move as exact UCI using action:move, or submit the learner’s typed move notation using action:answer. Do not choose the move for them.');
+ else if(interaction?.type==='next')lines.push('A response has been recorded. Use the latest returned continuation (or saved-session version) with action:next to retrieve the next step when the learner is ready.');
  if(interaction?.canHint)lines.push('A hint may be requested using action:hint; do not expose an answer.');
  if(interaction?.canSkip)lines.push('The learner may skip using action:skip.');
  if(r.timing)lines.push(`Practice target ${r.timing.targetSeconds}s; service-observed elapsed ${r.timing.elapsedSeconds}s${r.timing.expired?' (target elapsed)':''}. ${r.timing.interpretation??'Includes tool/network time; not a player-speed measure.'} Late correct answers remain legal and graded by the same rules.`);

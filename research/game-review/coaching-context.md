@@ -37,3 +37,7 @@ Smith and Hendriks differ in how much explicit thinking technique should be taug
 6. Test old and new behavior on held-out completed games and authored edge cases, reporting abstention, false-causal-advice incidence, opportunity coverage, positive evidence and latency. An independent AI reviewer is not a qualified human coach. A human review and true learner transfer trial remain separate gates.
 
 Thresholds and heuristics in code must be reported as engineering definitions and subjected to stability checks. These sources do not supply a calibrated individual clock-diagnosis classifier. No external API, model purchase, or new deployment resources are justified by this design.
+
+## Archived clock examples
+
+An archived long-think example counts legal choices from its verified pre-move board, just as a direct career report uses the analysis receipt's legal count. A forced reply is reported with its observed clock consumption but does not earn move-choice credit. Multiple legal choices are not evidence of human difficulty; a sound choice can earn credit without implying the time spent was necessary. The original game URL remains separate from the exact-position FEN link: the latter shows that board, not the original move timeline or repetition history.
