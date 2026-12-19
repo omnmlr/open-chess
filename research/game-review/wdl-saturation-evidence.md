@@ -36,3 +36,20 @@ that binding. The ledger is a previously analyzed, selected licensed
 annotation cohort, not a new holdout, and its absence of a glyph is not an
 error negative. Private game anchor comparisons remain private. No
 provider parity, precision/recall, publication-default or release claim.
+
+## Reproduce the first ledger audit
+
+Run `node --test test/wdl-saturation-evidence.test.mjs` and
+`node research/game-review/audit-wdl-saturation.mjs` (no engine,
+network or private fixtures). The script verifies the ledger hash.
+On 35 games and 2,005 local rows, 1,011 distinct non-best rows with
+existing classified eligible evidence entered the numeric gate; 32
+were flagged (14 ceiling, 18 floor, all previously Excellent). Another
+202 lacked equal achieved depth, 41 lacked exact CP+WDL, 622 did not
+meet the same-sided saturated tail and 114 were below the fixed signal.
+31 flags used a retained common exact frame and one used finals.
+Where source glyphs exist: among ceiling flags, five Blunder, seven
+Mistake, one Inaccuracy; among floor flags, eight Blunder, seven Mistake.
+The remaining one ceiling and three floor rows had no observed glyph
+(which is not a verified negative). These are coverage counts under
+chosen gates, not error rates, classification gains or a call to ship.
