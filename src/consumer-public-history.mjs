@@ -60,9 +60,9 @@ function parseGameArgs(value){
   if(value.game!==undefined&&(typeof value.game!=='string'||value.game.length>256)||value.username!==undefined&&(typeof value.username!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(value.username))||value.yearMonth!==undefined&&(typeof value.yearMonth!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(value.yearMonth))||value.includeAvatars!==undefined&&typeof value.includeAvatars!=='boolean'||!value.game&&!value.username)throw TypeError('Provide a public game locator or username.');
   return {...value};
 }
-const ARCHIVE_ROUTES=new Set(['/career/archive/start','/career/archive/status','/career/archive/resume','/career/archive/refresh','/career/archive/cancel','/career/archive/report','/career/archive/investigate','/career/archive/evidence','/career/archive/delete','/career/archive/engineProgress','/career/archive/recordEnginePage']);
+const ARCHIVE_ROUTES=new Set(['/career/archive/start','/career/archive/status','/career/archive/resume','/career/archive/refresh','/career/archive/cancel','/career/archive/report','/career/archive/investigate','/career/archive/opponents','/career/archive/opponentGames','/career/archive/evidence','/career/archive/delete','/career/archive/engineProgress','/career/archive/recordEnginePage']);
 const ARCHIVE_KEYS={start:['platform','username','permitted'],status:['jobToken'],resume:['jobToken'],refresh:['jobToken','full'],cancel:['jobToken'],
-  report:['jobToken','filters'],investigate:['jobToken','filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','clockBand','limit','offset','phase'],evidence:['jobToken','filters','limit','cursor'],delete:['jobToken'],engineProgress:['jobToken','filters','positionFocus'],recordEnginePage:['jobToken','filters','page','positionFocus','expectedArchiveRevision','expectedArchiveSnapshot']};
+  report:['jobToken','filters'],investigate:['jobToken','filters','focus','groupBy','sort','minimumGames','clockThresholdSeconds','clockBand','limit','offset','phase'],opponents:['jobToken','filters','query','limit','offset'],opponentGames:['jobToken','filters','opponent','limit','cursor'],evidence:['jobToken','filters','limit','cursor'],delete:['jobToken'],engineProgress:['jobToken','filters','positionFocus'],recordEnginePage:['jobToken','filters','page','positionFocus','expectedArchiveRevision','expectedArchiveSnapshot']};
 function parseArchiveArgs(action,value){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype||!ARCHIVE_KEYS[action]||Object.keys(value).some(k=>!ARCHIVE_KEYS[action].includes(k)))throw new TypeError('Invalid archive request.');
   if(action==='start'){
@@ -337,6 +337,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
         }
         result=careerArchive.investigate(token,options,{includeEngine:allowEngineEvidence});
       }
+      else if(action==='opponents'||action==='opponentGames'){const {jobToken:token,...options}=args;result=careerArchive[action](token,options);}
       else if(action==='evidence')result=careerArchive.page(jobToken,{filters,limit,cursor});
       else if(action==='engineProgress')result=careerArchive.engineProgress(jobToken,filters,args.positionFocus);
       else if(action==='recordEnginePage')result=careerArchive.recordEnginePage(jobToken,{filters,page:args.page,positionFocus:args.positionFocus,expectedArchiveRevision:args.expectedArchiveRevision,expectedArchiveSnapshot:args.expectedArchiveSnapshot});
