@@ -94,7 +94,7 @@ test('Classical changes White’s plan; two allowed Black developments remain va
   }
 });
 
-test('guided completion, uncued delayed familiar recall, and attempt cap stay separate',()=>{
+test('guided completion, delayed guided familiar review, and attempt cap stay separate',()=>{
   let now=438_000_000;
   const service=createCaroKannStarterCourse({now:()=>now});
   let r=start(service,'advance','guided');
@@ -110,7 +110,7 @@ test('guided completion, uncued delayed familiar recall, and attempt cap stay se
   assert.equal(action(service,recall,'hint').view.feedback.code,'hint-unavailable');
   recall=action(service,recall,'move','c8f5');
   recall=action(service,recall,'move','e7e6');
-  assert.equal(recall.view.evidence.kind,'delayed-recall-familiar');
+  assert.equal(recall.view.evidence.kind,'delayed-guided-familiar-review');
   assert.equal(service.recall(completion.session).view.feedback.code,'recall-unavailable');
   let retry=start(service);
   for(let n=0;n<6;n++) retry=action(service,retry,'move','a7a6');

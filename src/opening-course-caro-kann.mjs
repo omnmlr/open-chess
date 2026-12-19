@@ -85,9 +85,9 @@ export function createCaroKannStarterCourse({now=Date.now}={}) {
         s.step===0?lesson.goal:lesson.options[s.branch].goal,
       positions:[{fen:new Chess().fen(),ply:0}, ...history.map((x,i)=>({...x,ply:i+1}))],
       progress:{decisionsCompleted:s.step,decisionsTotal:demo?0:2},
-      ...(done&&!demo?{evidence:{kind:s.mode==='recall'?'delayed-recall-familiar':s.mode==='guided'?'guided-practice':s.hints>0?'cued-practice':'uncued-in-this-session',
+      ...(done&&!demo?{evidence:{kind:s.mode==='recall'?'delayed-guided-familiar-review':s.mode==='guided'?'guided-practice':s.hints>0?'cued-practice':'uncued-in-this-session',
         firstAttemptCorrect:s.first.filter(x=>x===true).length,observedFirstAttempts:s.first.filter(x=>x!==null).length,hintsUsed:s.hints,
-        interpretation:'Two authored opening decisions, not a rating, independent diagnostic, or proof of mastery.'},
+        interpretation:'Two authored opening decisions, not a rating, independent diagnostic, transfer measure, or proof of mastery.'},
         recallDueAt:s.mode==='recall'?null:s.completedAt+DAY,
         recommendation:s.first.every(x=>x===true)&&s.hints===0?'Try the other branch, then revisit this line from memory.':'Review the idea, then revisit without hints.'}:{}),
     };
