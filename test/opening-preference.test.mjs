@@ -12,16 +12,16 @@ const opposite=game('Five','SamplePlayer','06','1. e4 e5 2. Nf3 Nc6 3. d4');
 const open=game('SamplePlayer','Six','07','1. e4 e5 2. Nf3 Nc6 3. d4','*');
 const sample={player:'sampleplayer',pgn:[scotch,scotch,end,italian,london('04'),london('05'),opposite,open].join('\n\n')};
 
-test('explicit fast open tactical preference maps to the Scotch regardless of larger observed London familiarity',()=>{
+test('explicit fast open tactical preference maps to the Scotch regardless of more observed choices at the canonical London node',()=>{
   const r=compare({permitted,goal:'open-tactical',sample,rating:1254});
   assert.equal(r.recommendation.id,'scotch-game');
   assert.equal(r.recommendation.basis,'explicit-style-fit');
-  assert.deepEqual(r.candidates.map(c=>[c.id,c.history.playedChoice,c.history.atDecisionWithRecordedNextMove]),
+  assert.deepEqual(r.candidates.map(c=>[c.id,c.history.observedCanonicalChoice,c.history.canonicalNodeOpportunities]),
     [['scotch-game',1,2],['london-system',2,2]]);
   const h=r.candidates[0].history;
   assert.equal(h.matchesWithoutRecordedNextMove,1);assert.equal(h.duplicateRecords,1);
   assert.equal(h.eligibleWhiteGames,5);
-  assert.equal(h.unfinishedRecords,1);
+  assert.equal(h.unfinishedRecords,1);assert.equal(h.excludedByPlayer,1);assert.equal(h.nonstandardStarts,0);
   assert.doesNotMatch(JSON.stringify(r),/SamplePlayer|One|1254/);
 });
 test('matching setup preference changes choice, absent goal stays undecided, and absent history is unmeasured',()=>{
@@ -45,7 +45,21 @@ test('drill paths replay legally, and non-Scotch replies are named separately ra
 test('observed zero is distinguished from opening not reached and from zero data',()=>{
   const r=compare({permitted,goal:'open-tactical',sample:{player:'SamplePlayer',pgn:italian}});
   assert.equal(r.candidates[0].history.state,'not-observed');
-  assert.equal(r.candidates[1].history.state,'no-observed-decision');
-  assert.equal(r.candidates[0].history.playedChoice,0);
-  assert.equal(r.candidates[1].history.atDecisionWithRecordedNextMove,0);
+  assert.equal(r.candidates[1].history.state,'no-canonical-opportunity');
+  assert.equal(r.candidates[0].history.observedCanonicalChoice,0);
+  assert.equal(r.candidates[1].history.canonicalNodeOpportunities,0);
+  assert.equal(r.candidates[1].history.observedCanonicalChoice,null);
+});
+
+test('early 2.Bf4 is a legal London move order that bypasses the focal choice node',()=>{
+  const early=game('SamplePlayer','Seven','08','1. d4 d5 2. Bf4 Nf6 3. Nf3 e6');
+  const r=compare({permitted,goal:'repeatable-setup',sample:{player:'SamplePlayer',pgn:early}});
+  const h=r.candidates.find(c=>c.id==='london-system').history;
+  assert.equal(h.eligibleWhiteGames,1);
+  assert.equal(h.state,'no-canonical-opportunity');
+  assert.equal(h.canonicalNodeOpportunities,0);
+  assert.equal(h.observedCanonicalChoice,null);
+  assert.match(h.basis,/does not establish whether the opening was played overall/);
+  const unsampled=compare({permitted,goal:'repeatable-setup'}).candidates[0].history;
+  assert.equal(unsampled.canonicalNodeOpportunities,null);
 });

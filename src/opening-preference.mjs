@@ -27,18 +27,18 @@ function verifiedLine([label,moves]) {
     role:'illustrative legal continuation; not forced or engine-ranked'};
 }
 function compareEvidence(plan, sample) {
-  if(!sample)return {state:'unmeasured'};
+  if(!sample)return {state:'unmeasured',canonicalNodeOpportunities:null,observedCanonicalChoice:null};
   if(typeof sample.player!=='string'||!sample.player.trim())throw TypeError('A sample must identify the same selected PGN player for both plans.');
   const prep=prepareOpeningFromGames({permitted:true,pgn:sample.pgn,player:sample.player,playerColor:'white',
     onTurn:'player',moves:verifiedLine(['Decision',plan.root]).moves.map(m=>m.uci),limit:12});
   const branch=prep.observedContinuations.find(m=>m.uci===plan.choice);
   const n=prep.coverage.withContinuation;
-  const count=branch?.games??(prep.omittedObservedContinuations?null:0);
-  const {eligibleGames,matchedWithoutContinuation,duplicateRecords,unfinishedRecords,invalidRecords}=prep.coverage;
-  return {state:count===null?'truncated':count>0?'observed':n?'not-observed':'no-observed-decision',
-    eligibleWhiteGames:eligibleGames,atDecisionWithRecordedNextMove:n,playedChoice:count,
-    matchesWithoutRecordedNextMove:matchedWithoutContinuation,duplicateRecords,unfinishedRecords,invalidRecords,
-    basis:'Exact decision-position match in the supplied completed White PGNs, with legal transpositions accepted. These are not rating, skill, or evidence the opening caused the result.'};
+  const count=branch?.games??(!n||prep.omittedObservedContinuations?null:0);
+  const {eligibleGames,matchedWithoutContinuation,duplicateRecords,unfinishedRecords,invalidRecords,excludedByPlayer,nonstandardStarts}=prep.coverage;
+  return {state:!n?'no-canonical-opportunity':count===null?'truncated':count>0?'observed':'not-observed',
+    eligibleWhiteGames:eligibleGames,canonicalNodeOpportunities:n,observedCanonicalChoice:count,
+    matchesWithoutRecordedNextMove:matchedWithoutContinuation,duplicateRecords,unfinishedRecords,invalidRecords,excludedByPlayer,nonstandardStarts,
+    basis:'Choice at this exact canonical decision node in the supplied completed White PGNs. Transpositions reaching the node count; earlier or different move orders can bypass it. This does not establish whether the opening was played overall.'};
 }
 export function compareOpeningPreferences({goal, sample, permitted}={}) {
   if(permitted!==true)throw TypeError('Use only offline study or permitted completed games.');
