@@ -43,12 +43,13 @@ export function overnightLocalTools({op,withDb}){
   const adaptiveDialogueErrors=Object.freeze({
     LEARNING_CLARIFY_ANSWER:'Ask for one move, square, or choice. No attempt was recorded. Retry with the same continuation.',
     LEARNING_RESPONSE_REQUIRED:'Await the learner’s attempt, or use the latest recorded response continuation to advance.',
+    LEARNING_DIAGNOSTIC_ACTIVE:'Finish the current diagnostic before carrying its results forward. Skip any remaining questions if needed, or start a separate session.',
     LEARNING_NEXT_REQUIRED:'The response is recorded. Use next with the latest continuation before sending another answer.',
   });
-  function advanceLocalLearning(args){
-    try{return getLearning().act(args);}
+  function runLocalLearning(args,method){
+    try{return getLearning()[method](args);}
     catch(error){
-      if(enableLocalAdaptiveDiagnostic&&args.session.startsWith('oclearn2.')&&error instanceof ConsumerLearningError&&
+      if(enableLocalAdaptiveDiagnostic&&args.session?.startsWith('oclearn2.')&&error instanceof ConsumerLearningError&&
         Object.hasOwn(adaptiveDialogueErrors,error.code))
         throw new PublicMcpError(error.code+': '+adaptiveDialogueErrors[error.code]);
       throw error;
@@ -93,10 +94,10 @@ export function overnightLocalTools({op,withDb}){
     start_learning:tool('Start guided learning, a diagnostic or verified practice. For an established player use diagnosticLevel:intermediate or advanced based on their stated level; omit for introductory onboarding.'+(enableLocalAdaptiveDiagnostic?' When requested, adaptiveDiagnostic:true with a diagnostic level opts into experimental local routing.':''),{
       mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
       session:session.optional(),exerciseId:z.string().max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),diagnosticLevel:z.enum(DIAGNOSTIC_LEVELS).optional(),...(enableLocalAdaptiveDiagnostic?{adaptiveDiagnostic:z.literal(true).optional()}:{})
-    },x=>getLearning().start(x),{...readonly,idempotentHint:false}),
+    },x=>runLocalLearning(x,'start'),{...readonly,idempotentHint:false}),
     advance_learning:tool('Continue the exact anonymous learning continuation using the learner’s requested action or actual move; distinguish hints from independent assessments.',{
       session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()
-    },advanceLocalLearning,{...readonly,idempotentHint:false}),
+    },x=>runLocalLearning(x,'act'),{...readonly,idempotentHint:false}),
     plan_chess_training:tool('Select practice from learning evidence or use playAndReview:true for a general plan. Use playMinutes only for an explicit play-time budget.',{
       session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional(),...playBudget
     },x=>planChessTraining(getLearning(),x)),

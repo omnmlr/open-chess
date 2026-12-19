@@ -47,3 +47,21 @@ Separate follow-up based on the pure-policy checkpoint. The shipped/default surf
 - **Separation of novelty and scoring:** after 245 newer terminal interactions evicted the original actual first attempt, its previous score was no longer counted, but the exposure was still retained and that item and family could not be reused as fresh. Known exposure stays separate from the capped chronological score history; when verified private-position inventory is incomplete, do not select uncertain board questions as unseen. No permanent database, token lookup service or real player archive is required.
 - **During a session:** only one new item is selected after a recorded response and explicit next action. A restart or clarification does not pick another item or score a response. Adaptive total is unknown until completion; at most 12 questions and the requested estimate budget apply. No private routing rationale, raw input, solution, grading flag or per-item correctness is returned during active or feedback steps. The next item's selection may be affected by earlier evidence, as in any adaptive assessment.
 - **Verification:** `node --test test/adaptive-assessment-local.test.mjs test/adaptive-assessment-policy.test.mjs test/diagnostic-conversation.test.mjs test/assessment-expansion.test.mjs test/account-learning.test.mjs` passed 24/24. Actual SDK stdio launched the repository CLI, checked advertised opt-in/default tool schemas, triggered safe ambiguity recovery, restarted with a fixed synthetic key, recorded two verified incorrect answers, and selected the easier unseen follow-up with grades withheld until completion. Separately the pinned older release `5ff89f197a41df71ee8ab188f81ed388e5f53805` rejected the new envelope, and the enabled candidate resumed an ordinary continuation emitted by that release. No named external host, real account, hosted auth, production release, or pedagogical efficacy qualified.
+
+### Duration and unfinished transitions
+A comprehensive diagnostic without a level retains the legacy 57-item route
+(140 authored minutes at a requested 15). That setting is not a duration
+guarantee. An explicit foundations/intermediate/advanced level at 15 plans
+13/7/5 fixed items totaling 15/14/15 authored minutes. The opt-in adaptive
+all-skip paths deliver 12/7/5 items totaling 15/14/15 authored minutes.
+These are design estimates rather than measured learner time or a timer.
+The adaptive final count depends on actual answers and never exceeds the
+budget and item cap. For a conversational quick diagnostic, select a known
+level and explain the time as a plan. Do not promise a time-bounded legacy
+full diagnostic or assign a tier from an unvalidated Elo conversion.
+
+Until adaptive completion, cross-mode carry is blocked centrally. Continue
+using the same latest token to finish (including skipping if desired), or
+start separately without carrying the incomplete session. Evidence and
+planning endpoints cannot reveal its interim score; completed results
+may be carried normally. Old non-adaptive carry remains unchanged.

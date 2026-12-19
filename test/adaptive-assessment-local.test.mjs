@@ -43,10 +43,63 @@ test('only local opt-in enables a separate envelope; the established fixed path 
   assert.throws(()=>createConsumerLearning({secret:SECRET,sessionTtlDays:365,enableLocalAdaptiveDiagnostic:true}),/local anonymous lifetime/);
 });
 
+test('15 minutes bounds authored workload only on explicit level and adaptive paths, not the legacy full route',()=>{
+  const learning=fixture();
+  const completeBySkipping=(extra)=>{
+    let step=learning.start({mode:'diagnostic',focus:'comprehensive',minutes:15,...extra});
+    const started=step;
+    let minutes=0,items=0;
+    while(step.interaction.type!=='complete'){
+      minutes+=bank().get(step.exerciseId).minutes;
+      items++;
+      step=act(learning,act(learning,step,'skip'),'next');
+    }
+    return {started,minutes,items};
+  };
+  const legacy=completeBySkipping({});
+  assert.equal(legacy.started.title,'Board check');
+  assert.equal(legacy.started.progress.practiceBudgetMinutes,15);
+  assert.equal(legacy.started.progress.estimatedMinutesRemaining,140);
+  assert.deepEqual([legacy.items,legacy.minutes],[57,140]);
+  for(const [diagnosticLevel,fixedItems,fixedMinutes,adaptiveItems,adaptiveMinutes] of [
+    ['foundations',13,15,12,15],['intermediate',7,14,7,14],['advanced',5,15,5,15]
+  ]){
+    const fixed=completeBySkipping({diagnosticLevel});
+    assert.equal(fixed.started.progress.estimatedMinutesRemaining,fixedMinutes);
+    assert.deepEqual([fixed.items,fixed.minutes],[fixedItems,fixedMinutes]);
+    const adaptive=completeBySkipping({diagnosticLevel,adaptiveDiagnostic:true});
+    assert.equal(adaptive.started.progress.total,null);
+    assert.deepEqual([adaptive.items,adaptive.minutes],[adaptiveItems,adaptiveMinutes]);
+  }
+});
+
+test('matched app responses retain only canonical grading and resume uniformly',()=>{
+  const learning=fixture(),first=learning.start(opts),row=bank().get(first.exerciseId);
+  const correct=act(learning,first,'answer',{answer:row.solutions[0]});
+  const incorrect=act(learning,first,'answer',{answer:wrong(first)});
+  for(const [a,b] of [[correct,incorrect],[act(learning,correct,'resume'),act(learning,incorrect,'resume')]]){
+    noCue(a);noCue(b);
+    assert.equal(a.session.length,b.session.length);
+    assert.deepEqual({...a,session:null},{...b,session:null});
+  }
+});
+
+test('review and personal practice cannot carry an unfinished adaptive attempt',()=>{
+  const learning=fixture(),first=learning.start(opts),done=act(learning,first,'answer',{answer:wrong(first)});
+  for(const step of [first,done]){
+    assert.throws(()=>learning.startPersonal({session:step.session,games:[]}),byCode('LEARNING_DIAGNOSTIC_ACTIVE'));
+    assert.throws(()=>learning.startReviewPractice({session:step.session}),byCode('LEARNING_DIAGNOSTIC_ACTIVE'));
+    noCue(act(learning,step,'resume'));
+  }
+});
+
 test('persisted known exposure prevents reuse after 245 newer terminal records evict its first attempt',()=>{
   const learning=fixture(),first=learning.start(opts),attempt=act(learning,first,'answer',{answer:wrong(first)});
   noCue(attempt);
   let s=attempt;
+  s=act(learning,s,'next');
+  while(s.interaction.type!=='complete')s=act(learning,act(learning,s,'skip'),'next');
+  assert.equal(s.evidence.assessmentFirstAttempts,1);
   for(let i=0;i<245;i++){
     s=learning.start({mode:'beginner',session:s.session});
     s=act(learning,s,'skip');
@@ -87,6 +140,17 @@ test('real local stdio MCP discloses no interim score, resumes, and adapts after
   assert.doesNotMatch(ambiguity.content[0].text,/two possible moves fixture|oclearn[12]\./);
   const answered=await proceed(c,first,'answer',{answer:wrong(first)});
   noCue(answered);
+  for(const step of [first,answered]){
+    for(const target of [{mode:'beginner'},{mode:'practice'},{mode:'diagnostic'},{...opts}]){
+      const blocked=await call(c,'start_learning',{...target,session:step.session});
+      assert.equal(blocked.isError,true);
+      assert.match(blocked.content[0].text,/^LEARNING_DIAGNOSTIC_ACTIVE:/);
+      assert.doesNotMatch(JSON.stringify(blocked),/assessmentFirstAttempts|solutions|oclearn[12]\./);
+    }
+    assert.equal((await call(c,'plan_chess_training',{session:step.session})).isError,true);
+    assert.deepEqual(await plain(c,'get_learning_evidence',{session:step.session}),step.evidence);
+    noCue(await proceed(c,step,'resume'));
+  }
   await c.close();
   c=await connect(true);
   const resumed=await proceed(c,answered,'resume');
@@ -105,6 +169,8 @@ test('real local stdio MCP discloses no interim score, resumes, and adapts after
   assert.equal(complete.progress.total,3);
   assert.equal(complete.evidence.assessmentFirstAttempts,2);
   assert.equal(complete.evidence.assessmentFirstCorrect,0);
+  const carried=await plain(c,'start_learning',{mode:'beginner',session:complete.session});
+  assert.equal(carried.evidence.assessmentFirstAttempts,2);
   const disabled=await connect(false);
   const tool=(await disabled.listTools()).tools.find(r=>r.name==='start_learning');
   assert.ok(!Object.hasOwn(tool.inputSchema.properties,'adaptiveDiagnostic'));

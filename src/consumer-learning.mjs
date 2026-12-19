@@ -567,6 +567,9 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
     const row=currentItem(state,bank);
     const isTransition=state.stage==='transition',done=state.stage==='complete';
     const adaptive=state.adaptiveVersion===ADAPTIVE_VERSION;
+    // Terminal history owns the outcome; resume and routing no longer
+    // need the old adaptive question's transient state.
+    if(adaptive&&state.stage!=='active')delete state.question;
     const active=state.stage==='active',hasBoard=!done&&!isTransition&&!!row.fen;
     const diagnosticInProgress=state.mode==='diagnostic'&&!isTransition&&!done;
     const ev=diagnosticInProgress?{withheld:true,limitation:'Results appear at the end of the diagnostic.'}:evidence(state,bank);
@@ -607,7 +610,12 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       summary,sessionNotice:secret===undefined?'Keep the latest continuation. A service restart invalidates anonymous progress.':'Keep the latest continuation. This remains usable until expiry if the service retains its configured secret and compatible curriculum revision.'};
   }
   function isOnboardDiagnostic(s){return s.mode==='diagnostic'&&s.assessmentBand===undefined&&s.diagnosticLevel===undefined&&['balanced','beginner'].includes(s.focus)}
+  function requireCompletedAdaptive(previous){
+    if(previous?.adaptiveVersion===ADAPTIVE_VERSION&&previous.stage!=='complete')
+      throw bad('LEARNING_DIAGNOSTIC_ACTIVE','Finish the current diagnostic, skipping remaining questions if needed, or start a separate session without carrying this one forward.');
+  }
   function carry(previous,t){
+    requireCompletedAdaptive(previous);
     if(previous?.stage==='active'){
       const bank=bankFor(previous);
       historyEntry(previous,currentItem(previous,bank),t,'abandoned',bank);
@@ -680,6 +688,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       input.timedSeconds!==undefined&&!boundedInt(input.timedSeconds,10,300))throw invalid();
     const t=at(),minutes=input.minutes??15;
     const previous=input.session===undefined?null:decode(input.session,t);
+    requireCompletedAdaptive(previous);
     const verified=verifiedPersonalMates({games:input.games,player:input.player,engineEvidence:input.engineEvidence,
       limit:Math.min(input.limit??PERSONAL_LEARNING_LIMIT,Math.floor(minutes/2))});
     if(!verified.rows.length)throw bad('NO_PERSONAL_DRILL','No exactly gradable missed mate in one, avoidable immediate mate or qualifying checking knight fork or checking king skewer was found in the measured completed-game sample. Bounded engine candidate comparisons remain review evidence, not single-answer exercises.');
@@ -691,6 +700,7 @@ export function createConsumerLearning({secret,now=Date.now,sessionTtlDays=DEFAU
       !boundedInt(input.minutes??5,2,LEARNING_MAX_MINUTES)||
       input.timedSeconds!==undefined&&!boundedInt(input.timedSeconds,10,300))throw invalid();
     const t=at(),minutes=input.minutes??5,previous=input.session===undefined?null:decode(input.session,t);
+    requireCompletedAdaptive(previous);
     const verified=verifiedReviewPracticeDrills(input.reviewReceipt);
     return beginPersonal(input,verified,t,minutes,previous,'Authenticated exact reviewed position, not an independent diagnostic. Prior exposure makes this familiar practice.');
   }
