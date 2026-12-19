@@ -332,7 +332,9 @@ async function main(){
   if(command==='mcp'){
     if(args.length)throw Error('Usage: openchess mcp');
     const {startMcp}=await import('../src/mcp.mjs');
-    await startMcp({handlers});return;
+    const courseTools=process.env.OPENCHESS_EXPERIMENTAL_LOCAL_OPENING_COURSE==='1'
+      ? (await import('../src/local-opening-course-tools.mjs')).localOpeningCourseTools({enabled:true}):{};
+    await startMcp({handlers:{...handlers,...courseTools}});return;
   }
   if(!Object.hasOwn(handlers,command)||args.length>1)throw Error('Unknown command or extra arguments. Run openchess help.');
   if(command==='match_submit'&&args[0]!=='-')throw Error('Use stdin (-) for seat credentials; do not put them in process arguments');
