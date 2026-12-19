@@ -130,9 +130,16 @@ test('actual HTTP MCP returns stored replay pages independently of exhausted Sto
     assert.match((await client.readResource({uri})).contents[0].text,/Waiting for chess analysis/);
     const {reviewJobToken}=(await call('start_chess_game_review',{pgn,permitted:true,pageSize:2,verifySpecialMoves:false})).structuredContent;
     let progress,earlier;
-    for(let i=0;i<24;i++){
-      await delay(250);
-      progress=(await call('get_chess_game_review_status',{reviewJobToken})).structuredContent;
+    // The fixed quota clock also freezes light-admission refills. A
+    // 250 ms poll storm burns ordinary replay capacity during the 3 s
+    // inter-page interval. Bound polling so the end-to-end assertions
+    // (including the read after cancel) run within the production limits.
+    for(let i=0;i<12;i++){
+      await delay(650);
+      const status=await call('get_chess_game_review_status',{reviewJobToken});
+      assert.equal(status.isError,undefined,'Review status unexpectedly failed admission');
+      assert.ok(status.structuredContent,'Review status did not return evidence');
+      progress=status.structuredContent;
       if(!progress.reviewCoverage.complete&&progress.continuation)earlier??=progress.continuation;
       if(progress.status==='complete')break;
     }
@@ -164,6 +171,9 @@ test('actual HTTP MCP returns stored replay pages independently of exhausted Sto
     assert.deepEqual(final.positions.map(p=>p.ply),[3,4]);assert.equal(final.nextPly,null);
     assert.equal(final.positions.at(-1).san,'Qh4#');assert.equal(final.positions.at(-1).evaluation,undefined);
     const revoked=(await prepare(authorization)).structuredContent;
-    await call('control_chess_game_review',{reviewJobToken,action:'cancel'});
-    assert.equal((await show(revoked.replayDisplayReceipt)).structuredContent.kind,'completed-review-replay-unavailable');
+    const cancelled=await call('control_chess_game_review',{reviewJobToken,action:'cancel'});
+    assert.equal(cancelled.structuredContent?.status,'cancelled','Cancellation must actually reach the job');
+    const afterCancel=await show(revoked.replayDisplayReceipt);
+    assert.equal(afterCancel.isError,undefined,'Post-cancel replay must reach the authorization guard, not fail admission');
+    assert.equal(afterCancel.structuredContent?.kind,'completed-review-replay-unavailable');
   });
