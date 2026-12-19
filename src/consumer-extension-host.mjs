@@ -84,7 +84,9 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
         if(!result||Array.isArray(result)||typeof result!=='object'||Buffer.byteLength(JSON.stringify(result))>RESULT_LIMIT)
           return error('OpenChess could not return bounded evidence for this request. Try a smaller page or input.');
         const text=textResult?textResult(result):result.summary;
-        return {content:[{type:'text',text:boundedText(text,textLimit)},...privateEvidenceTextBlocks(result)],structuredContent:result};
+        // Preserve MCP error semantics while carrying the safe typed deadline trace.
+        const timedOut=name==='analyze_deep_position'&&result.kind==='deep-position-unavailable'&&result.reason==='engine-deadline-exceeded';
+        return {...(timedOut?{isError:true}:{}),content:[{type:'text',text:boundedText(text,textLimit)},...privateEvidenceTextBlocks(result)],structuredContent:result};
       }catch(err){
         // User inputs, stack traces, provider responses and session tokens must
         // never be echoed from unexpected exceptions.
