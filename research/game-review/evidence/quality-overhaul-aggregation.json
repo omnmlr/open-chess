@@ -1,0 +1,81 @@
+{
+  "games": 35,
+  "positions": 1742,
+  "sides": 70,
+  "referenceMateAdjacentPairs": 86,
+  "comparisons": {
+    "linear": {
+      "meanAbsoluteGap": 20.52407,
+      "signedGap": 20.52407,
+      "pearson": 0.72909
+    },
+    "matchedTransform:linear": {
+      "meanAbsoluteGap": 2.97275,
+      "signedGap": -2.88349,
+      "pearson": 0.8917
+    },
+    "rms": {
+      "meanAbsoluteGap": 11.69537,
+      "signedGap": 11.023,
+      "pearson": 0.88533
+    },
+    "matchedTransform:rms": {
+      "meanAbsoluteGap": 7.9568,
+      "signedGap": -7.91339,
+      "pearson": 0.9238
+    },
+    "exponentialMean": {
+      "meanAbsoluteGap": 16.64695,
+      "signedGap": 16.46822,
+      "pearson": 0.54185
+    },
+    "matchedTransform:exponentialMean": {
+      "meanAbsoluteGap": 3.38669,
+      "signedGap": -2.80183,
+      "pearson": 0.83722
+    },
+    "flooredPowerMean": {
+      "meanAbsoluteGap": 13.36186,
+      "signedGap": -11.53939,
+      "pearson": 0.85802
+    },
+    "matchedTransform:flooredPowerMean": {
+      "meanAbsoluteGap": 21.08584,
+      "signedGap": -20.99672,
+      "pearson": 0.82974
+    }
+  },
+  "syntheticChecks": {
+    "allZerosBehavior": {
+      "linear": 100,
+      "rms": 100,
+      "exponentialMean": 100,
+      "flooredPowerMean": 100
+    },
+    "sameMeanBalancedLosses": {
+      "linear": 80,
+      "rms": 80,
+      "exponentialMean": 61.87193167793193,
+      "flooredPowerMean": 61.87193167793193
+    },
+    "sameMeanConcentratedLosses": {
+      "linear": 80,
+      "rms": 60,
+      "exponentialMean": 76.92448105802197,
+      "flooredPowerMean": 15.260797300312909
+    },
+    "threeComparableChoices": {
+      "linear": 85,
+      "rms": 79.2394605079733,
+      "exponentialMean": 73.38153333873866,
+      "flooredPowerMean": 60.18798553543297
+    },
+    "threeChoicesPlusSevenZeros": {
+      "linear": 95.5,
+      "rms": 88.62898421424013,
+      "exponentialMean": 92.0144600016216,
+      "flooredPowerMean": 80.8945015593072
+    },
+    "warning": "Zero padding changes game scores. Exclude forced/unclassified rows instead of using zero; repeated saturated losses need separate tactical flags."
+  }
+}
