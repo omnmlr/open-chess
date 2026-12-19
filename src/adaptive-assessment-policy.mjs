@@ -71,7 +71,7 @@ function requestedTarget(score,topic,anchor){
  * ambiguous responses or interruptions). minutesRemaining excludes a
  * pending item's already-reserved estimate; no real-time speed claim.
  */
-export function selectAdaptiveAssessmentItem({catalog,history=[],pendingItemId=null,topics=null,startingLevel='intermediate',minutesRemaining=15}){
+export function selectAdaptiveAssessmentItem({catalog,history=[],knownExposedItemIds=[],pendingItemId=null,topics=null,startingLevel='intermediate',minutesRemaining=15}){
   const model=catalogModel(catalog),anchor=Object.hasOwn(LEVELS,startingLevel)?LEVELS[startingLevel]:null;
   if(anchor===null||!bounded(minutesRemaining,0,ADAPTIVE_ASSESSMENT_LIMITS.minutes)||topics!==null&&
     (!Array.isArray(topics)||topics.length>30||topics.some(t=>typeof t!=='string'||!t)))throw RangeError('Invalid assessment routing options.');
@@ -79,7 +79,13 @@ export function selectAdaptiveAssessmentItem({catalog,history=[],pendingItemId=n
     const row=model.rows.get(pendingItemId);
     return row?.kind==='diagnostic'?{action:'resume',itemId:row.id}:{action:'stop',reason:'unknown-current-item'};
   }
+  if(!Array.isArray(knownExposedItemIds)||knownExposedItemIds.length>ADAPTIVE_ASSESSMENT_LIMITS.catalog)
+    throw RangeError('Invalid assessment exposure ledger.');
   const signal=observe(model,history);
+  // The compact result ledger can evict old observations. Independently
+  // authenticated, lifetime-known exposures still disqualify novelty; they
+  // are not used to retroactively erase verified first attempts.
+  for(const id of knownExposedItemIds)if(model.rows.has(id))signal.seen.add(model.root(id));
   if(signal.currentCount>=ADAPTIVE_ASSESSMENT_LIMITS.sessionItems)return {action:'stop',reason:'session-item-limit'};
   if(minutesRemaining===0)return {action:'stop',reason:'budget-exhausted'};
   const domains=new Map();
