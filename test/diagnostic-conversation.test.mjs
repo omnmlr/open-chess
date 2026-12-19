@@ -106,3 +106,28 @@ test('HTTP MCP returns safe dialogue recovery codes and retries without consumin
   assert.notEqual(next.structuredContent.exerciseId,first.exerciseId);
   assert.equal(next.structuredContent.progress.step,2);
 });
+
+test('shorthand promotion clarifies without scoring, explicit knight promotion proceeds',()=>{
+  const learning=fixture();
+  const exercise=learning.library({query:'underpromotion'}).items.find(row=>row.title==='Beginner underpromotion practice');
+  assert.ok(exercise);
+  const first=learning.start({mode:'practice',exerciseId:exercise.exerciseId});
+  for(const answer of ['I would play b8','b7-b8','bxa8']){
+    assert.throws(()=>act(learning,first,'answer',{answer}),byCode('LEARNING_CLARIFY_ANSWER'));
+  }
+  const current=act(learning,first,'resume');
+  assert.equal(current.interaction.type,'move');
+  assert.equal(current.progress.completed,0);
+  assert.equal(current.positions[0].fen,first.positions[0].fen);
+  const correct=act(learning,first,'answer',{answer:'b8=N'});
+  assert.equal(correct.feedback.correct,true);
+  assert.equal(correct.feedback.legal,true);
+  assert.equal(correct.evidence.practiceFirstAttempts,1);
+  assert.equal(correct.evidence.practiceFirstCorrect,1);
+  assert.equal(act(learning,first,'answer',{answer:'b8n'}).feedback.correct,true);
+  // Another file's promotion requires a capture in this position.
+  const illegal=act(learning,first,'answer',{answer:'a8'});
+  assert.equal(illegal.feedback.legal,false);
+  assert.equal(illegal.feedback.correct,false);
+  assert.equal(illegal.positions[0].fen,first.positions[0].fen);
+});

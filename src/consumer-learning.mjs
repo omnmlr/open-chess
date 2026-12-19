@@ -77,17 +77,28 @@ function resolveChoice(row,answer){
 function resolveTypedMove(row,answer){
   const value=unwrapAnswer(answer).replace(/[–—]/g,'-');
   const coordinates=value.replace(/[-\s]/g,'');
-  if(validMove(coordinates))return coordinates;
-  const sanKey=m=>m.toLowerCase().replace(/0/g,'o').replace(/[+#]$/u,'');
+  const legalMoves=()=>checkedBoard(row.fen).moves({verbose:true});
+  const multiplePromotions=moves=>new Set(moves.map(move=>move.promotion).filter(Boolean)).size>1;
+  if(validMove(coordinates)){
+    if(coordinates.length===4&&/[18]$/u.test(coordinates)&&multiplePromotions(legalMoves()
+      .filter(move=>move.from+move.to===coordinates)))throw ambiguousAnswer();
+    return coordinates;
+  }
+  const sanKey=m=>m.toLowerCase().replace(/0/g,'o').replace(/[+#]$/u,'').replace(/([a-h][18])=?([qrbn])$/u,'$1=$2');
   const wanted=sanKey(value);
   if(!/^(?:o-o(?:-o)?|[kqrbn]?[a-h]?[1-8]?x?[a-h][1-8](?:=?[qrbn])?)$/u.test(wanted))throw ambiguousAnswer();
-  const candidates=checkedBoard(row.fen).moves({verbose:true}).filter(move=>sanKey(move.san)===wanted);
+  const moves=legalMoves();
+  const candidates=moves.filter(move=>sanKey(move.san)===wanted);
   if(candidates.length===1)return toUci(candidates[0]);
   if(candidates.length>1)throw ambiguousAnswer();
+  // A legal promotion destination does not specify which piece to promote
+  // to. Compare the exact pre-suffix SAN, so e.g. a8 does not silently turn
+  // into a different move like bxa8.
+  if(multiplePromotions(moves.filter(move=>move.promotion&&sanKey(move.san).replace(/=[qrbn]$/u,'')===wanted)))throw ambiguousAnswer();
   // An incomplete SAN file/rank qualifier can refer to more than one
   // legal piece. Do not choose a move or count the ambiguity as wrong.
   const pieceTarget=wanted.match(/^([kqrbn])x?([a-h][1-8])$/u);
-  if(pieceTarget&&checkedBoard(row.fen).moves({verbose:true}).filter(move=>move.piece===pieceTarget[1]&&move.to===pieceTarget[2]).length>1)throw ambiguousAnswer();
+  if(pieceTarget&&moves.filter(move=>move.piece===pieceTarget[1]&&move.to===pieceTarget[2]).length>1)throw ambiguousAnswer();
   return null;
 }
 
