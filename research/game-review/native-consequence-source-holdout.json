@@ -1,0 +1,122 @@
+{
+  "kind": "native-consequence-ordinary-game-input-freeze-v1",
+  "source": {
+    "repositoryCommit": "ce5a8e85646249a8b7d399913d07180bfb55815a",
+    "file": "examples/overnight-maia-eval-fixtures.json",
+    "sha256": "fe9fa62e8f1e4a57ff8ea48411e0955b4e24702558aa1de54cc21e7f4576eb9a",
+    "original": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-10.pgn.zst",
+    "license": "CC0-1.0"
+  },
+  "selection": "Use published band order. Sort games within each band by archiveRecordOrdinal; take recorded White root when (zero-based band index + zero-based sorted game index) is even, otherwise Black root. Resolve each row by ordinal and one-based played ply. No engine scores, existing predictions or consequence outputs inspected to select.",
+  "counts": {
+    "games": 24,
+    "white": 12,
+    "black": 12,
+    "blitz": 18,
+    "rapid": 6,
+    "perBand": 6,
+    "captures": 9,
+    "checks": 1,
+    "terminations": 0,
+    "tenOrFewerPiecesAtRoot": 0
+  },
+  "evidenceScope": "Ordinary recorded move challenge only; not representative, not classifier agreement, not a positive rare-tactics set. Previously used for Maia/Stockfish move prediction, not unseen to all engines. All 48 packaged roots replayed legally including recorded moves and are distinct by board, turn, castling and en-passant. No scorer/adjudicator verdicts yet.",
+  "cases": [
+    {
+      "archiveRecordOrdinal": 2,
+      "ply": 23
+    },
+    {
+      "archiveRecordOrdinal": 5,
+      "ply": 50
+    },
+    {
+      "archiveRecordOrdinal": 6,
+      "ply": 7
+    },
+    {
+      "archiveRecordOrdinal": 9,
+      "ply": 18
+    },
+    {
+      "archiveRecordOrdinal": 20,
+      "ply": 9
+    },
+    {
+      "archiveRecordOrdinal": 51,
+      "ply": 48
+    },
+    {
+      "archiveRecordOrdinal": 3,
+      "ply": 38
+    },
+    {
+      "archiveRecordOrdinal": 7,
+      "ply": 17
+    },
+    {
+      "archiveRecordOrdinal": 11,
+      "ply": 58
+    },
+    {
+      "archiveRecordOrdinal": 15,
+      "ply": 29
+    },
+    {
+      "archiveRecordOrdinal": 16,
+      "ply": 18
+    },
+    {
+      "archiveRecordOrdinal": 18,
+      "ply": 23
+    },
+    {
+      "archiveRecordOrdinal": 1,
+      "ply": 29
+    },
+    {
+      "archiveRecordOrdinal": 4,
+      "ply": 90
+    },
+    {
+      "archiveRecordOrdinal": 10,
+      "ply": 23
+    },
+    {
+      "archiveRecordOrdinal": 12,
+      "ply": 28
+    },
+    {
+      "archiveRecordOrdinal": 14,
+      "ply": 19
+    },
+    {
+      "archiveRecordOrdinal": 19,
+      "ply": 76
+    },
+    {
+      "archiveRecordOrdinal": 8,
+      "ply": 36
+    },
+    {
+      "archiveRecordOrdinal": 27,
+      "ply": 21
+    },
+    {
+      "archiveRecordOrdinal": 31,
+      "ply": 50
+    },
+    {
+      "archiveRecordOrdinal": 32,
+      "ply": 19
+    },
+    {
+      "archiveRecordOrdinal": 34,
+      "ply": 56
+    },
+    {
+      "archiveRecordOrdinal": 37,
+      "ply": 15
+    }
+  ]
+}
