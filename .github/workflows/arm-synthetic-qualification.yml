@@ -1,4 +1,4 @@
-name: Isolated synthetic archive ARM qualification
+name: Isolated native Unix archive lifecycle proof
 on:
   push:
     branches: [quality/arm-synthetic-qualification]

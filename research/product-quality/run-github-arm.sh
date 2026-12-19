@@ -50,6 +50,13 @@ PY
 fi
 test "$(git -C "$stage/combined" hash-object "$stage/combined/src/consumer-public-history.mjs")" = bbd270dcc6aa0622d6ec53b20073010aac79413a
 test "$(git -C "$stage/combined" write-tree)" = ecc7a3b582859ae49cc41415625304e11565a88a
+proof=test/cooperative-queued-mcp.proof.mjs
+printf '%s  %s\n' 4d89eb6252f6c6f7262e71530107c402f112c4284ed55a9a52d7f0092baea6f8 "$proof" | sha256sum -c -
+install -m 644 "$proof" "$stage/combined/$proof"
+git -C "$stage/combined" add "$proof"
+git -C "$stage/combined" diff --cached --name-only ecc7a3b582859ae49cc41415625304e11565a88a | grep -x "$proof"
+test "$(git -C "$stage/combined" diff --cached --name-only ecc7a3b582859ae49cc41415625304e11565a88a | wc -l)" = 1
+echo 'Testing exact ecc7a3b runtime plus sole authenticated-by-sha256 fixture on native AF_UNIX'
 git -C "$stage/combined" -c user.name=Fixture -c user.email=fixture@example.invalid commit -m "Pinned synthetic fixture only"
 combined=$(git -C "$stage/combined" rev-parse HEAD)
 for kind in stable combined; do
