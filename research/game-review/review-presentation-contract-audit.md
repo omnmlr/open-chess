@@ -1,0 +1,22 @@
+# Review presentation audit: navigation, match metadata and correspondence clocks
+
+Audit target: draft PR #51 exact head `731a69e1fd13894c1be0a92a2af305169bb65bba`. Read the design rules at that head before inspecting consumer surfaces. This is a source/contract audit and one pure-function reproduction, not visual sign-off or a claim about a live consumer agent.
+
+| Surface | Wired evidence | Not wired or not qualified here |
+|---|---|---|
+| Interactive `assets/consumer/review.html` | Selected move's allowed classification is rendered as the actual category glyph and readable text when the same root, ply and UCI match a `moveEvidence` row, or an existing category is supplied on the exact `playedMove`. The PR changes graph/board/timeline and critical-position behavior. | There is no player match header or rendering path for source names, result or time-control metadata. Positional White/Black color labels are not participant identity. Do not fill this gap with host-generated names, unstructured PGN headers, photos, or other new couplings. The independent prior PR navigation run used actual Chromium in a mock host with synthetic scores; it did not prove named-host rendering. |
+| Optional move-quality match visual (`show_chess_visual`, then `assets/consumer/visuals.html`) | Private sealed visual receipt carries normalized presentation, then the explicit chart tool projects source names, rating basis, result and time-control/class when available. Markup draws the original reference artwork plus a side-by-side classification count table for nonvisual use. SVG glyphs and their labels derive from the analytical evidence; unknown and unreviewed are not filled with invented counts. Name visibility follows the existing explicit visual controls. | Separate route from the interactive replay. Its existing genuine sampled public endpoint metadata receipts are not a new end-to-end user/browser review of this staged navigation build. No additional avatar fetch, explicit photo handling or new provider verification is in this audit. |
+
+Relevant exact source: `src/review-presentation.mjs` (normalization/private symbol), `src/public-game-presentation.mjs` (public source controls and rating basis), `src/consumer-visual-evidence.mjs` (authorized rendering projection), and `docs/public-game-presentation.md` (dated prior public source receipts). Existing PR #60 owns the scoped completed-review replay path and sanitized payload contract. Keep that separate.
+
+## One presentation-only correction worth qualifying later
+
+`assets/consumer/visuals.html` combines provider time class and verified formatted time control in `matchInfo`. `referenceMatch` then takes just 21 characters of the combined value before canvas fit. The provider formatter supports correspondence plus an exact days-per-move cadence. With a **synthetic** legal presentation case, the existing script's exact `referenceName` implementation was evaluated in Node:
+
+| Normalized input | Observed input handed to SVG fit | Important omitted information |
+|---|---|---|
+| `Correspondence · 3 days/move` | `Correspondence · 3 d…` | Verified cadence/unit |
+ 
+The SVG's full accessible label retains the original combined string, so the defect is visual legibility, not missing provider metadata. The narrow fix should try the full combined value without pre-truncation, then the exact cadence by itself if the combined text does not fit; only then fall back to truncation. Keep the complete combined label accessible, preserve matched-player spacing and approved layout, and do not infer time or request new data.
+
+**Pending visual gate:** rendering was not attempted against an external/site/real-host interface. The managed Chromium script was present but its engine executable was absent, its browser directory empty, and the inspected repo has no preconfigured Playwright installation workflow. Do not promote pure text evidence to a rendered screenshot. With an already authorized Chromium build, exercise the actual visual resource in an opaque sandbox mock using synthetic inputs at 320, 390 and 800 CSS px: long names + correspondence, conventional Rapid 10+5, time-class-only, cadence-only, no time, absent names and explicit anonymity. Verify full cadence text, no collisions or horizontal overflow, result/legend unchanged, no photo/network attempts, and full time an accessible text alternative. Capture sanitized mock screenshots in both themes. No UI patch, product docs or deployment was made for this note.
