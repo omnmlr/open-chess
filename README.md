@@ -55,9 +55,7 @@ learn together and shape friendly challenges and tournaments.
 
 ### Connector configuration
 
-Preview access is by invitation.
-
-The connector is free and has shared capacity. Account eligibility
+The public connector is free and has shared capacity. Account eligibility
 depends on your assistant. Use it for completed games and offline study.
 
 ```text
