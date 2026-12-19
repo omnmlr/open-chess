@@ -158,3 +158,32 @@ test('head-to-head continues through legal pre-1970 PGNs and undated records',as
  assert.equal(a.nextCursor.at,Date.UTC(1969,0,1));assert.equal(b.nextCursor.at,Date.UTC(1968,0,1));
  assert.equal(c.games[0].playedAt,null);assert.equal(c.nextCursor,null);
 });
+
+
+test('cooperative candidate lookups preserve results and release their slot on cancellation or archive drift',async t=>{
+ const archive=createCareerArchive({fetchImpl:network,now:()=>when});
+ t.after(()=>archive.close());
+ const {a,b}=tokens(archive),options={query:'FixtureDheniel',limit:1};
+ const expected=archive.opponents(a,options);
+ const work=archive.opponentsCooperative(a,options);
+ await assert.rejects(archive.opponentsCooperative('A'.repeat(43),options),/expired or unavailable/i);
+ await assert.rejects(archive.opponentsCooperative(b,options),/slot busy/i);
+ assert.equal(archive.status(b).imported,1);
+ assert.deepEqual(await work,expected);
+ let aborted=false;
+ const cancelled=archive.opponentsCooperative(a,options,()=>aborted);
+ aborted=true;
+ await assert.rejects(cancelled,/slot stopped/i);
+ const changed=archive.opponentsCooperative(a,options);
+ archive.resumeLocal(a);
+ await assert.rejects(changed,/slot changed/i);
+ const other=await archive.opponentsCooperative(b,{query:'HiddenFixtureOpponent'});
+ assert.equal(other.identityStatus,'exact-in-archive');
+ assert.equal(other.candidates[0].username,'hiddenfixtureopponent');
+ assert.equal(JSON.stringify(other).includes(b),false);
+ archive.finishLocal(a);
+ const deleted=archive.opponentsCooperative(a,options);
+ archive.delete(a);
+ await assert.rejects(deleted,/expired or unavailable/i);
+ assert.equal((await archive.opponentsCooperative(b,{query:'HiddenFixtureOpponent'})).candidates.length,1);
+});

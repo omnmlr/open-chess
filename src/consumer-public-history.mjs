@@ -298,7 +298,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     if(wait.retryAfterSeconds!==null)res.setHeader('retry-after',String(wait.retryAfterSeconds));
     json(res,429,wait);
   }
-  function archiveOperation(path,raw,res){
+  async function archiveOperation(path,raw,res){
     if(!careerArchive){json(res,404,{error:'Full-history archive is not configured.'});return;}
     const action=path.split('/').at(-1);
     let args;try{args=parseArchiveArgs(action,raw);}catch{json(res,400,{error:'Invalid full-history request.'});return;}
@@ -337,14 +337,21 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
         }
         result=careerArchive.investigate(token,options,{includeEngine:allowEngineEvidence});
       }
-      else if(action==='opponents'||action==='opponentGames'){const {jobToken:token,...options}=args;result=careerArchive[action](token,options);}
+      else if(action==='opponents'){
+        const {jobToken:token,...options}=args;
+        result=typeof careerArchive.opponentsCooperative==='function'?
+          await careerArchive.opponentsCooperative(token,options,()=>closing||res.destroyed):careerArchive.opponents(token,options);
+      }
+      else if(action==='opponentGames'){const {jobToken:token,...options}=args;result=careerArchive.opponentGames(token,options);}
       else if(action==='evidence')result=careerArchive.page(jobToken,{filters,limit,cursor});
       else if(action==='engineProgress')result=careerArchive.engineProgress(jobToken,filters,args.positionFocus);
       else if(action==='recordEnginePage')result=careerArchive.recordEnginePage(jobToken,{filters,page:args.page,positionFocus:args.positionFocus,expectedArchiveRevision:args.expectedArchiveRevision,expectedArchiveSnapshot:args.expectedArchiveSnapshot});
       else result=careerArchive.delete(jobToken);
+      if(res.destroyed)return;
       if(starting)last=now();
       json(res,starting?202:200,result,action==='evidence'?PRIVATE_EVIDENCE_LIMIT:OUTPUT_LIMIT);
     }catch(e){
+      if(res.destroyed)return;
       const unavailable=e instanceof RangeError&&/expired|unavailable/.test(e.message);
       if(starting&&e instanceof RangeError){
         if(/parked job slot/i.test(e.message)){sendAdmission(res,waitResult('parked-capacity',null));return;}
@@ -381,7 +388,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       }
       json(res,202,beginGameJob(args));return;
     }
-    if(ARCHIVE_ROUTES.has(req.url)){archiveOperation(req.url,raw,res);return;}
+    if(ARCHIVE_ROUTES.has(req.url)){await archiveOperation(req.url,raw,res);return;}
     if(['/career/status','/career/cancel','/career/evidence'].includes(req.url)){getJob(raw,res,{cancel:req.url.endsWith('/cancel'),evidence:req.url.endsWith('/evidence')});return;}
     let args;try{args=parseArgs(raw);}catch{json(res,400,{error:'Provide a public chess username, allowed platform and small sample.'});return;}
     if(args.engineSample&&(!allowEngineEvidence||req.url!=='/career/start')){json(res,422,{error:'Public engine evidence is not enabled for this job. Use a supplied completed PGN for analysis.'});return;}
