@@ -248,7 +248,7 @@ function comparisonText(r){
 const skillText=r=>[r.coachingScope?.summary,flagContextText(r.terminalFlagContext),playerSkillText(r)].filter(Boolean).join('\n');
 const engineRuntime=(ctx,nodes=8_000)=>({enginePath:ctx.enginePath,nodes:Math.max(1000,Math.min(nodes,ctx.reviewNodes??nodes)),timeoutMs:9_000,signal:ctx.signal});
 const learningText=r=>learningStepText(r,{includeContinuation:true});
-export function createOvernightConsumerExtension({learningSecret,publicHistoryJobs,publicHistoryEngine=false,enablePurposeVisuals=true}={}){
+export function createOvernightConsumerExtension({learningSecret,publicHistoryJobs,publicHistoryEngine=false,enablePurposeVisuals=true,enableCompletedReviewReplay=false}={}){
   const learning=createConsumerLearning({secret:learningSecret});
   const visualEvidence=createVisualEvidence({secret:learningSecret});
   const premium=createPremiumGameReviewer({secret:learningSecret});
@@ -494,6 +494,20 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
     registerTool({name:'get_chess_game_review_status',title:'Check full-game review progress and findings',description:'Use the exact private review job token. Returns real reviewed-half-move counts, queue status, both-player running accuracy and move classifications, critical moments, and a private continuation. Partial analysis is not complete. If restart/expiry loses the temporary job, use its last verified continuation to start again.',inputSchema:schema({reviewJobToken}),cost:'poll',textLimit:24_000,run:reviewJobs.status,textResult:reviewJobText});
     registerTool({name:'control_chess_game_review',title:'Pause, resume or cancel a game review',description:'Only in response to the user’s request: pause safely at the latest committed review checkpoint, resume a paused/failed job, or cancel and erase its temporary in-memory data. Does not alter any provider account.',inputSchema:schema({reviewJobToken,action:z.enum(['pause','resume','cancel'])}),cost:'light',readOnly:false,idempotent:false,textLimit:24_000,run:reviewJobs.control,textResult:reviewJobText});
     registerTool({name:'get_chess_game_review_move',title:'Discuss an individual reviewed move',description:'Retrieve the exact stored move evidence for a half-move from a current review job. It may be unavailable if unreviewed or evicted; use a legal position export and fresh offline analysis instead. Do not make up a grade.',inputSchema:schema({reviewJobToken,ply:z.number().int().min(1).max(1000)}),cost:'light',run:reviewJobs.detail,textResult:r=>[r.summary,r.available?JSON.stringify(r.move):null].filter(Boolean).join('\n')});
+    if(enableCompletedReviewReplay){
+      registerTool({name:'prepare_completed_review_replay',title:'Prepare a private page of a completed chess review',
+        description:'Only if the user asks for an interactive replay of an existing fully completed background review. Use the exact private job token and matching final continuation from completed status. Never show or send these tokens to a UI tool. No new engine search. Use the returned display receipt with show_completed_review_replay. Prepare another page using nextPly only if requested.',
+        inputSchema:schema({reviewJobToken,continuation:z.string().min(40).max(PREMIUM_REVIEW_LIMITS.continuationChars),
+          fromPly:z.number().int().min(1).max(1000).optional(),pageSize:z.number().int().min(1).max(16).optional(),permitted}),
+        cost:'light',idempotent:false,run:reviewJobs.prepareCompletedReplay,textResult:r=>[r.summary,
+          r.replayDisplayReceipt?'Assistant only: pass this single-use display receipt to show_completed_review_replay; never display it: '+r.replayDisplayReceipt:null].filter(Boolean).join('\n')});
+      registerTool({name:'show_completed_review_replay',title:'Show an already completed engine review',
+        description:'Only when the user requests a replay. Pass only the single-use display receipt from prepare_completed_review_replay. Never pass review job or continuation tokens. Returns stored evidence only, not a fresh analysis.',
+        inputSchema:schema({replayDisplayReceipt:reviewJobToken,permitted}),cost:'light',idempotent:false,
+        resourceUri:BOARD,run:reviewJobs.displayCompletedReplay,textResult:r=>[r.summary,
+          ...(r.moveEvidence??[]).map(m=>`Ply ${m.ply}: ${m.san} · ${m.quality.category}${m.bestSan&&m.bestSan!==m.san?' · engine candidate '+m.bestSan:''}`),
+          r.nextPly?'Next page starts at half-move '+r.nextPly+'.':null].filter(Boolean).join('\n')});
+    }
     registerTool({name:'review_chess_game_page',title:'Review both players in a completed chess game',description:'Premium individual review: compare each selected legal move against real Stockfish; both-player cumulative verified move quality, OpenChess accuracy, critical moments, opening, phases, clocks, tactical evidence and explicit missing/uncertain game rating. Start with completed PGN or exact resolved public-game token, then preserve and pass continuation alone. No automatic custom UI. Continue until complete or clearly report partial coverage. Special labels require bounded verification; never claim official Chess.com metrics.',inputSchema:schema({...premiumSource,fromPly:z.number().int().min(1).max(1000).optional(),pageSize:z.number().int().min(1).max(8).optional(),verifySpecialMoves:z.boolean().optional()}),cost:'engine',textLimit:24_000,run:async(args,ctx)=>{
       try{return await premium.reviewPage(await premiumInput(args,ctx),engineRuntime(ctx,16_000));}
       catch(e){if(e instanceof PremiumReviewError)return {kind:'premium-review-unavailable',summary:e.message,code:e.code};throw e;}

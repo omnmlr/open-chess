@@ -18,7 +18,7 @@ const permanentPageError=()=>Object.assign(Error('Invalid verified review page')
 const failed=(message)=>({kind:'premium-review-job',status:'unavailable',summary:message});
 export function createPremiumReviewJobs({reviewer,now=Date.now,monotonicNow=()=>performance.now(),pollMs=3000}={}){
   if(typeof reviewer?.reviewPage!=='function'||typeof reviewer?.exportGame!=='function')throw TypeError('A trusted review service is required');
-  const jobs=new Map();let timer=null,running=false,closed=false;
+  const jobs=new Map(),replayGrants=new Map();let timer=null,running=false,closed=false;
   const iso=at=>at===null?null:new Date(at).toISOString();
   const seconds=ms=>Math.round(Math.max(0,ms))/1000;
   const estimateSeconds=ms=>Math.ceil(Math.max(0,ms)/1000);
@@ -294,6 +294,35 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,monotonicNow=()=>
     if(!entry)return {kind:'premium-review-detail',available:false,ply,summary:'This move has not been reviewed or its detailed receipt is no longer retained. Use an exact legal position export for a fresh analysis.'};
     j.touched=now();return {kind:'premium-review-detail',available:true,ply,move:entry.row,summary:`Verified review evidence for ply ${ply}.`};
   }
-  const sweep=setInterval(clean,30_000);sweep.unref?.();
-  return {start,status,control,detail,close(){closed=true;clearInterval(sweep);if(timer)clearTimeout(timer);for(const j of jobs.values())j.controller?.abort();jobs.clear();}};
+  const replayUnavailable=()=>({kind:'completed-review-replay-unavailable',
+    summary:'This replay is unavailable. Check the existing review and request a fresh display page. No engine search was started.'});
+  function pruneReplays(){
+    clean();
+    for(const [key,grant] of replayGrants)if(grant.expires<=now()||!jobs.has(grant.jobKey))replayGrants.delete(key);
+  }
+  function prepareCompletedReplay({reviewJobToken,continuation,fromPly,pageSize,permitted}){
+    pruneReplays();
+    const job=get(reviewJobToken);
+    if(permitted!==true||job?.status!=='complete'||job.last?.reviewCoverage?.complete!==true||
+      typeof continuation!=='string'||continuation!==job.continuation||typeof reviewer.completedReplay!=='function')return replayUnavailable();
+    try{
+      const expires=Math.min(now()+120_000,Date.parse(job.last.reviewCoverage.continuationExpiresAt));
+      if(!Number.isFinite(expires)||expires<=now())return replayUnavailable();
+      const data=reviewer.completedReplay({continuation,fromPly,pageSize,permitted});
+      const replayDisplayReceipt=randomBytes(32).toString('base64url');
+      if(replayGrants.size>=24)replayGrants.delete(replayGrants.keys().next().value);
+      replayGrants.set(hash(replayDisplayReceipt),{jobKey:hash(reviewJobToken),data,expires});
+      return {kind:'completed-review-replay-receipt',replayDisplayReceipt,fromPly:data.fromPly,throughPly:data.throughPly,nextPly:data.nextPly,
+        summary:'This page is ready. Use its short-lived, single-use display receipt to open the replay.'};
+    }catch{return replayUnavailable();}
+  }
+  function displayCompletedReplay({replayDisplayReceipt,permitted}){
+    if(permitted!==true||typeof replayDisplayReceipt!=='string'||!TOKEN.test(replayDisplayReceipt))return replayUnavailable();
+    pruneReplays();
+    const key=hash(replayDisplayReceipt),grant=replayGrants.get(key);
+    replayGrants.delete(key);
+    return grant?.data??replayUnavailable();
+  }
+  const sweep=setInterval(pruneReplays,30_000);sweep.unref?.();
+  return {start,status,control,detail,prepareCompletedReplay,displayCompletedReplay,close(){closed=true;clearInterval(sweep);if(timer)clearTimeout(timer);for(const j of jobs.values())j.controller?.abort();jobs.clear();replayGrants.clear();}};
 }
