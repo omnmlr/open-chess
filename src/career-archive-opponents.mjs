@@ -7,7 +7,7 @@ const IDENT=/[\p{L}\p{N}]/u, SAFE=/^[\p{L}\p{M}\p{N} ._'’,()\-]+$/u;
 const normalize=s=>typeof s==='string'?s.trim().normalize('NFC').toLowerCase():'';
 const safeName=s=>typeof s==='string'&&s.length<=MAX_NAME&&IDENT.test(s)&&SAFE.test(s.trim())&&!/^(?:unknown|anonymous|\?)$/i.test(s.trim());
 const key=s=>safeName(s)?normalize(s):'';
-const compact=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]/gu,'').slice(0,MAX_NAME);
+const compact=s=>/^[\x00-\x7f]+$/.test(s)?s.replace(/[^A-Za-z0-9]/g,'').slice(0,MAX_NAME):s.normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]/gu,'').slice(0,MAX_NAME);
 const escapeSearch=s=>s.replace(/[\\_%]/g,'\\$&');
 const upperBound=s=>s+'\u{10FFFF}';
 
@@ -49,17 +49,23 @@ function prepareScope(db,job,filters={}){
 }
 
 // Scratch is allocated once per synchronous lookup, not for each candidate.
-const scratch=()=>[new Uint8Array(37),new Uint8Array(37),new Uint8Array(37)];
-function distance(a,b,buffers){
- if(Math.abs(a.length-b.length)>3)return 4;
+const scratch=()=>[new Uint8Array(38),new Uint8Array(38),new Uint8Array(38)];
+// Banded optimal-string-alignment. Outside the tolerance band the length
+// difference alone proves rejection; preserve all in-band swaps and edits.
+function distance(a,b,limit,buffers){
+ const out=limit+1;
+ if(Math.abs(a.length-b.length)>limit)return out;
  let [prev2,prev,next]=buffers;
- for(let j=0;j<=b.length;j++)prev[j]=j;
+ prev.fill(out);
+ for(let j=0;j<=Math.min(b.length,limit);j++)prev[j]=j;
  for(let i=1;i<=a.length;i++){
-  next[0]=i;
+  const lo=Math.max(1,i-limit),hi=Math.min(b.length,i+limit);
+  next[lo-1]=lo===1?i:out;
+  next[hi+1]=out;
   const x=a.charCodeAt(i-1),last=a.charCodeAt(i-2);
-  for(let j=1;j<=b.length;j++){
+  for(let j=lo;j<=hi;j++){
    const y=b.charCodeAt(j-1);
-   let value=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(x===y?0:1));
+   let value=Math.min(out,next[j-1]+1,prev[j]+1,prev[j-1]+(x===y?0:1));
    if(i>1&&j>1&&x===b.charCodeAt(j-2)&&last===y)value=Math.min(value,prev2[j-2]+1);
    next[j]=value;
   }
@@ -80,10 +86,10 @@ function ranker(q){
   if(!a||!b||ar.length<3||br.length<3)return null;
   if(a===b)return [2,'normalized'];
   if(a.length>36||b.length>36)return null;
-  const d=distance(a,b,bounds);
-  if(d<=Math.min(3,Math.floor(a.length/3)))return [3+d,'spelling'];
+  const threshold=Math.min(3,Math.floor(a.length/3)),d=distance(a,b,threshold,bounds);
+  if(d<=threshold)return [3+d,'spelling'];
   if((ar!==a||br!==b)&&ar.length>=4){
-   const dr=distance(ar,br,bounds);
+   const dr=distance(ar,br,1,bounds);
    if(dr<=1)return [7+dr,'name-part'];
   }
   if(ar.length>=4&&spoken.length>=3&&spoken===sound(br))return [10,'phonetic-hint'];
@@ -95,7 +101,7 @@ export function discoverArchiveOpponents(db,job,{filters={},query,limit=10,offse
  if(query!==undefined&&(!safeName(query)||query.trim().length<2))throw new TypeError('Give at least two characters from the opponent name, or omit it for most played.');
  if(!Number.isSafeInteger(limit)||limit<1||limit>25||!Number.isSafeInteger(offset)||offset<0||offset>6000)throw new RangeError('Invalid opponent candidate page.');
  const {where,params,coverage}=prepareScope(db,job,filters),q=query===undefined?'':key(query);
- const select="SELECT opponent_key username, source, min(opponent_name) displayName, count(*) encounters, max(played_at) lastPlayedAt, sum(outcome='win') wins,sum(outcome='draw') draws,sum(outcome='loss') losses FROM career_archive_games WHERE "+where+" AND opponent_key>''";
+ const select="SELECT opponent_key username, source, count(*) encounters, max(played_at) lastPlayedAt FROM career_archive_games WHERE "+where+" AND opponent_key>''";
  const groups=' GROUP BY opponent_key,source';
  // Exact and literal prefix use the archive/name index independently of
  // the bounded fuzzy candidate set. Range endpoints are bound values.
@@ -104,13 +110,27 @@ export function discoverArchiveOpponents(db,job,{filters={},query,limit=10,offse
  const literal=q?db.prepare(select+" AND opponent_key LIKE ? ESCAPE '\\'"+groups+' ORDER BY opponent_key,source LIMIT ?').all(...params,'%'+escapeSearch(q)+'%',FUZZY_CANDIDATES+1):[];
  const raw=db.prepare(select+groups+' ORDER BY '+(q?'opponent_key,source':'encounters DESC,lastPlayedAt DESC,opponent_key,source')+' LIMIT ?').all(...params,FUZZY_CANDIDATES+1);
  const capped=raw.length>FUZZY_CANDIDATES||primary.length>FUZZY_CANDIDATES||literal.length>FUZZY_CANDIDATES;
- const rows=new Map([...exactRows,...primary.slice(0,FUZZY_CANDIDATES),...literal.slice(0,FUZZY_CANDIDATES),...raw.slice(0,FUZZY_CANDIDATES)].map(r=>[JSON.stringify([r.source,r.username]),r]));
- const matchRank=ranker(q);
- const ranked=[...rows.values()].flatMap(r=>{const match=matchRank(r.username);return match?[{...r,rank:match[0],match:match[1]}]:[];})
-  .sort((a,b)=>a.rank-b.rank||b.encounters-a.encounters||(b.lastPlayedAt??0)-(a.lastPlayedAt??0)||(a.username<b.username?-1:a.username>b.username?1:a.source<b.source?-1:a.source>b.source?1:0));
+ // Keep aggregate rows intact throughout ranking; compose only the
+ // returned page. The validated/canonical identity cannot contain NUL.
+ const rows=new Map();
+ for(const group of [exactRows,primary,literal,raw]){
+  for(let i=0;i<Math.min(FUZZY_CANDIDATES,group.length);i++){const r=group[i];rows.set(r.source+'\0'+r.username,r);}
+ }
+ const matchRank=ranker(q),ranked=[];
+ for(const r of rows.values()){
+  const match=matchRank(r.username);
+  if(match)ranked.push({r,rank:match[0],match:match[1]});
+ }
+ ranked.sort(({r:a,rank:ar},{r:b,rank:br})=>ar-br||b.encounters-a.encounters||(b.lastPlayedAt??0)-(a.lastPlayedAt??0)||
+  (a.username<b.username?-1:a.username>b.username?1:a.source<b.source?-1:a.source>b.source?1:0));
  const pagingTruncated=ranked.length>FUZZY_CANDIDATES, pageEnd=Math.min(FUZZY_CANDIDATES,ranked.length), pendingIdentity=coverage.pendingGames>0&&!filters.source,exact=exactRows.length===1&&!pendingIdentity,ambiguousExact=exactRows.length>1,partial=coverage.pendingGames>0||capped||pagingTruncated;
+ // W/D/L and display spelling do not affect rank: gather them only for
+ // the actual page using the same source, identity and cohort.
+ const detail=db.prepare("SELECT min(opponent_name) displayName,sum(outcome='win') wins,sum(outcome='draw') draws,sum(outcome='loss') losses FROM career_archive_games WHERE "+where+" AND opponent_key>'' AND opponent_key=? AND source=?");
+ const candidates=ranked.slice(offset,Math.min(offset+limit,pageEnd)).map(({r,match})=>({...r,
+  ...detail.get(...params,r.username,r.source),match}));
  return {kind:'career-opponent-candidates',query:query??null,identityStatus:ambiguousExact?'needs-confirmation':exact?'exact-in-archive':partial?'partial':ranked.length?'needs-confirmation':'no-match-in-scope',
-  coverage:{...coverage,searchTruncated:capped||pagingTruncated,pagingTruncated},candidates:ranked.slice(offset,Math.min(offset+limit,pageEnd)).map(({rank,...r})=>r),nextOffset:!coverage.pendingGames&&pageEnd>offset+limit?offset+limit:null,
+  coverage:{...coverage,searchTruncated:capped||pagingTruncated,pagingTruncated},candidates,nextOffset:!coverage.pendingGames&&pageEnd>offset+limit?offset+limit:null,
   summary:ambiguousExact?'The same username appears in multiple sources; confirm the source first.':exact?'One exact, case-insensitive archived username was found.':query===undefined?'Opponents ranked by completed encounters in this archive scope.':partial?'Some archive evidence has not been searched yet; a missing match is not conclusive.':ranked.length?'Confirm the opponent before treating a spelling or sound match as an identity.':'No matching opponent was found in the selected archive scope.'};
 }
 
