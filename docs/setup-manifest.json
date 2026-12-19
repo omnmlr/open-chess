@@ -8,9 +8,9 @@
     "mark": "assets/openchess-mark.svg"
   },
   "connection": {
-    "stage": "public",
-    "publicRelease": true,
-    "notice": null,
+    "stage": "authorized-preview-only",
+    "publicRelease": false,
+    "notice": "Preview access is by invitation.",
     "name": "OpenChess",
     "endpoint": "https://openchess.omnmlr.me/mcp",
     "authentication": "none",
