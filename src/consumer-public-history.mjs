@@ -33,6 +33,7 @@ const GAME_ROUTES=new Set(['/game/start','/game/status','/game/evidence','/game/
 const ADMISSION_ROUTES=new Set(['/career/start','/game/start','/career/archive/start','/career/archive/resume','/career/archive/refresh']);
 const WAIT_SUMMARIES=Object.freeze({
   'shared-worker':'Another public history retrieval is in progress.',
+  'archive-queue':'An explicitly queued archive is waiting for the next available retrieval slot.',
   'request-spacing':'Public history requests are temporarily spaced to respect provider limits.',
   'provider-cooldown':'The public provider requested a cooldown.',
   'job-capacity':'The temporary retrieval slots are full. If you own an older result you no longer need, you can discard it with its private cancellation token.',
@@ -44,6 +45,8 @@ function waitResult(code,retryAfterSeconds){
   return {kind:'public-history-admission',status:'waiting',code,retryAfterSeconds,summary};
 }
 const validRetry=x=>Number.isSafeInteger(x)&&x>=1&&x<=Math.ceil(Date.UTC(9999,11,31)/1000);
+const MAX_AUTO_ARCHIVE_STARTS=2; // Never widen the existing parked-start allowance.
+const REQUEST_SPACING_MS=30_000;
 const capacityWait=code=>code==='archive-capacity'||code==='parked-capacity';
 function decodeAdmission(statusCode,path,bytes){
   if(statusCode!==429||!ADMISSION_ROUTES.has(path))return null;
@@ -114,9 +117,80 @@ async function input(req,maxBytes=INPUT_LIMIT){
 }
 
 /** Programmatic server; the executable must bind a private Unix socket. */
-export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence=false,careerArchive,resolvePublicGame,now=()=>performance.now()}={}){
+export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence=false,careerArchive,resolvePublicGame,now=()=>performance.now(),autoAdmitParkedArchives=false}={}){
   if(typeof fetchCareerHistory!=='function'||typeof buildCareerReport!=='function')throw new TypeError('Public history capability missing.');
+  if(typeof autoAdmitParkedArchives!=='boolean'||autoAdmitParkedArchives&&typeof careerArchive?.waitForIdle!=='function')
+    throw new TypeError('Automatic archive admission needs an operator-owned career archive.');
   let active=false,last=-Infinity,lastStyle=-Infinity,queuedGame=null,closing=false;
+  // Explicitly admitted starts only. The archive/cursor and existing opaque
+  // token are durable, but this process-local intent is not replayed after
+  // restart or rollback; the existing resume route remains authoritative.
+  const archiveQueue=new Map();
+  let archiveTimer=null,archiveTimerAt=Infinity,waitingForArchive=false;
+  const delayFor=platform=>{
+    const delay=careerArchive?.providerDelaySeconds?.(platform);
+    return validRetry(delay)?delay*1000:0;
+  };
+  function clearArchiveTimer(){
+    if(archiveTimer!==null)clearTimeout(archiveTimer);
+    archiveTimer=null;archiveTimerAt=Infinity;
+  }
+  function wakeArchiveQueue(){
+    try{scheduleArchiveDrain();}
+    catch{clearArchiveTimer();archiveQueue.clear();} // persisted rows remain paused and resumable.
+  }
+  function scheduleArchiveDrain(){
+    if(closing||!server.listening||!archiveQueue.size||active){clearArchiveTimer();return;}
+    if(careerArchive.busy){
+      clearArchiveTimer();
+      if(!waitingForArchive){
+        waitingForArchive=true;
+        void careerArchive.waitForIdle().then(
+          ()=>{waitingForArchive=false;wakeArchiveQueue();},
+          ()=>{waitingForArchive=false;archiveQueue.clear();}
+        );
+      }
+      return;
+    }
+    // Ignore a cooled platform when another is eligible. Spacing is global
+    // and the existing exact-game interleaver still owns any prior boundary.
+    const at=now(),delay=Math.min(2_147_483_647,Math.max(1,REQUEST_SPACING_MS-(at-last),Math.min(...[...archiveQueue.values()].map(delayFor))));
+    if(archiveTimer!==null&&archiveTimerAt>at&&archiveTimerAt<=at+delay)return; // status polling cannot postpone admission.
+    clearArchiveTimer();archiveTimerAt=at+delay;
+    archiveTimer=setTimeout(()=>{
+      try{drainArchiveQueue();}
+      catch{clearArchiveTimer();archiveQueue.clear();}
+    },delay);archiveTimer.unref();
+  }
+  function drainArchiveQueue(){
+    archiveTimer=null;archiveTimerAt=Infinity;
+    if(closing||!server.listening||!archiveQueue.size||active||careerArchive.busy||now()-last<REQUEST_SPACING_MS){wakeArchiveQueue();return;}
+    for(const [token,platform] of archiveQueue){
+      if(delayFor(platform)>0)continue;
+      archiveQueue.delete(token);
+      try{
+        // Expired/deleted/otherwise modified jobs are not launched.
+        const parked=careerArchive.status(token);
+        if(parked.status!=='paused'||parked.selection!=='full-public-scan'||parked.providerRecordsSeen!==0)continue;
+        careerArchive.resume(token);
+        last=now();
+        break;
+      }catch(e){
+        // A changed cooldown can be deferred. Other failures remain
+        // durable manual-resume work, not an automatic retry loop.
+        if(e?.code==='ARCHIVE_PROVIDER_COOLDOWN'&&delayFor(platform)>0)archiveQueue.set(token,platform);
+      }
+    }
+    wakeArchiveQueue();
+  }
+  function queuedArchiveView(snapshot,wait){
+    const retryAfterSeconds=wait?.retryAfterSeconds??null;
+    const summary='This archive is queued for automatic retrieval after the current work and applicable cooldowns. No completion ETA is available. Check status with this exact private token.';
+    return {...snapshot,status:'queued',canResume:false,pollAfterSeconds:5,summary,
+      ...(wait?{admission:wait.code,retryAfterSeconds}:{}),
+      progress:{...snapshot.progress,stage:'queued'},
+      operationProgress:{...snapshot.operationProgress,phase:'queued',etaSeconds:null,etaBasis:'Waiting for the existing single retrieval slot; no reliable queue ETA.'}};
+  }
   const jobs=new Map(),cancelledJobs=new Map();
   const interleave=typeof careerArchive?.setBoundaryYield==='function'&&typeof resolvePublicGame==='function';
   function takeQueuedGame(){
@@ -222,7 +296,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
         const {result,engineInput}=await report(args,signal);
         if(!signal.aborted&&entry.status==='running'){entry.report=result;entry.engineInput=engineInput;finish(entry,'complete');}
       }catch(e){if(careerArchive&&e?.retryDelayMs)try{careerArchive.noteProviderDelay(args.platform,e.retryDelayMs);}catch{/* In-process provider cooldown still applies. */}if(entry.status==='running'){finish(entry,signal.aborted?'timed-out':'failed');if(Number.isFinite(e?.retryDelayMs)){entry.retryAfterSeconds=Math.min(86400,Math.max(1,Math.ceil(e.retryDelayMs/1000)));}}}
-      finally{if(entry.status==='running')finish(entry,'failed');active=false;}
+      finally{if(entry.status==='running')finish(entry,'failed');active=false;wakeArchiveQueue();}
     })();
     return {kind:'career-import-job',status:'running',jobToken:token,expiresInSeconds:Math.round(JOB_TTL/1000),pollAfterSeconds:5,operationProgress:progress(entry),summary:'Public completed-game analysis started. Waiting for the public provider; no reliable ETA yet. Preserve the opaque job token and check status after the suggested interval.'};
   }
@@ -247,7 +321,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
           entry.code=['needs_locator','game_not_found','no_eligible_prefix','unfinished_game','unsupported_game','provider_busy','timeout','invalid_request','not_permitted','provider_rate_limited','response_too_large','provider_unavailable','invalid_provider_data'].includes(e?.code)?e.code:'unavailable';
           if(Number.isFinite(e?.retryDelayMs))entry.retryAfterSeconds=Math.min(86400,Math.max(1,Math.ceil(e.retryDelayMs/1000)));
         }
-      }finally{if(entry.status==='running')finish(entry,'failed');active=false;}
+      }finally{if(entry.status==='running')finish(entry,'failed');active=false;wakeArchiveQueue();}
     }
     if(defer){
       const timer=setTimeout(expireQueuedGame,QUEUED_GAME_MS);timer.unref();
@@ -286,8 +360,9 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     const delay=platform?careerArchive?.providerDelaySeconds?.(platform):null;
     if(validRetry(delay))return waitResult('provider-cooldown',delay);
     if(active||careerArchive?.busy)return waitResult('shared-worker',30);
-    const spacing=30_000-(now()-last);
+    const spacing=REQUEST_SPACING_MS-(now()-last);
     if(spacing>0)return waitResult('request-spacing',Math.max(1,Math.min(30,Math.ceil(spacing/1000))));
+    if([...archiveQueue.values()].some(p=>delayFor(p)===0))return waitResult('archive-queue',1);
     if(checkJobs&&jobs.size>=MAX_JOBS){
       const next=Math.min(...[...jobs.values()].map(entry=>entry.created+JOB_TTL));
       return waitResult('job-capacity',Math.max(1,Math.ceil((next-now())/1000)));
@@ -305,16 +380,31 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     if(['evidence','engineProgress','recordEnginePage'].includes(action)&&!allowEngineEvidence){json(res,422,{error:'Archive engine evidence is not configured.'});return;}
     const starting=['start','resume','refresh'].includes(action);
     const wait=starting?waitForAdmission(args.platform):null;
-    if(wait&&action!=='start'){sendAdmission(res,wait);return;}
+    const {jobToken,filters,limit,cursor,full}=args;
+    if(wait&&action!=='start'&&!(action==='resume'&&archiveQueue.has(jobToken))){sendAdmission(res,wait);return;}
     try{
-      const {jobToken,filters,limit,cursor,full}=args;
+      if(archiveQueue.has(jobToken)&&['status','resume'].includes(action)){
+        const view=queuedArchiveView(careerArchive.status(jobToken));
+        wakeArchiveQueue();
+        json(res,starting?202:200,view);return;
+      }
       // All raw evidence flows only along this operator-selected private
       // socket, never the visible MCP archive report.
       let result;
       if(action==='start'){
+        if(wait&&autoAdmitParkedArchives&&archiveQueue.size>=MAX_AUTO_ARCHIVE_STARTS){
+          for(const token of archiveQueue.keys()){
+            try{careerArchive.status(token);}
+            catch(e){if(e instanceof RangeError&&/expired|unavailable/.test(e.message))archiveQueue.delete(token);else throw e;}
+          }
+          if(archiveQueue.size>=MAX_AUTO_ARCHIVE_STARTS){sendAdmission(res,waitResult('parked-capacity',null));return;}
+        }
         result=careerArchive.start(args,{defer:wait!==null});
         if(wait){
-          result={...result,admission:wait.code,retryAfterSeconds:wait.retryAfterSeconds,
+          if(autoAdmitParkedArchives){
+            archiveQueue.set(result.jobToken,args.platform);
+            result=queuedArchiveView(result,wait);wakeArchiveQueue();
+          }else result={...result,admission:wait.code,retryAfterSeconds:wait.retryAfterSeconds,
             summary:wait.summary+' Your archive has been saved without starting retrieval. Resume it using the same private token.'};
           json(res,202,result);return;
         }
@@ -322,7 +412,13 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       else if(action==='resume')result=careerArchive.resume(jobToken);
       else if(action==='refresh')result=careerArchive.refresh(jobToken,{full});
       else if(action==='status')result=careerArchive.status(jobToken);
-      else if(action==='cancel')result=careerArchive.cancel(jobToken);
+      else if(action==='cancel'){
+        result=careerArchive.cancel(jobToken);
+        if(archiveQueue.delete(jobToken)){
+          result={...result,summary:'Automatic retrieval cancelled. No new provider request was made. Resume explicitly with this private token if needed.'};
+          wakeArchiveQueue();
+        }
+      }
       else if(action==='report')result=careerArchive.report(jobToken,filters);
       else if(action==='investigate'){
         const {jobToken:token,...options}=args;
@@ -340,11 +436,15 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       else if(action==='evidence')result=careerArchive.page(jobToken,{filters,limit,cursor});
       else if(action==='engineProgress')result=careerArchive.engineProgress(jobToken,filters,args.positionFocus);
       else if(action==='recordEnginePage')result=careerArchive.recordEnginePage(jobToken,{filters,page:args.page,positionFocus:args.positionFocus,expectedArchiveRevision:args.expectedArchiveRevision,expectedArchiveSnapshot:args.expectedArchiveSnapshot});
-      else result=careerArchive.delete(jobToken);
+      else {
+        result=careerArchive.delete(jobToken);
+        if(archiveQueue.delete(jobToken))wakeArchiveQueue();
+      }
       if(starting)last=now();
       json(res,starting?202:200,result,action==='evidence'?PRIVATE_EVIDENCE_LIMIT:OUTPUT_LIMIT);
     }catch(e){
       const unavailable=e instanceof RangeError&&/expired|unavailable/.test(e.message);
+      if(unavailable&&archiveQueue.delete(jobToken))wakeArchiveQueue();
       if(starting&&e instanceof RangeError){
         if(/parked job slot/i.test(e.message)){sendAdmission(res,waitResult('parked-capacity',null));return;}
         if(/job slot/i.test(e.message)){sendAdmission(res,waitResult('archive-capacity',null));return;}
@@ -375,7 +475,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       if(wait){
         const exact=args.game&&args.includeAvatars!==true&&(args.platform==='lichess'||!!args.yearMonth);
         if(interleave&&exact&&wait.code==='shared-worker'&&careerArchive.busy&&!active&&!queuedGame&&
-          now()-last>=30_000&&jobs.size<MAX_JOBS){json(res,202,beginGameJob(args,{defer:true}));return;}
+          now()-last>=REQUEST_SPACING_MS&&jobs.size<MAX_JOBS){json(res,202,beginGameJob(args,{defer:true}));return;}
         sendAdmission(res,wait);return;
       }
       json(res,202,beginGameJob(args));return;
@@ -399,11 +499,11 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     try{
       json(res,200,(await report(args,signal)).result);
     }catch(e){if(careerArchive&&e?.retryDelayMs)try{careerArchive.noteProviderDelay(args.platform,e.retryDelayMs);}catch{/* In-process provider cooldown still applies. */}if(!res.destroyed)json(res,502,{error:'Public games could not be retrieved within the pilot budget. Try fewer games or provide a completed PGN.'});}
-    finally{res.off('close',aborted);active=false;}
+    finally{res.off('close',aborted);active=false;wakeArchiveQueue();}
   });
   server.maxConnections=3;
   const sweep=setInterval(cleanJobs,60_000);sweep.unref();
-  server.once('close',()=>{closing=true;takeQueuedGame();clearInterval(sweep);for(const entry of jobs.values())entry.controller.abort();jobs.clear();cancelledJobs.clear();if(careerArchive)void careerArchive.close();});
+  server.once('close',()=>{closing=true;archiveQueue.clear();wakeArchiveQueue();takeQueuedGame();clearInterval(sweep);for(const entry of jobs.values())entry.controller.abort();jobs.clear();cancelledJobs.clear();if(careerArchive)void careerArchive.close();});
   return server;
 }
 
