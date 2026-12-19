@@ -1,0 +1,146 @@
+{
+  "scope": "Only predeclared authored controls and hypothetical score receipts",
+  "tested": 15,
+  "assignedCorrect": 15,
+  "proved": 7,
+  "verifiedPositiveControls": 7,
+  "provedCorrect": 7,
+  "engineOrCauseAbstentions": 5,
+  "rows": [
+    {
+      "id": "actual-mate",
+      "reference": "best",
+      "candidate": "actual-mate",
+      "proof": "checkmate",
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "missed-verified-immediate-win",
+      "reference": "miss",
+      "candidate": "missed-immediate-win",
+      "proof": "legal-mate-in-one",
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "allows-avoidable-immediate-mate",
+      "reference": "blunder",
+      "candidate": "avoidable-immediate-mate",
+      "proof": "counterexample-to-unavoidable-mate",
+      "evidenceMatches": true,
+      "search": "avoidance-witness",
+      "checkedBranches": 1
+    },
+    {
+      "id": "only-legal-move",
+      "reference": "unclassified",
+      "candidate": "forced-no-choice",
+      "proof": "one-legal-option",
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "opponent-has-only-one-reply",
+      "reference": "best",
+      "candidate": "below-study-loss-threshold",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "queen-exposed-no-recapture",
+      "reference": "blunder",
+      "candidate": "large-loss-with-short-material-evidence",
+      "proof": "opponent-capture-survives-all-next-replies",
+      "evidenceMatches": true,
+      "search": "proved",
+      "checkedBranches": 4
+    },
+    {
+      "id": "capture-rebutted-by-recapture",
+      "reference": "blunder",
+      "candidate": "large-loss-cause-unconfirmed",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "not-established",
+      "checkedBranches": 2
+    },
+    {
+      "id": "same-exposure-already-losing-estimate",
+      "reference": "inaccuracy",
+      "candidate": "already-losing-on-engine-model",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "unconfirmed-ordinary-large-loss",
+      "reference": "blunder",
+      "candidate": "large-loss-cause-unconfirmed",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "not-established",
+      "checkedBranches": 0
+    },
+    {
+      "id": "same-position-bounded-receipt",
+      "reference": "unclassified",
+      "candidate": "insufficient-engine-evidence",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "nominal-exposure-without-cp-drop",
+      "reference": "good",
+      "candidate": "below-study-loss-threshold",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "interrupted-material-certificate",
+      "reference": "blunder",
+      "candidate": "large-loss-cause-unconfirmed",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "budget-exhausted",
+      "checkedBranches": 1
+    },
+    {
+      "id": "promotion-to-automatic-draw",
+      "reference": "unclassified",
+      "candidate": "actual-automatic-draw",
+      "proof": "insufficient-material",
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "claimable-fifty-moves-not-auto",
+      "reference": "unclassified",
+      "candidate": "insufficient-engine-evidence",
+      "proof": null,
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    },
+    {
+      "id": "immediate-mate-missed-by-stalemate",
+      "reference": "unclassified",
+      "candidate": "missed-immediate-win",
+      "proof": "legal-mate-in-one",
+      "evidenceMatches": true,
+      "search": "not-requested",
+      "checkedBranches": 0
+    }
+  ]
+}
