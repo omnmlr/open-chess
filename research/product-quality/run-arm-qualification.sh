@@ -33,7 +33,7 @@ case "$quota:$period" in *[!0-9:]*) exit 1;; esac
 umask 077
 export TMPDIR
 TMPDIR=$(mktemp -d "$scratch/oc-arm-XXXXXXXX")
-trap 'rm -rf -- "$TMPDIR"' EXIT
+trap 'rc=$?; echo "Qualification cgroup memory peak bytes: $(cat "$cg/memory.peak")"; cat "$cg/memory.events"; rm -rf -- "$TMPDIR"; exit "$rc"' EXIT
 cd "$repo"
 node --test --test-concurrency=1 --test-reporter=tap test/career-archive-opponents.test.mjs \
   test/archive-fair-scheduler.test.mjs test/public-history-auto-admission.test.mjs \

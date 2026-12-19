@@ -30,6 +30,26 @@ done
 test "$(git -C "$stage/combined" write-tree)" = 07d10f79563cc75d69b7509a4a659b166934b2e2
 git diff --binary "$opponent" "$performance" | git -C "$stage/combined" apply --3way --index
 test "$(git -C "$stage/combined" write-tree)" = b2684e9b427414243bbc4a0ad53af6b94fa842b6
+# Apply exact cooperative follow-up; the only expected overlap is the response/delete hunk.
+cooperative=080334d7dec8b4001065b1596e75d37dffb0c16b
+test "$(git rev-parse "$cooperative^{tree}")" = c8839e60d03de188171c6ff8ab22c1d993a93dcb
+test "$(git rev-parse "$cooperative^")" = "$performance"
+if ! git diff --binary "$performance" "$cooperative" | git -C "$stage/combined" apply --3way --index; then
+  file=src/consumer-public-history.mjs
+  test "$(git -C "$stage/combined" diff --name-only --diff-filter=U)" = "$file"
+  python3 - "$stage/combined/$file" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]); s=p.read_text()
+a=s.index('<<<<<<<'); b=s.index('=======',a); c=s.index('>>>>>>>',b); d=s.index('\n',c)
+ours=s[s.index('\n',a)+1:b]
+assert s.count('<<<<<<<')==1 and 'archiveQueue.delete(jobToken)' in ours and 'if(res.destroyed)return;' in s[b:c]
+p.write_text(s[:a]+ours+'      if(res.destroyed)return;\n'+s[d+1:])
+PY
+  git -C "$stage/combined" add "$file"
+fi
+test "$(git -C "$stage/combined" hash-object "$stage/combined/src/consumer-public-history.mjs")" = bbd270dcc6aa0622d6ec53b20073010aac79413a
+test "$(git -C "$stage/combined" write-tree)" = ecc7a3b582859ae49cc41415625304e11565a88a
 git -C "$stage/combined" -c user.name=Fixture -c user.email=fixture@example.invalid commit -m "Pinned synthetic fixture only"
 combined=$(git -C "$stage/combined" rev-parse HEAD)
 for kind in stable combined; do
