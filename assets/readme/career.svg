@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img">
+  <title>Career</title>
+  <rect x=".5" y=".5" width="47" height="47" rx="11.5" fill="#151518" stroke="#A1A1AA"/>
+  <g fill="none" stroke="#F5F5F5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 33h23M13 33V15m4 12 6-6 5 4 7-10m-5 0h5v5"/>
+  </g>
+</svg>

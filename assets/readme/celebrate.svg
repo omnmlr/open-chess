@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img">
+  <title>Celebrate</title>
+  <rect x=".5" y=".5" width="47" height="47" rx="11.5" fill="#151518" stroke="#A1A1AA"/>
+  <g fill="none" stroke="#F5F5F5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m24 12 3.6 7.7 8.4 1-6.1 5.8 1.6 8.4L24 31l-7.5 3.9 1.6-8.4-6.1-5.8 8.4-1L24 12Z"/>
+  </g>
+</svg>
