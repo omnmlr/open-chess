@@ -37,6 +37,9 @@ test('compares independently completed archive evidence in a common dated rated 
  assert.equal(result.left.ratingSnapshots.recordedSnapshots,2);
  assert.equal(result.right.ratingSnapshots.latest.rating,1300);
  assert.equal(result.left.coverage.selectedDatedGames,2);assert.equal(result.right.coverage.selectedDatedGames,1);
+ assert.equal(result.left.clockObservation.observedMoves,2);
+ assert.equal(result.left.clockObservation.observedGames,2);
+ assert.equal(result.left.clockObservation.selectedPlayerMoves,4);
  assert.equal(result.headToHead.status,'not-measured');
  assert.equal(result.deltas,undefined);assert.match(result.limitations[0],/never establish equal skill/);
  assert.equal(requests.length,before);
@@ -81,14 +84,15 @@ test('casual common-pool evidence suppresses ratings and does not equate equal-s
 
 test('Chess.com uses completed end-time coverage and does not treat identical opponent names as head-to-head',async t=>{
  const fixtures={'fixture-a':row(1,'fixture-a','fixture-common'), 'fixture-b':row(2,'fixture-b','fixture-common')};
- let calls=0;
- const archive=createCareerArchive({now:()=>now,fetchImpl:async(url,options)=>{
+ let calls=0,clock=now,omitFirst=false;
+ const archive=createCareerArchive({now:()=>clock,fetchImpl:async(url,options)=>{
   const u=new URL(url);assert.equal(u.hostname,'api.chess.com');assert.equal(options.credentials,'omit');
   const [,pub,player,username,games,op,...extra]=u.pathname.split('/');
   assert.equal(pub,'pub');assert.equal(player,'player');assert.equal(games,'games');assert.ok(Object.hasOwn(fixtures,username));
   calls++;
   if(op==='archives')return Response.json({archives:[u.origin+'/pub/player/'+username+'/games/2020/01']});
   assert.equal(op,'2020');assert.equal(extra[0],'01');const f=fixtures[username];
+  if(omitFirst&&username==='fixture-a')return Response.json({games:[]});
   return Response.json({games:[{rules:'chess',url:'https://www.chess.com/game/live/'+Number.parseInt(f.id,36),end_time:f.createdAt/1000,time_class:'rapid',rated:true,pgn:f.pgn}]});
  }});
  t.after(()=>archive.close());
@@ -99,4 +103,26 @@ test('Chess.com uses completed end-time coverage and does not treat identical op
  assert.equal(evidence.status,'descriptive');assert.equal(evidence.scope.dateBasis,'game-ended');
  assert.equal(evidence.left.outcomes.games,1);assert.equal(evidence.right.outcomes.games,1);
  assert.equal(evidence.headToHead.status,'not-measured');assert.equal(calls,before);
+ const rightReport=archive.report(tokens[1],scope);
+ omitFirst=true;clock+=86400000;
+ archive.refresh(tokens[0]);await archive.waitForIdle();const retained=archive.report(tokens[0],scope);
+ assert.equal(retained.archiveCoverage.complete,true);assert.equal(retained.archiveCoverage.selection,'incremental-refresh');
+ assert.equal(retained.overall.games,1,'Incremental refresh retains the game omitted by the provider');
+ const partial=compareTwoCompletedCareerReports({leftReport:retained,rightReport});
+ assert.equal(partial.code,'provider-window-not-established');assert.equal(partial.left,undefined);
+ clock+=86400000;archive.refresh(tokens[0],{full:true});await archive.waitForIdle();const reconciled=archive.report(tokens[0],scope);
+ assert.equal(reconciled.archiveCoverage.complete,true);assert.equal(reconciled.overall.games,0,'Full reconciliation prunes the omitted game');
+ assert.equal(compareTwoCompletedCareerReports({leftReport:reconciled,rightReport}).code,'empty-selected-pool');
+});
+
+test('suppresses clock metrics with inconsistent move/game denominators and labels provider rejects as cumulative',async t=>{
+ const {report}=await staged(t),leftReport=report(0),orig=report(1);
+ const rightReport={...orig,archiveCoverage:{...orig.archiveCoverage,rejectedObservations:45}};
+ for(const bogus of [{moves:999},{games:2},{games:0},{playerMoves:999},{observedClockGames:99},{observedRemainingMoves:99}]){
+  const invalid={...rightReport,pools:[{...rightReport.pools[0],clock:{...rightReport.pools[0].clock,...bogus}}]};
+  const out=compareTwoCompletedCareerReports({leftReport,rightReport:invalid});
+  assert.equal(out.status,'descriptive');assert.equal(out.right.clockObservation,null);
+  assert.equal(out.right.coverage.archiveCumulativeRejectedObservations,45);assert.equal(out.right.coverage.providerRejectedObservations,undefined);
+  assert.match(out.limitations.at(-1),/not unique or selected-window counts/);
+ }
 });

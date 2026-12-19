@@ -32,6 +32,16 @@ function outcomes(x){
  return valid?{games:x.games,wins:x.wins,draws:x.draws,losses:x.losses}:null;
 }
 function point(x,scope){return x&&epoch(x.at)&&x.at>=scope.from&&x.at<=scope.through&&finiteRating(x.rating)?{at:x.at,rating:x.rating}:null;}
+function clockEvidence(p,games){
+ const c=p.clock;
+ if(!c||![p.moves,c.playerMoves,c.moves,c.games,c.observedClockGames,c.observedRemainingMoves].every(count)||
+    c.playerMoves!==p.moves||c.playerMoves>games*500||c.moves===0||c.moves>c.playerMoves||
+    c.games===0||c.games>games||c.games>c.moves||c.observedClockGames>games||
+    c.observedRemainingMoves>c.playerMoves||c.observedClockGames>c.observedRemainingMoves||
+    !Number.isFinite(c.medianSeconds)||c.medianSeconds<0)return null;
+ return {observedMoves:c.moves,observedGames:c.games,selectedPlayerMoves:c.playerMoves,
+  observedPreMoveClockGames:c.observedClockGames,medianSeconds:c.medianSeconds};
+}
 function side(report,scope){
  const total=outcomes(report.overall),p=report.pools[0],pool=outcomes(p);
  if(!total||!pool||Object.keys(pool).some(k=>pool[k]!==total[k])||report.coverage?.eligibleGames!==pool.games||report.coverage.inputGames!==report.archiveCoverage.imported||
@@ -39,10 +49,9 @@ function side(report,scope){
  const ratings=p.ratingSummary,first=point(ratings?.first,scope),latest=point(ratings?.latest,scope);
  const ratingSnapshots=scope.rated&&count(ratings?.observations)&&ratings.observations>0&&ratings.observations<=pool.games&&first&&latest&&first.at<=latest.at?
    {recordedSnapshots:ratings.observations,first,latest,meaning:'Source-reported snapshots within each player’s selected period; dates may differ and exact pre/post-game basis is not established.'}:null;
- const observedMoves=count(p.clock?.moves)?p.clock.moves:null,medianSeconds=Number.isFinite(p.clock?.medianSeconds)&&p.clock.medianSeconds>=0?p.clock.medianSeconds:null;
  return {player:handle(report.archiveCoverage.player),outcomes:{...pool,scorePercent:pct(pool.wins+pool.draws/2,pool.games)},
-  coverage:{archiveComplete:true,sourceSnapshotAt:report.archiveCoverage.snapshotAt,committedArchiveGames:report.archiveCoverage.imported,selectedDatedGames:pool.games,providerRejectedObservations:count(report.archiveCoverage.rejectedObservations)?report.archiveCoverage.rejectedObservations:null},
-  ratingSnapshots,clockObservation:observedMoves>0&&medianSeconds!==null?{observedMoves,medianSeconds}:null};
+  coverage:{archiveComplete:true,sourceSnapshotAt:report.archiveCoverage.snapshotAt,committedArchiveGames:report.archiveCoverage.imported,selectedDatedGames:pool.games,archiveCumulativeRejectedObservations:count(report.archiveCoverage.rejectedObservations)?report.archiveCoverage.rejectedObservations:null},
+  ratingSnapshots,clockObservation:clockEvidence(p,pool.games)};
 }
 
 export function compareTwoCompletedCareerReports({leftReport,rightReport}={}){
@@ -61,9 +70,11 @@ export function compareTwoCompletedCareerReports({leftReport,rightReport}={}){
     r.archiveCoverage.lastCompletedAt>=r.archiveCoverage.snapshotAt&&count(r.archiveCoverage.imported)&&
     r.archiveCoverage.progress?.stage==='complete'&&r.archiveCoverage.progress.committedGames===r.archiveCoverage.imported))
   return blocked('scope-not-completed','Both provider scans must be complete through the requested end date on the same date basis. Existing partial results do not justify a comparison.');
- // Incremental Lichess traversal is not a proof of entire requested
- // creation-time coverage; the archive contract retains older cached games.
- if(scope.source==='lichess'&&!reports.every(r=>r.archiveCoverage.selection==='full-public-scan'&&r.archiveCoverage.historyTraversal?.terminalPageCommitted===true&&
+ // Both adapters retain earlier cached records after an incremental refresh.
+ // Only a successful full rescan reconciles games no longer returned.
+ if(!reports.every(r=>r.archiveCoverage.selection==='full-public-scan'))
+  return blocked('provider-window-not-established','An incremental refresh retains older cached games even if the provider no longer returns them. A current full scan on both sources is required for this comparison.');
+ if(scope.source==='lichess'&&!reports.every(r=>r.archiveCoverage.historyTraversal?.terminalPageCommitted===true&&
     epoch(r.archiveCoverage.progress.work?.lowerBoundAt)&&r.archiveCoverage.progress.work.lowerBoundAt<=scope.from))
   return blocked('provider-window-not-established','Lichess needs a completed full scan with a known creation-time traversal covering the selected window; an incremental cache alone does not prove this scope.');
  if(!reports.every(r=>handle(r.archiveCoverage.player)&&handle(r.archiveCoverage.player)===handle(r.player?.name)))
@@ -83,6 +94,6 @@ export function compareTwoCompletedCareerReports({leftReport,rightReport}={}){
    'These are two separate observed game samples. Equal or unequal sample counts never establish equal skill, superiority or causality.',
    'Opponent mix, exact initial time and increment, colors, openings and game selection can differ. No matched-strength, clock or cross-player rating deltas are reported.',
    'Ratings are source-reported snapshots taken on potentially different dates, not a fresh skill estimate. Missing ratings and clock observations remain unavailable.',
-   'Completed scan means complete for its stated provider scope, not a guarantee that unobserved or rejected games were eligible.'
+   'Completed scan means complete for its stated provider scope, not a guarantee that unobserved or rejected games were eligible. Archive rejected observations are cumulative across attempts and refreshes, may repeat, and are not unique or selected-window counts.'
   ]};
 }
