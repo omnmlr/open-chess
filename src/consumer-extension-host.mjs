@@ -11,6 +11,13 @@ const MIME='text/html;profile=mcp-app';
 const TEXT_LIMIT=7_000;
 const RESULT_LIMIT=96*1024;
 const error=(message)=>({content:[{type:'text',text:message}],isError:true});
+// Only fixed coaching guidance is exposed. Neither exception messages nor
+// caller-supplied answers/continuations are serialized into these results.
+const advanceLearningFeedback=Object.freeze({
+  LEARNING_CLARIFY_ANSWER:'Ask the learner for one move, square, or choice, or offer to skip. No attempt was recorded. Retry with the same continuation when the learner clarifies.',
+  LEARNING_RESPONSE_REQUIRED:'This step is waiting for the learner’s response. If a response was already recorded, use the continuation from that response before calling next; otherwise ask for the attempt or offer to skip.',
+  LEARNING_NEXT_REQUIRED:'The response is already recorded. Use the current continuation with next before sending another answer.'
+});
 const boundedText=(s,limit)=>typeof s==='string'?s.slice(0,limit):'See the structured evidence returned by OpenChess.';
 // Keep long opaque continuation and visual tokens intact in separate assistant
 // text blocks; never cut a capability at a generic display-text limit.
@@ -96,6 +103,10 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
             INVALID_LEARNING_REQUEST:'Provide a supported learning action or option. Assessment bands are for diagnostic mode only.'
           };
           if(Object.hasOwn(messages,err.code))return error(messages[err.code]);
+        }
+        if(!cancelled&&name==='advance_learning'&&err instanceof ConsumerLearningError&&Object.hasOwn(advanceLearningFeedback,err.code)){
+          const code=err.code,message=advanceLearningFeedback[code];
+          return {...error(message),structuredContent:{kind:'learning-action-error',code,message}};
         }
         return error(cancelled?'The operation was cancelled or timed out.':'OpenChess could not safely complete that operation. Check the input and use a smaller request if needed.');
       }finally{acquired();}

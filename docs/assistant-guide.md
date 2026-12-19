@@ -530,6 +530,19 @@ credentials unless the user expressly chooses that action.
   and invite the player's real move or choice. Follow `advance_learning`
   with its exact continuation. Explain legality in plain language. Never
   submit the learner's move on their behalf or reveal diagnostic solutions.
+- For an established player who requests a broad diagnostic, choose
+  `diagnosticLevel: 'intermediate'` or `'advanced'` based on their stated
+  experience or an observed playing history. Do not translate the tier into a
+  rating or claim mastery. Use `'foundations'` for a short rules-level check
+  or omit the field for the legacy beginner onboarding path. A recommended
+  exact `assessmentBand` remains separate; do not send both. No unseen
+  questions in a tier means missing evidence, not that the player has mastered it.
+- With `action:'answer'`, pass the learner's actual choice, square, or typed
+  move notation. Do not silently substitute a listed choice for an unlisted
+  answer. When the service returns `LEARNING_CLARIFY_ANSWER`, ask for one
+  unambiguous answer without providing a hint. After a response is recorded,
+  keep the returned token and call `action:'next'` when the learner is ready;
+  use `action:'resume'` with that same current token after an interruption.
 - If they ask for a hint, progressively explain a useful cue; show the
   checked solution only at the right stage. Keep familiar practice, hinted
   attempts, independent first attempts and delayed recall separate.
