@@ -1,0 +1,13 @@
+# Provider Game Review label capture
+
+## Historical sanity check, not a benchmark
+
+[Chess.com's February 2023 editorial](https://www.chess.com/news/view/potential-game-of-year-romanian-championship) reports White/Black accuracy of 93.4%/83.8%, six Brilliant and 11 Great moves overall, and White's displayed game rating of 2750 for Szabo–Stepanencu, Romanian Championship 2023, round 6. [Rafael Leitão, the credited annotator, publishes the 85-ply game score](https://rafaelleitao.com/szabo-x-stepanencu/). His annotation glyphs are not per-move Chess.com provider labels. The original review mode, engine, depth/preset, model version and rating inputs are unknown. This is a historical summary sanity check only: exclude it from present-day Quick/Full calibration, training and held-out acceptance. No annotated PGN or proprietary review output is copied here.
+
+## Capture checklist for authorized collaborators
+
+1. Confirm permission separately for capture, storage and redistribution. Select and freeze unseen held-out games before tuning. Keep any known diagnostic or editorial example out of the held-out set.
+2. Use an opaque game ID. Capture a sanitized completed PGN (or legal initial FEN plus moves), variant, result, ply count, rating pool, and time control. Record White and Black ratings with the observed source and pre/post-game anchor, or mark unknown. Remove player names, profile links, account headers and annotations not required for replay.
+3. Record each Quick/device and Full/server observation separately. Record the actual UI surface and mode, UTC capture time, platform/client build, completion state, displayed preset/depth/nodes, engine/network and algorithm version when disclosed, and any known review-rating overrides. Explicitly mark unshown settings unknown; do not infer defaults from date or another mode.
+4. Record the displayed White/Black accuracy and displayed precision. Capture game rating only when displayed, not as actual Elo. Each per-move row should contain one-based ply, mover side, played SAN, played UCI, and exact provider label or null with a reason. Optional evaluations must state units and viewpoint. Do not infer labels from commentary, glyphs in edited PGN, or a missing row.
+5. Replay the game legally and reconcile sides, plies and final result before pairing input/output. Retain coverage, missing-value counts and capture provenance; keep Quick and Full results separate. Record repeated runs as replication rather than independent games. Do not publish original game exports or source artifacts without permission; keep approved originals in private authorized storage and never collect credentials, cookies, tokens or raw request logs.
