@@ -6,7 +6,7 @@ import {learningStepText,trainingPlanText} from './learning-text.mjs';
 import {z} from 'zod';
 import {createVisualEvidence} from './consumer-visual-evidence.mjs';
 import {createPremiumGameReviewer,PREMIUM_REVIEW_LIMITS,PremiumReviewError} from './premium-game-review.mjs';
-import {createPremiumReviewJobs} from './premium-review-jobs.mjs';
+import {createPremiumReviewJobs,REVIEW_DISPLAY_RECEIPT} from './premium-review-jobs.mjs';
 import {createConsumerLearning,LEARNING_MODES,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
 import {buildCareerReport} from './career.mjs';
 import {normalizeCareerPgns,normalizeCareerEntries} from './career-history.mjs';
@@ -503,7 +503,7 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
           r.replayDisplayReceipt?'Assistant only: pass this single-use display receipt to show_completed_review_replay; never display it: '+r.replayDisplayReceipt:null].filter(Boolean).join('\n')});
       registerTool({name:'show_completed_review_replay',title:'Show an already completed engine review',
         description:'Only when the user requests a replay. Pass only the single-use display receipt from prepare_completed_review_replay. Never pass review job or continuation tokens. Returns stored evidence only, not a fresh analysis.',
-        inputSchema:schema({replayDisplayReceipt:reviewJobToken,permitted}),cost:'light',idempotent:false,
+        inputSchema:schema({replayDisplayReceipt:z.string().regex(REVIEW_DISPLAY_RECEIPT),permitted}),cost:'light',idempotent:false,
         resourceUri:BOARD,run:reviewJobs.displayCompletedReplay,textResult:r=>[r.summary,
           ...(r.moveEvidence??[]).map(m=>`Ply ${m.ply}: ${m.san} · ${m.quality.category}${m.bestSan&&m.bestSan!==m.san?' · engine candidate '+m.bestSan:''}`),
           r.nextPly?'Next page starts at half-move '+r.nextPly+'.':null].filter(Boolean).join('\n')});

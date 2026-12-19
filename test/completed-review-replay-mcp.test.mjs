@@ -29,7 +29,7 @@ test('expired, spent and invented display grants are indistinguishable, without 
   const spent=prepare(),expires=prepare();
   assert.deepEqual(show(spent).positions,[{ply:0},{ply:1}]);
   now+=120_000;
-  assert.deepEqual(show(spent),show(expires));assert.deepEqual(show(expires),show('A'.repeat(43)));
+  assert.deepEqual(show(spent),show(expires));assert.deepEqual(show(expires),show('ocrr1.'+'A'.repeat(43)));
   assert.equal(searches,1);
 });
 
@@ -87,7 +87,22 @@ rl.on('line',c=>{
     const attempt=await call(prepare,{...original,continuation:'x'.repeat(45)});
     assert.equal(attempt.structuredContent.kind,'completed-review-replay-unavailable');
     const render=async()=> (await call(prepare,original)).structuredContent.replayDisplayReceipt;
-    const receipt=await render(), input={replayDisplayReceipt:receipt,permitted:true}, out=await call(name,input), r=out.structuredContent;
+    const receipt=await render();
+    assert.match(receipt,/^ocrr1\.[A-Za-z0-9_-]{43}$/);
+    const validPattern=new RegExp(showTool.inputSchema.properties.replayDisplayReceipt.pattern);
+    assert.equal(validPattern.test(receipt),true);
+    for(const wrong of [reviewJobToken,continuation,'ocrr2.'+'A'.repeat(43),'bad-receipt']){
+      assert.equal(validPattern.test(wrong),false);
+      const rejection=await call(name,{replayDisplayReceipt:wrong,permitted:true});
+      assert.equal(rejection.isError,true);
+      assert.equal(rejection.structuredContent,undefined);
+      assert.equal(rejection._meta,undefined);
+      assert.equal(JSON.stringify(rejection).includes(wrong),false);
+    }
+    const fabricated=await call(name,{replayDisplayReceipt:'ocrr1.'+'A'.repeat(43),permitted:true});
+    assert.equal(fabricated.isError,undefined);
+    assert.equal(fabricated.structuredContent.kind,'completed-review-replay-unavailable');
+    const input={replayDisplayReceipt:receipt,permitted:true}, out=await call(name,input), r=out.structuredContent;
     assert.equal(r.kind,'completed-game-review-page');assert.match(r.engine,/Scripted replay fixture/);
     assert.deepEqual(r.positions.map(x=>x.ply),[0,1]);assert.equal(r.positions[0].evaluation.value,-50);
     assert.equal(r.positions[1].evaluation,undefined);assert.equal(r.nextPly,null);
@@ -95,6 +110,7 @@ rl.on('line',c=>{
     assert.equal(JSON.stringify(out).includes(receipt),false);
     const unavailable=(await call(name,input)).structuredContent;
     assert.equal(unavailable.kind,'completed-review-replay-unavailable');
+    assert.deepEqual(fabricated.structuredContent,unavailable);
     const revoked=await render();
     await call('control_chess_game_review',{reviewJobToken,action:'cancel'});
     assert.deepEqual((await call(name,{...input,replayDisplayReceipt:revoked})).structuredContent,unavailable);

@@ -7,6 +7,8 @@ import {createHash,randomBytes} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const hash=x=>createHash('sha256').update(x).digest('hex');
+export const REVIEW_DISPLAY_RECEIPT=/^ocrr1\.[A-Za-z0-9_-]{43}$/;
+const displayHash=x=>createHash('sha256').update('openchess-review-display-v1\0').update(x).digest('hex');
 const TERMINAL=new Set(['complete','partial','failed','cancelled']);
 const MAX_JOBS=3, MAX_DETAILS=1_500_000, MAX_RUNTIME=60*60_000, IDLE_TTL=20*60_000;
 const DEFAULT_PAGE_SIZE=4,MAX_PAGE_SIZE=8,MIN_PAGE_ATTEMPTS=3;
@@ -309,17 +311,17 @@ export function createPremiumReviewJobs({reviewer,now=Date.now,monotonicNow=()=>
       const expires=Math.min(now()+120_000,Date.parse(job.last.reviewCoverage.continuationExpiresAt));
       if(!Number.isFinite(expires)||expires<=now())return replayUnavailable();
       const data=reviewer.completedReplay({continuation,fromPly,pageSize,permitted});
-      const replayDisplayReceipt=randomBytes(32).toString('base64url');
+      const replayDisplayReceipt='ocrr1.'+randomBytes(32).toString('base64url');
       if(replayGrants.size>=24)replayGrants.delete(replayGrants.keys().next().value);
-      replayGrants.set(hash(replayDisplayReceipt),{jobKey:hash(reviewJobToken),data,expires});
+      replayGrants.set(displayHash(replayDisplayReceipt),{jobKey:hash(reviewJobToken),data,expires});
       return {kind:'completed-review-replay-receipt',replayDisplayReceipt,fromPly:data.fromPly,throughPly:data.throughPly,nextPly:data.nextPly,
         summary:'This page is ready. Use its short-lived, single-use display receipt to open the replay.'};
     }catch{return replayUnavailable();}
   }
   function displayCompletedReplay({replayDisplayReceipt,permitted}){
-    if(permitted!==true||typeof replayDisplayReceipt!=='string'||!TOKEN.test(replayDisplayReceipt))return replayUnavailable();
+    if(permitted!==true||typeof replayDisplayReceipt!=='string'||!REVIEW_DISPLAY_RECEIPT.test(replayDisplayReceipt))return replayUnavailable();
     pruneReplays();
-    const key=hash(replayDisplayReceipt),grant=replayGrants.get(key);
+    const key=displayHash(replayDisplayReceipt),grant=replayGrants.get(key);
     replayGrants.delete(key);
     return grant?.data??replayUnavailable();
   }
