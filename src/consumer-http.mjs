@@ -25,6 +25,30 @@ function block(res,status,message,extra={}) {
   res.end(JSON.stringify({jsonrpc:'2.0',id:null,error:{code:-32000,message}}));
 }
 const safeMessage=(text)=>({content:[{type:'text',text}],isError:true});
+// Hold part of the existing extension bucket for control-plane operations.
+// The HTTP request/in-flight gates and the provider/engine buckets are unchanged.
+const CONTROL_RESERVE=4;
+const CONTROL_TOKEN=/^[A-Za-z0-9_-]{43}$/;
+const lifecycle=new Map([
+  ['get_completed_chess_game_status',['poll','jobToken']],
+  ['get_public_chess_history',['poll','jobToken']],
+  ['get_full_chess_history_status',['poll','jobToken']],
+  ['get_full_history_analysis_status',['poll','careerAnalysisJobToken']],
+  ['get_chess_game_review_status',['poll','reviewJobToken']],
+  ['cancel_completed_chess_game_lookup',['light','jobToken']],
+  ['cancel_public_chess_history',['light','jobToken']],
+  ['cancel_full_chess_history',['light','jobToken']],
+  ['control_full_history_analysis',['light','careerAnalysisJobToken',['pause','stop']]],
+  ['control_chess_game_review',['light','reviewJobToken',['pause','cancel']]],
+]);
+function lifecycleControl(cost,name,args){
+  const spec=lifecycle.get(name);
+  if(!spec||cost!==spec[0]||!args||typeof args!=='object'||Array.isArray(args))return false;
+  const [,key,actions]=spec;
+  if(!Object.hasOwn(args,key)||typeof args[key]!=='string'||!CONTROL_TOKEN.test(args[key]))return false;
+  return actions?Object.keys(args).length===2&&Object.hasOwn(args,'action')&&actions.includes(args.action):
+    Object.keys(args).length===1;
+}
 function domainOf(value){
   if(!value)return null;
   const u=new URL(value);
@@ -283,7 +307,7 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
       }catch{return safeMessage('Provide the original packet fields and the unmodified response for each task you attempted.');}
     });
     registerConsumerExtensions(server,extension,{appMeta,signal,engineAdmissionText,existingResources:[URI],context:{enginePath,reviewNodes,deepNodes,trainingNodes},
-      admit(cost){
+      admit(cost,name,args){
         if(cost==='engine'||cost==='engine-background'){
           const reserve=cost==='engine-background'&&reviewsPerMinute>1?1:0;
           if(engineOccupied()||!reviewSlot(reserve))return null;
@@ -293,7 +317,7 @@ export function createConsumerHttp({publicOrigin,alternatePublicOrigins=[],allow
           if(active||activeNetwork||!networkSlot())return null;
           activeNetwork++;return ()=>{activeNetwork--;};
         }
-        if(!extensionSlot())return null;
+        if(!extensionSlot(lifecycleControl(cost,name,args)?0:CONTROL_RESERVE))return null;
         return ()=>{};
       }});
     return server;

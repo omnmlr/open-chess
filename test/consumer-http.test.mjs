@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {createConsumerHttp} from '../src/consumer-http.mjs';
+import {z} from 'zod';
 
 const pgn='[Event "Canary metadata should not be reflected"]\n[White "Canary private player"]\n[Black "Anonymous"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
 const enginePath=process.env.OPENCHESS_TEST_STOCKFISH;
@@ -186,4 +187,42 @@ test('explicit secondary HTTPS host can preserve the installed pilot without ope
   }
   assert.equal((await read('unrelated.example',uri)).status,403);
   assert.equal((await read('openchess.example',uri,{origin:'https://unapproved.example'})).status,403);
+});
+
+test('busy extensions preserve four shared slots for exact job status and pause, not starts or resumes',async t=>{
+  const jobToken='A'.repeat(43),reviewJobToken='B'.repeat(43);
+  const token=z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+  let now=0,started=0;
+  const schema=(props={})=>z.object(props).strict();
+  const extension={register({registerTool}){
+    const make=(name,cost,inputSchema)=>registerTool({name,title:name,description:name,cost,inputSchema,
+      run:()=>({summary:'handled',operation:++started})});
+    make('analyze_full_chess_history','poll',schema({jobToken:token}));
+    make('get_full_chess_history_status','poll',schema({jobToken:token}));
+    make('cancel_full_chess_history','light',schema({jobToken:token}));
+    make('control_chess_game_review','light',schema({reviewJobToken:token,action:z.enum(['pause','resume','cancel'])}));
+    // Even a matching name cannot access the reserve with a different registered cost.
+    make('get_completed_chess_game_status','light',schema({jobToken:token}));
+  }};
+  const c=await client(t,await open(t,{extension,now:()=>now}));
+  const call=(name,args={jobToken})=>c.callTool({name,arguments:args});
+  const normal='analyze_full_chess_history';
+  for(let n=0;n<26;n++)assert.equal((await call(normal)).isError,undefined);
+  assert.equal((await call(normal)).isError,true);
+  assert.equal((await call('get_completed_chess_game_status')).isError,true);
+  assert.equal((await call('control_chess_game_review',{reviewJobToken,action:'resume'})).isError,true);
+  assert.equal((await call('get_full_chess_history_status',{jobToken:'malformed'})).isError,true);
+  for(const [name,args] of [['get_full_chess_history_status'],['cancel_full_chess_history'],
+    ['control_chess_game_review',{reviewJobToken,action:'pause'}],['get_full_chess_history_status']])
+    assert.equal((await call(name,args)).isError,undefined);
+  assert.equal((await call('get_full_chess_history_status')).isError,true);
+  assert.equal(started,30);
+  now=2_000; // Existing shared refill: one token, still held for status/control.
+  assert.equal((await call(normal)).isError,true);
+  assert.equal((await call('get_full_chess_history_status')).isError,undefined);
+  assert.equal((await call('get_full_chess_history_status')).isError,true);
+  now=12_000; // Five more shared tokens allow exactly one ordinary request.
+  assert.equal((await call(normal)).isError,undefined);
+  assert.equal((await call(normal)).isError,true);
+  assert.equal(started,32);
 });

@@ -73,7 +73,7 @@ export function registerConsumerExtensions(server,extension,{appMeta,signal,admi
       let local;
       try{local=preflight?.(args);}catch{return error('OpenChess could not safely validate that request.');}
       const effectiveCost=local==null?cost:'light';
-      const acquired=admit(effectiveCost);
+      const acquired=admit(effectiveCost,name,args);
       if(!acquired)return error(effectiveCost==='engine'?engineAdmissionText():effectiveCost==='network'?'Public history retrieval is busy. Retry shortly or provide completed game records.':'OpenChess is at its learning or insights limit. Try again shortly.');
       try{
         const timeout=AbortSignal.timeout(effectiveCost==='light'?4_000:effectiveCost==='poll'?10_500:12_000);
