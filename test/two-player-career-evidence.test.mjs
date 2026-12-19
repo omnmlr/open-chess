@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {DatabaseSync} from 'node:sqlite';
+import {Worker} from 'node:worker_threads';
+import {performance} from 'node:perf_hooks';
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {createCareerArchive} from '../src/career-archive.mjs';
 import {compareTwoCompletedCareerReports} from '../src/two-player-career-evidence.mjs';
 const now=Date.UTC(2022,0,1), date=Date.UTC(2020,0,1);
@@ -9,13 +18,13 @@ function row(n,white,black,{rated=true,perf='rapid',result='1-0',createdAt=date+
  return {id:n.toString(36).padStart(8,'0'),variant:'standard',status:'resign',createdAt,perf,rated,
   pgn:`[White "${white}"]\n[Black "${black}"]\n[Result "${result}"]\n[UTCDate "2020.01.01"]\n[WhiteElo "1240"]\n[BlackElo "1300"]\n[TimeControl "600+0"]\n\n1. e4 { [%clk 0:09:57] } e5 { [%clk 0:09:53] } 2. Nc3 { [%clk 0:09:40] } Nc6 { [%clk 0:09:38] } ${result}\n`};
 }
-async function staged(t){
+async function staged(t,{path,clock=()=>now}={}){
  const data={
   'fixture-left':[row(8,'fixture-left','fixture-peer'),row(7,'fixture-left','fixture-peer',{result:'1/2-1/2'}),row(6,'fixture-left','fixture-peer',{rated:false}),row(2,'fixture-left','fixture-peer',{perf:'blitz'}),row(1,'fixture-left','other-peer',{createdAt:date-1000})],
   'fixture-right':[row(5,'fixture-peer','fixture-right'),row(4,'fixture-right','fixture-peer',{rated:false}),row(3,'fixture-right','fixture-peer',{perf:'blitz'})]
  };
  const requests=[];
- const archive=createCareerArchive({now:()=>now,fetchImpl:async(url,options)=>{
+ const archive=createCareerArchive({path,now:clock,fetchImpl:async(url,options)=>{
   const u=new URL(url);assert.equal(u.hostname,'lichess.org');assert.equal(options.credentials,'omit');
   const player=u.pathname.split('/').at(-1),rows=data[player];assert.ok(rows);requests.push(player);
   const bound=Number(u.searchParams.get('until'));
@@ -26,7 +35,7 @@ async function staged(t){
  const tokens=[];
  for(const username of names){tokens.push(archive.start({platform:'lichess',username,permitted:true}).jobToken);await archive.waitForIdle();}
  const report=(i,filters=targetScope)=>archive.report(tokens[i],filters);
- return {report,requests,tokens};
+ return {archive,report,requests,tokens};
 }
 test('compares independently completed archive evidence in a common dated rated pool, without network/engine or implied skill',async t=>{
  const {report,requests,tokens}=await staged(t),before=requests.length;
@@ -125,4 +134,101 @@ test('suppresses clock metrics with inconsistent move/game denominators and labe
   assert.equal(out.right.coverage.archiveCumulativeRejectedObservations,45);assert.equal(out.right.coverage.providerRejectedObservations,undefined);
   assert.match(out.limitations.at(-1),/not unique or selected-window counts/);
  }
+});
+
+
+test('experimental local stdio MCP uses two grants, hides unauthorized side, and recovers the pair after restart', {timeout:30000}, async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'oc-local-pair-')),localDb=join(dir,'fixture.sqlite');
+ try{
+  const {archive,tokens}=await staged(t,{path:localDb+'.career.sqlite',clock:Date.now});
+  await archive.close();
+  const tool='compare_two_local_player_archives',entry=fileURLToPath(new URL('../bin/openchess.mjs',import.meta.url));
+  async function using(flag,fn){
+   const env={...process.env,OPENCHESS_DB:localDb,OPENCHESS_EXPERIMENT_LOCAL_TWO_PLAYER:flag};
+   const client=new Client({name:'local-pair-regression',version:'1.0'});
+   await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,'mcp'],env,stderr:'pipe'}));
+   try{return await fn(client);}finally{await client.close();}
+  }
+  await using('0',async client=>assert.ok(!(await client.listTools()).tools.some(x=>x.name===tool)));
+  const args={leftArchive:tokens[0],rightArchive:tokens[1],scope:targetScope};
+  const good=await using('1',async client=>{
+   assert.ok((await client.listTools()).tools.some(x=>x.name===tool&&x.annotations.readOnlyHint));
+   const call=async input=>client.callTool({name:tool,arguments:input});
+   const both=await call(args);assert.equal(both.isError??false,false);
+   const out=JSON.parse(both.content[0].text);assert.equal(out.status,'descriptive');
+   assert.equal(out.left.outcomes.games,2);assert.equal(out.right.outcomes.games,1);
+   const falseToken='x'.repeat(43);
+   const bad='fixture-private-not-a-grant';
+   const tooBig='fixture-long-secret'.repeat(10000);
+   const mistakes=[{leftArchive:falseToken},{rightArchive:falseToken},{leftArchive:falseToken,rightArchive:falseToken},{rightArchive:tokens[0]},
+    ...[bad,tooBig,undefined,null,42,{unexpected:'fixture-private'}].flatMap(value=>[{leftArchive:value},{rightArchive:value}])];
+   const payloads=[];
+   for(const override of mistakes){
+    const result=await call({...args,...override});payloads.push(result.content[0].text);
+    assert.equal(JSON.parse(payloads.at(-1)).code,'archive-pair-unavailable');
+   }
+   assert.equal(new Set(payloads).size,1);assert.ok([...payloads,both.content[0].text].every(p=>![...tokens,falseToken,bad,tooBig,'[White',localDb].some(x=>p.includes(x))));
+   assert.equal((await call({...args,scope:{...targetScope,from:undefined}})).isError,true);
+   assert.equal((await call({...args,scope:{...targetScope,source:undefined}})).isError,true);
+   assert.equal(JSON.parse((await call({...args,scope:{...targetScope,through:targetScope.from+367*86400000}})).content[0].text).code,'explicit-scope-required');
+   return out;
+  });
+  await using('1',async client=>{
+   const after=await client.callTool({name:tool,arguments:args});
+   assert.deepEqual(JSON.parse(after.content[0].text),good);
+  });
+  // Artificial extra clock observations test the combined hard budget without a network scan.
+  const db=new DatabaseSync(localDb+'.career.sqlite');
+  try{
+   const {job,gkey}=db.prepare("SELECT job,gkey FROM career_archive_games WHERE time_class='rapid' AND rated=1 AND played_at BETWEEN ? AND ? LIMIT 1").get(targetScope.from,targetScope.through);
+   db.prepare(`INSERT INTO career_archive_clocks(job,gkey,ply,san,phase)
+    WITH RECURSIVE nn(n) AS (SELECT 301 UNION ALL SELECT n+1 FROM nn WHERE n<16301)
+    SELECT ?,?,n,'e4','opening' FROM nn`).run(job,gkey);
+  }finally{db.close();}
+  const assertLimit=()=>using('1',async client=>{
+   const result=JSON.parse((await client.callTool({name:tool,arguments:args})).content[0].text);
+   assert.equal(result.code,'local-work-limit');assert.equal(result.left,undefined);assert.equal(result.right,undefined);
+  });
+  await assertLimit();
+  const gameCap=new DatabaseSync(localDb+'.career.sqlite');
+  try{
+   gameCap.exec(`DELETE FROM career_archive_clocks WHERE ply>=301;
+    WITH RECURSIVE nn(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM nn WHERE n<4001),
+    seed AS (SELECT job,source,played_at,pgn FROM career_archive_games LIMIT 1)
+    INSERT INTO career_archive_games(job,gkey,canonical,source,played_at,time_class,rated,color,outcome,half_moves,own_moves,flagged,pgn,digest)
+    SELECT job,'cap'||n,'cap'||n,source,played_at,'rapid',1,'white','win',4,2,0,pgn,'cap'||n FROM nn CROSS JOIN seed;`);
+  }finally{gameCap.close();}
+  await assertLimit();
+  // At all three combined admission limits: 4,000 cached games, 1,000
+  // selected games and 16,000 selected clock rows. The two identities come
+  // from the provider tape; the added rows are entirely synthetic.
+  const benchDb=new DatabaseSync(localDb+'.career.sqlite');
+  try{
+   benchDb.exec(`DELETE FROM career_archive_clocks; DELETE FROM career_archive_games;
+    WITH RECURSIVE nn(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM nn WHERE n<2000)
+    INSERT INTO career_archive_games(job,gkey,canonical,source,played_at,time_class,rated,color,outcome,half_moves,own_moves,flagged,pgn,digest)
+    SELECT j.id,'bench'||n,'bench'||n,'lichess',${date}+n,CASE WHEN n<=500 THEN 'rapid' ELSE 'blitz' END,1,
+      'white','win',32,16,0,'fixture','bench'||n FROM nn CROSS JOIN career_archive_jobs j;
+    WITH RECURSIVE nn(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM nn WHERE n<16)
+    INSERT INTO career_archive_clocks(job,gkey,ply,san,phase,elapsed,remaining)
+    SELECT g.job,g.gkey,n,'e4','opening',n,600-n FROM nn CROSS JOIN career_archive_games g WHERE g.time_class='rapid';`);
+  }finally{benchDb.close();}
+  if(process.env.OPENCHESS_PAIR_MEASURE==='1'){
+   const workers=Array.from({length:2},()=>new Worker("setInterval(()=>{const until=Date.now()+80;while(Date.now()<until){}},100)",{eval:true}));
+   try{
+    await using('1',async client=>{
+     const samples=[];let completed=0,limits=0;
+     for(let i=0;i<31;i++){
+      const begin=performance.now(),result=await client.callTool({name:tool,arguments:args});
+      const elapsed=performance.now()-begin;
+      const out=JSON.parse(result.content[0].text);
+      if(i>0)samples.push(elapsed);
+      if(out.status==='descriptive'){completed++;assert.equal(out.left.outcomes.games,500);assert.equal(out.right.outcomes.games,500);}
+      else{assert.equal(out.code,'local-work-limit');limits++;}
+     }
+     samples.sort((a,b)=>a-b);console.log('pair benchmark ms',JSON.stringify({median:samples[14],p95:samples[28],max:samples[29],completed,limits}));
+    });
+   }finally{await Promise.all(workers.map(worker=>worker.terminate()));}
+  }
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });

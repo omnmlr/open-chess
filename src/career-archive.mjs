@@ -18,6 +18,7 @@ import {checkCareerProvider,lichessSyncPage,chesscomArchiveList,chesscomSyncMont
 import {archiveGameFilter,buildArchiveCareerReport} from './career-archive-report.mjs';
 import {initArchiveEngineProgress,archiveEngineProgress,persistArchiveEnginePage} from './archive-engine-progress.mjs';
 import {investigateArchiveCareer} from './career-investigation.mjs';
+import {compareTwoCompletedCareerReports} from './two-player-career-evidence.mjs';
 import {historyRetryDelay} from './platforms.mjs';
 
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
@@ -637,6 +638,93 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     return buildArchiveCareerReport(db,r.id,r.player,filters,cover(r));
   }
+  // All capability checks and aggregate reads share one database snapshot.
+  // No touched writes, provider calls or engine work. Keep the raw nested reports internal.
+  function compareLocalPair({leftArchive,rightArchive,scope}={}){
+    const fail=(code,summary)=>({kind:'two-player-career-evidence',schemaVersion:1,status:'unavailable',code,summary});
+    const unavailable=()=>fail('archive-pair-unavailable','Two independently available archive continuations are required.');
+    if(!scope||!validEpoch(scope.from)||!validEpoch(scope.through)||scope.from>scope.through||
+        scope.through-scope.from>366*DAY||!['chess.com','lichess'].includes(scope.source)||
+        !Array.isArray(scope.timeClasses)||scope.timeClasses.length!==1||typeof scope.rated!=='boolean')
+      return fail('explicit-scope-required','Select one provider, time class, rating status and a common UTC period no longer than 366 days.');
+    if(closed||closing)return unavailable();
+    const invalid='0'.repeat(43);
+    const lookup=token=>{
+      const shape=typeof token==='string'&&token.length===43&&TOKEN.test(token);
+      let result=null;
+      try{result=row(shape?token:invalid);}catch{}
+      return shape?result:null;
+    };
+    const maxMs=120,deadline=performance.now()+maxMs;
+    const step=fn=>{
+      if(performance.now()>=deadline)throw Error('comparison-budget');
+      const output=fn();
+      if(performance.now()>=deadline)throw Error('comparison-budget');
+      return output;
+    };
+    const limits={archiveGames:4000,selectedGames:1000,selectedClocks:16000};
+    const workLimit=()=>fail('local-work-limit','The local prototype exceeded its combined comparison work budget. No truncated results were returned.');
+    try{
+      // Keep a contended file from spending the normal writer's three-second
+      // lock budget. The archive connection is synchronous and restored below.
+      db.exec('PRAGMA busy_timeout=0; BEGIN');
+      const left=lookup(leftArchive),right=lookup(rightArchive);
+      if(!left||!right||left.id===right.id)return unavailable();
+      const same=(a,b)=>a&&b&&a.id===b.id&&a.scan_generation===b.scan_generation&&a.snapshot_at===b.snapshot_at&&
+        a.last_completed_at===b.last_completed_at&&a.status===b.status&&a.selection===b.selection;
+      let gameBudget=limits.archiveGames,cohortBudget=limits.selectedGames,clockBudget=limits.selectedClocks;
+      const counts=[];
+      for(const r of [left,right]){
+        if(r.platform!==scope.source||r.status!=='complete'||r.selection!=='full-public-scan'||!validEpoch(r.snapshot_at)||r.snapshot_at<scope.through)
+          return fail('scope-not-completed','Both archives need a completed full scan of the selected provider through the same end date.');
+        const {where,params}=archiveGameFilter(r.id,scope);
+        const select=' FROM career_archive_games WHERE '+where;
+        const clocks=' FROM (SELECT job,gkey'+select+') g CROSS JOIN career_archive_clocks c ON c.job=g.job AND c.gkey=g.gkey';
+        const n=step(()=>db.prepare('SELECT count(*) n FROM (SELECT 1 FROM career_archive_games WHERE job=? LIMIT ?)').get(r.id,gameBudget+1)).n;
+        const selected=step(()=>db.prepare('SELECT count(*) n FROM (SELECT 1'+select+' LIMIT ?)').get(...params,cohortBudget+1)).n;
+        const cn=step(()=>db.prepare('SELECT count(*) n FROM (SELECT 1'+clocks+' LIMIT ?)').get(...params,clockBudget+1)).n;
+        if(n>gameBudget||selected>cohortBudget||cn>clockBudget)return workLimit();
+        gameBudget-=n;cohortBudget-=selected;clockBudget-=cn;
+        counts.push({r,n,selected,select,clocks,params});
+      }
+      const make=({r,n,selected,select,clocks,params})=>{
+        const get=(query,...extra)=>step(()=>db.prepare(query).get(...params,...extra));
+        const pool=get('SELECT count(*) games,count(played_at) datedGames,coalesce(sum(own_moves),0) moves,'+
+          "coalesce(sum(outcome='win'),0) wins,coalesce(sum(outcome='draw'),0) draws,coalesce(sum(outcome='loss'),0) losses,count(rating) ratingCount"+select);
+        if(pool.games!==selected)throw Error('comparison-count-drift');
+        const point=(dir)=>get('SELECT played_at at,rating'+select+' AND rating IS NOT NULL ORDER BY played_at '+dir+',gkey '+dir+' LIMIT 1');
+        const ratingSummary=scope.rated&&pool.ratingCount?{observations:pool.ratingCount,first:point('ASC'),latest:point('DESC')}:null;
+        const raw=get('SELECT count(elapsed) moves,count(remaining) observedRemainingMoves,'+
+          'count(DISTINCT CASE WHEN elapsed IS NOT NULL THEN c.gkey END) games,'+
+          'count(DISTINCT CASE WHEN remaining IS NOT NULL THEN c.gkey END) observedClockGames'+clocks);
+        const medianSeconds=raw.moves?get('SELECT avg(v) median FROM (SELECT elapsed v'+clocks+
+          ' WHERE elapsed IS NOT NULL ORDER BY elapsed LIMIT ? OFFSET ?)',raw.moves%2?1:2,Math.floor((raw.moves-1)/2)).median:null;
+        const clock={...raw,playerMoves:pool.moves,medianSeconds};
+        // Compact projection carries exactly the same proof-bearing fields as
+        // the archive report adapter, without constructing charts or skills.
+        const cursor=JSON.parse(r.cursor),isLichess=r.platform==='lichess';
+        const terminal=isLichess&&currentLichessCursor(cursor,r.snapshot_at)&&cursor.terminal===true;
+        const complete=!isLichess||terminal;
+        const archiveCoverage={source:r.platform,player:r.player,status:r.status,complete,imported:n,selection:r.selection,
+          dateBasis:isLichess?'game-created':'game-ended',snapshotAt:r.snapshot_at,lastCompletedAt:r.last_completed_at,
+          rejectedObservations:r.rejected,historyTraversal:isLichess?{terminalPageCommitted:terminal}:null,
+          progress:{stage:complete?'complete':'unverified',committedGames:n,work:isLichess?{lowerBoundAt:cursor.lower}:null}};
+        return {kind:'career-insights',schemaVersion:1,player:{name:r.player},filters:scope,archiveCoverage,overall:pool,
+          coverage:{inputGames:n,eligibleGames:pool.games,datedGames:pool.datedGames},pools:pool.games?[{...pool,source:r.platform,
+            timeClassOrigin:'provider',timeClass:scope.timeClasses[0],rated:scope.rated,clock,ratingSummary}]:[]};
+      };
+      const [leftReport,rightReport]=counts.map(make);
+      const stable=same(left,lookup(leftArchive))&&same(right,lookup(rightArchive));
+      return stable?step(()=>compareTwoCompletedCareerReports({leftReport,rightReport})):
+        fail('archive-pair-changed','An archive changed during this read; retry with the same two continuations.');
+    }catch(e){
+      return e?.message==='comparison-budget'?workLimit():
+        fail('archive-read-unavailable','The archive comparison could not be read safely. No comparison was returned.');
+    }finally{
+      try{db.exec('ROLLBACK');}catch{}
+      try{db.exec('PRAGMA busy_timeout=3000');}catch{}
+    }
+  }
   function investigate(token,options={},policy={}){
     const r=row(token);
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
@@ -690,6 +778,6 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     if(active){active.controller.abort();await waitForIdle();}
     closed=true;try{db.close();}finally{if(writerLock){try{writerLock.exec('ROLLBACK');}finally{writerLock.close();}}}
   }
-  return {start,resume,refresh,cancel,status,report,investigate,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
+  return {start,resume,refresh,cancel,status,report,compareLocalPair,investigate,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
     retryUntil,providerDelaySeconds,noteProviderDelay,setBoundaryYield,get busy(){return !!active;}};
 }

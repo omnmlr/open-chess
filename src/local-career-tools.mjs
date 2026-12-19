@@ -4,7 +4,7 @@ import {z} from 'zod';
 import {existsSync,mkdirSync,openSync,closeSync,lstatSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {defaultDb,localCareerPage,localCareerSnapshot} from './store.mjs';
-import {archiveStatus,archiveQuery,archiveEngineQuery,archiveInvestigation,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase,coachingPurpose} from './career-tool-contract.mjs';
+import {archiveStatus,archiveQuery,archiveFilters,careerTimeClass,archiveEngineQuery,archiveInvestigation,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase,coachingPurpose} from './career-tool-contract.mjs';
 import {readCurrentCoachingReport} from './current-coaching-scope.mjs';
 import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile} from './player-intelligence.mjs';
 import {normalizeCareerPgns} from './career-history.mjs';
@@ -89,8 +89,18 @@ export function localCareerTools({op,withDb,getLearning}){
     const archive=await get();
     return readCurrentCoachingReport({purpose,filters,readReport:selected=>reportWithMeasured(archive,jobToken,selected)});
   }
+  const localPairScope=archiveFilters.extend({
+    source:z.enum(['chess.com','lichess']),timeClasses:z.tuple([careerTimeClass.exclude(['unclassified'])]),
+    rated:z.boolean(),from:archiveFilters.shape.from.unwrap(),through:archiveFilters.shape.through.unwrap()
+  });
   const session=z.string().min(1).max(24000);
   return {
+    ...(process.env.OPENCHESS_EXPERIMENT_LOCAL_TWO_PLAYER==='1'?{
+      compare_two_local_player_archives:tool('Experimental local only. Compare two separately authorized completed provider archives in one shared explicit pool and UTC date range (maximum 366 days). Does not fetch, refresh, infer account identity or report head-to-head.',
+        // Parse capabilities inside the pair guard so missing, malformed,
+        // expired, or invalid inputs have identical public responses.
+        {leftArchive:z.unknown().optional(),rightArchive:z.unknown().optional(),scope:localPairScope},async input=>(await get()).compareLocalPair(input)),
+    }:{}),
     start_full_chess_history:tool('Start a resumable synchronization of all available completed PUBLIC standard games for an explicitly selected Lichess or Chess.com username. Stores locally; no account authentication or extra inference subscription.',publicArchiveStart,async x=>(await get()).start(x),networkWrite),
     get_full_chess_history_status:tool('Check the durable career archive progress using its exact opaque continuation.',archiveStatus,async({jobToken})=>(await get()).status(jobToken)),
     resume_full_chess_history:tool('Resume the same interrupted public history import, preserving committed pages.',archiveStatus,async({jobToken})=>(await get()).resume(jobToken),networkWrite),
