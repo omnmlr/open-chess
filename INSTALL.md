@@ -14,7 +14,7 @@ Preview access is by invitation. Use the address below only when the
 maintainer has authorized you to test.
 
 ```text
-https://16.170.51.127/mcp
+https://openchess.omnmlr.me/mcp
 ```
 
 Use the full HTTPS address including `/mcp`. The anonymous pilot requires **no

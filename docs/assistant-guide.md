@@ -40,7 +40,7 @@ Choose your AI assistant
  Gemini     US availability              [Connect]
 
  OpenChess connector address
- [https://16.170.51.127/mcp]
+ [https://openchess.omnmlr.me/mcp]
 ```
 
 Replace the schematic actions with the actual manifest links. A Connect
@@ -61,7 +61,7 @@ linked rows instead of giving the user code or asking for a computer:
 | **Gemini** | US availability | [Connect](https://gemini.google.com/apps) |
 
 ```text
-https://16.170.51.127/mcp
+https://openchess.omnmlr.me/mcp
 ```
 
 Follow the manifest's current release state. While it says
