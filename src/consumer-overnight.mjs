@@ -468,7 +468,19 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
       const lines=[r.summary];
       for(const side of ['white','black']){
         const q=r.quality?.sides?.[side];if(!q)continue;
-        lines.push(side+': '+q.eligibleScoredPlies+'/'+(q.accuracyCoverage?.potentiallyEligibleChoices??q.totalPlies)+' potentially eligible choices scored; OpenChess accuracy '+(q.accuracyRms===null?'unavailable':q.accuracyRms+'%')+'; '+Object.entries(q.categories).filter(([,n])=>n>0).map(([k,n])=>k+' '+n).join(', ')+'. Game rating '+(q.gameRating?.estimate??'unavailable')+'.');
+        const categories = Object.entries(q.categories).filter(([k,n])=>n>0&&k!=='forced'&&k!=='unclassified');
+        lines.push(side+': '+q.analyzedPlies+'/'+q.totalPlies+' half-moves reviewed; accuracy based on '+q.eligibleScoredPlies+'/'+(q.accuracyCoverage?.potentiallyEligibleChoices??q.totalPlies)+' potentially eligible choices. OpenChess accuracy '+(q.accuracyRms===null?'unavailable':q.accuracyRms+'%')+'.'+
+          (categories.length?' Move grades: '+categories.map(([k,n])=>k+' '+n).join(', ')+'.':'')+' Game rating '+(q.gameRating?.estimate??'unavailable')+'.');
+        const reasonLabels = {'unstable-search-order':'engine comparisons disagreed on move order',
+          'bounded-search':'only bounded estimates', 'missing-exact-wdl':'insufficient exact outcome estimates',
+          'mismatched-same-returned-receipt':'inconsistent engine evidence','invalid-receipt':'invalid engine evidence',
+          'unresolved-search':'comparison unresolved','other':'reason unavailable'};
+        const omitted = Object.entries(reasonLabels).filter(([k])=>q.unclassifiedReasons?.[k]>0)
+          .map(([k,label])=>q.unclassifiedReasons[k]+' '+label);
+        if(q.forcedPlies||q.unclassifiedPlies)lines.push(side+' exclusions: '+[
+          ...(q.forcedPlies?[q.forcedPlies+' forced (one legal move)']:[]),
+          ...(q.unclassifiedPlies?[q.unclassifiedPlies+' unclassified'+(omitted.length?' ('+omitted.join('; ')+')':'')]:[])
+        ].join('; ')+'.');
       }
       const unavailableRating=r.quality?.sides?.white?.gameRating??r.quality?.sides?.black?.gameRating;
       if(unavailableRating?.estimate==null&&unavailableRating?.reason)lines.push('Game rating: '+unavailableRating.reason);

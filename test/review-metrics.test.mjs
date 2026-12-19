@@ -184,3 +184,21 @@ test('score-loss classes are monotonically ordered on every half-per-mille step,
     previous=rank;
   }
 });
+
+test('unclassified reasons are finite and separate from forced, not analyzed, and scored plies', () => {
+  const unstable={...review(.1,{ply:1}),comparison:{status:'unstable-search-order'}};
+  const bounded={...review(.1,{ply:3}),comparison:{status:'bounded'}};
+  const missing=review(.1,{ply:5}); missing.played.wdl=null;
+  const forced=review(0,{ply:7,preferred:true,legalMoveCount:1});
+  const old={ply:9,side:'white',category:'unclassified',accuracyEligible:false,expectedScoreLoss:null,status:'unresolved-search'};
+  const unknown={...old,ply:11,status:'__proto__'};
+  const sample=summarizeMoveQuality([unstable,bounded,missing,forced].map(compact)
+    .concat(old,unknown,compact(review(.1,{ply:13}))),{totalPlies:15}).sides.white;
+  assert.deepEqual(sample.unclassifiedReasons,{'unstable-search-order':1,'bounded-search':1,
+    'missing-exact-wdl':1,'unresolved-search':1,other:1});
+  assert.equal(sample.analyzedPlies,7); assert.equal(sample.totalPlies,8);
+  assert.equal(sample.notAnalyzedPlies,1); assert.equal(sample.unclassifiedPlies,5);
+  assert.equal(sample.forcedPlies,1); assert.equal(sample.eligibleScoredPlies,1);
+  assert.equal(sample.accuracyCoverage.potentiallyEligibleChoices,7);
+  assert.equal(sample.accuracyRms,90);
+});
