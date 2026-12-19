@@ -1,0 +1,66 @@
+{
+  "source": "Five independently frozen rule examples and three independently frozen material examples. Authored offline positions, not actual games, or numeric labels. Recorded UCI inputs must remain fixed for the native benchmark.",
+  "cases": [
+    {
+      "id": "blind-capture-with-no-opponent-capture",
+      "fen": "7k/8/8/3q4/8/8/8/K2R4 w - - 0 1",
+      "played": "d1d5",
+      "material": "negative"
+    },
+    {
+      "id": "blind-net-gain-despite-opponent-recapture",
+      "fen": "7k/8/4p3/3q4/8/8/8/K2R4 w - - 0 1",
+      "played": "d1d5",
+      "material": "negative"
+    },
+    {
+      "id": "blind-opponent-capture-no-counterreply",
+      "fen": "7k/8/4p3/8/8/8/8/K2Q4 w - - 0 1",
+      "played": "d1d5",
+      "material": "positive",
+      "capture": "e6d5",
+      "replyCount": 3
+    },
+    {
+      "id": "blind-played-checkmate",
+      "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+      "played": "f7g7",
+      "category": "actual-mate",
+      "proof": "checkmate",
+      "automaticEnd": "checkmate"
+    },
+    {
+      "id": "blind-mating-sibling-played-stalemate",
+      "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+      "played": "f7e6",
+      "category": "missed-immediate-win",
+      "proof": "legal-mate-in-one",
+      "missedWinOutcome": "actual-automatic-draw",
+      "automaticEnd": "stalemate"
+    },
+    {
+      "id": "blind-rook-captures-queen",
+      "fen": "4r2k/8/8/8/8/8/4Q3/6K1 w - - 0 1",
+      "played": "e2e7",
+      "material": "positive",
+      "capture": "e8e7",
+      "replyCount": 5
+    },
+    {
+      "id": "blind-mover-only-legal-and-automatic-draw",
+      "fen": "7k/6Q1/8/8/8/8/8/K7 b - - 0 1",
+      "played": "h8g7",
+      "category": "forced-no-choice",
+      "proof": "one-legal-option",
+      "automaticEnd": "insufficient-material"
+    },
+    {
+      "id": "blind-opponent-only-legal-not-the-mover",
+      "fen": "7k/8/6Q1/8/8/8/8/K7 w - - 0 1",
+      "played": "g6g7",
+      "neverForced": true,
+      "automaticEnd": null,
+      "material": "negative"
+    }
+  ]
+}
