@@ -151,3 +151,83 @@ test('no eligible bounded latest prefix returns actionable status, not raw provi
  const started=await(await ask('/game/start',{platform:'lichess',username:'tester',permitted:true})).json();
  const r=await(await ask('/game/status',{jobToken:started.jobToken})).json();assert.equal(r.status,'failed');assert.equal(r.code,'no_eligible_prefix');assert.match(r.summary,/bounded returned Lichess prefix/);assert.match(r.summary,/full history archive/);assert.doesNotMatch(JSON.stringify(r),/PRIVATE_PROVIDER_CANARY/);
 });
+
+test('contending career start preserves a resumable archive without calling the provider',async t=>{
+  const {createCareerArchive}=await import('../src/career-archive.mjs');
+  let clock=0, requests=0, finish;
+  const archive=createCareerArchive({fetchImpl:async()=>{requests++;return new Response('{"archives":[]}',{headers:{'content-type':'application/json'}});}});
+  const server=createPublicHistoryServer({
+    now:()=>clock,careerArchive:archive,fetchCareerHistory:async()=>new Promise(resolve=>{finish=()=>resolve({games:[],coverage:{}});}),
+    buildCareerReport:()=>({kind:'career-insights'}),resolvePublicGame:async()=>{assert.fail('must not start while occupied');}
+  });
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(async()=>{finish?.();await new Promise(r=>server.close(r));});
+  const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const params={platform:'chess.com',username:'first',permitted:true};
+  assert.equal((await ask('/career/start',params)).status,202);
+  const waiting=await ask('/game/start',{platform:'lichess',game:'abcdefgh',permitted:true});
+  assert.equal(waiting.status,429);assert.equal(waiting.headers.get('retry-after'),'30');
+  const retry=await waiting.json();
+  assert.deepEqual([retry.kind,retry.code,retry.retryAfterSeconds],['public-history-admission','shared-worker',30]);
+  const response=await ask('/career/archive/start',{...params,username:'second'});
+  assert.equal(response.status,202);
+  const parked=await response.json(), token=parked.jobToken;
+  assert.match(token,/^[A-Za-z0-9_-]{43}$/);
+  assert.deepEqual([parked.status,parked.admission,parked.canResume,requests],['paused','shared-worker',true,0]);
+  const secondParked=await (await ask('/career/archive/start',{...params,username:'second'})).json();
+  assert.match(secondParked.jobToken,/^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(secondParked.jobToken,token);
+  const overLimit=await ask('/career/archive/start',{...params,username:'fourth'});
+  assert.equal(overLimit.status,429);
+  const refused=await overLimit.json();
+  assert.deepEqual([refused.code,refused.retryAfterSeconds,refused.jobToken],['parked-capacity',null,undefined]);
+  assert.equal((await ask('/career/archive/resume',{jobToken:token})).status,429);
+  assert.equal(requests,0);
+  finish();await new Promise(r=>setImmediate(r));
+  clock+=30_000;
+  assert.equal((await ask('/career/archive/resume',{jobToken:token})).status,202);
+  await archive.waitForIdle();
+  const status=await (await ask('/career/archive/status',{jobToken:token})).json();
+  assert.equal(status.complete,true);
+  assert.equal(requests,1);
+});
+
+test('socket job client reads bounded local admission and preserves real exceptions',async t=>{
+  const {createPublicHistoryJobClient}=await import('../src/consumer-public-history.mjs');
+  const dir=mkdtempSync(join(tmpdir(),'oc-admission-'));const socketPath=join(dir,'report.sock');
+  const {server,calls}=makeFixture();
+  try{await new Promise((r,j)=>{server.once('error',j);server.listen(socketPath,r);});}
+  catch(err){rmSync(dir,{recursive:true,force:true});if(err.code==='EPERM'||err.code==='EACCES'){t.skip('Execution environment disallows Unix-domain listener.');return;}throw err;}
+  t.after(()=>new Promise(r=>server.close(()=>{rmSync(dir,{recursive:true,force:true});r();})));
+  const client=createPublicHistoryJobClient({socketPath});
+  const args={platform:'lichess',username:'tester',permitted:true};
+  const first=await client.start(args);assert.match(first.jobToken,/^[A-Za-z0-9_-]{43}$/);
+  const waiting=await client.start(args);
+  assert.deepEqual([waiting.kind,waiting.status,waiting.code,waiting.retryAfterSeconds],['public-history-admission','waiting','request-spacing',30]);
+  assert.equal(waiting.jobToken,undefined);
+  assert.equal(calls(),1);
+  await assert.rejects(client.status({jobToken:'a'.repeat(43)}),/Public history retrieval failed/);
+});
+
+test('archive resume and refresh use the provider cooldown from the trusted archive clock',async t=>{
+  const {createCareerArchive}=await import('../src/career-archive.mjs');
+  const clock=Date.UTC(2026,0,1);let calls=0;
+  const archive=createCareerArchive({now:()=>clock,fetchImpl:async()=>{
+    calls++;return new Response('{"archives":[]}',{headers:{'content-type':'application/json'}});
+  }});
+  const input={platform:'chess.com',username:'tester',permitted:true};
+  const completed=archive.start(input);await archive.waitForIdle();assert.equal(archive.status(completed.jobToken).complete,true);
+  const paused=archive.start({...input,username:'other'},{defer:true});
+  archive.noteProviderDelay('chess.com',120_000);
+  const server=createPublicHistoryServer({careerArchive:archive,fetchCareerHistory:async()=>({games:[],coverage:{}}),buildCareerReport:()=>({kind:'career-insights'})});
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  for(const [route,job] of [['resume',paused],['refresh',completed]]){
+    const res=await ask('/career/archive/'+route,{jobToken:job.jobToken});
+    assert.equal(res.status,429);assert.equal(res.headers.get('retry-after'),'120');
+    const body=await res.json();
+    assert.deepEqual([body.code,body.retryAfterSeconds,body.jobToken],['provider-cooldown',120,undefined]);
+  }
+  assert.equal(calls,1);
+});
