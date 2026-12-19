@@ -1,0 +1,120 @@
+{
+  "syntheticNoFrameGates": [
+    {
+      "example": "mate-played",
+      "category": "unclassified",
+      "status": "unresolved-search",
+      "scored": false,
+      "flags": []
+    },
+    {
+      "example": "stalemate-played",
+      "category": "unclassified",
+      "status": "unresolved-search",
+      "scored": false,
+      "flags": []
+    },
+    {
+      "example": "underpromotion-played",
+      "category": "unclassified",
+      "status": "unresolved-search",
+      "scored": false,
+      "flags": []
+    },
+    {
+      "example": "historical-draw-played",
+      "category": "unclassified",
+      "status": "unresolved-search",
+      "scored": false,
+      "flags": []
+    },
+    {
+      "example": "terminal-draw-instead-of-available-mate",
+      "category": "unclassified",
+      "status": "unresolved-search",
+      "scored": false,
+      "flags": [
+        "missed-mate-in-one"
+      ]
+    },
+    {
+      "example": "single-legal-reply",
+      "category": "forced",
+      "status": "one-legal-move",
+      "scored": false,
+      "flags": []
+    }
+  ],
+  "heldout": {
+    "narrow": {
+      "ledgerSHA256": "82d09038cec683a728ca4d7ece2b43f56cfac3e3a526b5f201d4186069576274",
+      "games": 96,
+      "finalSelected": 96,
+      "finalReceipts": 96,
+      "finalEligible": 91,
+      "category": {
+        "best": 60,
+        "excellent": 29,
+        "unclassified": 5,
+        "blunder": 1,
+        "good": 1
+      },
+      "source": {
+        "final": 86,
+        "common-exact-frame": 10
+      },
+      "provedImmediateMateContext": []
+    },
+    "broad": {
+      "ledgerSHA256": "e39de10b4dbb1b9947da5216eb81eb507fc99e99f19767b62eb3fdaa7faa57a2",
+      "games": 120,
+      "finalSelected": 120,
+      "finalReceipts": 120,
+      "finalEligible": 113,
+      "category": {
+        "best": 84,
+        "excellent": 26,
+        "unclassified": 6,
+        "blunder": 3,
+        "forced": 1
+      },
+      "source": {
+        "common-exact-frame": 17,
+        "final": 101,
+        "proved-immediate-mate": 2
+      },
+      "provedImmediateMateContext": [
+        {
+          "category": "excellent",
+          "relativeLoss": 0.004,
+          "bestDepth": 191,
+          "playedDepth": 11,
+          "finalFrameCategory": "unclassified"
+        },
+        {
+          "category": "excellent",
+          "relativeLoss": 0.0015,
+          "bestDepth": 8,
+          "playedDepth": 245,
+          "finalFrameCategory": "unclassified"
+        }
+      ]
+    },
+    "narrowDepthRepeat": {
+      "ledgerSHA256": "cfabd58add2bcd26d840219102f465570fd8a4c5b08c184766385b899c349a6b",
+      "games": 24,
+      "finalSelected": 24,
+      "finalReceipts": 24,
+      "finalEligible": 24,
+      "category": {
+        "best": 18,
+        "excellent": 6
+      },
+      "source": {
+        "final": 23,
+        "common-exact-frame": 1
+      },
+      "provedImmediateMateContext": []
+    }
+  }
+}
