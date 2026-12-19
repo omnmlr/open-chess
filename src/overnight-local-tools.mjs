@@ -1,11 +1,12 @@
 /** Local stdio/CLI surface for the overnight capabilities. Uses the existing
  * locally owned archive; no new hosted identity or backend is required. */
 import {z} from 'zod';
+import {PublicMcpError} from './mcp.mjs';
 import {filteredGames,importHistory} from './store.mjs';
 import {buildCareerReport} from './career.mjs';
 import {normalizeCareerPgns,fetchCareerHistory} from './career-history.mjs';
 import {analyzeCareerGames} from './career-engine.mjs';
-import {DIAGNOSTIC_LEVELS,createConsumerLearning,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_MODES,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
+import {ConsumerLearningError,DIAGNOSTIC_LEVELS,createConsumerLearning,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_MODES,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
 import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-analysis.mjs';
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
 import {playEndgameTrainingTurn,ENDGAME_TRAINING_PRESETS} from './consumer-endgame-training.mjs';
@@ -37,7 +38,22 @@ export function overnightLocalTools({op,withDb}){
   // Default process-scoped anonymous learning token; explicit operator secret
   // supports continuation across CLI invocations without claiming identity.
   let learning;
-  const getLearning=()=>learning??=createConsumerLearning({secret:process.env.OPENCHESS_LEARNING_SECRET});
+  const enableLocalAdaptiveDiagnostic=process.env.OPENCHESS_LOCAL_ADAPTIVE_DIAGNOSTIC==='1';
+  const getLearning=()=>learning??=createConsumerLearning({secret:process.env.OPENCHESS_LEARNING_SECRET,enableLocalAdaptiveDiagnostic});
+  const adaptiveDialogueErrors=Object.freeze({
+    LEARNING_CLARIFY_ANSWER:'Ask for one move, square, or choice. No attempt was recorded. Retry with the same continuation.',
+    LEARNING_RESPONSE_REQUIRED:'Await the learner’s attempt, or use the latest recorded response continuation to advance.',
+    LEARNING_NEXT_REQUIRED:'The response is recorded. Use next with the latest continuation before sending another answer.',
+  });
+  function advanceLocalLearning(args){
+    try{return getLearning().act(args);}
+    catch(error){
+      if(enableLocalAdaptiveDiagnostic&&args.session.startsWith('oclearn2.')&&error instanceof ConsumerLearningError&&
+        Object.hasOwn(adaptiveDialogueErrors,error.code))
+        throw new PublicMcpError(error.code+': '+adaptiveDialogueErrors[error.code]);
+      throw error;
+    }
+  }
   const tool=(description,parameters,run,annotations=readonly)=>({...op(description,parameters,run),annotations});
   const maia=process.env.OPENCHESS_MAIA_ENABLED==='1'&&process.env.OPENCHESS_MAIA_EXECUTABLE&&process.env.OPENCHESS_MAIA_CHECKPOINT;
   const rating=z.number().int().min(500).max(3000).optional(),temperature=z.union([z.literal(0),z.literal(1)]).optional();
@@ -74,13 +90,13 @@ export function overnightLocalTools({op,withDb}){
       const saved=x.saveLocal?withDb(db=>importHistory(db,parsed.entries)):undefined;
       return {...result,importCoverage:parsed.coverage,importRejections:parsed.rejected.length,...(saved?{savedLocal:saved}:{})};
     },{...externalRead,readOnlyHint:false,idempotentHint:false}),
-    start_learning:tool('Start guided learning, a diagnostic or verified practice. For an established player use diagnosticLevel:intermediate or advanced based on their stated level; omit for introductory onboarding.',{
+    start_learning:tool('Start guided learning, a diagnostic or verified practice. For an established player use diagnosticLevel:intermediate or advanced based on their stated level; omit for introductory onboarding.'+(enableLocalAdaptiveDiagnostic?' When requested, adaptiveDiagnostic:true with a diagnostic level opts into experimental local routing.':''),{
       mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
-      session:session.optional(),exerciseId:z.string().max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),diagnosticLevel:z.enum(DIAGNOSTIC_LEVELS).optional()
+      session:session.optional(),exerciseId:z.string().max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),diagnosticLevel:z.enum(DIAGNOSTIC_LEVELS).optional(),...(enableLocalAdaptiveDiagnostic?{adaptiveDiagnostic:z.literal(true).optional()}:{})
     },x=>getLearning().start(x),{...readonly,idempotentHint:false}),
     advance_learning:tool('Continue the exact anonymous learning continuation using the learner’s requested action or actual move; distinguish hints from independent assessments.',{
       session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()
-    },x=>getLearning().act(x),{...readonly,idempotentHint:false}),
+    },advanceLocalLearning,{...readonly,idempotentHint:false}),
     plan_chess_training:tool('Select practice from learning evidence or use playAndReview:true for a general plan. Use playMinutes only for an explicit play-time budget.',{
       session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional(),...playBudget
     },x=>planChessTraining(getLearning(),x)),
