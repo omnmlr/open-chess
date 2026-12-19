@@ -80,10 +80,11 @@ function throwIfAborted(signal) {
   if(signal?.aborted) throw new EngineAbortError();
 }
 
+export const ENGINE_PROCESS_WALL_LIMIT_MS=8000;
 let active = 0;
 function runEngine({ executable, position, nodes, multiPv, rootMove, signal, deadline, nextSearch, retainExactEvidence=false }) {
   throwIfAborted(signal);
-  let wallLimitMs = Math.min(8000,Math.floor(deadline-performance.now()));
+  let wallLimitMs = Math.min(ENGINE_PROCESS_WALL_LIMIT_MS,Math.floor(deadline-performance.now()));
   if(wallLimitMs<1) throw new Error('Stockfish timed out within its hard wall-clock limit');
   if (active >= 2) throw new Error('Stockfish analysis busy, please retry after a current analysis ends');
   ++active;
@@ -241,7 +242,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
               snapshot=[];frame=[];primary.clear();exactPrimary.clear();actualNodes=0;final=null;
               throwIfAborted(signal);
               searchStartedAt=performance.now();
-              wallLimitMs=Math.min(8000,Math.floor(deadline-searchStartedAt));
+              wallLimitMs=Math.min(ENGINE_PROCESS_WALL_LIMIT_MS,Math.floor(deadline-searchStartedAt));
               if(wallLimitMs<1)throw timedOut();
               timer=setTimeout(()=>fail(timedOut()),wallLimitMs);
               stage='ready';

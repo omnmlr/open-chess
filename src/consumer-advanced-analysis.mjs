@@ -211,7 +211,8 @@ export async function analyzeDeepPosition(input,runtime={}){
   const profile=runtime.searchProfile??{requestedLevel:'direct',requestedNodes:nodes,effectiveNodes:nodes,operatorNodeCap:nodes,maximumAvailableNodes:nodes,limitedByOperator:false};
   const searchProfile={...profile,executed:!data.terminal,requestedMultiPv:multiPv,searchedMultiPv:data.engine?.multiPv??0,
     rankingDepth:data.ranking?.depth??null,bestMoveDepth:data.bestMoveEvidence?.depth??null,
-    reportedNodes:data.resources?.reportedNodes??null,wallMs:data.resources?.wallMs??null};
+    reportedNodes:data.resources?.reportedNodes??null,wallMs:data.resources?.wallMs??null,
+    engineAppliedWallLimitMs:data.resources?.wallLimitMs??null};
   const root=rowPosition(0,checked.board.fen(),null,null);
   const facts=conciseFacts(describePosition({fen,moves}));
   if(data.terminal)return {kind:'deep-position',positions:[root],terminal:data.terminal,alternatives:[],facts,searchProfile,
