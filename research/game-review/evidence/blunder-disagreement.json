@@ -1,0 +1,2121 @@
+{
+  "metadata": {
+    "ledgerSHA256": "55db8ea53b92c003f43fe48f38341e22d5ce738004f4cd39756f7626b1583fd1",
+    "games": 35,
+    "upstreamRevision": "626872da98c2c74a1eae1f6126dea0be60d91b44",
+    "cells": {
+      "localOpenChessRMSUses": "WDL expected score",
+      "wintrUses": "exact numeric Wintr WPL only",
+      "topTwoGap": "not measured",
+      "mateAvailability": "unknown unless actual proved-immediate-mate context is recorded as scoring source"
+    },
+    "caveat": "Selected positions and historical Lichess PGN glyphs are not Chess.com labels or human coaching truth. No unseen external benchmark."
+  },
+  "all": {
+    "both": {
+      "n": 86,
+      "explicitSourceBlunder": 60,
+      "explicitSourceMistake": 24,
+      "explicitSourceInaccuracy": 2,
+      "noSourceErrorGlyph": 0,
+      "sourcePairMissing": 0
+    },
+    "openChessOnly": {
+      "n": 147,
+      "explicitSourceBlunder": 5,
+      "explicitSourceMistake": 78,
+      "explicitSourceInaccuracy": 35,
+      "noSourceErrorGlyph": 29,
+      "sourcePairMissing": 0
+    },
+    "wintrOnly": {
+      "n": 23,
+      "explicitSourceBlunder": 20,
+      "explicitSourceMistake": 2,
+      "explicitSourceInaccuracy": 0,
+      "noSourceErrorGlyph": 1,
+      "sourcePairMissing": 0
+    },
+    "neither": {
+      "n": 1524,
+      "explicitSourceBlunder": 17,
+      "explicitSourceMistake": 97,
+      "explicitSourceInaccuracy": 87,
+      "noSourceErrorGlyph": 1279,
+      "sourcePairMissing": 44
+    }
+  },
+  "strata": {
+    "bestRootCP": {
+      "(−150,+150)": {
+        "both": {
+          "n": 38,
+          "explicitSourceBlunder": 23,
+          "explicitSourceMistake": 14,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 117,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 59,
+          "explicitSourceInaccuracy": 28,
+          "noSourceErrorGlyph": 25,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 2,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 774,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 26,
+          "explicitSourceInaccuracy": 60,
+          "noSourceErrorGlyph": 650,
+          "sourcePairMissing": 35
+        }
+      },
+      "(−400,−150]": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 14,
+          "explicitSourceBlunder": 12,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 118,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 22,
+          "explicitSourceInaccuracy": 3,
+          "noSourceErrorGlyph": 89,
+          "sourcePairMissing": 0
+        }
+      },
+      "[+150,+400)": {
+        "both": {
+          "n": 29,
+          "explicitSourceBlunder": 19,
+          "explicitSourceMistake": 9,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 30,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 19,
+          "explicitSourceInaccuracy": 7,
+          "noSourceErrorGlyph": 4,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 133,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 13,
+          "explicitSourceInaccuracy": 14,
+          "noSourceErrorGlyph": 105,
+          "sourcePairMissing": 0
+        }
+      },
+      "not-cp-or-unavailable": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 56,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 45,
+          "sourcePairMissing": 9
+        }
+      },
+      "≤−400": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 197,
+          "explicitSourceBlunder": 8,
+          "explicitSourceMistake": 18,
+          "explicitSourceInaccuracy": 6,
+          "noSourceErrorGlyph": 165,
+          "sourcePairMissing": 0
+        }
+      },
+      "≥+400": {
+        "both": {
+          "n": 19,
+          "explicitSourceBlunder": 18,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 7,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 246,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 17,
+          "explicitSourceInaccuracy": 3,
+          "noSourceErrorGlyph": 225,
+          "sourcePairMissing": 0
+        }
+      }
+    },
+    "bestVsPlayedCPGap": {
+      "0–50": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 1,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1183,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 26,
+          "explicitSourceInaccuracy": 34,
+          "noSourceErrorGlyph": 1085,
+          "sourcePairMissing": 35
+        }
+      },
+      ">150–300": {
+        "both": {
+          "n": 22,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 16,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 52,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 40,
+          "explicitSourceInaccuracy": 6,
+          "noSourceErrorGlyph": 3,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 58,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 25,
+          "explicitSourceInaccuracy": 5,
+          "noSourceErrorGlyph": 25,
+          "sourcePairMissing": 0
+        }
+      },
+      ">300": {
+        "both": {
+          "n": 62,
+          "explicitSourceBlunder": 53,
+          "explicitSourceMistake": 8,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 19,
+          "explicitSourceBlunder": 16,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 13,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 6,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        }
+      },
+      ">50–150": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 94,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 37,
+          "explicitSourceInaccuracy": 29,
+          "noSourceErrorGlyph": 26,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 201,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 36,
+          "explicitSourceInaccuracy": 45,
+          "noSourceErrorGlyph": 118,
+          "sourcePairMissing": 0
+        }
+      },
+      "unknown/non-cp": {
+        "both": {
+          "n": 2,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 4,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 69,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 4,
+          "explicitSourceInaccuracy": 3,
+          "noSourceErrorGlyph": 50,
+          "sourcePairMissing": 9
+        }
+      }
+    },
+    "bestExpectedPoints": {
+      "(.05,.20]": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 2,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 26,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 5,
+          "noSourceErrorGlyph": 17,
+          "sourcePairMissing": 0
+        }
+      },
+      "(.20,.80)": {
+        "both": {
+          "n": 34,
+          "explicitSourceBlunder": 19,
+          "explicitSourceMistake": 14,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 93,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 48,
+          "explicitSourceInaccuracy": 23,
+          "noSourceErrorGlyph": 19,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 713,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 22,
+          "explicitSourceInaccuracy": 53,
+          "noSourceErrorGlyph": 601,
+          "sourcePairMissing": 35
+        }
+      },
+      "[.80,.95)": {
+        "both": {
+          "n": 4,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 25,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 12,
+          "explicitSourceInaccuracy": 5,
+          "noSourceErrorGlyph": 6,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 31,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 29,
+          "sourcePairMissing": 0
+        }
+      },
+      "≤.05": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 14,
+          "explicitSourceBlunder": 12,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 329,
+          "explicitSourceBlunder": 12,
+          "explicitSourceMistake": 41,
+          "explicitSourceInaccuracy": 9,
+          "noSourceErrorGlyph": 267,
+          "sourcePairMissing": 0
+        }
+      },
+      "≥.95": {
+        "both": {
+          "n": 48,
+          "explicitSourceBlunder": 37,
+          "explicitSourceMistake": 10,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 29,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 18,
+          "explicitSourceInaccuracy": 7,
+          "noSourceErrorGlyph": 4,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 7,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 425,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 31,
+          "explicitSourceInaccuracy": 18,
+          "noSourceErrorGlyph": 365,
+          "sourcePairMissing": 9
+        }
+      }
+    },
+    "playedExpectedPoints": {
+      "(.05,.20]": {
+        "both": {
+          "n": 2,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 23,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 8,
+          "explicitSourceInaccuracy": 8,
+          "noSourceErrorGlyph": 6,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 18,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 14,
+          "sourcePairMissing": 0
+        }
+      },
+      "(.20,.80)": {
+        "both": {
+          "n": 25,
+          "explicitSourceBlunder": 15,
+          "explicitSourceMistake": 9,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 75,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 35,
+          "explicitSourceInaccuracy": 22,
+          "noSourceErrorGlyph": 16,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 711,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 20,
+          "explicitSourceInaccuracy": 54,
+          "noSourceErrorGlyph": 600,
+          "sourcePairMissing": 35
+        }
+      },
+      "[.80,.95)": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 1,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 39,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 7,
+          "noSourceErrorGlyph": 29,
+          "sourcePairMissing": 0
+        }
+      },
+      "≤.05": {
+        "both": {
+          "n": 59,
+          "explicitSourceBlunder": 44,
+          "explicitSourceMistake": 14,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 49,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 35,
+          "explicitSourceInaccuracy": 5,
+          "noSourceErrorGlyph": 7,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 16,
+          "explicitSourceBlunder": 14,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 342,
+          "explicitSourceBlunder": 13,
+          "explicitSourceMistake": 43,
+          "explicitSourceInaccuracy": 13,
+          "noSourceErrorGlyph": 273,
+          "sourcePairMissing": 0
+        }
+      },
+      "≥.95": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 6,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 414,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 28,
+          "explicitSourceInaccuracy": 12,
+          "noSourceErrorGlyph": 363,
+          "sourcePairMissing": 9
+        }
+      }
+    },
+    "scoreKinds": {
+      "cp→cp": {
+        "both": {
+          "n": 84,
+          "explicitSourceBlunder": 58,
+          "explicitSourceMistake": 24,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 147,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 78,
+          "explicitSourceInaccuracy": 35,
+          "noSourceErrorGlyph": 29,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 19,
+          "explicitSourceBlunder": 16,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1455,
+          "explicitSourceBlunder": 14,
+          "explicitSourceMistake": 93,
+          "explicitSourceInaccuracy": 84,
+          "noSourceErrorGlyph": 1229,
+          "sourcePairMissing": 35
+        }
+      },
+      "cp→mate": {
+        "both": {
+          "n": 2,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 4,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 13,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 5,
+          "sourcePairMissing": 0
+        }
+      },
+      "mate→cp": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 5,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 3,
+          "sourcePairMissing": 0
+        }
+      },
+      "mate→mate": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 51,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 42,
+          "sourcePairMissing": 9
+        }
+      }
+    },
+    "scoreReceiptSource": {
+      "common-exact-frame": {
+        "both": {
+          "n": 68,
+          "explicitSourceBlunder": 43,
+          "explicitSourceMistake": 23,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 141,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 75,
+          "explicitSourceInaccuracy": 33,
+          "noSourceErrorGlyph": 28,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 14,
+          "explicitSourceBlunder": 12,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 852,
+          "explicitSourceBlunder": 9,
+          "explicitSourceMistake": 65,
+          "explicitSourceInaccuracy": 68,
+          "noSourceErrorGlyph": 675,
+          "sourcePairMissing": 35
+        }
+      },
+      "final": {
+        "both": {
+          "n": 18,
+          "explicitSourceBlunder": 17,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 6,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 6,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 671,
+          "explicitSourceBlunder": 7,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 19,
+          "noSourceErrorGlyph": 604,
+          "sourcePairMissing": 9
+        }
+      },
+      "proved-immediate-mate": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 3,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        }
+      }
+    },
+    "mateProofScope": {
+      "not established by ledger": {
+        "both": {
+          "n": 86,
+          "explicitSourceBlunder": 60,
+          "explicitSourceMistake": 24,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 147,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 78,
+          "explicitSourceInaccuracy": 35,
+          "noSourceErrorGlyph": 29,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 20,
+          "explicitSourceBlunder": 17,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1523,
+          "explicitSourceBlunder": 16,
+          "explicitSourceMistake": 97,
+          "explicitSourceInaccuracy": 87,
+          "noSourceErrorGlyph": 1279,
+          "sourcePairMissing": 44
+        }
+      },
+      "recorded immediate-mate mixed-depth proof": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 3,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        }
+      }
+    },
+    "legalChoices": {
+      "2–5": {
+        "both": {
+          "n": 2,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 1,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 2,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 90,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 85,
+          "sourcePairMissing": 0
+        }
+      },
+      "6–15": {
+        "both": {
+          "n": 3,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 2,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 61,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 4,
+          "explicitSourceInaccuracy": 5,
+          "noSourceErrorGlyph": 51,
+          "sourcePairMissing": 0
+        }
+      },
+      ">15": {
+        "both": {
+          "n": 81,
+          "explicitSourceBlunder": 56,
+          "explicitSourceMistake": 23,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 144,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 77,
+          "explicitSourceInaccuracy": 35,
+          "noSourceErrorGlyph": 28,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 21,
+          "explicitSourceBlunder": 18,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1373,
+          "explicitSourceBlunder": 14,
+          "explicitSourceMistake": 91,
+          "explicitSourceInaccuracy": 81,
+          "noSourceErrorGlyph": 1143,
+          "sourcePairMissing": 44
+        }
+      }
+    },
+    "commonScoringDepth": {
+      "6–9": {
+        "both": {
+          "n": 32,
+          "explicitSourceBlunder": 22,
+          "explicitSourceMistake": 9,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 93,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 43,
+          "explicitSourceInaccuracy": 24,
+          "noSourceErrorGlyph": 22,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 7,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 510,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 44,
+          "noSourceErrorGlyph": 427,
+          "sourcePairMissing": 3
+        }
+      },
+      "<6": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 3,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 2,
+          "sourcePairMissing": 0
+        }
+      },
+      ">9": {
+        "both": {
+          "n": 36,
+          "explicitSourceBlunder": 21,
+          "explicitSourceMistake": 14,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 48,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 9,
+          "noSourceErrorGlyph": 6,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 7,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 339,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 24,
+          "noSourceErrorGlyph": 246,
+          "sourcePairMissing": 32
+        }
+      },
+      "not-reported": {
+        "both": {
+          "n": 18,
+          "explicitSourceBlunder": 17,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 6,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 9,
+          "explicitSourceBlunder": 8,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 672,
+          "explicitSourceBlunder": 8,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 19,
+          "noSourceErrorGlyph": 604,
+          "sourcePairMissing": 9
+        }
+      }
+    },
+    "bestDepth": {
+      "6–9": {
+        "both": {
+          "n": 35,
+          "explicitSourceBlunder": 25,
+          "explicitSourceMistake": 9,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 93,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 43,
+          "explicitSourceInaccuracy": 24,
+          "noSourceErrorGlyph": 22,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 9,
+          "explicitSourceBlunder": 8,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 530,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 46,
+          "noSourceErrorGlyph": 445,
+          "sourcePairMissing": 3
+        }
+      },
+      "<6": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 3,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 2,
+          "sourcePairMissing": 0
+        }
+      },
+      ">9": {
+        "both": {
+          "n": 51,
+          "explicitSourceBlunder": 35,
+          "explicitSourceMistake": 15,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 54,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 35,
+          "explicitSourceInaccuracy": 11,
+          "noSourceErrorGlyph": 7,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 14,
+          "explicitSourceBlunder": 12,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 991,
+          "explicitSourceBlunder": 13,
+          "explicitSourceMistake": 64,
+          "explicitSourceInaccuracy": 41,
+          "noSourceErrorGlyph": 832,
+          "sourcePairMissing": 41
+        }
+      }
+    },
+    "playedDepth": {
+      "6–9": {
+        "both": {
+          "n": 32,
+          "explicitSourceBlunder": 22,
+          "explicitSourceMistake": 9,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 93,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 43,
+          "explicitSourceInaccuracy": 24,
+          "noSourceErrorGlyph": 22,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 7,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 519,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 44,
+          "noSourceErrorGlyph": 436,
+          "sourcePairMissing": 3
+        }
+      },
+      "<6": {
+        "both": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 0,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 3,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 2,
+          "sourcePairMissing": 0
+        }
+      },
+      ">9": {
+        "both": {
+          "n": 54,
+          "explicitSourceBlunder": 38,
+          "explicitSourceMistake": 15,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 54,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 35,
+          "explicitSourceInaccuracy": 11,
+          "noSourceErrorGlyph": 7,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 16,
+          "explicitSourceBlunder": 14,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1002,
+          "explicitSourceBlunder": 13,
+          "explicitSourceMistake": 64,
+          "explicitSourceInaccuracy": 43,
+          "noSourceErrorGlyph": 841,
+          "sourcePairMissing": 41
+        }
+      }
+    },
+    "timeControl": {
+      "blitz": {
+        "both": {
+          "n": 38,
+          "explicitSourceBlunder": 25,
+          "explicitSourceMistake": 12,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 84,
+          "explicitSourceBlunder": 4,
+          "explicitSourceMistake": 46,
+          "explicitSourceInaccuracy": 19,
+          "noSourceErrorGlyph": 15,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 9,
+          "explicitSourceBlunder": 7,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 763,
+          "explicitSourceBlunder": 10,
+          "explicitSourceMistake": 46,
+          "explicitSourceInaccuracy": 45,
+          "noSourceErrorGlyph": 639,
+          "sourcePairMissing": 23
+        }
+      },
+      "rapid": {
+        "both": {
+          "n": 48,
+          "explicitSourceBlunder": 35,
+          "explicitSourceMistake": 12,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 63,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 32,
+          "explicitSourceInaccuracy": 16,
+          "noSourceErrorGlyph": 14,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 14,
+          "explicitSourceBlunder": 13,
+          "explicitSourceMistake": 1,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 761,
+          "explicitSourceBlunder": 7,
+          "explicitSourceMistake": 51,
+          "explicitSourceInaccuracy": 42,
+          "noSourceErrorGlyph": 640,
+          "sourcePairMissing": 21
+        }
+      }
+    },
+    "meanRatingBand": {
+      "1600–2600": {
+        "both": {
+          "n": 22,
+          "explicitSourceBlunder": 12,
+          "explicitSourceMistake": 8,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 69,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 33,
+          "explicitSourceInaccuracy": 19,
+          "noSourceErrorGlyph": 15,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 15,
+          "explicitSourceBlunder": 14,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 767,
+          "explicitSourceBlunder": 10,
+          "explicitSourceMistake": 59,
+          "explicitSourceInaccuracy": 38,
+          "noSourceErrorGlyph": 639,
+          "sourcePairMissing": 21
+        }
+      },
+      "600–1599": {
+        "both": {
+          "n": 64,
+          "explicitSourceBlunder": 48,
+          "explicitSourceMistake": 16,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 78,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 45,
+          "explicitSourceInaccuracy": 16,
+          "noSourceErrorGlyph": 14,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 8,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 757,
+          "explicitSourceBlunder": 7,
+          "explicitSourceMistake": 38,
+          "explicitSourceInaccuracy": 49,
+          "noSourceErrorGlyph": 640,
+          "sourcePairMissing": 23
+        }
+      }
+    },
+    "gamesLength": {
+      "18–34": {
+        "both": {
+          "n": 12,
+          "explicitSourceBlunder": 9,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 21,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 12,
+          "explicitSourceInaccuracy": 4,
+          "noSourceErrorGlyph": 4,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 5,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 259,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 8,
+          "explicitSourceInaccuracy": 14,
+          "noSourceErrorGlyph": 223,
+          "sourcePairMissing": 13
+        }
+      },
+      "35–69": {
+        "both": {
+          "n": 35,
+          "explicitSourceBlunder": 23,
+          "explicitSourceMistake": 11,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 52,
+          "explicitSourceBlunder": 3,
+          "explicitSourceMistake": 24,
+          "explicitSourceInaccuracy": 14,
+          "noSourceErrorGlyph": 11,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 8,
+          "explicitSourceBlunder": 8,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 490,
+          "explicitSourceBlunder": 9,
+          "explicitSourceMistake": 38,
+          "explicitSourceInaccuracy": 25,
+          "noSourceErrorGlyph": 402,
+          "sourcePairMissing": 16
+        }
+      },
+      "70–100": {
+        "both": {
+          "n": 39,
+          "explicitSourceBlunder": 28,
+          "explicitSourceMistake": 10,
+          "explicitSourceInaccuracy": 1,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 74,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 42,
+          "explicitSourceInaccuracy": 17,
+          "noSourceErrorGlyph": 14,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 10,
+          "explicitSourceBlunder": 10,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 775,
+          "explicitSourceBlunder": 7,
+          "explicitSourceMistake": 51,
+          "explicitSourceInaccuracy": 48,
+          "noSourceErrorGlyph": 654,
+          "sourcePairMissing": 15
+        }
+      }
+    },
+    "eligibleGameCoverage": {
+      "[.80,.95)": {
+        "both": {
+          "n": 77,
+          "explicitSourceBlunder": 54,
+          "explicitSourceMistake": 21,
+          "explicitSourceInaccuracy": 2,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 122,
+          "explicitSourceBlunder": 5,
+          "explicitSourceMistake": 63,
+          "explicitSourceInaccuracy": 30,
+          "noSourceErrorGlyph": 24,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 22,
+          "explicitSourceBlunder": 19,
+          "explicitSourceMistake": 2,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 1,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 1329,
+          "explicitSourceBlunder": 15,
+          "explicitSourceMistake": 85,
+          "explicitSourceInaccuracy": 67,
+          "noSourceErrorGlyph": 1123,
+          "sourcePairMissing": 39
+        }
+      },
+      "≥.95": {
+        "both": {
+          "n": 9,
+          "explicitSourceBlunder": 6,
+          "explicitSourceMistake": 3,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "openChessOnly": {
+          "n": 25,
+          "explicitSourceBlunder": 0,
+          "explicitSourceMistake": 15,
+          "explicitSourceInaccuracy": 5,
+          "noSourceErrorGlyph": 5,
+          "sourcePairMissing": 0
+        },
+        "wintrOnly": {
+          "n": 1,
+          "explicitSourceBlunder": 1,
+          "explicitSourceMistake": 0,
+          "explicitSourceInaccuracy": 0,
+          "noSourceErrorGlyph": 0,
+          "sourcePairMissing": 0
+        },
+        "neither": {
+          "n": 195,
+          "explicitSourceBlunder": 2,
+          "explicitSourceMistake": 12,
+          "explicitSourceInaccuracy": 20,
+          "noSourceErrorGlyph": 156,
+          "sourcePairMissing": 5
+        }
+      }
+    }
+  },
+  "challenger": {
+    "model": "unweighted midpoint of actual WDL and independently specified same-root CP sigmoid; calibrated threshold only",
+    "trainingMonths": [
+      "2026-07",
+      "2026-09"
+    ],
+    "heldMonth": "2026-11",
+    "trainingGames": 23,
+    "heldGames": 12,
+    "threshold": 0.3,
+    "grid": [
+      {
+        "threshold": 0.125,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 39,
+        "fp": 85,
+        "tn": 112,
+        "fn": 13,
+        "precision": 0.314516,
+        "recall": 0.75,
+        "specificity": 0.568528,
+        "balancedAccuracy": 0.6592639593908629
+      },
+      {
+        "threshold": 0.15,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 79,
+        "tn": 118,
+        "fn": 15,
+        "precision": 0.318966,
+        "recall": 0.711538,
+        "specificity": 0.598985,
+        "balancedAccuracy": 0.6552616165560328
+      },
+      {
+        "threshold": 0.175,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 73,
+        "tn": 124,
+        "fn": 15,
+        "precision": 0.336364,
+        "recall": 0.711538,
+        "specificity": 0.629442,
+        "balancedAccuracy": 0.6704900429519719
+      },
+      {
+        "threshold": 0.2,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 67,
+        "tn": 130,
+        "fn": 15,
+        "precision": 0.355769,
+        "recall": 0.711538,
+        "specificity": 0.659898,
+        "balancedAccuracy": 0.685718469347911
+      },
+      {
+        "threshold": 0.225,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 61,
+        "tn": 136,
+        "fn": 15,
+        "precision": 0.377551,
+        "recall": 0.711538,
+        "specificity": 0.690355,
+        "balancedAccuracy": 0.70094689574385
+      },
+      {
+        "threshold": 0.25,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 51,
+        "tn": 146,
+        "fn": 15,
+        "precision": 0.420455,
+        "recall": 0.711538,
+        "specificity": 0.741117,
+        "balancedAccuracy": 0.7263276064037485
+      },
+      {
+        "threshold": 0.275,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 39,
+        "tn": 158,
+        "fn": 15,
+        "precision": 0.486842,
+        "recall": 0.711538,
+        "specificity": 0.80203,
+        "balancedAccuracy": 0.7567844591956268
+      },
+      {
+        "threshold": 0.3,
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 29,
+        "tn": 168,
+        "fn": 15,
+        "precision": 0.560606,
+        "recall": 0.711538,
+        "specificity": 0.852792,
+        "balancedAccuracy": 0.7821651698555252
+      }
+    ],
+    "training": {
+      "openChess": {
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 81,
+        "tn": 116,
+        "fn": 15,
+        "precision": 0.313559,
+        "recall": 0.711538,
+        "specificity": 0.588832,
+        "balancedAccuracy": 0.6501854744240532
+      },
+      "wintrWPL": {
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 44,
+        "fp": 18,
+        "tn": 179,
+        "fn": 8,
+        "precision": 0.709677,
+        "recall": 0.846154,
+        "specificity": 0.908629,
+        "balancedAccuracy": 0.8773916438891058
+      },
+      "neutralMidpoint": {
+        "nExactCP": 1120,
+        "labeled": 249,
+        "positives": 52,
+        "negatives": 197,
+        "tp": 37,
+        "fp": 29,
+        "tn": 168,
+        "fn": 15,
+        "precision": 0.560606,
+        "recall": 0.711538,
+        "specificity": 0.852792,
+        "balancedAccuracy": 0.7821651698555252
+      }
+    },
+    "held": {
+      "openChess": {
+        "nExactCP": 585,
+        "labeled": 162,
+        "positives": 41,
+        "negatives": 121,
+        "tp": 26,
+        "fp": 58,
+        "tn": 63,
+        "fn": 15,
+        "precision": 0.309524,
+        "recall": 0.634146,
+        "specificity": 0.520661,
+        "balancedAccuracy": 0.577403749244104
+      },
+      "wintrWPL": {
+        "nExactCP": 585,
+        "labeled": 162,
+        "positives": 41,
+        "negatives": 121,
+        "tp": 30,
+        "fp": 10,
+        "tn": 111,
+        "fn": 11,
+        "precision": 0.75,
+        "recall": 0.731707,
+        "specificity": 0.917355,
+        "balancedAccuracy": 0.8245313444869986
+      },
+      "neutralMidpoint": {
+        "nExactCP": 585,
+        "labeled": 162,
+        "positives": 41,
+        "negatives": 121,
+        "tp": 24,
+        "fp": 23,
+        "tn": 98,
+        "fn": 17,
+        "precision": 0.510638,
+        "recall": 0.585366,
+        "specificity": 0.809917,
+        "balancedAccuracy": 0.6976416045152187
+      }
+    },
+    "heldDirection": {
+      "both": {
+        "n": 32,
+        "explicitSourceBlunder": 22,
+        "explicitSourceMistake": 9,
+        "explicitSourceInaccuracy": 1,
+        "noSourceErrorGlyph": 0,
+        "sourcePairMissing": 0
+      },
+      "openChessOnly": {
+        "n": 60,
+        "explicitSourceBlunder": 4,
+        "explicitSourceMistake": 36,
+        "explicitSourceInaccuracy": 12,
+        "noSourceErrorGlyph": 8,
+        "sourcePairMissing": 0
+      },
+      "wintrOnly": {
+        "n": 9,
+        "explicitSourceBlunder": 8,
+        "explicitSourceMistake": 0,
+        "explicitSourceInaccuracy": 0,
+        "noSourceErrorGlyph": 1,
+        "sourcePairMissing": 0
+      },
+      "neither": {
+        "n": 484,
+        "explicitSourceBlunder": 7,
+        "explicitSourceMistake": 28,
+        "explicitSourceInaccuracy": 35,
+        "noSourceErrorGlyph": 402,
+        "sourcePairMissing": 12
+      }
+    },
+    "heldGameBootstrapBalancedAccuracyGain95": {
+      "openChess": {
+        "games": 12,
+        "replicates": 2000,
+        "interval95": [
+          0.07692307692307698,
+          0.168103448275862
+        ]
+      },
+      "wintrWPL": {
+        "games": 12,
+        "replicates": 2000,
+        "interval95": [
+          -0.19191279887482415,
+          -0.0651371308016877
+        ]
+      }
+    }
+  }
+}
