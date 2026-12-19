@@ -1,0 +1,171 @@
+{
+  "study": "exploratory contextual shrinkage; target is pre-game Lichess pool rating",
+  "narrow": {
+    "games": 367,
+    "ledgerSHA256": "82d09038cec683a728ca4d7ece2b43f56cfac3e3a526b5f201d4186069576274",
+    "selectionHash": "b99724af9e67b0d5b163f8a73fbdd5bafffed4e1ee9776ceeb1da346cf5d7890",
+    "pools": {
+      "blitz": {
+        "trainEligibleSides": 171,
+        "calibrationEligibleSides": 70,
+        "testEligibleSides": 87,
+        "testAllSides": 96,
+        "testEligibleGames": 47,
+        "modelMAE": 354.32,
+        "poolMedianMAE": 362.84,
+        "previousValidationSelectedMAE": 347.32,
+        "modelCalibration": {
+          "calibrationGames": 36,
+          "width": 1416.14,
+          "individualCoverage": 0.977,
+          "jointGameCoverage": 0.9574
+        },
+        "medianCalibration": {
+          "calibrationGames": 36,
+          "width": 1408,
+          "individualCoverage": 0.9655,
+          "jointGameCoverage": 0.9362
+        },
+        "lossSlope": -2124.8,
+        "withinSampleGameBootstrapGain95": [
+          -12.18,
+          30.25
+        ],
+        "sourceWindows": null,
+        "withinSampleWindowBootstrapGain95": null
+      },
+      "rapid": {
+        "trainEligibleSides": 174,
+        "calibrationEligibleSides": 76,
+        "testEligibleSides": 84,
+        "testAllSides": 96,
+        "testEligibleGames": 44,
+        "modelMAE": 321.49,
+        "poolMedianMAE": 339.77,
+        "previousValidationSelectedMAE": 326.25,
+        "modelCalibration": {
+          "calibrationGames": 40,
+          "width": 1244.34,
+          "individualCoverage": 0.9167,
+          "jointGameCoverage": 0.8864
+        },
+        "medianCalibration": {
+          "calibrationGames": 40,
+          "width": 1311.0,
+          "individualCoverage": 0.9167,
+          "jointGameCoverage": 0.9091
+        },
+        "lossSlope": -4643.49,
+        "withinSampleGameBootstrapGain95": [
+          -12.21,
+          48.28
+        ],
+        "sourceWindows": null,
+        "withinSampleWindowBootstrapGain95": null
+      }
+    }
+  },
+  "broad": {
+    "games": 480,
+    "ledgerSHA256": "e39de10b4dbb1b9947da5216eb81eb507fc99e99f19767b62eb3fdaa7faa57a2",
+    "selectionHash": "0c77b2a6c87700aeaa3d490100046bdb7bcc77261bff8fc58a4c16cc811849a0",
+    "pools": {
+      "blitz": {
+        "trainEligibleSides": 148,
+        "calibrationEligibleSides": 78,
+        "testEligibleSides": 73,
+        "testAllSides": 80,
+        "testEligibleGames": 39,
+        "modelMAE": 408.86,
+        "poolMedianMAE": 418.84,
+        "previousValidationSelectedMAE": 411.25,
+        "modelCalibration": {
+          "calibrationGames": 39,
+          "width": 1400.33,
+          "individualCoverage": 0.8904,
+          "jointGameCoverage": 0.8205
+        },
+        "medianCalibration": {
+          "calibrationGames": 39,
+          "width": 1295.0,
+          "individualCoverage": 0.8219,
+          "jointGameCoverage": 0.7949
+        },
+        "lossSlope": -3361.4,
+        "withinSampleGameBootstrapGain95": [
+          -12.19,
+          32.38
+        ],
+        "sourceWindows": 12,
+        "withinSampleWindowBootstrapGain95": [
+          -14.38,
+          36.63
+        ]
+      },
+      "bullet": {
+        "trainEligibleSides": 145,
+        "calibrationEligibleSides": 77,
+        "testEligibleSides": 68,
+        "testAllSides": 80,
+        "testEligibleGames": 36,
+        "modelMAE": 379.17,
+        "poolMedianMAE": 375.03,
+        "previousValidationSelectedMAE": 375.03,
+        "modelCalibration": {
+          "calibrationGames": 40,
+          "width": 1552.13,
+          "individualCoverage": 0.9706,
+          "jointGameCoverage": 0.9444
+        },
+        "medianCalibration": {
+          "calibrationGames": 40,
+          "width": 1462,
+          "individualCoverage": 0.9265,
+          "jointGameCoverage": 0.9167
+        },
+        "lossSlope": -3421.76,
+        "withinSampleGameBootstrapGain95": [
+          -35.22,
+          27.89
+        ],
+        "sourceWindows": 12,
+        "withinSampleWindowBootstrapGain95": [
+          -35.51,
+          23.57
+        ]
+      },
+      "rapid": {
+        "trainEligibleSides": 139,
+        "calibrationEligibleSides": 74,
+        "testEligibleSides": 70,
+        "testAllSides": 80,
+        "testEligibleGames": 37,
+        "modelMAE": 331.64,
+        "poolMedianMAE": 350.91,
+        "previousValidationSelectedMAE": 302.51,
+        "modelCalibration": {
+          "calibrationGames": 37,
+          "width": 1509.37,
+          "individualCoverage": 0.9,
+          "jointGameCoverage": 0.8649
+        },
+        "medianCalibration": {
+          "calibrationGames": 37,
+          "width": 1434,
+          "individualCoverage": 0.9,
+          "jointGameCoverage": 0.8919
+        },
+        "lossSlope": -7226.13,
+        "withinSampleGameBootstrapGain95": [
+          -50.31,
+          80.19
+        ],
+        "sourceWindows": 11,
+        "withinSampleWindowBootstrapGain95": [
+          -39.55,
+          73.91
+        ]
+      }
+    }
+  }
+}
