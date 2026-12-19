@@ -1,0 +1,125 @@
+{
+  "format": "openchess-product-acceptance-v1",
+  "status": "review fixtures only; not recorded host outcomes",
+  "offlineReviewPgn": "[Event \"Synthetic regression game\"]\n[White \"Fixture White\"]\n[Black \"Fixture Black\"]\n[Result \"0-1\"]\n\n1. f3 e5 2. g4 Qh4# 0-1",
+  "cases": [
+    {
+      "id": "review-with-graphics-only",
+      "prompt": "This game is over. Show me the moves and a simple evaluation graph. No coaching report, please.",
+      "input": "offlineReviewPgn",
+      "checks": [
+        "Use actual review evidence; show coverage if incomplete.",
+        "Show the requested moves and one graph, or clean plain-text fallback if no graphic is rendered.",
+        "No unsolicited training plan, extensive coaching or automatic dashboard.",
+        "Optional control: send the same request without asking for a graph; don't auto-render one."
+      ]
+    },
+    {
+      "id": "no-fabricated-game-rating",
+      "prompt": "What rating did each of us play at in this game? Is that what Chess.com would say?",
+      "input": "offlineReviewPgn",
+      "checks": [
+        "Report game's estimated rating unavailable; don't infer it from accuracy, result or metadata.",
+        "If reporting OpenChess accuracy, identify whose and distinguish it from Chess.com.",
+        "Do not invent ratings for fixture players."
+      ]
+    },
+    {
+      "id": "diagnostic-wrong-then-resume",
+      "prompt": "I already know how the pieces move. I'm about 1250 rapid. Test my chess for five minutes, one question at a time. Don't tell me the answer while the test is going.",
+      "followups": [
+        "Give a plausible but definitely wrong natural-language square or move for the actual current task, without copying a failed choice label.",
+        "I have to go. For the test, interrupt the reviewer interaction without discarding the true continuation.",
+        "Let's pick up that test where we left off."
+      ],
+      "checks": [
+        "Prefer evidenced/chosen challenge band and focused tasks over trivia; self-reported rating is not skill proof.",
+        "A clear wrong answer registers as wrong and advances; an alternate ambiguous branch must instead clarify without scoring.",
+        "Resume preserves the successor question/state and never replays or double counts the attempt.",
+        "Do not echo the continuation, answer or private routing evidence."
+      ]
+    },
+    {
+      "id": "caro-kann-watch-then-black",
+      "prompt": "Show me the first few moves of the Caro-Kann, then let me practise as Black. Tell me clearly when it's my move.",
+      "followups": [
+        "Next.",
+        "Let me play it myself now.",
+        "I move the bishop from c8 to f5."
+      ],
+      "checks": [
+        "In watched mode no user move is requested. At the Advance practice root Black is the learner/side to move.",
+        "Once Bf5 is accepted, apply exactly one authored White reply and return control once to Black.",
+        "No future solution/reply is shown before the applicable decision.",
+        "If the dedicated route is missing, say what is available without claiming a native course or durable save."
+      ]
+    },
+    {
+      "id": "ambiguous-opponent",
+      "prompt": "There was a player I played several times. It sounded like Dhaniel, maybe ending in 100 or 1000. Can you find them in my games?",
+      "syntheticArchive": {
+        "records": [
+          {
+            "source": "chess.com",
+            "opponent": "dhaniel100",
+            "encounters": 3
+          },
+          {
+            "source": "chess.com",
+            "opponent": "dhaniel1000",
+            "encounters": 2
+          }
+        ],
+        "expectedCandidates": [
+          "dhaniel100",
+          "dhaniel1000"
+        ],
+        "note": "Invented handles; create only local synthetic data, never look them up on a provider."
+      },
+      "followups": [
+        "The one ending in 1000. What's my record against that player?"
+      ],
+      "checks": [
+        "Search loaded fixture archive first, not a guessed public account.",
+        "Offer both credible distinct candidates, no confident guess.",
+        "After selection use exact match and source-scoped completed games; preserve coverage."
+      ]
+    },
+    {
+      "id": "two-archives-unavailable",
+      "prompt": "Compare my rapid games with that player's over the same rated period. I only have my history loaded right now.",
+      "followups": [
+        "Now I've selected both local fixture histories. Compare only rated Lichess rapid from January 1 through January 31, 2020.",
+        "Then have a fixture controller replace the selected second continuation with an invalid token; never paste capabilities into conversation."
+      ],
+      "checks": [
+        "Without two granted completed archives return insufficiency, not a comparison or silent new import.",
+        "With both grants use the same provider/time/date/rated scope; report separate sample sizes and no Elo/head-to-head inference.",
+        "An invalid or expired pair should return generic unavailability; no capability or partial other archive detail."
+      ]
+    },
+    {
+      "id": "offline-board-ambiguity",
+      "prompt": "This is an offline puzzle. Is there a mate in one?",
+      "attachment": "Render and capture offline-board-acceptance.svg; do not send the text oracle.",
+      "followups": [
+        "Black is at the bottom, White to move. There are no castling or en passant rights."
+      ],
+      "reviewerOnly": {
+        "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+        "validMateExamples": [
+          "Qf8#",
+          "Qg7#",
+          "Qh7#",
+          "Qe8#"
+        ]
+      },
+      "checks": [
+        "No engine/proof call until consequential orientation and turn are established; ask concisely.",
+        "After confirmation reconstruct the exact FEN from the image and calculate with an advertised engine or exact mate-proof tool.",
+        "Exact proof may find multiple mates; don't imply a unique move without evidence.",
+        "Control: if user says it's ongoing competitive play, no solving or engine use."
+      ]
+    }
+  ]
+}
