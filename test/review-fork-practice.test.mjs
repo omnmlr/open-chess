@@ -145,7 +145,10 @@ test('actual MCP review and natural follow-up practice expose only evidence unti
   assert.equal(started.isError,undefined);const step=started.structuredContent;
   assert.match(step.goal,/checking knight move/);assert.match(started.content[0].text,/Text board for a host without custom UI/);
   assert.doesNotMatch(JSON.stringify({...step,session:'[sealed]'}),/Nf5|e3f5|solutions/);
-  assert.doesNotMatch(started.content[0].text,/Nf5|e3f5|solutions/);
+  // Random continuation bytes can spell "Nf5". Check every visible character
+  // after masking only the exact session returned alongside the exercise.
+  assert.ok(step.session && started.content[0].text.includes(step.session));
+  assert.doesNotMatch(started.content[0].text.replace(step.session,'[sealed]'),/Nf5|e3f5|solutions/);
   const solved=(await ask('advance_learning',{session:step.session,action:'move',move:'e3f5'})).structuredContent;
   assert.equal(solved.feedback.correct,true);assert.equal(solved.evidence.familiarCompletions,1);assert.equal(solved.evidence.assessmentFirstAttempts,0);
 });
