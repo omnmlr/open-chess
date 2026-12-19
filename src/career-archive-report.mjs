@@ -63,7 +63,11 @@ function sqlSummary(db,where,args,{compact=false,complete}={}){
     'count(rating) rated_n,count(relative_rating) relative_n,count(forcing_moves) style_games,coalesce(sum(CASE WHEN forcing_moves IS NOT NULL THEN own_moves ELSE 0 END),0) style_moves,'+
     'coalesce(sum(forcing_moves),0) forcing_moves,coalesce(sum(opening_eligible),0) opening_eligible,coalesce(sum(opening_castled),0) opening_castled,coalesce(sum(endgame_reached),0) endgame_reached,'+
     'count(opening_key) opening_labeled,count(distinct opening_key) distinct_openings'+base);
-  const counts=rec(raw),clockBase=' FROM career_archive_clocks c JOIN (SELECT job,gkey FROM career_archive_games WHERE '+where+') g USING(job,gkey) WHERE 1=1';
+  // Drive repeated clock aggregates from the selected games. SQLite may
+  // otherwise scan every clock row for this archive for each rating pool,
+  // even for narrow date or time-control filters. Keep the join and exact
+  // medians unchanged; CROSS JOIN fixes only the loop order.
+  const counts=rec(raw),clockBase=' FROM (SELECT job,gkey FROM career_archive_games WHERE '+where+') g CROSS JOIN career_archive_clocks c ON c.job=g.job AND c.gkey=g.gkey WHERE 1=1';
   const clockRaw=get('SELECT count(elapsed) moves,sum(elapsed) seconds,count(relative_budget) budget_n,count(remaining) remaining_n,coalesce(sum(trouble=1),0) trouble_n,'+
     'count(distinct CASE WHEN elapsed IS NOT NULL THEN c.gkey END) clock_games,count(distinct CASE WHEN remaining IS NOT NULL THEN c.gkey END) before_games,'+
     "count(distinct CASE WHEN trouble=1 THEN c.gkey END) trouble_games,coalesce(sum(reason='clock-adjustment'),0) adjusted,"+
