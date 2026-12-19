@@ -38,6 +38,11 @@ export const archiveInvestigation={...archiveQuery,
   limit:z.number().int().min(1).max(30).optional(),offset:z.number().int().min(0).max(100000).optional(),
   phase:z.enum(['opening','middle','endgame']).optional()};
 
+export const archiveOpponentSearch={...archiveQuery,query:z.string().trim().min(2).max(160).optional(),
+  limit:z.number().int().min(1).max(25).optional(),offset:z.number().int().min(0).max(6000).optional()};
+export const archiveOpponentGamesQuery={...archiveQuery,opponent:z.string().trim().min(1).max(160),
+  limit:z.number().int().min(1).max(50).optional(),cursor:z.strictObject({at:epoch.nullable(),id:z.string().min(1).max(160)}).optional()};
+
 export const archiveStatus={jobToken:archiveToken};
 export const phase=z.enum(['opening','middle','endgame']);
 export const archiveComparison={jobToken:archiveToken,left:archiveFilters,right:archiveFilters,leftLabel:z.string().min(1).max(120).optional(),rightLabel:z.string().min(1).max(120).optional(),phase:phase.optional()};

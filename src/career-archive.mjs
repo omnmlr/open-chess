@@ -19,6 +19,7 @@ import {archiveGameFilter,buildArchiveCareerReport} from './career-archive-repor
 import {initArchiveEngineProgress,archiveEngineProgress,persistArchiveEnginePage} from './archive-engine-progress.mjs';
 import {investigateArchiveCareer} from './career-investigation.mjs';
 import {historyRetryDelay} from './platforms.mjs';
+import {archiveOpponentIdentity,initArchiveOpponents,discoverArchiveOpponents,archiveOpponentGames} from './career-archive-opponents.mjs';
 
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const DAY=86400000,SCAN_OVERLAP_MS=7*DAY;
@@ -175,6 +176,7 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     db.exec('ALTER TABLE career_archive_games ADD COLUMN seen_generation INTEGER NOT NULL DEFAULT 1');
   for(const column of ['forcing_moves','opening_eligible','opening_castled','endgame_reached'])if(!db.prepare('PRAGMA table_info(career_archive_games)').all().some(x=>x.name===column))db.exec('ALTER TABLE career_archive_games ADD COLUMN '+column+' INTEGER');
   if(!db.prepare('PRAGMA table_info(career_archive_games)').all().some(x=>x.name==='metadata_conflict'))db.exec('ALTER TABLE career_archive_games ADD COLUMN metadata_conflict INTEGER NOT NULL DEFAULT 0');
+  initArchiveOpponents(db);
   reconcileLegacyLichessCursors(db);
   // Single-writer service: a process death leaves only committed pages.
     db.prepare("UPDATE career_archive_jobs SET status='paused',error='Interrupted service; resume the saved cursor.' WHERE status='running'").run();
@@ -371,8 +373,8 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
   const getGame=db.prepare('SELECT digest,forcing_moves,metadata_conflict FROM career_archive_games WHERE job=? AND gkey=?');
   const markSeen=db.prepare('UPDATE career_archive_games SET seen_generation=? WHERE job=? AND gkey=?');
   const removeGame=db.prepare('DELETE FROM career_archive_games WHERE job=? AND gkey=?');
-  const upsert=db.prepare(`INSERT INTO career_archive_games(job,gkey,canonical,source,source_id,played_at,time_class,rated,color,outcome,opening_name,opening_key,eco,rating,opponent_rating,relative_rating,half_moves,own_moves,flagged,pgn,digest,seen_generation,forcing_moves,opening_eligible,opening_castled,endgame_reached,metadata_conflict)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const upsert=db.prepare(`INSERT INTO career_archive_games(job,gkey,canonical,source,source_id,played_at,time_class,rated,color,outcome,opening_name,opening_key,eco,rating,opponent_rating,relative_rating,half_moves,own_moves,flagged,pgn,digest,seen_generation,forcing_moves,opening_eligible,opening_castled,endgame_reached,metadata_conflict,opponent_name,opponent_key)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   const clockInsert=db.prepare('INSERT INTO career_archive_clocks(job,gkey,ply,san,phase,elapsed,remaining,trouble,relative_budget,reason) VALUES(?,?,?,?,?,?,?,?,?,?)');
   function admission(r,entry,g){
     const key=careerGameKey(g),existing=getGame.get(r.id,key);let digest=entryDigest(entry);
@@ -414,11 +416,12 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     const white=who(g.headers?.White)===who(r.player),color=white?'white':'black',turn=white?'w':'b';
     const outcome=g.result==='1/2-1/2'?'draw':white&&g.result==='1-0'||!white&&g.result==='0-1'?'win':'loss',op=opening(g);
     const own=rating(g.headers?.[white?'WhiteElo':'BlackElo']),opp=rating(g.headers?.[white?'BlackElo':'WhiteElo']);
+    const opponent=archiveOpponentIdentity(g.headers?.[white?'Black':'White']);
     const at=archivePlayedTime(g),time=careerTimeClass(g).name,ownPlies=g.plies.filter(m=>m.turn===turn);
     const forcing=ownPlies.filter(m=>/[x+#]/.test(m.san)).length,openingEligible=g.startFen===DEFAULT_POSITION&&g.plies.length>=20,openingCastled=openingEligible&&ownPlies.some(m=>m.ply<=20&&/^O-O(?:-O)?[+#]?$/.test(m.san)),
       endgame=ownPlies.some(m=>careerPhase(m.ply,m.before)==='endgame')||careerPhase(g.plies.length,g.endFen)==='endgame';
     upsert.run(r.id,key,g.id,g.source,g.sourceId??null,at,time,g.source!=='pgn'&&typeof g.rated==='boolean'?Number(g.rated):null,color,outcome,
-      op.name??null,op.key,op.eco,own,opp,own!==null&&opp!==null?opp-own:null,g.plies.length,ownPlies.length,flagged(g),careerRecordPgn(g),digest,r.scan_generation,forcing,Number(openingEligible),Number(openingCastled),Number(endgame),Number(!!conflict));
+      op.name??null,op.key,op.eco,own,opp,own!==null&&opp!==null?opp-own:null,g.plies.length,ownPlies.length,flagged(g),careerRecordPgn(g),digest,r.scan_generation,forcing,Number(openingEligible),Number(openingCastled),Number(endgame),Number(!!conflict),opponent.display,opponent.key);
     for(const c of careerClockRows(g,turn)){
       clockInsert.run(r.id,key,c.ply,c.san,c.phase,c.elapsed,c.remainingBefore,c.inTrouble===null?null:Number(c.inTrouble),
         c.relativeBudget===null?null:c.relativeBudget*100,c.reason);
@@ -642,6 +645,19 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     return investigateArchiveCareer(db,r.id,r.player,cover(r),options,policy);
   }
+  function opponents(token,options={}){
+    const r=row(token),result=discoverArchiveOpponents(db,r.id,options);
+    db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
+    const archiveCoverage=cover(r),partial=!archiveCoverage.complete||result.coverage.pendingGames>0||result.coverage.searchTruncated;
+    return {...result,archiveCoverage,partial,
+      ...(partial&&result.identityStatus==='no-match-in-scope'?{identityStatus:'partial',summary:'No match in the games committed so far. This archive scan is not complete.'}:{})};
+  }
+  function opponentGames(token,options={}){
+    const r=row(token),result=archiveOpponentGames(db,r.id,options);
+    db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
+    const archiveCoverage=cover(r);
+    return {...result,archiveCoverage,partial:!archiveCoverage.complete||result.coverage.pendingGames>0};
+  }
   const engineSnapshot=r=>r.snapshot_at??r.last_completed_at??0;
   function engineProgress(token,filters={},positionFocus){
     const r=row(token);return {...archiveEngineProgress(db,r.id,filters,engineSnapshot(r),r.status==='complete',positionFocus),archiveRevision:r.scan_generation};
@@ -690,6 +706,6 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     if(active){active.controller.abort();await waitForIdle();}
     closed=true;try{db.close();}finally{if(writerLock){try{writerLock.exec('ROLLBACK');}finally{writerLock.close();}}}
   }
-  return {start,resume,refresh,cancel,status,report,investigate,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
+  return {start,resume,refresh,cancel,status,report,investigate,opponents,opponentGames,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
     retryUntil,providerDelaySeconds,noteProviderDelay,setBoundaryYield,get busy(){return !!active;}};
 }
