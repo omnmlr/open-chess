@@ -85,3 +85,44 @@ This is independent controlled engineering evidence. No human coach took part, n
 ## Integrated code retest
 
 After integrating the separately reviewed production-admission fix, the combined code tree `347fe24ff882679aa2b4e36eb8a0d1419f324595` (local code commit `3c27e84b3054e715b6f746fde58255ccf96228bd`, production reliability base `89d61c23d742f14223b5f8a5d43e2aefb17251fd`) passed the identical frozen authored suite **15/15** with 32 actual MCP calls, no tool errors or provider requests (23.204 s summed call time, 5.105 s maximum, not a capacity claim). Integration regression: 37 passed, zero failures and two Unix-listener skips; the prior full suite passed 726 of 733 with seven environment-dependent skips, zero failures. A fresh independent agent used actual local MCP/Stockfish to answer the same natural clock-loss question across two contrasting authored profiles (16 successful calls), distinguishing already unfavorable endings from favorable or competitive endings, respecting date coverage and preserving time to play. This is a blind behavioral check of a local host-like client, not a named consumer-host integration or qualified human evaluation. No private transcripts or continuation tokens are included.
+
+## Public release qualification
+
+The original 15 checks include five game counts, detection of named advice
+and a provider-traffic check. Treat the score as a regression count. It cannot
+measure the quality of a conversation or the precision of diagnoses. The
+release retains the original runner for comparison and adds a failing gate.
+From this directory with the verified engine configured, run
+
+```sh
+export RESULT_TAG=release
+node run.mjs && node check-targeted-flags.mjs && node check-practice-plan.mjs && node check-release.mjs
+```
+
+The gate checks fixture hashes, unique check IDs, all 32 successful calls in
+the comparative run, actual terminal classes, observed defenses versus
+mating replies, sampling caps and exact positions reconstructed from PGN.
+It rejects a candidate that simply suppresses every clock finding.
+
+[Additional regression cases](../../../test/coaching-release.test.mjs)
+cover quiet alternatives, still-winning and already-lost numerical swings,
+sparse and dense windows, clocks with increments, missing clocks, rating
+snapshots of 850, 1550 and 2150 and controls from 60+1 to 1800+10. These
+are controlled cases, with deliberately varied metadata on identical
+decisions. They test output behavior, not differences between human groups.
+The Saavedra study's final underpromotion (G. E. Barbier and F. Saavedra,
+*Glasgow Weekly Citizen*, 1895) and the conclusion of Morphy's 1858 Opera
+Game supply independent chess counterexamples. See the historical accounts
+of the [study](https://en.wikipedia.org/wiki/Saavedra_position) and the
+[annotated game](https://en.wikipedia.org/wiki/Opera_Game). The test
+replays the stalemate and mate and searches both positions at 4k and 50k
+nodes. No book text, diagrams or proprietary evaluation labels are used.
+
+Decision selection includes retrospective forcing replies. A decision can
+be selected precisely because of what followed. Do not infer how foreseeable
+the reply was. The new within-band heuristic requires a move through equality
+from positive to negative, a loss of at least 100 cp and at least 0.20
+bounded expected score. An alternative with a comparable exact estimate
+can receive credit within 40 cp and 0.05 expected score in the same adequate
+band. These thresholds are engineering choices. Test the move with a deeper
+search where a disputed judgment depends on a small difference.

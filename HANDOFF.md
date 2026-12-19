@@ -17,6 +17,12 @@ public services and main branch are at `89d61c23d742f14223b5f8a5d43e2aefb17251fd
   caps, archive counts, renewal timers and proxy configuration through SSM.
   Both existing databases are preserved. No live configuration change yet.
 
+- Pushed first checkpoint `cee56bb`. Its isolated AWS checkout matches the
+  expected tree and dependency versions. Setup card passed at 320, 390
+  and 800 CSS pixels in both themes. The new candidate gate also replayed
+  11 board links. One miss now appears in `isolatedExamples` and follow-ups
+  retain nonempty filters. All three affected integration tests passed.
+
 ## Evidence and findings
 
 Pinned Stockfish 19 and real local Unix sockets reproduced 8/15 on `faaa4b4`
@@ -32,8 +38,8 @@ favorable endings at 50k nodes. Do not publish player records or tokens.
 
 1. Finish the Node 24 regression and integrated acceptance run, resolve any
    failures and verify Node 22 and 24 in GitHub Actions. Run the release
-   checks in [the qualification directory](research/game-review/coaching-qualification/).
-   Check the setup card in both themes, bundled stdio skill and hosted MCP.
+   checks including `check-release.mjs` in [the qualification directory](research/game-review/coaching-qualification/).
+   Check the bundled stdio skill and hosted MCP.
 2. Open and merge the release PR after checks, reconciling superseded #15,
    #26 and #28. Confirm the merged tree matches the candidate.
 3. Via authorized Systems Manager on the existing OpenChess host, stage the

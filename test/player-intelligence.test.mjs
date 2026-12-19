@@ -201,8 +201,10 @@ test('actual fresh catalogue availability reports reachability consistent with t
 test('archive profile recommendations reference their corresponding investigation pattern IDs',()=>{
  const careerReport={...buildCareerReport({games:fixture(),player:who}),archiveCoverage:{complete:true}};
  careerReport.overall.engine={games:4,gamesWithPracticalLoss:2,mateInOne:{missed:2,games:3},tacticalExamples:[]};
+ careerReport.coachingScope={requestedFilters:{timeClasses:['blitz'],from:Date.UTC(2026,10,1)}};
  const profile=buildPlayerSkillProfile({careerReport});
  const links=Object.fromEntries(profile.recommendations.filter(x=>x.followUp).map(x=>[x.title,x.followUp]));
+ assert.deepEqual(links['Repeated measured deterioration'].suggestedArguments.filters,careerReport.coachingScope.requestedFilters);
  assert.equal(links['Repeated measured deterioration'].lookForPatternId,'measured-decisions');
  assert.equal(links['Missed immediate checkmates'].lookForPatternId,'immediate-mates');
  assert.ok(Object.values(links).every(x=>x.tool==='investigate_full_chess_history'&&x.suggestedArguments.focus==='mistakes'));

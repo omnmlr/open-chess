@@ -146,7 +146,8 @@ test('real Stockfish career evidence survives reopening, joins pre-move clocks, 
     const profile=buildPlayerSkillProfile({careerReport:attached});
     assert.ok(profile.dimensions.find(d=>d.id==='tactical-awareness').gameObservations.some(o=>o.value===0&&o.sampleSize===1));
     assert.ok(profile.dimensions.find(d=>d.id==='advantage-conversion').gameObservations.length);
-    assert.ok(profile.recurringMistakes.some(x=>x.id==='missed-mate-in-one'));
+    assert.ok(profile.isolatedExamples.some(x=>x.id==='missed-mate-in-one'&&x.count===1&&x.denominator===1));
+    assert.ok(!profile.recurringMistakes.some(x=>x.id==='missed-mate-in-one'));
     assert.ok(attached.trainingPlan.some(x=>x.title==='Immediate mating patterns'));
     const matched=compareCareerReports({leftReport:attached,rightReport:attached});
     assert.equal(matched.engineScope.compatibleSearchProfiles,true);
