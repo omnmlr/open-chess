@@ -10,8 +10,7 @@ may determine whether you can add one.
 
 ## Connect from a hosted chat
 
-Preview access is by invitation. Use the hosted address only if invited,
-for completed games and permitted offline study.
+Use this public address for completed games and permitted offline study.
 
 ```text
 https://openchess.omnmlr.me/mcp
