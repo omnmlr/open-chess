@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {createCareerArchive} from '../src/career-archive.mjs';
+import {compareTwoCompletedCareerReports} from '../src/two-player-career-evidence.mjs';
+const now=Date.UTC(2022,0,1), date=Date.UTC(2020,0,1);
+const targetScope={from:date,through:date+86400000,source:'lichess',timeClasses:['rapid'],rated:true};
+const names=['fixture-left','fixture-right'];
+function row(n,white,black,{rated=true,perf='rapid',result='1-0',createdAt=date+n*1000}={}){
+ return {id:n.toString(36).padStart(8,'0'),variant:'standard',status:'resign',createdAt,perf,rated,
+  pgn:`[White "${white}"]\n[Black "${black}"]\n[Result "${result}"]\n[UTCDate "2020.01.01"]\n[WhiteElo "1240"]\n[BlackElo "1300"]\n[TimeControl "600+0"]\n\n1. e4 { [%clk 0:09:57] } e5 { [%clk 0:09:53] } 2. Nc3 { [%clk 0:09:40] } Nc6 { [%clk 0:09:38] } ${result}\n`};
+}
+async function staged(t){
+ const data={
+  'fixture-left':[row(8,'fixture-left','fixture-peer'),row(7,'fixture-left','fixture-peer',{result:'1/2-1/2'}),row(6,'fixture-left','fixture-peer',{rated:false}),row(2,'fixture-left','fixture-peer',{perf:'blitz'}),row(1,'fixture-left','other-peer',{createdAt:date-1000})],
+  'fixture-right':[row(5,'fixture-peer','fixture-right'),row(4,'fixture-right','fixture-peer',{rated:false}),row(3,'fixture-right','fixture-peer',{perf:'blitz'})]
+ };
+ const requests=[];
+ const archive=createCareerArchive({now:()=>now,fetchImpl:async(url,options)=>{
+  const u=new URL(url);assert.equal(u.hostname,'lichess.org');assert.equal(options.credentials,'omit');
+  const player=u.pathname.split('/').at(-1),rows=data[player];assert.ok(rows);requests.push(player);
+  const bound=Number(u.searchParams.get('until'));
+  const after=Number(u.searchParams.get('since')??0);
+  return new Response(rows.filter(r=>r.createdAt<bound&&r.createdAt>after).sort((a,b)=>b.createdAt-a.createdAt).map(x=>JSON.stringify(x)+'\n').join(''),{headers:{'content-type':'application/x-ndjson'}});
+ }});
+ t.after(()=>archive.close());
+ const tokens=[];
+ for(const username of names){tokens.push(archive.start({platform:'lichess',username,permitted:true}).jobToken);await archive.waitForIdle();}
+ const report=(i,filters=targetScope)=>archive.report(tokens[i],filters);
+ return {report,requests,tokens};
+}
+test('compares independently completed archive evidence in a common dated rated pool, without network/engine or implied skill',async t=>{
+ const {report,requests,tokens}=await staged(t),before=requests.length;
+ const result=compareTwoCompletedCareerReports({leftReport:report(0),rightReport:report(1,{rated:true,timeClasses:['rapid'],source:'lichess',through:targetScope.through,from:targetScope.from})});
+ assert.equal(result.status,'descriptive');assert.equal(result.scope.dateBasis,'game-created');
+ assert.deepEqual(result.left.outcomes,{games:2,wins:1,draws:1,losses:0,scorePercent:75});
+ assert.deepEqual(result.right.outcomes,{games:1,wins:0,draws:0,losses:1,scorePercent:0});
+ assert.equal(result.left.ratingSnapshots.recordedSnapshots,2);
+ assert.equal(result.right.ratingSnapshots.latest.rating,1300);
+ assert.equal(result.left.coverage.selectedDatedGames,2);assert.equal(result.right.coverage.selectedDatedGames,1);
+ assert.equal(result.headToHead.status,'not-measured');
+ assert.equal(result.deltas,undefined);assert.match(result.limitations[0],/never establish equal skill/);
+ assert.equal(requests.length,before);
+ const payload=JSON.stringify(result);
+ assert.ok(tokens.every(token=>!payload.includes(token))&&!payload.includes('[White'));
+});
+
+test('rejects different filters, absent/partial and wrong source evidence, empty selections and same-account comparisons',async t=>{
+ const {report}=await staged(t),base=report(0),other=report(1);
+ const check=(leftReport,rightReport,code)=>{
+  const r=compareTwoCompletedCareerReports({leftReport,rightReport});assert.equal(r.code,code);assert.equal(r.left,undefined);assert.equal(r.headToHead.status,'not-measured');
+ };
+ check(base,report(1,{...targetScope,from:date+1000}),'different-filters');
+ check(base,report(1,{...targetScope,timeClasses:['blitz']}),'different-filters');
+ check(base,report(1,{...targetScope,rated:false}),'different-filters');
+ check(base,report(1,{...targetScope,source:'chess.com'}),'different-filters');
+ check(base,report(1,{...targetScope,color:'black'}),'different-filters');
+ check(base,report(1,{...targetScope,from:undefined}),'explicit-scope-required');
+ check(base,{...other,archiveCoverage:{...other.archiveCoverage,complete:false,status:'paused'}},'scope-not-completed');
+ check(base,{...other,archiveCoverage:{...other.archiveCoverage,snapshotAt:date}},'scope-not-completed');
+ check(base,{...other,archiveCoverage:{...other.archiveCoverage,dateBasis:'game-ended'}},'scope-not-completed');
+ check(base,{...other,archiveCoverage:{...other.archiveCoverage,progress:{...other.archiveCoverage.progress,committedGames:0,stage:'complete'}}},'scope-not-completed');
+ check(base,{...other,archiveCoverage:{...other.archiveCoverage,selection:'incremental-refresh'}},'provider-window-not-established');
+ check(base,{...other,archiveCoverage:{...other.archiveCoverage,historyTraversal:{...other.archiveCoverage.historyTraversal,terminalPageCommitted:false}}},'provider-window-not-established');
+ check(base,{...other,coverage:{...other.coverage,inputGames:0}},'inconsistent-cohort-evidence');
+ check(base,{...other,player:{name:'someone-else'}},'unverified-player-identity');
+ check(base,base,'same-provider-account');
+ check(base,{...other,pools:[]},'empty-selected-pool');
+ check(base,{...other,pools:[...other.pools,...other.pools]},'different-or-mixed-pools');
+ check(base,{...other,coverage:{...other.coverage,eligibleGames:6}},'inconsistent-cohort-evidence');
+ check(base,{...other,filters:{...other.filters,website:'not-a-filter'}},'explicit-scope-required');
+});
+
+test('casual common-pool evidence suppresses ratings and does not equate equal-sized samples with equal skill',async t=>{
+ const {report}=await staged(t),scope={...targetScope,rated:false};
+ const result=compareTwoCompletedCareerReports({leftReport:report(0,scope),rightReport:report(1,scope)});
+ assert.equal(result.status,'descriptive');
+ assert.equal(result.left.outcomes.games,1);assert.equal(result.right.outcomes.games,1);
+ assert.equal(result.left.ratingSnapshots,null);assert.equal(result.right.ratingSnapshots,null);
+ assert.match(result.limitations[0],/Equal or unequal sample counts never establish equal skill/);
+});
+
+test('Chess.com uses completed end-time coverage and does not treat identical opponent names as head-to-head',async t=>{
+ const fixtures={'fixture-a':row(1,'fixture-a','fixture-common'), 'fixture-b':row(2,'fixture-b','fixture-common')};
+ let calls=0;
+ const archive=createCareerArchive({now:()=>now,fetchImpl:async(url,options)=>{
+  const u=new URL(url);assert.equal(u.hostname,'api.chess.com');assert.equal(options.credentials,'omit');
+  const [,pub,player,username,games,op,...extra]=u.pathname.split('/');
+  assert.equal(pub,'pub');assert.equal(player,'player');assert.equal(games,'games');assert.ok(Object.hasOwn(fixtures,username));
+  calls++;
+  if(op==='archives')return Response.json({archives:[u.origin+'/pub/player/'+username+'/games/2020/01']});
+  assert.equal(op,'2020');assert.equal(extra[0],'01');const f=fixtures[username];
+  return Response.json({games:[{rules:'chess',url:'https://www.chess.com/game/live/'+Number.parseInt(f.id,36),end_time:f.createdAt/1000,time_class:'rapid',rated:true,pgn:f.pgn}]});
+ }});
+ t.after(()=>archive.close());
+ const tokens=[];
+ for(const username of Object.keys(fixtures)){tokens.push(archive.start({platform:'chess.com',username,permitted:true}).jobToken);await archive.waitForIdle();}
+ const scope={...targetScope,source:'chess.com'},before=calls;
+ const evidence=compareTwoCompletedCareerReports({leftReport:archive.report(tokens[0],scope),rightReport:archive.report(tokens[1],scope)});
+ assert.equal(evidence.status,'descriptive');assert.equal(evidence.scope.dateBasis,'game-ended');
+ assert.equal(evidence.left.outcomes.games,1);assert.equal(evidence.right.outcomes.games,1);
+ assert.equal(evidence.headToHead.status,'not-measured');assert.equal(calls,before);
+});
