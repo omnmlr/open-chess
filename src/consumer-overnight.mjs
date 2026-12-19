@@ -57,14 +57,14 @@ async function deepPosition(args,ctx,level){
     if(!(e instanceof AdvancedAnalysisError)||e.code!=='timeout'||ctx.signal?.aborted)throw e;
     return {kind:'deep-position-unavailable',reason:'engine-deadline-exceeded',
       summary:'The chess search exceeded its time budget. No completed engine evidence was returned.',
-      searchProfile:{...runtime.searchProfile,executed:null,reportedNodes:null,rankingDepth:null,bestMoveDepth:null}};
+      searchProfile:{...runtime.searchProfile,executed:null,reportedNodes:null,hasReportedNodes:null,rankingDepth:null,bestMoveDepth:null,verifiedRankedAlternatives:null}};
   }
 }
 function deepPositionText(r){
   const p=r.searchProfile;
   const lines=[r.summary];
   if(r.kind==='deep-position-unavailable')lines.push(`Requested ${p.requestedLevel}: ${p.requestedNodes} nodes; effective allowance ${p.effectiveNodes} nodes; engine process cap ${p.engineProcessTimeCapMs/1000} seconds within the ${p.operationTimeBudgetMs/1000}-second review time budget. No achieved depth or completed lines are available. ${p.limitedByOperator?'Requested level limited by operator cap.':''}`);
-  else if(p.executed)lines.push(`Search: ${p.requestedLevel} requested ${p.requestedNodes} nodes; effective budget ${p.effectiveNodes}, actual engine reported ${p.reportedNodes??'unknown'} nodes; ranking depth ${p.rankingDepth??'unknown'}, best move depth ${p.bestMoveDepth??'unknown'}, ${p.searchedMultiPv} alternatives searched. Maximum available budget ${p.maximumAvailableNodes} nodes under the operator cap. ${p.limitedByOperator?'Requested level limited by operator cap. ':''}`);
+  else if(p.executed)lines.push(`Search: ${p.requestedLevel} requested ${p.requestedNodes} nodes; effective budget ${p.effectiveNodes}, actual engine reported ${p.reportedNodes??'unknown'} nodes; ranking depth ${p.rankingDepth??'unknown'}, best move depth ${p.bestMoveDepth??'unknown'}, MultiPV configured for ${p.configuredMultiPv}; ${p.verifiedRankedAlternatives} verified ranked alternatives. Maximum available budget ${p.maximumAvailableNodes} nodes under the operator cap. ${p.limitedByOperator?'Requested level limited by operator cap. ':''}`);
   else lines.push('No engine search executed; exact terminal rule evidence only.');
   if((p.executed||r.kind==='deep-position-unavailable')&&p.sameNodeBudgetAs?.length)lines.push(`Same effective node allowance as ${p.sameNodeBudgetAs.join(', ')}. Switching to one of those labels does not buy more search nodes.`);
   for(const x of r.alternatives??[])lines.push(`#${x.rank}: ${x.sanLine?.join(' ')??'unavailable'}; ${x.score?.label??'unknown score'} (${x.score?.perspective??'unknown perspective'}), achieved depth ${x.depth??'unknown'}.`);

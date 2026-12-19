@@ -109,7 +109,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
     let outputBytes = 0;
     let engineName;
     let final;
-    let actualNodes=0;
+    let actualNodes=0,hasReportedNodes=false;
     let snapshot=[];
     let frame=[];
     const primary = new Map();
@@ -149,10 +149,11 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
       }
       if(closeFailure)return reject(closeFailure);
       resolve({...final,resources:{
-        requestedNodes:nodes,reportedNodes:actualNodes,wallMs:Math.round(performance.now()-startedAt),wallLimitMs,
+        requestedNodes:nodes,reportedNodes:actualNodes,hasReportedNodes,wallMs:Math.round(performance.now()-startedAt),wallLimitMs,
       }});
     });
     function collect(row) {
+      hasReportedNodes=true;
       actualNodes=Math.max(actualNodes,row.nodes);
       if(row.rank===1) {
         const firstMove=row.pv[0];
@@ -229,7 +230,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
               freshProcess:!batchResults.length,...(batchResults.length?{resetBeforeSearch:'ucinewgame/isready'}:{}) },
           };
           if(batch){
-            batchResults.push({...final,resources:{requestedNodes:nodes,reportedNodes:actualNodes,
+            batchResults.push({...final,resources:{requestedNodes:nodes,reportedNodes:actualNodes,hasReportedNodes,
               wallMs:Math.round(performance.now()-searchStartedAt),wallLimitMs}});
             const next=nextSearch(batchResults.at(-1));
             if(next){
@@ -239,7 +240,7 @@ function runEngine({ executable, position, nodes, multiPv, rootMove, signal, dea
               // ucinewgame clears hash/search state (not a warmed TT).
               clearTimeout(timer);
               position=next.position;rootMove=next.rootMove;
-              snapshot=[];frame=[];primary.clear();exactPrimary.clear();actualNodes=0;final=null;
+              snapshot=[];frame=[];primary.clear();exactPrimary.clear();actualNodes=0;hasReportedNodes=false;final=null;
               throwIfAborted(signal);
               searchStartedAt=performance.now();
               wallLimitMs=Math.min(ENGINE_PROCESS_WALL_LIMIT_MS,Math.floor(deadline-searchStartedAt));

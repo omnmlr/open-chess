@@ -19,7 +19,7 @@ async function open(t,opts){
   t.after(async()=>{await client.close();await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});});
   return (name,args)=>client.callTool({name,arguments:args});
 }
-async function fixture(t,{stall=false}={}){
+async function fixture(t,{stall=false,noInfo=false,zeroNodes=false}={}){
   const dir=await mkdtemp(join(tmpdir(),'openchess-profile-fixture-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const path=join(dir,'fixture');
   await writeFile(path,`#!${process.execPath}
@@ -32,7 +32,7 @@ rl.on('line',cmd=>{
   if(cmd.startsWith('go nodes ')){
     const nodes=Number(cmd.split(' ')[2]),depth=${stall}?123:nodes<8000?6:9;
     if(![4000,6000,20000].includes(nodes))process.exit(42);
-    for(let i=0;i<multiPv;i++)console.log('info depth '+depth+' multipv '+(i+1)+' score cp '+(20-i)+' nodes '+nodes+' pv '+['e2e4 e7e5','d2d4 d7d5','g1f3 g8f6'][i]);
+    if(!${noInfo})for(let i=0;i<multiPv;i++)console.log('info depth '+depth+' multipv '+(i+1)+' score cp '+(20-i)+' nodes '+(${zeroNodes}?0:nodes)+' pv '+['e2e4 e7e5','d2d4 d7d5','g1f3 g8f6'][i]);
     if(!${stall})console.log('bestmove e2e4');
   }
   if(cmd==='quit')rl.close();
@@ -83,6 +83,26 @@ test('separate deep cap preserves default budget, rejects invalid operator setti
   assert.ok(!career.isError,career.content[0].text);
   assert.equal(career.structuredContent.attribution.label,'Analyzed with OpenChess');
 });
+test('actual HTTP MCP distinguishes no UCI node/line observation from an explicit reported zero',
+  {skip:process.platform==='win32'},async t=>{
+    const quiet=await open(t,{enginePath:await fixture(t,{noInfo:true})});
+    const response=await quiet('analyze_deep_position',args);
+    assert.equal(response.isError,undefined);
+    const r=response.structuredContent,p=r.searchProfile;
+    assert.equal(p.hasReportedNodes,false);assert.equal(p.reportedNodes,null);
+    assert.equal(r.resources.reportedNodes,0); // legacy counter, not evidence of an observed zero
+    assert.equal(p.configuredMultiPv,3);assert.equal(p.verifiedRankedAlternatives,0);
+    assert.deepEqual(r.alternatives,[]);assert.equal(r.actualBestMove.san,'e4');
+    assert.equal(r.actualBestMove.evidence,null);assert.equal(r.attribution,undefined);
+    assert.match(response.content[0].text,/actual engine reported unknown nodes/);
+    assert.match(response.content[0].text,/MultiPV configured for 3; 0 verified ranked alternatives/);
+    assert.doesNotMatch(response.content[0].text,/3 alternatives searched/);
+
+    const zero=await open(t,{enginePath:await fixture(t,{zeroNodes:true})});
+    const z=(await zero('analyze_deep_position',args)).structuredContent.searchProfile;
+    assert.equal(z.hasReportedNodes,true);assert.equal(z.reportedNodes,0);
+    assert.equal(z.configuredMultiPv,3);assert.equal(z.verifiedRankedAlternatives,3);
+  });
 test('actual HTTP MCP returns a typed engine deadline without certifying unfinished UCI output',
   {skip:process.platform==='win32',timeout:15000},async t=>{
     const path=await fixture(t,{stall:true});
