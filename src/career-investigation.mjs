@@ -11,7 +11,7 @@ import {wilson95} from './evidence-model.mjs';
 import {INVESTIGATION_FOCI,INVESTIGATION_GROUPS,INVESTIGATION_SORTS} from './career-tool-contract.mjs';
 import {playedExchangeFact} from './career-pattern-facts.mjs';
 import {identifyOpening,findOpenings} from './openings.mjs';
-import {DEFAULT_POSITION} from 'chess.js';
+import {Chess,DEFAULT_POSITION} from 'chess.js';
 import {collectPatternCounts,COMPARABLE_DECISION,PRACTICAL_LOSS,FAVORABLE_ROOT,FAVORABLE_LOST_ON_MOVE,SERIOUS_ERROR} from './career-pattern-summary.mjs';
 import {lichessPositionUrl} from './premium-game-review.mjs';
 import {terminalFlagBand,flagSummary,longThinkContext} from './career-coaching-evidence.mjs';
@@ -222,9 +222,12 @@ function measurements(db,selectedCte,params,settings,visibleGids){
       }catch{}
     }
     const rawLong=settings.focus==='clock'?run("SELECT "+examplesQuery+base+" AND e.final=0 AND c.elapsed IS NOT NULL ORDER BY c.elapsed DESC,e.gkey,e.ply LIMIT 3",allArgs):[];
-    const longThinkExamples=examplesFrom(rawLong).map((example,i)=>{
+    const longThinkExamples=examplesFrom(rawLong).map(example=>{
       const r=rawLong.find(x=>x.gkey===example.gameId&&x.ply===example.ply);if(!r)return null;
-      const context=longThinkContext({bestCp:r.best_cp,bestMate:r.best_mate,playedCp:r.played_cp,playedMate:r.played_mate,expectedScoreLoss:r.expected_loss,cpLoss:r.cp_loss,bestUci:r.best_uci,playedUci:example.reviewEvidence.playedUci});
+      // Count on the exact pre-move board, only for bounded displayed examples.
+      // The same decision rule applies as in the direct career report.
+      const legalMoves=new Chess(example.positionFen).moves().length;
+      const context=longThinkContext({legalMoves,bestCp:r.best_cp,bestMate:r.best_mate,playedCp:r.played_cp,playedMate:r.played_mate,expectedScoreLoss:r.expected_loss,cpLoss:r.cp_loss,bestUci:r.best_uci,playedUci:example.reviewEvidence.playedUci});
       const {practice,...rest}=example;
       return {...rest,kind:'long-observed-move',elapsedSeconds:r.elapsed,context};
     }).filter(Boolean);
