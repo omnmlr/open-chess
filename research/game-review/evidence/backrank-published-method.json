@@ -1,0 +1,349 @@
+{
+  "ledgerSHA256": "55db8ea53b92c003f43fe48f38341e22d5ce738004f4cd39756f7626b1583fd1",
+  "games": 35,
+  "scope": "paired exact centipawn receipts; no official labels or score comparisons",
+  "winChartAxis": {
+    "y0": 714,
+    "y100": 150,
+    "xAt0": 735,
+    "pixelsPerPawn": 87.5,
+    "approxReadErrorPp": 0.9,
+    "anchorsCPandY": [
+      [
+        -600,
+        600
+      ],
+      [
+        -400,
+        553
+      ],
+      [
+        -200,
+        495
+      ],
+      [
+        0,
+        431
+      ],
+      [
+        100,
+        398
+      ],
+      [
+        200,
+        367
+      ],
+      [
+        400,
+        309
+      ],
+      [
+        500,
+        285
+      ],
+      [
+        600,
+        262
+      ]
+    ]
+  },
+  "moveChartAxis": {
+    "y0": 714,
+    "y100": 150,
+    "xAt0": 123,
+    "pixelsPerLossPoint": 34.45,
+    "approxReadErrorPp": 0.9,
+    "anchorsLossAndY": [
+      [
+        0,
+        150
+      ],
+      [
+        2,
+        272
+      ],
+      [
+        5,
+        405
+      ],
+      [
+        9,
+        530
+      ],
+      [
+        10,
+        555
+      ],
+      [
+        15,
+        636
+      ],
+      [
+        20,
+        687
+      ],
+      [
+        22,
+        701
+      ],
+      [
+        25,
+        714
+      ]
+    ]
+  },
+  "fit": {
+    "winLogistic": {
+      "kPerCp": 0.00231,
+      "chartRmse": 0.183897
+    },
+    "winSoftsign": {
+      "scaleCp": 822,
+      "chartRmse": 0.375376
+    },
+    "gradeShiftedExponential": {
+      "kPerLossPoint": 0.11,
+      "offset": 7.0,
+      "chartRmse": 0.253917
+    },
+    "gradeClippedPowerComparator": {
+      "power": 2.76,
+      "cutoffLossPoints": 27.0,
+      "chartRmse": 1.762584
+    },
+    "gradeLinearInterpolation": {
+      "note": "fits knots by construction; no out-of-plot validation"
+    }
+  },
+  "matchedDecisions": 1650,
+  "matchedMoveBaselineWDLVsSourceLoss": {
+    "n": 1650,
+    "pearson": 0.816827,
+    "signedError": 2.995983,
+    "mae": 5.785665,
+    "within3": 0.675758
+  },
+  "pairedGameSideApproximationMinusOpenChess": {
+    "byPool": {
+      "blitz": {
+        "plotLogisticShifted_floor5_power025": {
+          "n": 36,
+          "pearson": 0.828712,
+          "signedError": -10.342516,
+          "mae": 10.3649,
+          "within3": 0.083333
+        },
+        "plotSoftsignLinear_floor10_power050": {
+          "n": 36,
+          "pearson": 0.829832,
+          "signedError": -7.113974,
+          "mae": 7.303529,
+          "within3": 0.194444
+        }
+      },
+      "combined": {
+        "plotLogisticShifted_floor5_power025": {
+          "n": 70,
+          "pearson": 0.789391,
+          "signedError": -10.481286,
+          "mae": 10.729863,
+          "within3": 0.1
+        },
+        "plotSoftsignLinear_floor10_power050": {
+          "n": 70,
+          "pearson": 0.758189,
+          "signedError": -6.90046,
+          "mae": 7.849298,
+          "within3": 0.171429
+        }
+      },
+      "rapid": {
+        "plotLogisticShifted_floor5_power025": {
+          "n": 34,
+          "pearson": 0.746305,
+          "signedError": -10.628219,
+          "mae": 11.116294,
+          "within3": 0.117647
+        },
+        "plotSoftsignLinear_floor10_power050": {
+          "n": 34,
+          "pearson": 0.683966,
+          "signedError": -6.674386,
+          "mae": 8.427171,
+          "within3": 0.147059
+        }
+      }
+    }
+  },
+  "perMoveVsLichessStyle": [
+    {
+      "model": "plotLogisticShifted_floor5_power025",
+      "winChanceLoss": {
+        "n": 1650,
+        "pearson": 0.913307,
+        "signedError": -1.331622,
+        "mae": 2.164378,
+        "within3": 0.786061
+      },
+      "moveAccuracy": {
+        "n": 1650,
+        "pearson": 0.849234,
+        "signedError": -7.542908,
+        "mae": 11.112415,
+        "within3": 0.384242
+      }
+    },
+    {
+      "model": "plotSoftsignLinear_floor10_power050",
+      "winChanceLoss": {
+        "n": 1650,
+        "pearson": 0.91861,
+        "signedError": -1.355436,
+        "mae": 2.125426,
+        "within3": 0.797576
+      },
+      "moveAccuracy": {
+        "n": 1650,
+        "pearson": 0.856144,
+        "signedError": -7.292924,
+        "mae": 10.857901,
+        "within3": 0.384848
+      }
+    }
+  ],
+  "gameSideScoresVsLichessStyle": {
+    "byPool": {
+      "blitz": {
+        "OpenChessRMS": {
+          "n": 36,
+          "pearson": 0.828518,
+          "signedError": 6.994713,
+          "mae": 7.873944,
+          "within3": 0.333333
+        },
+        "plotLogisticShifted_floor5_power025": {
+          "n": 36,
+          "pearson": 0.748836,
+          "signedError": -3.347803,
+          "mae": 8.079194,
+          "within3": 0.222222
+        },
+        "plotSoftsignLinear_floor10_power050": {
+          "n": 36,
+          "pearson": 0.704064,
+          "signedError": -0.119261,
+          "mae": 7.547464,
+          "within3": 0.25
+        }
+      },
+      "combined": {
+        "OpenChessRMS": {
+          "n": 70,
+          "pearson": 0.885784,
+          "signedError": 7.404226,
+          "mae": 8.086354,
+          "within3": 0.328571
+        },
+        "plotLogisticShifted_floor5_power025": {
+          "n": 70,
+          "pearson": 0.762189,
+          "signedError": -3.07706,
+          "mae": 8.313794,
+          "within3": 0.185714
+        },
+        "plotSoftsignLinear_floor10_power050": {
+          "n": 70,
+          "pearson": 0.709747,
+          "signedError": 0.503766,
+          "mae": 7.928971,
+          "within3": 0.242857
+        }
+      },
+      "rapid": {
+        "OpenChessRMS": {
+          "n": 34,
+          "pearson": 0.93582,
+          "signedError": 7.837828,
+          "mae": 8.311259,
+          "within3": 0.323529
+        },
+        "plotLogisticShifted_floor5_power025": {
+          "n": 34,
+          "pearson": 0.768489,
+          "signedError": -2.790391,
+          "mae": 8.562195,
+          "within3": 0.147059
+        },
+        "plotSoftsignLinear_floor10_power050": {
+          "n": 34,
+          "pearson": 0.70864,
+          "signedError": 1.163443,
+          "mae": 8.332919,
+          "within3": 0.235294
+        }
+      }
+    }
+  },
+  "sourceGlyphAudit": {
+    "basis": "frozen overlapping annotated/eligible decisions; explicit old Lichess error glyphs only for conditional precision; unlabeled is not known negative; no published Backrank category model",
+    "explicitGlyphs": 427,
+    "unlabeled": 1315,
+    "OpenChessOnly": [
+      {
+        "glyph": "inaccuracy",
+        "sourceSupport": 124,
+        "localSupportRestrictedToExplicitGlyphs": 21,
+        "localPrecisionConditionalOnExplicitGlyph": 0.666667,
+        "localRecallAgainstSourceGlyph": 0.112903
+      },
+      {
+        "glyph": "mistake",
+        "sourceSupport": 201,
+        "localSupportRestrictedToExplicitGlyphs": 45,
+        "localPrecisionConditionalOnExplicitGlyph": 0.288889,
+        "localRecallAgainstSourceGlyph": 0.064677
+      },
+      {
+        "glyph": "blunder",
+        "sourceSupport": 102,
+        "localSupportRestrictedToExplicitGlyphs": 204,
+        "localPrecisionConditionalOnExplicitGlyph": 0.318627,
+        "localRecallAgainstSourceGlyph": 0.637255
+      }
+    ],
+    "sourceGlyphVsOpenChessCategory": {
+      "blunder": {
+        "blunder": 65,
+        "excellent": 28,
+        "inaccuracy": 3,
+        "best": 1,
+        "mistake": 3,
+        "good": 2
+      },
+      "inaccuracy": {
+        "blunder": 37,
+        "good": 16,
+        "mistake": 29,
+        "excellent": 22,
+        "inaccuracy": 14,
+        "best": 6
+      },
+      "mistake": {
+        "blunder": 102,
+        "good": 9,
+        "excellent": 63,
+        "best": 10,
+        "mistake": 13,
+        "inaccuracy": 4
+      },
+      "unlabeled": {
+        "best": 730,
+        "excellent": 390,
+        "good": 95,
+        "mistake": 25,
+        "blunder": 29,
+        "inaccuracy": 46
+      }
+    }
+  }
+}
