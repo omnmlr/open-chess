@@ -1,0 +1,382 @@
+{
+  "upstream": "626872da98c2c74a1eae1f6126dea0be60d91b44",
+  "authored": {
+    "scope": "Synthetic score controls with legally replayed positions; no engine or platform labels",
+    "total": 16,
+    "upstreamAssigned": 15,
+    "bothAssigned": 13,
+    "agree": 7,
+    "rows": [
+      {
+        "id": "preferred-root",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "best",
+          "status": "classified",
+          "loss": 0
+        },
+        "wintr": {
+          "raw": "best",
+          "loss": 0,
+          "normalized": "best"
+        }
+      },
+      {
+        "id": "ordinary-small-slip",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "good",
+          "status": "classified",
+          "loss": 0.04
+        },
+        "wintr": {
+          "raw": "okay",
+          "loss": 0.050201,
+          "normalized": "good"
+        }
+      },
+      {
+        "id": "ordinary-moderate-slip",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "mistake",
+          "status": "classified",
+          "loss": 0.13
+        },
+        "wintr": {
+          "raw": "inaccuracy",
+          "loss": 0.091026,
+          "normalized": "inaccuracy"
+        }
+      },
+      {
+        "id": "ordinary-big-drop",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "blunder",
+          "status": "classified",
+          "loss": 0.6
+        },
+        "wintr": {
+          "raw": "blunder",
+          "loss": 0.385797,
+          "normalized": "blunder"
+        }
+      },
+      {
+        "id": "same-drop-without-prior-context",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "blunder",
+          "status": "classified",
+          "loss": 0.505
+        },
+        "wintr": {
+          "raw": "blunder",
+          "loss": 0.336095,
+          "normalized": "blunder"
+        }
+      },
+      {
+        "id": "same-drop-with-prior-opponent-error",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "blunder",
+          "status": "classified",
+          "loss": 0.505
+        },
+        "wintr": {
+          "raw": "miss",
+          "loss": 0.336095,
+          "normalized": "miss"
+        }
+      },
+      {
+        "id": "repeated-losing-a",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "good",
+          "status": "classified",
+          "loss": 0.047
+        },
+        "wintr": {
+          "raw": "mistake",
+          "loss": 0.110232,
+          "normalized": "mistake"
+        }
+      },
+      {
+        "id": "repeated-losing-b",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "excellent",
+          "status": "classified",
+          "loss": 0.005
+        },
+        "wintr": {
+          "raw": "excellent",
+          "loss": 0.026827,
+          "normalized": "excellent"
+        }
+      },
+      {
+        "id": "missed-immediate-mate",
+        "legalMoves": 30,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "miss",
+          "status": "classified",
+          "loss": 0.48
+        },
+        "wintr": {
+          "raw": "blunder",
+          "loss": 0.472412,
+          "normalized": "blunder"
+        }
+      },
+      {
+        "id": "missed-immediate-mate-with-prior",
+        "legalMoves": 30,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "miss",
+          "status": "classified",
+          "loss": 0.48
+        },
+        "wintr": {
+          "raw": "miss",
+          "loss": 0.472412,
+          "normalized": "miss"
+        }
+      },
+      {
+        "id": "preserved-but-delayed-mate",
+        "legalMoves": 30,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "excellent",
+          "status": "classified",
+          "loss": 0
+        },
+        "wintr": {
+          "raw": "excellent",
+          "loss": 0,
+          "normalized": "excellent"
+        }
+      },
+      {
+        "id": "actual-mate-no-reply",
+        "legalMoves": 30,
+        "legalReplies": 0,
+        "openChess": {
+          "classification": "best",
+          "status": "classified",
+          "loss": 0
+        },
+        "wintr": {
+          "raw": null,
+          "reason": "insufficient engine lines provided.",
+          "loss": 0,
+          "normalized": null
+        }
+      },
+      {
+        "id": "mover-only-legal",
+        "legalMoves": 1,
+        "legalReplies": 42,
+        "openChess": {
+          "classification": "forced",
+          "status": "one-legal-move",
+          "loss": null
+        },
+        "wintr": {
+          "raw": "best",
+          "loss": 0,
+          "normalized": "best"
+        }
+      },
+      {
+        "id": "opponent-only-legal",
+        "legalMoves": 44,
+        "legalReplies": 1,
+        "openChess": {
+          "classification": "best",
+          "status": "classified",
+          "loss": 0
+        },
+        "wintr": {
+          "raw": "forced",
+          "loss": 0,
+          "normalized": "forced"
+        }
+      },
+      {
+        "id": "missing-WDL",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "unclassified",
+          "status": "missing-exact-wdl",
+          "loss": null
+        },
+        "wintr": {
+          "raw": "okay",
+          "loss": 0.050201,
+          "normalized": "good"
+        }
+      },
+      {
+        "id": "bounded-line",
+        "legalMoves": 20,
+        "legalReplies": 20,
+        "openChess": {
+          "classification": "unclassified",
+          "status": "unresolved-search",
+          "loss": null
+        },
+        "wintr": {
+          "raw": "blunder",
+          "loss": 0.385797,
+          "normalized": "blunder"
+        }
+      }
+    ]
+  },
+  "native": {
+    "scope": "Frozen Stockfish 19 same-root exact numeric evidence only; Wintr WPL conversion/bands, not the full stateful classifier",
+    "ledgerSha256": "55db8ea53b92c003f43fe48f38341e22d5ce738004f4cd39756f7626b1583fd1",
+    "nativeEngineSha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+    "games": 35,
+    "recordedPlies": 2005,
+    "all": {
+      "n": 1780,
+      "agree": 1072,
+      "meanWintrMinusOpenChess": -0.027143,
+      "meanAbsoluteLossGap": 0.048609,
+      "classifications": {
+        "best → best": 769,
+        "blunder → blunder": 86,
+        "blunder → good": 22,
+        "blunder → inaccuracy": 36,
+        "blunder → mistake": 89,
+        "excellent → best": 211,
+        "excellent → blunder": 17,
+        "excellent → excellent": 168,
+        "excellent → good": 56,
+        "excellent → inaccuracy": 34,
+        "excellent → mistake": 33,
+        "good → best": 8,
+        "good → blunder": 3,
+        "good → excellent": 69,
+        "good → good": 35,
+        "good → inaccuracy": 5,
+        "good → mistake": 2,
+        "inaccuracy → best": 1,
+        "inaccuracy → blunder": 1,
+        "inaccuracy → excellent": 26,
+        "inaccuracy → good": 33,
+        "inaccuracy → inaccuracy": 6,
+        "mistake → blunder": 2,
+        "mistake → excellent": 13,
+        "mistake → good": 33,
+        "mistake → inaccuracy": 14,
+        "mistake → mistake": 8
+      }
+    },
+    "byType": {
+      "cp→cp": {
+        "n": 1705,
+        "agree": 1031,
+        "meanWintrMinusOpenChess": -0.029278,
+        "meanAbsoluteLossGap": 0.049618,
+        "classifications": {
+          "best → best": 735,
+          "blunder → blunder": 84,
+          "blunder → good": 22,
+          "blunder → inaccuracy": 36,
+          "blunder → mistake": 89,
+          "excellent → best": 187,
+          "excellent → blunder": 13,
+          "excellent → excellent": 163,
+          "excellent → good": 52,
+          "excellent → inaccuracy": 33,
+          "excellent → mistake": 32,
+          "good → best": 8,
+          "good → blunder": 3,
+          "good → excellent": 69,
+          "good → good": 35,
+          "good → inaccuracy": 5,
+          "good → mistake": 2,
+          "inaccuracy → best": 1,
+          "inaccuracy → blunder": 1,
+          "inaccuracy → excellent": 26,
+          "inaccuracy → good": 33,
+          "inaccuracy → inaccuracy": 6,
+          "mistake → blunder": 2,
+          "mistake → excellent": 13,
+          "mistake → good": 33,
+          "mistake → inaccuracy": 14,
+          "mistake → mistake": 8
+        }
+      },
+      "cp→mate": {
+        "n": 19,
+        "agree": 6,
+        "meanWintrMinusOpenChess": 0.080465,
+        "meanAbsoluteLossGap": 0.097297,
+        "classifications": {
+          "blunder → blunder": 2,
+          "excellent → best": 4,
+          "excellent → blunder": 4,
+          "excellent → excellent": 4,
+          "excellent → good": 3,
+          "excellent → inaccuracy": 1,
+          "excellent → mistake": 1
+        }
+      },
+      "mate→cp": {
+        "n": 5,
+        "agree": 1,
+        "meanWintrMinusOpenChess": 0.015409,
+        "meanAbsoluteLossGap": 0.015409,
+        "classifications": {
+          "excellent → best": 3,
+          "excellent → excellent": 1,
+          "excellent → good": 1
+        }
+      },
+      "mate→mate": {
+        "n": 51,
+        "agree": 34,
+        "meanWintrMinusOpenChess": 0,
+        "meanAbsoluteLossGap": 0,
+        "classifications": {
+          "best → best": 34,
+          "excellent → best": 17
+        }
+      }
+    },
+    "bestCpAtMostMinus400": {
+      "n": 197,
+      "agree": 135,
+      "meanWintrMinusOpenChess": 0.012215,
+      "meanAbsoluteLossGap": 0.012215,
+      "classifications": {
+        "best → best": 98,
+        "excellent → best": 40,
+        "excellent → excellent": 37,
+        "excellent → good": 15,
+        "excellent → inaccuracy": 5,
+        "excellent → mistake": 2
+      }
+    }
+  }
+}
