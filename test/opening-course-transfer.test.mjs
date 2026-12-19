@@ -50,6 +50,10 @@ test('no hints, early reveal, or scoring invalid moves; first legal copied move 
   assert.equal(move(m,p,'d3f5').view.feedback.code,'wrong-side');
   assert.equal(move(m,p,'a7a4').view.feedback.code,'illegal-move');
   assert.equal(move(m,p,'...Bg4').view.feedback.code,'move-format');
+  const extraSuffix=move(m,p,'c8g4q').view;
+  assert.equal(extraSuffix.feedback.code,'illegal-move');
+  assert.equal(extraSuffix.revision,0);
+  assert.equal(extraSuffix.evidence,undefined);
   const copied=move(m,p,'c8f5').view;
   assert.equal(copied.feedback.code,'target-not-observed');
   assert.equal(copied.evidence.demonstratedTargetMove,false);

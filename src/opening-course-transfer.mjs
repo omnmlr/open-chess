@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { toUci } from './rules.mjs';
+import { pushUci, toUci } from './rules.mjs';
 
 const PREFIX=['e2e4','c7c6','d2d4','d7d5','e4d5','c6d5','g1f3','b8c6','f1d3'];
 const TARGET='c8g4';
@@ -10,9 +10,7 @@ const notes={
   c8e6:'This develops the bishop, but it occupies e6 and postpones the e-pawn plan.',
   c8d7:'Bd7 is legal development. It does not demonstrate the active bishop placement this exercise observes.',
 };
-function play(board,uci){
-  return board.move({from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length===5?{promotion:uci[4]}:{})});
-}
+const play=pushUci;
 function position(){const b=new Chess();for(const uci of PREFIX)play(b,uci);return b;}
 function line(first,sequence){
   const b=position();
