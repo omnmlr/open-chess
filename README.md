@@ -55,7 +55,8 @@ learn together and shape friendly challenges and tournaments.
 
 ### Connector configuration
 
-Preview access is by invitation.
+The public connector is free and has shared capacity. Account eligibility
+depends on your assistant. Use it for completed games and offline study.
 
 ```text
 https://openchess.omnmlr.me/mcp
@@ -106,6 +107,10 @@ anonymous use.
 
 ## Try asking
 
+> Use my recent completed rapid games. Were my time losses still competitive?
+> Show one exact position, one decision I handled well, and one thing to try
+> in my next game. Tell me if the evidence is too thin.
+
 > I've never played chess before. Teach me the basics, one move at a time.
 
 > Review this completed game. What were my biggest mistakes, and how could I have played better?
@@ -128,7 +133,11 @@ It covers hosted setup, how to verify real tools, what to do if a connection
 fails, and how to use chess evidence without overwhelming the conversation.
 Machine-readable entry point: [llms.txt](llms.txt).
 
-A copyable setup request:
+Connecting sends tool arguments to the hosted service. For a local-only
+review, use the [local setup](INSTALL.md#install-locally) on your own device
+and keep private games out of hosted chat.
+
+For a hosted connection, try this request.
 
 > Help me connect OpenChess from https://github.com/omnmlr/open-chess.
 > Read its assistant guide and choose the shortest setup path for this app.
@@ -137,6 +146,7 @@ A copyable setup request:
 ## For developers
 
 - [Install locally or self-host](INSTALL.md) · [Coding-agent setup](docs/compatibility.md)
+- [Release checks and operating limits](docs/public-release.md)
 - [Architecture](docs/architecture.md) · [Engine and analysis](docs/professional-analysis.md)
 - [Career analytics](docs/full-career-history.md) · [Local AI-agent matches](docs/play.md) · [Benchmark and tournament tools](docs/paired-benchmark.md)
 - [Contribute](CONTRIBUTING.md) · [Development workflow](AGENTS.md)

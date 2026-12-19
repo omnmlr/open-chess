@@ -10,19 +10,16 @@ may determine whether you can add one.
 
 ## Connect from a hosted chat
 
-Preview access is by invitation. Use the address below only when the
-maintainer has authorized you to test.
+Use this public address for completed games and permitted offline study.
 
 ```text
 https://openchess.omnmlr.me/mcp
 ```
 
-Use the full HTTPS address including `/mcp`. The anonymous pilot requires **no
-OpenChess authentication**; if asked, select `No authentication` or `No sign-in`
-rather than inventing credentials. A verified stable domain and separate public
-release approval are still required before wider distribution. An HTTPS IP
-certificate passed normal validation from its own AWS host; not every client
-or network accepts it. Do not switch to HTTP or bypass certificate validation.
+Include `/mcp`. Choose **No authentication** or **No sign-in** when offered.
+The public connector uses HTTPS and needs no OpenChess credentials. Keep
+certificate checks enabled. A custom connector requires a compatible host
+account. Directory listings and availability vary.
 
 Choose the assistant you actually use:
 
@@ -49,7 +46,7 @@ regions. Anthropic's connection service requires public HTTPS on port 443.
 1. Open [ChatGPT Plugins](https://chatgpt.com/plugins) in your browser.
 2. If available, click **+**, choose **Add custom MCP server**, set the name
    **OpenChess** and enter the full HTTPS server address for the connection.
-3. Choose **No authentication** for the anonymous pilot. Review the connection
+3. Choose **No authentication** for the anonymous service. Review the connection
    warning yourself, then create the plugin and check the discovered tools.
 4. Install or select the resulting OpenChess plugin in a new chat (the
    `@` menu may appear). [Verify the engine](#verify-with-stockfish).
@@ -113,7 +110,7 @@ After adding and enabling the connector in the same account and chat, ask:
 
 Check that the chat actually invoked a suitable OpenChess analysis tool,
 returned a legal mate in one (for example, `Qh5#`), and identified Stockfish
-in its evidence. The current pilot tool is `analyze_offline_position`.
+in its evidence. The hosted tool is `analyze_offline_position`.
 Correct-looking chat text without a tool call does not verify setup. A successful
 tool call and successful interactive board rendering are different tests.
 If you want, ask for a board afterward, or continue chatting by text.
@@ -125,17 +122,18 @@ If you want, ask for a board afterward, or continue chatting by text.
 | No custom connection option | Confirm the intended account and web settings. Check the official eligibility source above. OpenChess cannot enable features on your assistant account. |
 | The settings page redirects to the app | Try the mobile browser workaround above. |
 | Server unreachable, could not scan tools, or HTTPS error | Check the precise endpoint, including `/mcp`, and normal HTTPS validation. Keep the actual error message; ask the OpenChess maintainer to check the operator-side endpoint and your client requirements. Do not relax security or use an unverified alternate URL. |
-| Login, OAuth or API key required | This differs from anonymous pilot configuration. Check the documented endpoint, stop if no anonymous option is possible, and report the blocker. Never paste a real secret into a chat. |
+| Login, OAuth or API key required | This differs from anonymous service configuration. Check the documented endpoint, stop if no anonymous option is possible, and report the blocker. Never paste a real secret into a chat. |
 | Connected but engine not called | Check that OpenChess is enabled in this conversation; explicitly request its tool using the smoke test. |
 | Text works, board or chart absent | Continue with text evidence or supported host-native rendering. The chess engine does not depend on custom UI. |
 | Old tools after an authorized upgrade | Follow the host's own refresh/discovery flow if available. Avoid removing connectors or changing settings without the user's approval. |
+| Busy or rate limited | Wait for the indicated interval. Check the existing job token if one was issued. A queued exact game can wait up to two minutes for an archive checkpoint. Request a smaller recent sample for coaching or use a completed PGN you have permission to share. |
 | Import/analysis still in progress | Ask the assistant to check the same job and report measured coverage. Don't create overlapping imports or invent a completed result. |
 
 A failed connection is not reason to buy a subscription or install a local
 runtime on a phone. If the hosted route is unavailable, an eligible remote
 assistant remains a possible option; the local route is for people choosing it.
 
-**Privacy:** The hosted pilot receives only what its tools are given, including
+**Privacy:** The hosted service receives only what its tools are given, including
 positions, completed games or explicitly selected public handles. A requested
 full-career archive is a bounded stored dataset with seven-day inactivity
 expiry and a private continuation for deletion. Basic anonymous analysis saves

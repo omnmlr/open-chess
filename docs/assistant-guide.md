@@ -338,7 +338,7 @@ and named-host qualification.
 
 ## 4. Natural-language workflows
 
-The following tool identifiers are examples from the pilot; always inspect
+The following tool identifiers are examples from the hosted service; always inspect
 the live catalog first. New releases can add more specialized evidence or
 rendering operations. Prefer them where advertised and appropriate.
 
@@ -620,7 +620,7 @@ the workflow rather than a fixed recommendation catalogue.
   private PGN, profile, or other private information to hosted services;
   explain the audience and the limited archive/retention behavior.
   Anonymous public history is opt-in and has bounded storage, not a
-  verified identity. Hosted private accounts remain disabled in the pilot.
+  verified identity. Hosted private accounts remain disabled on the public endpoint.
 - A signed/opaque lesson or archive continuation is private. Carry it
   forward only for the same authorized task, not in prose, logs, share cards
   or public issues. Honor the user's stop, cancel and deletion requests.
@@ -679,3 +679,18 @@ aggression or skill score derived from choice frequencies.
   timeouts. Local reference controls are not distinct AI models. A short
   selected position or tiny unpaired test is not a meaningful ranking.
   Do not invent hosted inference access or buy API credits.
+
+## Using a sampled coaching example
+
+A history analysis can return `overall.engine.reviewPoints` with the board
+before the move, the recorded reply, timing and a prompt. The sample includes
+a neutral decision when space allows, long thinks and decisions selected
+retrospectively for a forcing reply. It cannot estimate a player's general
+mistake rate. Lead with the question the player asked and one concrete example.
+Credit a sound decision. For a quiz, hide the recorded move, reply and analysis
+link until the learner tries. For review, use the exact board link and mention
+that opening it shares the position with Lichess. Return to the original game
+when repetition matters. Check the strongest defense to competing moves with
+the same root before calling a move necessary. Explain when a difference has
+little practical effect. Never assume a player of a particular rating should
+have seen a tactic.

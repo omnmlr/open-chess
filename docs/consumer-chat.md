@@ -1,6 +1,6 @@
 # OpenChess in consumer chat: implementation and release gates
 
-The limited anonymous preview runs the final candidate, with Stockfish, chess
+The [public service](public-release.md) offers Stockfish, chess
 replay, opt-in guided learning, resumable public career synchronization and
 progressive measured analysis through an isolated helper. It does not mount
 a private account database. A separately protected account service is not
@@ -44,8 +44,7 @@ Default server binds **only** `127.0.0.1:8787`; existing
 `node bin/openchess.mjs mcp` continues to use stdio. The optional
 `OPENCHESS_CONSUMER_ORIGIN` declares an operator-approved external HTTPS
 origin behind a correctly configured reverse proxy; it does not open a
-network interface or provision TLS by itself. The existing transport pilot runs the final candidate; it remains limited
-to pre-launch testing and is not an official release.
+network interface or provision TLS by itself. The public deployment uses the permanent hostname in [INSTALL.md](../INSTALL.md).
 
 The service accepts a single bounded JSON request, no compressed request or
 origin wildcards, does not trust caller forwarding headers, and limits total
@@ -67,13 +66,11 @@ before bundling one. Maintain explicit upstream and operator references.
 
 ## Infrastructure decision gate
 
-The final candidate was privately staged and promoted on the existing isolated
-AWS HTTPS transport pilot with budget and resource limits verified. A public
-launch remains separate and requires authorization. See [the live pilot qualification](final-refinement-handoff.md#native-hosted-pilot-qualification-18-december-2026). See the
+The public release uses the same bounded AWS host. See [the original pilot qualification](final-refinement-handoff.md#native-hosted-pilot-qualification-18-december-2026). See the
 [isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md),
 [Stockfish capacity runbook](consumer-capacity.md), and
 [existing-domain and Gemini verification guide](../examples/consumer-hosting/gemini-domain-verification.md).
-Use a permanent owned HTTPS hostname before wider distribution or submitting the connector. See [the protocol probe, current plan limits and isolated TLS diagnosis](consumer-connection-qualification.md). OpenAI's
+See [the protocol probe, current plan limits and isolated TLS diagnosis](consumer-connection-qualification.md). OpenAI's
 [review rules](https://developers.openai.com/plugins/deploy/app-review#other-changes)
 require a new plugin and review if the published MCP origin changes. Short-lived
 tunnels are test aids, not publication endpoints. The template and docs make no
@@ -126,7 +123,7 @@ verify the URLs, domain ownership, publisher eligibility, store approval,
 or packaging by itself. ZIP the contents only when an owner-authorized
 submission is ready. Never include local player files, credentials or a
 secret. No public policy, terms, demo or publisher identity has been
-invented for this preview.
+invented for this service.
 
 ### Browser layout evidence, not a consumer client test
 
@@ -215,7 +212,7 @@ spend inference credits, or expose sealed evaluation keys.
    before opening access. Preserve the exact public Host expected by the app,
    never trust a client-supplied forwarded IP as an authentication claim, and
    do not log request or response payloads. There is no public state or
-   cross-user privilege in this preview.
+   cross-user privilege in this service.
 2. Apply OS memory, CPU, process-count and disk caps; disable outbound Internet
    access for the worker. Verify service shutdown, resource use with a
    full-size game and concurrent calls, short retention of any aggregate logs,

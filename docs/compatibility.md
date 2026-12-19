@@ -64,13 +64,10 @@ you explicitly transfer an export or authorize durable storage.
 are different from a plain chat URL. A documented [desktop-only plugin
 route](https://developers.openai.com/plugins/deploy/desktop-only) also supports
 local stdio with the necessary packaging and eligibility. OpenChess provides the local stdio interface and a separately operated,
-[consumer MCP preview](consumer-chat.md) with optional bounded public
-career storage. The final candidate runs on the limited AWS pilot, using a
-trusted short-lived HTTPS IP certificate, not a verified domain or public
-directory listing. It is available for authorized personal testing; hosted
-account access remains disabled. See the
-[deployment and candidate gates](final-refinement-handoff.md); a reachable URL does
-not guarantee consumer-account eligibility. The [private desktop bundle](desktop-plugin.md)
+[public MCP endpoint](consumer-chat.md) with optional bounded public
+career storage. Use the HTTPS hostname in [INSTALL.md](../INSTALL.md).
+Hosted private accounts remain disabled. Custom connectors depend on the
+host's account eligibility. See [release coverage](public-release.md). The [private desktop bundle](desktop-plugin.md)
 starts the actual OpenChess stdio server in an SDK test; installation in
 ChatGPT Desktop, mobile access and public distribution are not qualified.
 

@@ -2,9 +2,9 @@
 
 Published: 17 December 2026
 
-Updated: 18 December 2026 (limited pilot, career synchronization and completed-game analysis)
+Updated: 19 December 2026 (public connector, career synchronization and completed-game analysis)
 
-This policy covers the free, open-source OpenChess toolkit maintained in [omnmlr/open-chess](https://github.com/omnmlr/open-chess) and the OpenChess-operated remote Model Context Protocol (MCP) transport pilot. It does not govern independent installations operated by someone else or the separate services you connect to. The AWS backend has been installed for a limited HTTPS transport pilot; assistant-specific integration, including Google Connected Apps, is not publicly listed. Access and rendering vary by host; a successful connection on one account does not establish availability on another.
+This policy covers the free, open-source OpenChess toolkit maintained in [omnmlr/open-chess](https://github.com/omnmlr/open-chess) and the OpenChess-operated remote Model Context Protocol (MCP) service. It does not govern independent installations operated by someone else or the separate services you connect to. The public connector uses HTTPS. Host directory listings, including Google Connected Apps, are separate. Access and rendering vary by host; a successful connection on one account does not establish availability on another.
 
 ## Using OpenChess locally
 
@@ -12,7 +12,7 @@ The local toolkit can store imported games, study history and settings in a SQLi
 
 To delete your local data, locate your configured OpenChess data directory, close OpenChess, and remove the databases, exports and backups you no longer want to keep. See [Security and privacy](SECURITY.md) before sharing a database or game record.
 
-## What the remote preview processes
+## What the remote service processes
 
 When you invoke an OpenChess tool from a host such as Gemini, the host sends the tool arguments needed for that action. Depending on the tool, these can include a completed game in PGN format, a board position in FEN format, selected or attempted moves, a training game state, an opening query, or a chess diagnostic response. For screenshot-based analysis, the receiving assistant can send a transcribed board (piece rows, orientation, side to move and relevant chess metadata); the OpenChess screenshot-position tool validates those structured arguments, not the original image pixels. The assistant's handling of any uploaded screenshot remains subject to its own policy. PGN headers and comments may contain names, usernames or other personal information. Remove identifying details and share only games you are allowed to share.
 
@@ -20,14 +20,14 @@ OpenChess uses these arguments to validate the chess input, run the local Stockf
 
 ## Storage, hosting and sharing
 
-Basic anonymous position analysis, replay and training process submitted games in memory without saving them to a player database or intentionally logging request bodies. Explicitly requested public career synchronization, when enabled, has separate bounded persistent storage described below. The software supports an optional bounded, up-to-three-minute in-memory position analysis cache; that cache is disabled in this hosted pilot. That optional position cache does not cache submitted PGNs; requested review has the separate bounded handling described below. Training state is supplied back with subsequent tool calls rather than stored as a user profile. OpenChess does not sell submitted data, use it for advertising, or use it to train models.
+Basic anonymous position analysis, replay and training process submitted games in memory without saving them to a player database or intentionally logging request bodies. Explicitly requested public career synchronization, when enabled, has separate bounded persistent storage described below. The software supports an optional bounded, up-to-three-minute in-memory position analysis cache; that cache is disabled in the hosted service. That optional position cache does not cache submitted PGNs; requested review has the separate bounded handling described below. Training state is supplied back with subsequent tool calls rather than stored as a user profile. OpenChess does not sell submitted data, use it for advertising, or use it to train models.
 
-The pilot runs on a dedicated AWS EC2 instance in Stockholm, Sweden (eu-north-1), with encrypted local block storage. The backend binds to loopback and is exposed only through an HTTPS reverse proxy. The pilot uses a publicly trusted short-lived IP certificate; it is not an official assistant-directory release. Network and operations components necessarily process connection metadata, such as IP addresses and timestamps. The reverse proxy does not enable access logs, discards its runtime output, and removes authorization and cookie headers before forwarding requests. The service does not intentionally log request bodies or PGNs. Local service and operating-system journals are configured for up to seven days with a 64 MB persistent size limit (32 MB runtime); that is a retention configuration, not a promise about independent AWS infrastructure or security records. Certificate renewal and administrative audit records may also be retained by the relevant tools and AWS under their own settings. No paid application log shipping is enabled. OpenChess does not operate a hosted private player account database in the transport pilot or collect full chat transcripts. Material changes to these hosting or logging choices will be documented before public operation of the affected feature. See the [technical deployment notes](docs/consumer-chat.md) and [AWS privacy notice](https://aws.amazon.com/privacy/).
+The service runs on a dedicated AWS EC2 instance in Stockholm, Sweden (eu-north-1), with encrypted local block storage. The backend binds to loopback and is exposed only through an HTTPS reverse proxy. The public endpoint uses a trusted certificate for openchess.omnmlr.me. Network and operations components necessarily process connection metadata, such as IP addresses and timestamps. The reverse proxy does not enable access logs, discards its runtime output, and removes authorization and cookie headers before forwarding requests. The service does not intentionally log request bodies or PGNs. Local service and operating-system journals are configured for up to seven days with a 64 MB persistent size limit (32 MB runtime); that is a retention configuration, not a promise about independent AWS infrastructure or security records. Certificate renewal and administrative audit records may also be retained by the relevant tools and AWS under their own settings. No paid application log shipping is enabled. OpenChess does not operate a hosted private player account database in the hosted service or collect full chat transcripts. Material changes to these hosting or logging choices will be documented before public operation of the affected feature. See the [technical deployment notes](docs/consumer-chat.md) and [AWS privacy notice](https://aws.amazon.com/privacy/).
 
-## Optional capabilities in the limited pilot
+## Optional capabilities in the public service
 
 When the service advertises the corresponding tools, anonymous learning and public
-history retrieval are available on the limited pilot. A learning tool may return an
+history retrieval are available on the public service. A learning tool may return an
 encrypted, authenticated continuation that the assistant keeps and sends with
 future lesson actions. It is not an account or proof of identity. It can hold
 bounded learning history, attempts and, for an explicitly requested personal
@@ -41,7 +41,10 @@ The optional public-history helper contacts Lichess or Chess.com's public
 game API with the selected player handle and scope only when requested.
 These providers receive that request under their own policies. The helper
 expires temporary report jobs ten minutes after creation and periodically
-removes expired jobs from memory. Where the user explicitly requests engine enrichment, it also retains a
+removes expired jobs from memory. Cancelling a temporary result discards its
+contents and can leave a minimal cancellation status until the original expiry.
+A queued exact game lookup can wait in memory for up to two minutes before a
+provider request. Where the user explicitly requests engine enrichment, it also retains a
 bounded public-game snapshot in memory for the same job. The snapshot is
 passed only through a private local socket to the main process for legal
 replay and bounded native engine measurement; the public tool returns
@@ -69,7 +72,7 @@ physical storage and backups may retain copies. The hosted archive has a configu
 PGN archives never use provider retrieval and are explicitly erasable; they
 do not expire automatically. The feature is active only when the service advertises the full-history tools; the anonymous position-analysis path does not require a career archive.
 
-### Review and optional visual continuations in the limited pilot
+### Review and optional visual continuations in the public service
 
 When advertised by the service, a requested single public completed-game
 lookup contacts only the chosen provider's documented public API for the
@@ -124,7 +127,7 @@ create a hosted account. Review and graphics are used for the requested
 chess task, not external publication or training.
 
 An additional, separate authenticated account service is in development
-staging. **It is not enabled on the current invitation-only pilot.** If a future
+staging. **It is not enabled on the public service.** If a future
 operator activates it, it uses an explicitly configured identity provider
 and verified issuer/subject and scopes, not a chess username or conversation
 ID. It can store consented player profile/preferences, completed game moves
