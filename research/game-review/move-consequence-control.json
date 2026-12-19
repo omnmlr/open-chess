@@ -1,0 +1,209 @@
+{
+  "scope": "Authored legal boards and hypothetical numeric inputs; expected outcomes pinned before implementation, not provider or engine labels.",
+  "cases": [
+    {
+      "id": "actual-mate",
+      "moves": [
+        "f2f3",
+        "e7e5",
+        "g2g4"
+      ],
+      "played": "d8h4",
+      "best": "d8h4",
+      "score": [
+        1000,
+        1000,
+        700,
+        700
+      ],
+      "expected": "actual-mate",
+      "proof": "checkmate"
+    },
+    {
+      "id": "missed-verified-immediate-win",
+      "moves": [
+        "f2f3",
+        "e7e5",
+        "g2g4"
+      ],
+      "played": "b8c6",
+      "best": "d8h4",
+      "score": [
+        1000,
+        560,
+        700,
+        26
+      ],
+      "expected": "missed-immediate-win",
+      "proof": "legal-mate-in-one"
+    },
+    {
+      "id": "allows-avoidable-immediate-mate",
+      "moves": [
+        "f2f3",
+        "e7e5"
+      ],
+      "played": "g2g4",
+      "best": "g2g3",
+      "score": [
+        520,
+        0,
+        17,
+        -700
+      ],
+      "expected": "avoidable-immediate-mate",
+      "proof": "counterexample-to-unavoidable-mate"
+    },
+    {
+      "id": "only-legal-move",
+      "fen": "rnb1k1nr/2p4p/6p1/pp2ppb1/1B1pP2P/PPKP4/2P1Q1P1/RN3qNR w kq - 0 17",
+      "played": "c3b2",
+      "best": "c3b2",
+      "score": null,
+      "expected": "forced-no-choice",
+      "proof": "one-legal-option"
+    },
+    {
+      "id": "opponent-has-only-one-reply",
+      "fen": "rnb1k1nr/2p4p/6p1/pp1pppb1/1B2P2P/PPKP4/2P1Q1P1/RN3qNR b kq - 1 16",
+      "played": "d5d4",
+      "best": "d5d4",
+      "score": [
+        900,
+        900,
+        500,
+        500
+      ],
+      "expected": "below-study-loss-threshold",
+      "proof": null
+    },
+    {
+      "id": "queen-exposed-no-recapture",
+      "fen": "4k3/8/8/8/3r4/8/3Q4/4K3 w - - 0 1",
+      "played": "d2d3",
+      "best": "d2d4",
+      "score": [
+        900,
+        40,
+        500,
+        -400
+      ],
+      "expected": "large-loss-with-short-material-evidence",
+      "proof": "opponent-capture-survives-all-next-replies"
+    },
+    {
+      "id": "capture-rebutted-by-recapture",
+      "fen": "4k3/8/8/8/3r4/8/3QK3/8 w - - 0 1",
+      "played": "d2d3",
+      "best": "d2d4",
+      "score": [
+        900,
+        40,
+        500,
+        -400
+      ],
+      "expected": "large-loss-cause-unconfirmed",
+      "proof": null
+    },
+    {
+      "id": "same-exposure-already-losing-estimate",
+      "fen": "4k3/8/8/8/3r4/8/3Q4/4K3 w - - 0 1",
+      "played": "d2d3",
+      "best": "d2d4",
+      "score": [
+        85,
+        2,
+        -600,
+        -1100
+      ],
+      "expected": "already-losing-on-engine-model",
+      "proof": null
+    },
+    {
+      "id": "unconfirmed-ordinary-large-loss",
+      "moves": [],
+      "played": "h2h3",
+      "best": "e2e4",
+      "score": [
+        800,
+        240,
+        300,
+        -200
+      ],
+      "expected": "large-loss-cause-unconfirmed",
+      "proof": null
+    },
+    {
+      "id": "same-position-bounded-receipt",
+      "moves": [],
+      "played": "h2h3",
+      "best": "e2e4",
+      "score": [
+        800,
+        240,
+        300,
+        -200
+      ],
+      "bound": true,
+      "expected": "insufficient-engine-evidence",
+      "proof": null
+    },
+    {
+      "id": "nominal-exposure-without-cp-drop",
+      "fen": "4k3/8/8/8/3r4/8/3Q4/4K3 w - - 0 1",
+      "played": "d2d3",
+      "best": "d2d4",
+      "score": [
+        860,
+        830,
+        550,
+        520
+      ],
+      "expected": "below-study-loss-threshold",
+      "proof": null
+    },
+    {
+      "id": "interrupted-material-certificate",
+      "fen": "4k3/8/8/8/3r4/8/3Q4/4K3 w - - 0 1",
+      "played": "d2d3",
+      "best": "d2d4",
+      "score": [
+        900,
+        40,
+        500,
+        -400
+      ],
+      "budget": 1,
+      "expected": "large-loss-cause-unconfirmed",
+      "proof": null
+    },
+    {
+      "id": "promotion-to-automatic-draw",
+      "fen": "7k/P7/5K2/8/8/8/8/8 w - - 0 1",
+      "played": "a7a8n",
+      "best": "a7a8q",
+      "score": null,
+      "expected": "actual-automatic-draw",
+      "proof": "insufficient-material"
+    },
+    {
+      "id": "claimable-fifty-moves-not-auto",
+      "fen": "7k/8/8/8/8/8/6R1/K7 w - - 99 50",
+      "played": "g2f2",
+      "best": "g2f2",
+      "score": null,
+      "expected": "insufficient-engine-evidence",
+      "proof": null
+    },
+    {
+      "id": "immediate-mate-missed-by-stalemate",
+      "fen": "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1",
+      "played": "g5g6",
+      "best": "g5g7",
+      "score": null,
+      "expected": "missed-immediate-win",
+      "proof": "legal-mate-in-one",
+      "lostWin": true
+    }
+  ]
+}
