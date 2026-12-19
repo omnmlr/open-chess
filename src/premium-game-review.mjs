@@ -77,7 +77,7 @@ function unpackGame(data){
   const terminal=replay.terminal(),endFen=replay.board.fen();
   if((terminal==='checkmate'&&result!==(replay.board.turn()==='w'?'0-1':'1-0'))||
     (terminal&&terminal!=='checkmate'&&result!=='1/2-1/2'))throw badPgn();
-  return {startFen,endFen,result,plies,headers:tc?{TimeControl:tc}:{},complete:true};
+  return {startFen,endFen,result,plies,headers:tc?{TimeControl:tc}:{},complete:true,automaticEnd:terminal};
 }
 function parseGame(pgn){
   if(typeof pgn!=='string'||!pgn.trim()||Buffer.byteLength(pgn)>PREMIUM_REVIEW_LIMITS.pgnBytes)throw badPgn();
@@ -93,6 +93,21 @@ function parseGame(pgn){
     if(err instanceof PremiumReviewError)throw err;
     throw badPgn();
   }
+}
+/** Staged, engine-independent ending evidence for an explicitly supplied
+ * completed PGN only. This cannot resolve a job or unlock a continuation. */
+export function inspectCompletedPgnEnding(input){
+  requireAllowed(input);
+  if(Object.getPrototypeOf(input)!==Object.prototype||Object.keys(input).some(key=>!['pgn','permitted'].includes(key)))throw badPgn();
+  const {game}=parseGame(input.pgn);
+  const last=game.plies.at(-1);
+  return {kind:'completed-game-ending-rules-only',recordedResult:game.result,
+    finalPosition:{ply:last.ply,fen:game.endFen},lastPlayedMove:{san:last.san,uci:last.uci},
+    automaticEnd:game.automaticEnd,
+    resultBasis:game.automaticEnd?'automatic-rule-confirmed-in-supplied-replay':'completed-result-recorded-in-pgn; ending cause not established',
+    summary:game.automaticEnd?
+      `Legal replay confirms ${game.automaticEnd.replaceAll('-',' ')}; recorded result ${game.result}. Rules only; no engine evaluation or move grades.`:
+      `The PGN records ${game.result}. Replay verifies the final board, not why the game ended. Rules only; no engine evaluation or move grades.`};
 }
 const gameFingerprint=game=>hash([game.startFen,game.plies.map(m=>m.uci),game.result]);
 
