@@ -1,7 +1,7 @@
 # OpenChess 1.0
 
-Use the [public setup guide](../INSTALL.md) for the anonymous HTTPS connector
-or the optional local installation. Only use OpenChess for completed games
+Check the [setup guide](../INSTALL.md) for current access to the anonymous
+HTTPS connector or the optional local installation. Only use OpenChess for completed games
 and permitted offline study. Host directory listings, private accounts and
 unrestricted simultaneous access are outside this release.
 
@@ -22,6 +22,23 @@ We have no measured learning gains, rating calibration or universal host
 compatibility. Voluntary feedback on [GitHub](https://github.com/omnmlr/open-chess/issues)
 is welcome. Please omit private games, identifying details and job tokens.
 
+## What travels with a report
+
+The hosted connector processes the supplied board or game. For a private
+local review, use the [local runtime](../INSTALL.md#install-locally) and
+keep the PGN on that machine. A public game lookup contacts the chosen
+provider. A full synchronization stores completed games in a separate
+archive with a seven-day inactivity expiry. Keep the continuation private
+so the same archive can be resumed or deleted.
+
+For a recent archive report or skill profile, pass
+`purpose: "current-coaching"`. A complete archive with fewer than ten
+eligible games in the last 30 days can expand once to 90 days. Explicit
+date bounds stay fixed. Reuse `coachingScope.requestedFilters` for each
+follow-up. Quick public samples use the recent window without automatic
+expansion. Local and hosted plans accept `playAndReview: true` and optional
+`playMinutes` within the total minutes chosen by the player.
+
 ## Operating limits
 
 The shared service admits up to 30 requests and five engine operations per
@@ -41,11 +58,9 @@ cannot establish that a win was forced or easy.
 
 ## Operator verification
 
-Build from the tagged commit with the locked dependencies and separately
-verified Stockfish 19 binary. Run the Node 22 and 24 workflow and the coaching
-checks before promotion. Stage on a separate synthetic archive and verify that
-the prior version can reopen it. Switch the application and history service
-together in a quiet window. Verify running working directories, commit and
-file hashes, service limits, certificate renewals and the external MCP
-identity. On failure restore the previous application paths and restart both
-services without replacing player data or changing routing and TLS.
+Use the [deployment handoff on main](https://github.com/omnmlr/open-chess/blob/main/HANDOFF.md)
+for the exact source commit, verification evidence, native staging instructions,
+service switch and rollback. The release tag and announcement follow production
+confirmation. The [hostname cutover](hostname-migration.md) is historical.
+Preserve the existing domain, IP compatibility route, certificates, renewal
+timers, provider limits, player data and spending controls.

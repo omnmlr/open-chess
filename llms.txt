@@ -28,7 +28,7 @@ is false. Verify actual tool calls, not a correct-looking chat answer.
   user-facing guide, including connection paths, real engine verification,
   natural-language tool selection, optional graphics, troubleshooting and
   fair-play boundaries.
-- [Connect OpenChess](INSTALL.md): public hosted setup, client settings
+- [Connect OpenChess](INSTALL.md): hosted setup, client settings
   links and eligibility evidence, and the optional local installation route.
 - [OpenChess README](README.md): concise features and example prompts.
 

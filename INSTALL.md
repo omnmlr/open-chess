@@ -17,7 +17,7 @@ https://openchess.omnmlr.me/mcp
 ```
 
 Include `/mcp`. Choose **No authentication** or **No sign-in** when offered.
-The public connector uses HTTPS and needs no OpenChess credentials. Keep
+The hosted connector uses HTTPS and needs no OpenChess credentials. Keep
 certificate checks enabled. A custom connector requires a compatible host
 account. Directory listings and availability vary.
 
@@ -158,9 +158,8 @@ node bin/openchess.mjs doctor
 Authorization to examine a specific repository or PGN does not give an
 assistant permission to change global client settings. Show the target location,
 keep unrelated entries, use the pinned lockfile, and obtain consent before
-sending data outside the device. Before the candidate is merged, authorized
-testers may check out the actual release-candidate branch explicitly, not assume
-that the default branch contains it.
+sending data outside the device. For private review, run these commands on
+the computer holding the games. A remote sandbox has separate storage.
 
 [Local and coding-agent configuration](docs/compatibility.md) ·
 [Self-hosting](docs/consumer-chat.md#phase-1-run-privately) ·

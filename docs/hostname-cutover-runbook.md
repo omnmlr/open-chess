@@ -1,8 +1,12 @@
-# OpenChess hostname cutover (operator-only; NOT executed)
+# OpenChess hostname cutover and rollback
+
+**Activated for the invitation-only preview on 18 December 2026.** See the [execution record and ongoing checks](hostname-migration.md). The steps below describe the original one-time procedure from the IP-only baseline. Do not repeat issuance or apply on the active site. Section 6 only applies to a hostname reversal. For an application rollback use the [release handoff](../HANDOFF.md).
+
+## Original preparation and prerequisites
 
 Target `openchess.omnmlr.me`; existing IP `16.170.51.127`. This is a reversible private-preview cutover, not a public launch. Do not execute until Francis confirms domain control and authorizes hostname activation. No DNS changes, AWS API writes, certificate order, package install, additional infrastructure, wildcard or port change authorized by preparation alone.
 
-Candidate `faaa4b485a837ff3fb3fd5d0a8412c2049b81a05` contains the hostname-compatibility patch; qualify that pinned build before cutover. `bin/openchess-consumer.mjs` accepts exact alternate HTTPS origins; src/consumer-http.mjs constructs explicit public host set; examples/consumer-hosting/Caddyfile preserves method/body/header restrictions; scripts/probe-consumer-connection.mjs performs bounded actual engine, replay, discovery and negative checks under TLS validation. The current README, INSTALL and docs/setup-manifest.json expose only the IP; after cutover update these and any live setup-card references in one separately approved change, retain old IP as compatibility/rollback, retain preview-only/publicRelease=false. Do not alter historical evidence. Do not enable OAuth/account features or Google/OpenAI ownership-token paths without subsequent instructions.
+Candidate `faaa4b485a837ff3fb3fd5d0a8412c2049b81a05` contains the hostname-compatibility patch; qualify that pinned build before cutover. `bin/openchess-consumer.mjs` accepts exact alternate HTTPS origins; src/consumer-http.mjs constructs explicit public host set; examples/consumer-hosting/Caddyfile preserves method/body/header restrictions; scripts/probe-consumer-connection.mjs performs bounded actual engine, replay, discovery and negative checks under TLS validation. The initial setup guides exposed only the IP. Keep the IP for compatibility and rollback, and retain preview-only/publicRelease=false. Do not alter historical evidence. Do not enable OAuth/account features or Google/OpenAI ownership-token paths without subsequent instructions.
 
 ## 0. Approval + read-only preflight
 Once Francis confirms control, use the authoritative DNS service. In DreamHost DNS Settings add **A**, Host **openchess** (not the FQDN), value **16.170.51.127**, default 300-second TTL. This is an existing associated Elastic IP, verified read-only; allocate nothing. Confirm the DNS-only A record is exact, no AAAA or CNAME, no conflicting existing label or delegated subzone, appropriate CAA (including inherited restrictions), no parent DNS/mail/NS changes. A wildcard-synthesized record or a successful DNS lookup alone is not owner approval. After approval, query authoritative servers and two recursive resolvers, require NOERROR and only exact A; abort if DNSSEC SERVFAIL or propagation inconsistency. Record actual owner confirmation. Confirm this IP remains the existing static allocation, IPv4 ports 80/443 already open, backend 8787 loopback, no change to cost safeguards or instance size. Inspect systemctl state/timers, free disk/memory, quiet workload window (in-memory review jobs could be interrupted by the consumer restart; keep their encrypted checkpoints and do not touch SQLite files/helper).
@@ -59,18 +63,19 @@ Run `caddy validate --config "$backup/staged/Caddyfile.challenge" --adapter cadd
 Create only a random, short-lived harmless marker under existing /var/www/openchess-acme/.well-known/acme-challenge and request it over HTTP from an independent network using actual hostname and no redirects; exact contents, 200. Remove only own marker. Check HTTP other path 404 and existing IP still works. If marker fails remove hostname route; do not issue.
 
 ## 2. Isolated regular DNS hostname certificate
-Use existing Certbot binary; do not run `renew` for this lineage under existing IP config. Existing global IP deploy hook rejects different RENEWED_LINEAGE; separate directories are necessary. Confirm owner-approved contact address first. Run a staging dry-run first with the same dedicated directory configuration (no production certificate saved); no staging-key installation or production reload. Before doing so, inspect the effective Certbot options without printing credentials and stop if the global config supplies a server, IP profile or incompatible hook. Run one bounded invocation, no repeated failed orders.
+Use existing Certbot binary; do not run `renew` for this lineage under existing IP config. Existing global IP deploy hook rejects different RENEWED_LINEAGE; separate directories are necessary. Use an approved contact if supplied. This deployment used Certbot’s no-email registration to match the IP account. Monitor renewal status and actual served expiry independently. Run a staging dry-run first with the same dedicated directory configuration (no production certificate saved); no staging-key installation or production reload. Before doing so, inspect the effective Certbot options without printing credentials and stop if the global config supplies a server, IP profile or incompatible hook. Run one bounded invocation, no repeated failed orders.
 
 ```bash
 cb=/opt/openchess-certbot/bin/certbot
 host=openchess.omnmlr.me
-test -n "${APPROVED_ACME_EMAIL:-}"
+contact=(--register-unsafely-without-email)
+if [[ -n ${APPROVED_ACME_EMAIL:-} ]]; then contact=(--email "$APPROVED_ACME_EMAIL"); fi
 install -d -m 0700 /etc/letsencrypt-openchess-host /var/lib/letsencrypt-openchess-host /var/log/letsencrypt-openchess-host
 install -m 0600 /dev/null /etc/letsencrypt-openchess-host/cli.ini
 common=(-c /etc/letsencrypt-openchess-host/cli.ini --non-interactive --no-directory-hooks --max-log-backups 3
   --config-dir /etc/letsencrypt-openchess-host --work-dir /var/lib/letsencrypt-openchess-host
   --logs-dir /var/log/letsencrypt-openchess-host)
-order=(--agree-tos --email "$APPROVED_ACME_EMAIL" --webroot -w /var/www/openchess-acme
+order=(--agree-tos "${contact[@]}" --webroot -w /var/www/openchess-acme
   --preferred-challenges http --key-type ecdsa --cert-name "$host" -d "$host")
 "$cb" certonly "${common[@]}" "${order[@]}" --dry-run
 # Only after staging success, DNS still correct and the owner-confirmed cutover.
@@ -172,7 +177,7 @@ If the guarded command reports a failed or incomplete rollback, use its explicit
 
 ## Address inventory and sources
 
-- After qualified private activation, inspect and apply the [prepared address-only patch](../examples/consumer-hosting/hostname/setup-address.patch) with `git apply --check`, then `git apply` and run the onboarding tests. It updates only six address occurrences: README (1), INSTALL (1), assistant guide (2), setup card (1), setup manifest (1). Keep the invitation notice and preview state. Redirect dated handoffs to the authoritative setup guide without changing the original observations. Tests of the IP as an alternate and historical receipts retain the old address.
+- The [original address patch](../examples/consumer-hosting/hostname/setup-address.patch) was applied after external qualification. Do not reapply it. It covered six address occurrences across README (1), INSTALL (1), assistant guide (2), setup card (1), setup manifest (1). Keep the invitation notice and preview state. Redirect dated handoffs to the authoritative setup guide without changing the original observations. Tests of the IP as an alternate and historical receipts retain the old address.
 - [DreamHost’s custom DNS instructions](https://help.dreamhost.com/hc/en-us/articles/360035516812-Adding-custom-DNS-records) and [default TTL](https://help.dreamhost.com/hc/en-us/articles/218672058-Configuring-DNS-for-your-domains).
 - [Let’s Encrypt HTTP-01 and port 80](https://letsencrypt.org/docs/challenge-types/), [IPv6 validation](https://letsencrypt.org/docs/ipv6-support/) and [issuance rate limits](https://letsencrypt.org/docs/rate-limits/).
 - [Certbot options and deploy hooks](https://eff-certbot.readthedocs.io/en/stable/man/certbot.html), [Caddy CLI validation and graceful reload](https://caddyserver.com/docs/command-line).

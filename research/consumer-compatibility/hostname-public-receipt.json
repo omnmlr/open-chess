@@ -1,0 +1,244 @@
+{
+  "observedAt": "2026-12-18T18:04:10.791Z",
+  "scope": "anonymous public HTTPS",
+  "endpoint": "https://openchess.omnmlr.me/mcp",
+  "endpointIdentity": "hostname",
+  "node": "v24.22.3",
+  "tlsVerification": true,
+  "proxyEnvironmentPresent": true,
+  "status": "passed",
+  "checks": [
+    {
+      "label": "optional GET stream",
+      "statusCode": 405,
+      "mime": null,
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": false,
+      "allowPost": true,
+      "wallMs": 506
+    },
+    {
+      "label": "anonymous auth discovery /.well-known/oauth-protected-resource/mcp",
+      "statusCode": 404,
+      "mime": null,
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": false,
+      "allowPost": false,
+      "wallMs": 419
+    },
+    {
+      "label": "anonymous auth discovery /.well-known/oauth-protected-resource",
+      "statusCode": 404,
+      "mime": null,
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": false,
+      "allowPost": false,
+      "wallMs": 493
+    },
+    {
+      "label": "initialize",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 6234,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 455
+    },
+    {
+      "label": "notifications/initialized 2025-11-25",
+      "statusCode": 202,
+      "mime": null,
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 575
+    },
+    {
+      "label": "tools/list 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 87542,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 2408
+    },
+    {
+      "label": "initialize",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 6234,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 422
+    },
+    {
+      "label": "notifications/initialized 2025-03-26",
+      "statusCode": 202,
+      "mime": null,
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 508
+    },
+    {
+      "label": "tools/list 2025-03-26",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 87542,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 2293
+    },
+    {
+      "label": "missing protocol header",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 87542,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 2891
+    },
+    {
+      "label": "unsupported protocol header",
+      "statusCode": 400,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 458
+    },
+    {
+      "label": "incompatible Accept",
+      "statusCode": 406,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 398
+    },
+    {
+      "label": "unapproved synthetic Origin",
+      "statusCode": 403,
+      "mime": "application/json",
+      "bodyBytes": 0,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 412
+    },
+    {
+      "label": "tools/call 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 679,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 1477
+    },
+    {
+      "label": "tools/call 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 225,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 505
+    },
+    {
+      "label": "tools/call 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 831,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 467
+    },
+    {
+      "label": "resources/list 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 547,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 394
+    },
+    {
+      "label": "resources/read 2025-11-25",
+      "statusCode": 200,
+      "mime": "application/json",
+      "bodyBytes": 111192,
+      "hasSessionId": false,
+      "hasAuthChallenge": false,
+      "cacheNoStore": true,
+      "allowPost": false,
+      "wallMs": 3155
+    }
+  ],
+  "failures": [],
+  "discovery": [
+    {
+      "version": "2025-11-25",
+      "serverVersion": "0.1.0",
+      "toolCount": 65,
+      "descriptorSha256": "c21aa87d7a91b2939ccc17d7e4db0f7bcc4eea5bb4e24b2f2a8b59e8e453a844",
+      "instructionBytes": 6019,
+      "listingBytes": 87508
+    },
+    {
+      "version": "2025-03-26",
+      "serverVersion": "0.1.0",
+      "toolCount": 65,
+      "descriptorSha256": "c21aa87d7a91b2939ccc17d7e4db0f7bcc4eea5bb4e24b2f2a8b59e8e453a844",
+      "instructionBytes": 6019,
+      "listingBytes": 87508
+    }
+  ],
+  "offlineAnalysis": {
+    "engine": "Stockfish 19",
+    "legalMate": true,
+    "textFallback": true,
+    "uiAssociation": false
+  },
+  "explicitReplay": {
+    "legalReplay": true,
+    "engineSearchCount": 0,
+    "resourceDomain": "https://openchess.omnmlr.me",
+    "resourceUri": "ui://openchess/game-review-v1.html",
+    "appBridgePresent": true,
+    "usableTextFallback": true
+  },
+  "limitations": "Generic probe, not named consumer sign-in, real host tool selection, UI rendering, account OAuth, DNS ownership, provider data or uptime qualification."
+}

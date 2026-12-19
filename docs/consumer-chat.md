@@ -1,6 +1,6 @@
 # OpenChess in consumer chat: implementation and release gates
 
-The [public service](public-release.md) offers Stockfish, chess
+The [hosted connector](public-release.md) offers Stockfish, chess
 replay, opt-in guided learning, resumable public career synchronization and
 progressive measured analysis through an isolated helper. It does not mount
 a private account database. A separately protected account service is not
@@ -28,7 +28,7 @@ MCP stdio, and self-hosted local workflows remain available as before.
 | Surface | Official route | Gate / fallback |
 | --- | --- | --- |
 | ChatGPT consumer | [Remote MCP plugin](https://developers.openai.com/plugins/deploy/submission) with optional [MCP Apps UI](https://developers.openai.com/plugins/build/chatgpt-ui). After review, eligible users can install through the [Plugin Directory](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt). | [Private custom connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) are documented for eligible Business/Enterprise/Edu on web, not on Android. Official plan documentation is narrower than owner testing: on December 18 the project owner confirmed successful OpenChess connection on ChatGPT Free, superseding the earlier reachability error. This is owner-reported actual connection evidence, not universal account eligibility or independent final-candidate UI qualification. When unavailable, examine the actual account and error. |
-| Claude consumer | [Custom remote connector](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) first, then [Connector Directory review](https://claude.com/docs/connectors/building/submission.md). | The current custom connector help supports Free with one custom connector; for the anonymous preview choose **No sign in**. Directory docs support [inline interactive connectors on mobile](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude) but not desktop sidebar/pin on phones. Test after approved connection. |
+| Claude consumer | [Custom remote connector](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) first, then [Connector Directory review](https://claude.com/docs/connectors/building/submission.md). | The current custom connector help supports Free with one custom connector; for the anonymous connector choose **No sign in**. Directory docs support [inline interactive connectors on mobile](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude) but not desktop sidebar/pin on phones. Test after approved connection. |
 | Gemini consumer | [Private custom apps](https://support.google.com/gemini/answer/17209137), then [Connected Apps Platform review](https://developers.google.com/connected-apps/gpc/perform-the-steps). | Documented custom-app access requires a personal Google account in the U.S., age 18+, English and History on; setup on web, then supported mobile use. Account/region eligibility is separate from transport. [Transport](https://developers.google.com/connected-apps/mcp/server-optimization): version no newer than 2025-11-25, Streamable HTTP. Verify UI beta separately; text result is the fallback. |
 | Grok consumer | No verified OpenChess consumer connection route. [Official connector documentation](https://docs.grok.com/grok/connectors) remains an investigation lead. | No successful consumer connector invocation or rendered OpenChess UI; do not instruct ordinary users to connect until the actual account flow is qualified. [Grok Bot MCP UI](https://docs.grok.com/grok-bot/mcp) and Build Marketplace are separate surfaces. |
 | Codex | [Direct MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) for local stdio or remote HTTP. Public plugin listing is a separate route. | Do not conflate a Codex tool call with ChatGPT consumer Android. |
@@ -44,7 +44,7 @@ Default server binds **only** `127.0.0.1:8787`; existing
 `node bin/openchess.mjs mcp` continues to use stdio. The optional
 `OPENCHESS_CONSUMER_ORIGIN` declares an operator-approved external HTTPS
 origin behind a correctly configured reverse proxy; it does not open a
-network interface or provision TLS by itself. The public deployment uses the permanent hostname in [INSTALL.md](../INSTALL.md).
+network interface or provision TLS by itself. The hosted deployment uses the permanent hostname in [INSTALL.md](../INSTALL.md).
 
 The service accepts a single bounded JSON request, no compressed request or
 origin wildcards, does not trust caller forwarding headers, and limits total
@@ -66,7 +66,7 @@ before bundling one. Maintain explicit upstream and operator references.
 
 ## Infrastructure decision gate
 
-The public release uses the same bounded AWS host. See [the original pilot qualification](final-refinement-handoff.md#native-hosted-pilot-qualification-18-december-2026). See the
+The 1.0 deployment targets the existing AWS host. See the [deployment handoff](../HANDOFF.md), [hostname verification](hostname-migration.md) and [original pilot qualification](final-refinement-handoff.md#native-hosted-pilot-qualification-18-december-2026). See the
 [isolated AWS pilot template and cost estimate](../examples/consumer-hosting/aws/README.md),
 [Stockfish capacity runbook](consumer-capacity.md), and
 [existing-domain and Gemini verification guide](../examples/consumer-hosting/gemini-domain-verification.md).
@@ -272,20 +272,16 @@ Origin and reviewed a finished game through mate. Temporary certificates and
 servers were removed; neither probe was public.
 
 
-## Overnight candidate (not activated on the stable endpoint)
+## Hosted capabilities and client qualification
 
-The development candidate adds guided beginner lessons, diagnostic and
+The connector supports guided beginner lessons, diagnostic and
 adaptive practice, one- and seven-day plans, evidence-based career insights
 and Chess Wrapped, full paginated review, MultiPV and custom-position
 training. See [operator qualification](overnight-candidate.md),
 [career evidence](career-analytics.md), [learning](consumer-learning.md) and
-[separate staged accounts](account-staging.md). Hosted account activation,
-the final candidate's public HTTPS promotion and the actual named consumer
-client experiences are separate gates. The prior stable anonymous pilot
-remains accessible, but does not yet advertise the new tools.
+[separate staged accounts](account-staging.md). Hosted accounts remain disabled. Check the actual tool catalog for the connected version. A server test alone cannot establish client support.
 
-For personal testing after the owner authorizes and enables the candidate:
-choose a permitted completed-game or offline training scenario, provide a
+For authorized personal testing, choose a permitted completed-game or offline training scenario, provide a
 public Chess.com/Lichess handle only if explicitly desired, and ask the
 assistant to discover the listed tools before claiming a result. On hosts
 that support custom remote MCP, enter the operator-provided HTTPS /mcp
