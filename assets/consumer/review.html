@@ -116,7 +116,13 @@
   .chart-head span,.chart-note{font-size:11px;color:var(--muted)}
   .chart-note{margin:4px 0 0}
   .score-plot{display:block;width:100%;min-width:0;height:auto;margin:5px 0}
+  .score-plot[role=slider]{cursor:pointer;border-radius:4px}
+  .score-plot[role=slider]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .score-plot line{stroke:var(--line);stroke-width:1}
+  .score-plot line[data-selection]{stroke:var(--focus);stroke-width:1.2;stroke-dasharray:3 3}
+  .critical-nav{display:flex;gap:6px;flex-wrap:wrap}
+  .critical-nav button{min-height:44px}
+  .critical-current{font-size:12px;color:var(--muted);margin:5px 0 0}
   .score-plot circle{fill:var(--accent);stroke:var(--paper);stroke-width:1}
   .score-plot circle[data-active=true]{fill:var(--focus);stroke:var(--ink);stroke-width:1.5}
   .score-plot circle[data-mate=true]{fill:var(--loss)}
@@ -422,6 +428,13 @@
         <svg class="score-plot" id="scorePlot" viewBox="0 0 300 84" role="img" aria-label="White-relative evaluation"></svg>
         <p class="chart-note" id="chartNote"></p>
       </section>
+      <section class="chart-section" id="criticalNav" hidden aria-labelledby="criticalNavTitle">
+        <div class="chart-head"><h2 id="criticalNavTitle">Critical positions</h2><span id="criticalCount"></span></div>
+        <div class="critical-nav" role="group" aria-label="Jump to critical positions">
+          <button id="previousCritical" type="button">Previous critical</button><button id="nextCritical" type="button">Next critical</button>
+        </div>
+        <p class="critical-current" id="criticalCurrent"></p>
+      </section>
       <section class="chart-section" id="alternatives" hidden aria-labelledby="alternativesTitle">
         <div class="chart-head"><h2 id="alternativesTitle">Engine alternatives</h2><span>Stockfish lines</span></div>
         <div id="alternativeCards"></div><p id="branchNote"></p>
@@ -700,14 +713,28 @@ const CLASS_ICONS={"brilliant":{"label":"Brilliant","bg":"#26b7b0","fg":"#ffffff
     const rows=data.rows,available=rows.filter(r=>r.score?.exact);
     byId('chartSection').hidden=data.learning||data.practice||data.training||data.opening||data.deep||data.teaching||rows.length<2||available.length===0;
     const plot=byId('scorePlot');plot.replaceChildren();
-    if(byId('chartSection').hidden)return;
+    if(byId('chartSection').hidden){
+      plot.setAttribute('role','img');plot.removeAttribute('tabindex');
+      plot.removeAttribute('aria-valuenow');plot.removeAttribute('aria-valuemin');plot.removeAttribute('aria-valuemax');
+      plot.removeAttribute('aria-valuetext');plot.removeAttribute('aria-describedby');
+      plot.setAttribute('aria-label','White-relative evaluation');
+      return;
+    }
+    const selected=score?.exact?(score.kind==='mate'
+      ?'White-relative mate estimate '+score.white
+      :'White-relative evaluation '+(score.white/100).toFixed(2)+' pawns')
+      :score?'Bounded estimate; no graph score':'No evaluation at this position';
     byId('chartCoverage').textContent=available.length+' / '+rows.length+' scored';
-    byId('chartNote').textContent='White-relative score, capped at ±5 pawns. Mate estimates use the edges; unavailable or bounded scores are not joined.';
+    byId('chartNote').textContent=label(active)+': '+selected+'. Click or use arrow keys to explore. Scores capped at ±5 pawns; missing or bounded points are not joined.';
+    plot.setAttribute('role','slider');plot.setAttribute('tabindex','0');plot.setAttribute('aria-label','Replay position on evaluation graph');
+    plot.setAttribute('aria-describedby','chartNote');plot.setAttribute('aria-valuemin','1');plot.setAttribute('aria-valuemax',String(rows.length));
+    plot.setAttribute('aria-valuenow',String(index+1));plot.setAttribute('aria-valuetext',label(active)+', '+selected);
     const x=r=>10+280*(r.ply-rows[0].ply)/Math.max(1,rows.at(-1).ply-rows[0].ply), y=r=>75-66*pct(r.score)/100;
     for(const [yy,label] of [[9,'+5'],[42,'0'],[75,'−5']]){
       plot.append(svg('line',{x1:10,y1:yy,x2:290,y2:yy}));
       const t=svg('text',{x:12,y:yy-2});t.textContent=label;plot.append(t);
     }
+    plot.append(svg('line',{x1:x(active),y1:9,x2:x(active),y2:75,'data-selection':'true'}));
     let prev=null;
     for(const row of rows){
       if(!row.score?.exact){prev=null;continue;}
@@ -716,8 +743,52 @@ const CLASS_ICONS={"brilliant":{"label":"Brilliant","bg":"#26b7b0","fg":"#ffffff
       plot.append(svg('circle',{cx:x(row),cy:y(row),r:row===active?4:2.6,'data-active':row===active,'data-mate':row.score.kind==='mate'}));
       prev=row;
     }
-    plot.setAttribute('aria-label',available.length+' exact engine evaluations from White’s perspective. Use the move timeline to inspect individual scores.');
   }
+  const scorePlot=byId('scorePlot');
+  scorePlot.addEventListener('click',e=>{
+    if(!data||byId('chartSection').hidden)return;
+    const area=scorePlot.getBoundingClientRect();
+    if(!Number.isFinite(e.clientX)||!Number.isFinite(area.width)||area.width<=0)return;
+    const rows=data.rows,start=rows[0].ply,end=rows.at(-1).ply;
+    const pos=Math.max(0,Math.min(1,((e.clientX-area.left)*300/area.width-10)/280));
+    const ply=start+pos*(end-start);
+    const nearest=rows.reduce((best,r,i)=>Math.abs(r.ply-ply)<Math.abs(rows[best].ply-ply)?i:best,0);
+    scorePlot.focus();select(nearest);
+  });
+  scorePlot.addEventListener('keydown',e=>{
+    if(!data||byId('chartSection').hidden||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+      !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    select(e.key==='Home'?0:e.key==='End'?data.rows.length-1:index+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1));
+  });
+  const signals=new Map([
+    ['missed-mate-in-one','Legal mate in one was missed'],['played-move-allows-immediate-mate','Played move allows immediate checkmate'],
+    ['winning-mate-not-preserved','Winning mate estimate not preserved'],['played-line-allows-mate','Played line allows a mate estimate'],
+    ['large-advantage-not-preserved','Large advantage estimate not preserved'],
+    ['large-centipawn-loss','Large estimated move loss'],['large-centipawn-loss-lower-bound','Large estimated loss (lower bound)'],
+    ['large-expected-score-loss','Large expected-score loss (engine model)'],
+  ]);
+  const criticalSignal=row=>signals.get(row.played?.tactical)||signals.get(row.played?.critical)||'';
+  function criticalPositions(){
+    return data?.reviewPage?data.rows.map((row,i)=>({row,i})).filter(x=>criticalSignal(x.row)):[];
+  }
+  function renderCriticalNavigation(){
+    const cs=criticalPositions(),nav=byId('criticalNav');
+    nav.hidden=cs.length===0;if(nav.hidden)return;
+    byId('criticalCount').textContent=cs.length+' in this review';
+    byId('previousCritical').disabled=!cs.some(x=>x.i<index);
+    byId('nextCritical').disabled=!cs.some(x=>x.i>index);
+    const active=cs.find(x=>x.i===index)?.row;
+    byId('criticalCurrent').textContent=active
+      ?'Before '+active.played.san+': '+criticalSignal(active)+'.':'Jump to a reviewed position before a critical move.';
+  }
+  function jumpCritical(direction){
+    const cs=criticalPositions(),target=direction<0?cs.findLast(x=>x.i<index):cs.find(x=>x.i>index);
+    if(!target)return;
+    select(target.i);
+  }
+  byId('previousCritical').addEventListener('click',()=>jumpCritical(-1));
+  byId('nextCritical').addEventListener('click',()=>jumpCritical(1));
   function renderTeaching(active){
     const panel=byId('teachingPanel');panel.hidden=!data.teaching;if(!data.teaching)return;
     byId('teachingSource').textContent=data.teachingSource||'Historical replay · no engine evaluation claimed.';
@@ -1178,7 +1249,7 @@ const CLASS_ICONS={"brilliant":{"label":"Brilliant","bg":"#26b7b0","fg":"#ffffff
     byId('last').disabled=byId('next').disabled=replayLocked||index===data.rows.length-1;
     byId('flip').setAttribute('aria-pressed',String(flipped));
     buttons.forEach((button,i)=>{button.disabled=replayLocked;if(i===index)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
-    updateTimeline(replayLocked);
+    updateTimeline(replayLocked);renderCriticalNavigation();
   }
   function select(i){
     if(!data||data.adaptive&&timed()&&busy)return;
@@ -1187,7 +1258,7 @@ const CLASS_ICONS={"brilliant":{"label":"Brilliant","bg":"#26b7b0","fg":"#ffffff
     if(data.adaptive&&timed()&&clock.phase==='running'&&nextIndex!==data.rows.length-1)pauseClock('Paused while replaying. Return to the latest position to resume.');
     index=nextIndex;clearChoice();
     render();
-    if(timelineFocused||previous?.disabled&&(previous===byId('timelineEarlier')||previous===byId('timelineLater'))){buttons[index]?.focus();}
+    if(timelineFocused||previous?.disabled&&[byId('timelineEarlier'),byId('timelineLater'),byId('previousCritical'),byId('nextCritical')].includes(previous)){buttons[index]?.focus();}
     else if(previous?.disabled){
       const replacement=previous===byId('first')||previous===byId('last')?byId('flip'):previous===byId('next')?byId('previous'):byId('next');
       replacement?.focus();

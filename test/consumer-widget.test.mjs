@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { Chess } from 'chess.js';
 const html=readFileSync(new URL('../assets/consumer/review.html',import.meta.url),'utf8');
 const js=html.split('<script>')[1].split('</script>')[0];
 
@@ -98,6 +99,77 @@ test('standard MCP Apps handshake, actual board, replay controls, flip, analysis
   assert.equal(c.document.activeElement,n.timeline.children[0]);
   assert.equal(n.move.textContent,'Start');
   assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
+});
+
+test('plot and critical navigation select the same legal board, exact evaluation and timeline item',()=>{
+  const c=mount(),n=c.nodes;connect(c);
+  const chess=new Chess(),positions=[{ply:0,fen:chess.fen()}];
+  for(const san of ['f3','e5','g4','Qh4#']) {
+    const chessMove=chess.move(san);positions.push({ply:positions.length,fen:chess.fen(),uci:chessMove.lan,san});
+  }
+  const score=(value,bound='exact')=>({kind:'cp',value,bound,perspective:'white'});
+  positions[0].evaluation=score(38);
+  positions[1].evaluation=score(-27);
+  positions[2]={...positions[2],evaluation:score(-48,'lowerbound'),playedMove:{uci:'g2g4',san:'g4',evaluation:score(-300)}};
+  positions[3].evaluation=score(-500);
+  report(c,{kind:'completed-game-review-page',positionStartPly:0,positionEndPly:4,totalPlies:4,
+    positions,moveEvidence:[{ply:3,uci:'g2g4',before:positions[2].fen,tactical:{kind:'played-move-allows-immediate-mate'},quality:{category:'blunder'}}]});
+  n.scorePlot.getBoundingClientRect=()=>({left:40,width:240});
+  assert.equal(n.scorePlot.attrs.role,'slider');
+  assert.equal(n.scorePlot.attrs['aria-valuenow'],'1');
+  assert.equal(n.scorePlot.attrs['aria-valuemax'],'5');
+  assert.match(n.scorePlot.attrs['aria-valuetext'],/Start.*0.38 pawns/);
+  const plotted=n.scorePlot.children.filter(x=>x.tag==='circle');
+  assert.equal(plotted.length,3);
+  // Only frames 0 and 1 are connected: no manufactured line through bound-only ply 2.
+  assert.equal(n.scorePlot.children.filter(x=>x.tag==='path').length,1);
+  n.scorePlot.listeners.click({clientX:160});
+  assert.equal(c.document.activeElement,n.scorePlot);
+  assert.equal(n.timeline.children[2].attrs['aria-current'],'true');
+  assert.equal(n.scorePlot.attrs['aria-valuenow'],'3');
+  assert.match(n.scorePlot.attrs['aria-valuetext'],/e5.*Bounded estimate; no graph score/);
+  assert.equal(n.scorePlot.children.find(x=>x.attrs['data-selection']==='true').attrs.x1,'150');
+  assert.equal(n.moveClassification.children[1].textContent,'Blunder');
+  assert.match(n.criticalCurrent.textContent,/Before g4.*checkmate/);
+  assert.match(n.positionText.textContent,/pawn e5/);
+  let stopped=false, prevented=false;
+  n.scorePlot.listeners.keydown({key:'End',preventDefault(){prevented=true;},stopPropagation(){stopped=true;}});
+  assert.ok(prevented&&stopped);
+  assert.equal(n.scorePlot.attrs['aria-valuenow'],'5');
+  assert.match(n.scorePlot.attrs['aria-valuetext'],/Qh4#.*No evaluation/);
+  assert.equal(n.timeline.children[4].attrs['aria-current'],'true');
+  assert.equal(n.nextCritical.disabled,true);
+  n.previousCritical.focus();n.previousCritical.listeners.click();
+  assert.equal(n.timeline.children[2].attrs['aria-current'],'true');
+  assert.equal(c.document.activeElement,n.timeline.children[2]);
+  n.timeline.children[1].listeners.click();
+  assert.equal(n.scorePlot.attrs['aria-valuenow'],'2');
+  assert.match(n.chartNote.textContent,/f3.*-0.27 pawns/);
+  report(c,result);
+  assert.equal(n.criticalNav.hidden,true);
+  assert.equal(n.chartSection.hidden,true);
+  assert.equal(n.scorePlot.attrs.tabindex,undefined);
+  assert.equal(c.sent.some(x=>x.message.method==='tools/call'),false);
+});
+
+test('plot maps absolute plies in a nonzero sparse page without inventing graph points',()=>{
+  const c=mount(),n=c.nodes;connect(c);
+  const game=new Chess(); for(const san of ['e4','e5','Nf3','Nc6','Bb5','a6','Ba4','Nf6','O-O','Be7','Re1','b5'])game.move(san);
+  const score={kind:'cp',value:50,bound:'exact',perspective:'white'};
+  const rows=[{ply:12,fen:game.fen(),san:'b5',evaluation:score}];
+  for(const san of ['Bb3','d6','c3','O-O']) {
+    const m=game.move(san);rows.push({ply:12+rows.length,fen:game.fen(),san,uci:m.lan,evaluation:score});
+  }
+  report(c,{kind:'completed-game-review-page',totalPlies:24,positionStartPly:12,positionEndPly:16,nextPly:17,positions:[rows[0],rows[1],rows[4]]});
+  const plot=n.scorePlot;plot.getBoundingClientRect=()=>({left:20,width:300});
+  // Absolute ply 13 is near the first quarter of this window, not its midpoint.
+  plot.listeners.click({clientX:100});
+  assert.match(n.move.textContent,/7\. Bb3/);
+  assert.equal(n.timeline.children[1].attrs['aria-current'],'true');
+  assert.equal(plot.attrs['aria-valuenow'],'2');
+  assert.equal(plot.children.find(x=>x.attrs['data-selection']==='true').attrs.x1,'80');
+  assert.equal(plot.children.filter(x=>x.tag==='path').length,1);
+  assert.match(n.summary.textContent,/Showing plies 12–16 of 24/);
 });
 
 test('long legal replay pages only twelve positions and preserves keyboard focus across page changes',()=>{
