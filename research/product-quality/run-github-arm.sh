@@ -3,6 +3,9 @@ set -Eeuo pipefail
 base=ce5a8e85646249a8b7d399913d07180bfb55815a
 opponent=d5dc4829802ef456f83f2d2b1626bd9731090a5d
 queue=f28455f3cf6ca43b07ddd38b8a320297b2287865
+performance=3c08cce9c1af5292ee9c097d4a0559169485bb3e
+test "$(git rev-parse "$performance^{tree}")" = b522c9d17e24b36b431370f95cce2e5cbc310931
+test "$(git rev-parse "$performance^")" = "$opponent"
 test "$(uname -m)" = aarch64
 test "$(ps -p 1 -o comm=)" = systemd
 test "$(id -u nobody)" = 65534
@@ -25,6 +28,8 @@ for ref in "$opponent" "$queue"; do
   git diff --binary "$base" "$ref" | git -C "$stage/combined" apply --3way --index
 done
 test "$(git -C "$stage/combined" write-tree)" = 07d10f79563cc75d69b7509a4a659b166934b2e2
+git diff --binary "$opponent" "$performance" | git -C "$stage/combined" apply --3way --index
+test "$(git -C "$stage/combined" write-tree)" = b2684e9b427414243bbc4a0ad53af6b94fa842b6
 git -C "$stage/combined" -c user.name=Fixture -c user.email=fixture@example.invalid commit -m "Pinned synthetic fixture only"
 combined=$(git -C "$stage/combined" rev-parse HEAD)
 for kind in stable combined; do
