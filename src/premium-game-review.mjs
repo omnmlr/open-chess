@@ -610,6 +610,36 @@ export function createPremiumGameReviewer({secret,now=Date.now,reviewPage=review
       practiceReceipts.set(receipt,{fen:move.before,ply,played:move.uci,solutions,...(kind?{kind}:{})});
       return receipt;
     },
+    completedReplay({continuation,fromPly=1,pageSize=16,permitted}){
+      requireAllowed({permitted});
+      if(typeof continuation!=='string')throw invalidToken();
+      const {state,game}=getState({continuation});
+      const totalPlies=game.plies.length;
+      if(state.start!==1||state.rows.length!==totalPlies)throw invalidToken();
+      boundedInteger(fromPly,'fromPly',1,totalPlies);
+      boundedInteger(pageSize,'pageSize',1,16);
+      const throughPly=Math.min(totalPlies,fromPly+pageSize-1),positionStartPly=fromPly-1;
+      const position=(ply,fen)=>{
+        const move=game.plies[ply-1];
+        return {ply,fen,turn:fen.split(' ')[1]==='w'?'white':'black',...(move?{uci:move.uci,san:move.san}:{})};
+      };
+      const positions=[position(positionStartPly,game.plies[fromPly-1].before)],moveEvidence=[];
+      for(let ply=fromPly;ply<=throughPly;ply++){
+        const move=game.plies[ply-1],row=readRecord(state.rows[ply-1],move),root=positions.at(-1);
+        // Exact stored score for the played candidate, at its root.
+        if(row.score)root.evaluation=row.score;
+        root.playedMove={uci:move.uci,san:move.san,quality:{category:row.category},
+          ...(row.score?{evaluation:row.score}:{}),...(row.critical?{comparison:{critical:row.critical}}:{})};
+        const candidate=bestSan(move,row.bestUci);
+        moveEvidence.push({ply,side:row.side,san:move.san,quality:{category:row.category,status:row.status},
+          ...(candidate?{bestSan:candidate}:{})});
+        positions.push(position(ply,move.after));
+      }
+      return {kind:'completed-game-review-page',engine:state.engine,result:game.result,totalPlies,fromPly,throughPly,
+        positionStartPly,positionEndPly:throughPly,nextPly:throughPly<totalPlies?throughPly+1:null,positions,moveEvidence,
+        coverage:{method:'stored-completed-review-replay',totalPlies,analyzedPlies:positions.filter(p=>p.evaluation).map(p=>p.ply)},
+        summary:`Stored game review: half-moves ${fromPly}–${throughPly} of ${totalPlies}. Scores are for the move played, at the position before it. Missing scores stay blank. No new engine search.`};
+    },
     exportGame(input){
       requireAllowed(input);
       const {state,game,presentation}=getState(input);
