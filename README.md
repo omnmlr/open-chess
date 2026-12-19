@@ -58,7 +58,7 @@ learn together and shape friendly challenges and tournaments.
 Preview access is by invitation.
 
 ```text
-https://16.170.51.127/mcp
+https://openchess.omnmlr.me/mcp
 ```
 
 1. In your assistant's settings, select **Add custom connector**.

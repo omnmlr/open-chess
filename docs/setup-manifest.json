@@ -12,7 +12,7 @@
     "publicRelease": false,
     "notice": "Preview access is by invitation.",
     "name": "OpenChess",
-    "endpoint": "https://16.170.51.127/mcp",
+    "endpoint": "https://openchess.omnmlr.me/mcp",
     "authentication": "none",
     "endpointPresentation": "copyable plain text or native copy control only when genuinely supported",
     "settingsActions": "open the verified official settings page; never automatically install, approve permissions or modify accounts",
