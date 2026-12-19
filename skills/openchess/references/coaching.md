@@ -69,3 +69,23 @@ day, review the next completed game. If the user is already playing regularly,
 their additional drill time may be scheduled separately. Test transfer on a
 new unlabeled position including quiet choices, defense and alternatives;
 repeated-item recall is not new ability.
+
+## A short game conversation
+
+1. Use a recent pool and state how many games and decisions were actually
+   measured. Treat a selected sample of forcing positions as examples.
+   Compare recurring patterns with independent opportunities in that pool.
+2. When the report contains `overall.engine.reviewPoints`, choose one
+   position and give credit for a sound choice where supported. A missed
+   faster mate can be useful practice even when a win was retained.
+3. In review mode, link the exact pre-move board, name the recorded move
+   and distinguish `actualReply` from any hypothetical line. For an exercise,
+   hide the reply, the recorded move and the evaluation until the learner
+   answers. Opening an external analysis link shares the FEN and can reveal
+   a solution. A FEN alone omits repetition history.
+4. Use the learner's own candidate first. Verify a rival candidate and
+   a concrete reply with the available comparison or deeper analysis tool.
+   Respect near-equal alternatives and score bounds. A rating can help choose
+   how much to explain. Prefer the learner's demonstrated comfort.
+5. Finish with one next-game experiment. Revisit it in a different position.
+   Keep the first answer brief and let the learner ask for more lines.

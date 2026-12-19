@@ -3,7 +3,9 @@ import * as stockfish from './engine.mjs';
 const {analyzePlayed,analyzePosition}=stockfish;
 import {careerGameKey,selectCareerGames} from './career-history.mjs';
 import {archivePlayedTime} from './archive-index.mjs';
-import {careerClockRows,careerPhase,careerTimeClass} from './career-clocks.mjs';
+import {selectDecisions} from './career-sampling.mjs';
+import {practicalDeterioration} from './career-coaching-evidence.mjs';
+import {careerPhase,careerTimeClass} from './career-clocks.mjs';
 import {digest} from './history.mjs';
 import {reviewMoveMotifs,proveImmediateDefense} from './review-tactical-geometry.mjs';
 import {normalizePositionFocus,focusedCareerMoves} from './career-position-focus.mjs';
@@ -13,7 +15,6 @@ import {playedExchangeFact,playedReplyFact} from './career-pattern-facts.mjs';
 // data sent by an assistant or user is never trusted as a measured evaluation.
 const issued=new WeakMap();
 const playerKey=x=>typeof x==='string'?x.trim().normalize('NFC').toLowerCase():'';
-const sampled=(xs,n)=>n>=xs.length?xs:n===1?[xs[Math.floor(xs.length/2)]]:Array.from({length:n},(_,i)=>xs[Math.round(i*(xs.length-1)/(n-1))]);
 function integer(x,min,max,name){if(!Number.isSafeInteger(x)||x<min||x>max)throw new RangeError(`${name} must be ${min}–${max}`);}
 const replayDigest=g=>digest(JSON.stringify([g.startFen,g.result,g.plies.map(x=>x.uci)]));
 function expected(wdl){return wdl&&wdl.win+wdl.draw+wdl.loss===1000?(wdl.win+wdl.draw/2)/1000:null;}
@@ -28,7 +29,7 @@ function targetTurn(g,person){const w=playerKey(g.headers?.White)===person,b=pla
 
 /** Local opt-in bounded Stockfish analysis, always of completed games only.
  * Omits non-exact/unstable comparisons rather than treating them as zero loss.
- * Equal spread across selected pools and positions; use a larger, explicit
+ * Pool rotation and targeted decisions; use a larger, explicit
  * local budget to cover all player moves. Never expose these knobs on anonymous
  * shared HTTP without tighter operator-controlled admission and deadlines. */
 export async function analyzeCareerGames({games,player,from,through,timeClasses,positionFocus,nodes=6000,maxGames=6,maxMoves=60,perGameMoves=10,enginePath,timeoutMs=60000,signal}={}){
@@ -57,7 +58,20 @@ export async function analyzeCareerGames({games,player,from,through,timeClasses,
   }
   const targetedFlagGames=selected.length;
   const initialIds=new Set(selected.map(x=>x.id));
-  for(const [key,xs] of groups)groups.set(key,xs.filter(x=>!initialIds.has(x.id)));
+  for(const [key,xs] of groups){
+    const remaining=xs.filter(x=>!initialIds.has(x.id));
+    // Keep a non-flag counterexample when possible. With space for more
+    // games in a pool, prefer the other color and a contrasting result.
+    if(flagSlots&&remaining.length){
+      const first=xs.find(x=>initialIds.has(x.id))??remaining[0];
+      const outcome=x=>x.g.result==='1/2-1/2'?'draw':loss(x.g,x.turn)?'loss':'win';
+      const contrast=x=>Number(x.turn!==first.turn)+2*Number(outcome(x)!==outcome(first));
+      const head=remaining[0]===first?remaining.shift():null;
+      remaining.sort((a,b)=>Number(isFlag(a))-Number(isFlag(b))||contrast(b)-contrast(a));
+      if(head)remaining.unshift(head);
+    }
+    groups.set(key,remaining);
+  }
   while(selected.length<maxGames&&[...groups.values()].some(xs=>xs.length)){
     for(const xs of groups.values())if(xs.length&&selected.length<maxGames)selected.push(xs.shift());
   }
@@ -66,7 +80,7 @@ export async function analyzeCareerGames({games,player,from,through,timeClasses,
   const jobs=[];
   let eligibleDecisionPositions=0,gamesWithEligiblePositions=0,plannedDecisionPositions=0,plannedFinalPositions=0,attemptedFinalPositions=0;
   for(const item of selected){
-    const choices=focusedCareerMoves(item.g,item.turn,focus),queue=sampled(choices,Math.min(choices.length,perGameMoves)),
+    const choices=focusedCareerMoves(item.g,item.turn,focus),queue=choices.slice(0,perGameMoves),
       final=isFlag(item);
     eligibleDecisionPositions+=choices.length;gamesWithEligiblePositions+=Number(choices.length>0);plannedDecisionPositions+=queue.length;plannedFinalPositions+=Number(final);
     jobs.push({item,queue,final});
@@ -81,19 +95,7 @@ export async function analyzeCareerGames({games,player,from,through,timeClasses,
   }
   for(const [i,j] of jobs.entries()){
     const full=focusedCareerMoves(j.item.g,j.item.turn,focus),n=capacities[i];
-    if(n===0){j.queue=[];continue;}
-    if(n===1&&j.final){j.queue=[full.at(-1)];continue;}
-    // Keep at least one naturally spread position for any game with room.
-    // A flag-loss sample also considers the last prior played decision.
-    // One slot may probe an observed long think; that selection itself does
-    // not imply it is a mistake, and does not override a requested focus.
-    if(n>=3&&!focus){
-      const elapsed=new Map(careerClockRows(j.item.g,j.item.turn).map(c=>[c.ply,c.elapsed]));
-      const long=[...full].filter(m=>Number.isFinite(elapsed.get(m.ply))).sort((a,b)=>elapsed.get(b.ply)-elapsed.get(a.ply)||a.ply-b.ply)[0];
-      const anchor=sampled(full,n);
-      if(long&&!anchor.some(x=>x.ply===long.ply))anchor[Math.floor(n/2)]=long;
-      j.queue=anchor.sort((a,b)=>a.ply-b.ply);
-    }else j.queue=sampled(full,n);
+    j.queue=selectDecisions(j.item.g,j.item.turn,full,n,{flag:j.final,focused:!!focus});
   }
   plannedDecisionPositions=capacities.reduce((n,x)=>n+x,0);
   // Interleave selected games in small batches, so a global budget does not
@@ -197,7 +199,7 @@ export async function analyzeCareerGames({games,player,from,through,timeClasses,
     positionFocus:focus,targetedFlagGames,gamesWithEligiblePositions,eligibleDecisionPositions,plannedDecisionPositions,plannedFinalPositions,attemptedFinalPositions,attemptedPositions:attempted,measuredMoves:measured,measuredFinalPositions:finals,searches,processes,requestedNodes,reportedNodes,errors,engine:typeof engineName==='string'?engineName.replace(/[\x00-\x1f\x7f]/g,'').slice(0,120):null,batchReuse:batchAvailable,
     elapsedMs:Math.round(performance.now()-started),stopReason:stopped??(!plannedDecisionPositions&&!plannedFinalPositions?'no-matching-positions':jobsLeft()?'position-budget':measured+finals<attempted?'selected-positions-partial':'selected-positions-finished'),
     resourceScope:'Completed search counters; scheduled positions may include uncompleted work if the budget expires.',
-    method:'same-root best/played exact comparisons, bounded per search; '+(focus?'targeted phase/observed pre-move clock sample; ':'')+'selected completed game sample (unfiltered: flag targets plus recent pool selection, terminal boards first; one long-think probe where at least three decision slots allow), no guaranteed exhaustive history'});
+    method:'same-root best/played exact comparisons, bounded per search; '+(focus?'targeted phase/observed pre-move clock sample; ':'')+'selected completed game sample (unfiltered: flag targets plus recent pool selection, terminal boards first; neutral, longest observed and forcing-sequence probes where space permits, including decisions before actual forcing replies. Retrospective selection is not a random sample), no guaranteed exhaustive history'});
   issued.set(receipt,{who,findings});return receipt;
 }
 
@@ -212,13 +214,13 @@ export function extractCareerDrills({games,player,engineEvidence,includePrivateS
     for(const row of rows){
       if(row.finalPosition)continue;
       const mate=row.mateInOneOpportunity&&!row.mateInOneHandled;
-      if(!mate&&!(row.cpLoss>=100))continue;
+      if(!mate&&!practicalDeterioration(row)&&!row.immediateDefenseFailure)continue;
       const kind=mate?'mate-in-one':'candidate-comparison',key=kind+'|'+row.fen.split(' ').slice(0,4).join(' ');
       if(seen.has(key))continue;seen.add(key);
       const item={id:'career-'+digest(key).slice(0,24),gameId,ply:row.ply,fen:row.fen,phase:row.phase,kind,
         motif:mate?'mate-in-one':'candidate-move',goal:mate?'Find a legal move that delivers immediate checkmate.':'Choose a candidate move and explain the strongest reply you anticipate, then compare it with bounded Stockfish evidence.',
         hint:mate?'Look for forcing checks.':'Check the opponent’s checks, captures and threats.',
-        practiceOnly:true,evidence:mate?'Verified legal mate in one was missed in this completed game.':`The played move had a measured same-root loss of ${row.cpLoss}cp at this engine budget.`,
+        practiceOnly:true,evidence:mate?'Verified legal mate in one was missed in this completed game.':row.immediateDefenseFailure?'The move allowed an avoidable mate in one.':'The bounded same-root comparison showed a practical deterioration.',
         ...(!includePrivateSolutions?{}:mate?{solutions:[...row.immediateMateUci]}:{reference:{uci:row.bestUci,san:row.bestSan,line:row.bestLine}})};
       items.push(item);
     }

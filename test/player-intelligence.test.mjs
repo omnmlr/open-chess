@@ -203,7 +203,7 @@ test('archive profile recommendations reference their corresponding investigatio
  careerReport.overall.engine={games:4,gamesWithPracticalLoss:2,mateInOne:{missed:2,games:3},tacticalExamples:[]};
  const profile=buildPlayerSkillProfile({careerReport});
  const links=Object.fromEntries(profile.recommendations.filter(x=>x.followUp).map(x=>[x.title,x.followUp]));
- assert.equal(links['Repeated measured evaluation-band deterioration'].lookForPatternId,'measured-decisions');
+ assert.equal(links['Repeated measured deterioration'].lookForPatternId,'measured-decisions');
  assert.equal(links['Missed immediate checkmates'].lookForPatternId,'immediate-mates');
  assert.ok(Object.values(links).every(x=>x.tool==='investigate_full_chess_history'&&x.suggestedArguments.focus==='mistakes'));
 });

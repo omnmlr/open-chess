@@ -182,8 +182,8 @@ function mistakes(report){
  const e=report?.overall?.engine,c=report?.overall?.clock,g=report?.overall;
  if(!g)return [];
  const out=[],mate=e?.mateInOne;
- if(mate?.missed>=1)out.push({id:'missed-mate-in-one',title:'Missed immediate checkmates',count:mate.missed,denominator:mate.games,recurrence:mate.missed>=2?'repeated':'one-observed',focus:'tactics',meaning:'First sampled exact mate-in-one opportunity per completed game.',examples:(e.tacticalExamples??[]).slice(0,3).map(({gameId,ply,played,reason})=>({gameId,ply,played,reason}))});
- if(e?.gamesWithPracticalLoss>=2)out.push({id:'measured-large-losses',title:'Repeated measured evaluation-band deterioration',count:e.gamesWithPracticalLoss,denominator:e.games,recurrence:'repeated-across-games',focus:'calculation',meaning:'Distinct sampled games with a measured move crossing from favorable to non-favorable or competitive to large disadvantage; no causal or tactical motif inferred.'});
+ if(mate?.missed>=2)out.push({id:'missed-mate-in-one',title:'Missed immediate checkmates',count:mate.missed,denominator:mate.games,recurrence:'repeated',focus:'tactics',meaning:'First sampled exact mate-in-one opportunity per completed game.',examples:(e.tacticalExamples??[]).slice(0,3).map(({gameId,ply,played,reason})=>({gameId,ply,played,reason}))});
+ if(e?.gamesWithPracticalLoss>=2)out.push({id:'measured-large-losses',title:'Repeated measured deterioration',count:e.gamesWithPracticalLoss,denominator:e.decisionGames??e.games,recurrence:'repeated-across-games',focus:'calculation',meaning:'Distinct sampled games with a substantial deterioration in comparable decisions; no causal or tactical motif inferred.'});
  const patterns=e?.patterns;
  if(patterns?.exchanges.gamesWithSuchError>=2)out.push({id:'exchange-start-errors',title:'Repeated measured errors when initiating capture sequences',count:patterns.exchanges.gamesWithSuchError,
    denominator:patterns.exchanges.gamesWithCaptureRecapture,recurrence:'repeated-across-games',focus:'calculation',
@@ -255,7 +255,7 @@ export function buildPlayerSkillProfile({learningEvidence,careerReport}={}){
  });
  const recurringMistakes=mistakes(careerReport),recommendations=[];
  for(const m of recurringMistakes.filter(x=>x.count>=2))recommendations.push({title:m.title,reason:m.count+'/'+m.denominator+' observed. '+m.meaning,focus:m.focus,
-   ...(careerReport?.archiveCoverage?{followUp:{tool:'investigate_full_chess_history',suggestedArguments:{focus:m.focus==='time-pressure'?'clock':'mistakes'},lookForPatternId:m.id==='measured-large-losses'?'measured-decisions':m.id==='missed-mate-in-one'?'immediate-mates':m.id,meaning:'Reuse the current archive continuation and same filters. Look for the indicated pattern in returned position references; it is not an input argument.'}}:{})});
+   ...(careerReport?.archiveCoverage?{followUp:{tool:'investigate_full_chess_history',suggestedArguments:{...(careerReport.coachingScope?.requestedFilters||careerReport.filters?{filters:careerReport.coachingScope?.requestedFilters??careerReport.filters}:{}),focus:m.focus==='time-pressure'?'clock':'mistakes'},lookForPatternId:m.id==='measured-large-losses'?'measured-decisions':m.id==='missed-mate-in-one'?'immediate-mates':m.id,meaning:'Reuse the current archive continuation and same filters. Look for the indicated pattern in returned position references; it is not an input argument.'}}:{})});
  // Prefer conservative evidence of a missed goal over raw miss counts,
  // which systematically prioritize heavily-sampled topics. This is a
  // practice selection heuristic, not an ordering of latent skill levels.

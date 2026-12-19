@@ -1,3 +1,4 @@
+import {decisionFacts,sourceGameUrl} from './career-review-points.mjs';
 /** Conversation-first analysis over all matching archived records. Grouping,
  * sorting and aggregation are explicit, allowlisted and paginated. No model
  * supplied engine evaluations, SQL, external network or presentation resource. */
@@ -11,7 +12,7 @@ import {INVESTIGATION_FOCI,INVESTIGATION_GROUPS,INVESTIGATION_SORTS} from './car
 import {playedExchangeFact} from './career-pattern-facts.mjs';
 import {identifyOpening,findOpenings} from './openings.mjs';
 import {DEFAULT_POSITION} from 'chess.js';
-import {collectPatternCounts,FAVORABLE_ROOT,FAVORABLE_LOST_ON_MOVE,SERIOUS_ERROR} from './career-pattern-summary.mjs';
+import {collectPatternCounts,COMPARABLE_DECISION,PRACTICAL_LOSS,FAVORABLE_ROOT,FAVORABLE_LOST_ON_MOVE,SERIOUS_ERROR} from './career-pattern-summary.mjs';
 import {lichessPositionUrl} from './premium-game-review.mjs';
 import {terminalFlagBand,flagSummary,longThinkContext} from './career-coaching-evidence.mjs';
 import {focusLedgerSql} from './career-position-focus.mjs';
@@ -43,11 +44,6 @@ const rateRecord=({games=0,wins=0,draws=0,losses=0}={})=>({games,wins,draws,loss
   winInterval95:rates(wins,games),scoreInterval95:games?[rnd(Math.max(0,(wins+.5*draws)/games-Math.sqrt(Math.log(40)/(2*games)))*100,1),rnd(Math.min(1,(wins+.5*draws)/games+Math.sqrt(Math.log(40)/(2*games)))*100,1)]:null});
 const publicGroupId=gid=>createHash('sha256').update(gid).digest('hex').slice(0,24);
 const positionRef=(key,ply)=>publicGroupId(JSON.stringify([key,ply]));
-const sourceGameUrl=(source,id)=>{
-  if(source==='lichess'&&typeof id==='string'&&/^[A-Za-z0-9]{8}$/.test(id))return 'https://lichess.org/'+id;
-  if(source==='chess.com'&&typeof id==='string'&&/^(live|daily)\/[0-9]{1,20}$/.test(id))return 'https://www.chess.com/game/'+id;
-  return null;
-};
 const poolName=x=>({source:x.source,timeClass:x.time_class,rated:x.rated===null?null:!!x.rated});
 
 function validateOptions(options={}){
@@ -164,7 +160,8 @@ function measurements(db,selectedCte,params,settings,visibleGids){
       count(DISTINCT CASE WHEN e.final=1 AND (e.best_cp>=200 OR e.best_mate>0) AND g.outcome='loss' AND g.flagged=1 THEN e.gkey END) flagged_favorable,
       count(DISTINCT CASE WHEN e.final=1 AND (e.best_cp<=-200 OR e.best_mate<0) AND g.outcome='loss' AND g.flagged=1 THEN e.gkey END) flagged_losing,
       count(DISTINCT CASE WHEN e.final=1 AND e.best_cp>-200 AND e.best_cp<200 AND g.outcome='loss' AND g.flagged=1 THEN e.gkey END) flagged_competitive,
-      count(DISTINCT CASE WHEN e.final=0 AND ((e.best_cp>=200 OR e.best_mate>0) AND ((e.played_cp<200 AND e.played_cp IS NOT NULL) OR e.played_mate<0) OR (e.best_cp>-200 AND e.best_cp<200) AND (e.played_cp<=-200 OR e.played_mate<0)) AND (e.cp_loss>=100 OR e.expected_loss>=0.1 OR e.best_mate>0 AND coalesce(e.played_mate,0)<=0 OR e.played_mate<0 AND coalesce(e.best_mate,0)>=0) THEN e.gkey END) practical_loss_games
+      count(DISTINCT CASE WHEN e.final=0 AND ${COMPARABLE_DECISION} THEN e.gkey END) decision_games,
+      count(DISTINCT CASE WHEN e.final=0 AND ${PRACTICAL_LOSS} THEN e.gkey END) practical_loss_games
       `+base+' GROUP BY g.outcome',allArgs);
     const resultFor=key=>{const at=o=>perGame.find(x=>x.outcome===o)?.[key]??0,wins=at('win'),draws=at('draw'),losses=at('loss');return outcomeShape({games:wins+draws+losses,wins,draws,losses});};
     const firstMate=run(`SELECT count(*) games,coalesce(sum(mate_handled=1),0) handled FROM (
@@ -172,13 +169,13 @@ function measurements(db,selectedCte,params,settings,visibleGids){
       `+base+' AND e.mate_opportunity=1 AND e.final=0) WHERE rn=1',allArgs)[0];
     const immediateDefense=run('SELECT count(DISTINCT CASE WHEN e.immediate_defense_failure=1 THEN e.gkey END) games,coalesce(sum(e.immediate_defense_failure=1),0) moves,count(e.immediate_defense_failure) checked'+base+' AND e.final=0',allArgs)[0];
     const motifCounts=run(`SELECT j.value motif,count(*) moves,count(DISTINCT e.gkey) games ${joining} JOIN json_each(coalesce(e.motifs_json,'[]')) j
-      WHERE e.final=0 AND (e.cp_loss>=100 OR e.expected_loss>=0.1)`+scopeSql+bound+' GROUP BY j.value ORDER BY games DESC,j.value LIMIT 8',allArgs);
+      WHERE e.final=0 AND ${PRACTICAL_LOSS}`+scopeSql+bound+' GROUP BY j.value ORDER BY games DESC,j.value LIMIT 8',allArgs);
     // Examples reconstruct only a few selected completed games. Return the
     // exact sampled position, not raw private PGN or guessed player identity.
     const examplesQuery=`e.gkey,e.ply,e.phase,e.cp_loss,e.expected_loss,e.mate_opportunity,e.mate_handled,e.immediate_defense_failure,e.best_cp,e.best_mate,e.best_uci,e.played_cp,e.played_mate,e.evidence_version,e.motifs_json,e.reply_motifs_json,c.remaining,c.elapsed,g.played_at,g.source,g.source_id`;
     const prioritizeClock=settings.focus==='clock'&&!settings.clockBand;
     const rawExamples=run(`SELECT ${examplesQuery}`+base+
-      ` AND e.final=0 AND (e.cp_loss>=100 OR e.expected_loss>=0.1 OR e.immediate_defense_failure=1 OR (e.mate_opportunity=1 AND e.mate_handled=0))
+      ` AND e.final=0 AND (${PRACTICAL_LOSS} OR e.immediate_defense_failure=1 OR (e.mate_opportunity=1 AND e.mate_handled=0))
       ORDER BY ${prioritizeClock?'(c.remaining IS NOT NULL AND c.remaining<?) DESC,':''}(e.mate_opportunity=1 AND e.mate_handled=0) DESC,e.expected_loss DESC,e.cp_loss DESC,e.gkey,e.ply LIMIT 3`,
       [...allArgs,...(prioritizeClock?[settings.clockThresholdSeconds]:[])]);
     const rawConversion=run(`SELECT * FROM (SELECT ${examplesQuery},row_number() OVER(PARTITION BY e.gkey ORDER BY e.ply) rn`+base+
@@ -194,7 +191,7 @@ function measurements(db,selectedCte,params,settings,visibleGids){
           const replyTags=row.evidence_version>=3&&row.reply_motifs_json!==null?JSON.parse(row.reply_motifs_json):null;
           examples.push({positionRef:positionRef(row.gkey,row.ply),gameId:row.gkey,playedAt:row.played_at,ply:row.ply,phase:row.phase,played:m.san,positionFen:m.before,exactPositionLichessUrl:lichessPositionUrl(m.before),
             ...(patternId?{patternId}:{}),
-            reviewEvidence:{playedUci:m.uci,completedSourceGameUrl:sourceGameUrl(row.source,row.source_id),linkScope:'whole-game; use positionFen and ply for exact replay',
+            reviewEvidence:{playedUci:m.uci,...decisionFacts(game,m.ply),completedSourceGameUrl:sourceGameUrl(row.source,row.source_id),linkScope:'whole-game; use positionFen and ply for exact replay',
               ...(exchange?{observedCaptureRecapture:exchange}:{}),
               ...(replyTags?.length?{actualOpponentReply:{san:game.plies[m.ply]?.san??null,motifs:replyTags}}:{}),
               use:'Review this completed-game position and played move; if quizzing, present the FEN and goal before disclosing these replay facts.'},
@@ -208,7 +205,7 @@ function measurements(db,selectedCte,params,settings,visibleGids){
     }
     const examples=examplesFrom(rawExamples),conversionExamples=examplesFrom(rawConversion,true);
     const practicalTransitionExamples=settings.focus==='clock'?examplesFrom(run("SELECT "+examplesQuery+base+
-      " AND e.final=0 AND g.outcome='loss' AND g.flagged=1 AND ((e.best_cp>=200 OR e.best_mate>0) AND (e.played_cp<200 OR e.played_mate<0) OR (e.best_cp>-200 AND e.best_cp<200) AND (e.played_cp<=-200 OR e.played_mate<0)) AND (e.cp_loss>=100 OR e.expected_loss>=0.1 OR e.best_mate>0 AND coalesce(e.played_mate,0)<=0 OR e.played_mate<0 AND coalesce(e.best_mate,0)>=0) ORDER BY g.played_at DESC,e.gkey,e.ply LIMIT 3",allArgs)).map(x=>({...x,kind:'earlier-sampled-practical-transition',meaning:'A sampled earlier unfavorable transition, not proof this was the first or decisive mistake and not proof of a clock cause.'})):[];
+      " AND e.final=0 AND g.outcome='loss' AND g.flagged=1 AND "+PRACTICAL_LOSS+" ORDER BY g.played_at DESC,e.gkey,e.ply LIMIT 3",allArgs)).map(x=>({...x,kind:'earlier-sampled-practical-transition',meaning:'A sampled earlier unfavorable transition, not proof this was the first or decisive mistake and not proof of a clock cause.'})):[];
 
     const totalFlags=run("SELECT count(*) n FROM selected WHERE flagged=1 AND outcome='loss'")[0].n;
     const finalExamples=[];
@@ -242,12 +239,11 @@ function measurements(db,selectedCte,params,settings,visibleGids){
     };
     if(patterns.exchanges.gamesWithSuchError)exampleFor('exchange-start-errors','e.evidence_version>=3 AND e.exchange_plies IS NOT NULL AND '+SERIOUS_ERROR,[],false,
       '(e.exchange_truncated=0 AND e.exchange_material_cp<0) DESC,e.expected_loss DESC,e.cp_loss DESC,e.gkey,e.ply');
-    for(const motif of patterns.actualReplyMotifs.slice(0,2))exampleFor('opponent-'+motif.motif,"e.evidence_version>=3 AND EXISTS(SELECT 1 FROM json_each(e.reply_motifs_json) WHERE value=?)",[motif.motif]);
-    for(const motif of motifCounts.slice(0,2))if(motif.games>=2)exampleFor('geometry-'+motif.motif,"(e.cp_loss>=100 OR e.expected_loss>=0.1) AND EXISTS(SELECT 1 FROM json_each(e.motifs_json) WHERE value=?)",[motif.motif]);
+    for(const motif of patterns.actualReplyMotifs.slice(0,2))exampleFor('opponent-'+motif.motif,SERIOUS_ERROR+" AND e.evidence_version>=3 AND EXISTS(SELECT 1 FROM json_each(e.reply_motifs_json) WHERE value=?)",[motif.motif]);
+    for(const motif of motifCounts.slice(0,2))if(motif.games>=2)exampleFor('geometry-'+motif.motif,PRACTICAL_LOSS+" AND EXISTS(SELECT 1 FROM json_each(e.motifs_json) WHERE value=?)",[motif.motif]);
     if(patterns.conversionUnderClock.buckets.below?.suchGamesWithDeteriorationAndLoss)exampleFor('favorable-under-clock-loss',"c.remaining<? AND g.outcome='loss' AND "+FAVORABLE_LOST_ON_MOVE,
       [settings.clockThresholdSeconds],true,FAVORABLE_LOST_ON_MOVE+' DESC,g.flagged DESC,e.expected_loss DESC,e.cp_loss DESC,e.gkey,e.ply');
-    if(n('practical_loss_games')>=2)exampleFor('measured-decisions',
-      "((e.best_cp>=200 OR e.best_mate>0) AND (e.played_cp<200 OR e.played_mate<0) OR (e.best_cp>-200 AND e.best_cp<200) AND (e.played_cp<=-200 OR e.played_mate<0)) AND (e.cp_loss>=100 OR e.expected_loss>=0.1 OR e.best_mate>0 AND coalesce(e.played_mate,0)<=0 OR e.played_mate<0 AND coalesce(e.best_mate,0)>=0)");
+    if(n('practical_loss_games')>=2)exampleFor('measured-decisions',PRACTICAL_LOSS);
     if(patterns.conversionUnderClock.buckets.below?.gamesWithFavorableToNonpositiveMove>=2||patterns.conversionUnderClock.buckets['at-or-above']?.gamesWithFavorableToNonpositiveMove>=2)
       exampleFor('conversion',FAVORABLE_LOST_ON_MOVE,[],true);
     const gameGroup=visibleGids.length?run('SELECT g.gid,'+engineAgg+base+' AND g.gid IN ('+visibleGids.map(()=>'?').join(',')+') GROUP BY g.gid', [...allArgs,...visibleGids]):[];
@@ -261,7 +257,7 @@ function measurements(db,selectedCte,params,settings,visibleGids){
         handledPercentage:pct(firstMate.handled,firstMate.games),handledInterval95:rates(firstMate.handled,firstMate.games),meaning:'First observed legal mate-in-one opportunity per measured game, not all opportunities.'},
       failedImmediateMateDefense:{...immediateDefense,meaning:'Count of exact rule-based failures after a selectively triggered check; not all defensive opportunities.'},
       motifCandidates:motifCounts.map(m=>({motif:m.motif,moves:m.moves,games:m.games,meaning:'Geometry in a better bounded engine line following a large measured loss; not verified frequency of all motif opportunities or proof of a missed forced tactic.'})),
-      ...(totalFlags||settings.focus==='clock'?{terminalFlagContext}:{}),...(longThinkExamples.length?{longThinkExamples}:{}),...(practicalTransitionExamples.length?{practicalTransitionExamples}:{}),gamesWithPracticalLoss:n('practical_loss_games'),patterns,examples,conversionExamples,patternExamples,visibleGroups:gameGroup.map(({gid,...g})=>({groupId:publicGroupId(gid),games:g.games,moves:g.moves,
+      ...(totalFlags||settings.focus==='clock'?{terminalFlagContext}:{}),...(longThinkExamples.length?{longThinkExamples}:{}),...(practicalTransitionExamples.length?{practicalTransitionExamples}:{}),decisionGames:n('decision_games'),gamesWithPracticalLoss:n('practical_loss_games'),patterns,examples,conversionExamples,patternExamples,visibleGroups:gameGroup.map(({gid,...g})=>({groupId:publicGroupId(gid),games:g.games,moves:g.moves,
         ...(openingStats.find(s=>s.gid===gid)?{openingPhase:engineShape(openingStats.find(s=>s.gid===gid))}:{}),
         comparableCentipawnMoves:g.cp_n,largeCentipawnLossMoves:g.large_cp,expectedScoreComparableMoves:g.expected_n,
         meanExpectedScoreLossPoints:g.expected_n?rnd(100*g.mean_expected):null,rootEvaluationMoves:g.evaluation_n}))});
@@ -299,7 +295,7 @@ function priorities(result,openingReferenceForGroup=()=>null){
       observation:`${motif.games} distinct sampled games show ${motif.motif} geometry in the actual opponent response to a sampled error; selective replay evidence, not all-opportunity rate.`,
       action:'Use the linked completed-game position to anticipate the opponent reply before moving; follow with a fresh verified exercise on the same pattern.',
       searchQuery:'chess recognizing opponent '+motif.motif+' threats tactics exercises'});
-    if(top.gamesWithPracticalLoss>=2)add({id:'measured-decisions',topic:'candidate-move calculation',observation:`${top.gamesWithPracticalLoss}/${top.games} selected games with measurements contain at least one sampled move changing favorable to non-favorable or competitive to a large disadvantage; bounded heuristic bands.`,
+    if(top.gamesWithPracticalLoss>=2)add({id:'measured-decisions',topic:'candidate-move calculation',observation:`${top.gamesWithPracticalLoss}/${top.decisionGames} games with comparable decisions had a substantial sampled deterioration at this search budget.`,
       action:'Use selected completed-game error positions to compare the chosen move with legal candidate moves.',
       searchQuery:'chess candidate moves calculate forcing replies training'});
   }

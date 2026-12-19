@@ -1,3 +1,4 @@
+import metadata from '../package.json' with {type:'json'};
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { isAbsolute } from 'node:path'
@@ -21,7 +22,7 @@ function textResult(text, isError = false) {
  * are validated by the SDK before invocation. The application still enforces policy,
  * authorization, bounded inputs, persistence scope, and fair play.
  */
-export async function startMcp({ handlers, version = '0.1.0' } = {}) {
+export async function startMcp({ handlers, version = metadata.version } = {}) {
   const server = new McpServer({ name: 'openchess', version }, {
     instructions: [
       'OpenChess provides chess tools for offline analysis, practice and opted-in play.',

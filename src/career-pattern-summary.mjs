@@ -4,9 +4,17 @@ export const FAVORABLE_ROOT='(e.best_cp>=200 OR e.best_mate>0)';
 export const EXACT_PLAYED='(e.played_cp IS NOT NULL OR e.played_mate IS NOT NULL)';
 export const NONPOSITIVE_PLAYED='(e.played_cp<=0 OR e.played_mate<0)';
 export const FAVORABLE_LOST_ON_MOVE='('+FAVORABLE_ROOT+' AND '+NONPOSITIVE_PLAYED+')';
-export const SERIOUS_ERROR=`(e.cp_loss>=100 OR e.expected_loss>=0.1 OR
- (e.mate_opportunity=1 AND e.mate_handled=0) OR e.immediate_defense_failure=1 OR
- (e.best_mate>0 AND ${EXACT_PLAYED} AND coalesce(e.played_mate,0)<=0))`;
+// Keep in sync with practicalDeterioration. The matched archive CTE and
+// investigation use the same trusted alias. Missing legacy values abstain.
+export const PRACTICAL_LOSS=`(
+  ((${FAVORABLE_ROOT} AND (e.played_cp<200 OR e.played_mate<0)
+    OR (e.best_cp>-200 AND e.best_cp<200) AND (e.played_cp<=-200 OR e.played_mate<0))
+   AND (e.cp_loss>=100 OR e.expected_loss>=0.1 OR e.best_mate>0 AND coalesce(e.played_mate,0)<=0
+    OR e.played_mate<0 AND coalesce(e.best_mate,0)>=0))
+  OR (e.best_cp>0 AND e.best_cp<200 AND e.played_cp<0 AND e.played_cp>-200
+    AND e.cp_loss>=100 AND e.expected_loss>=0.20))`;
+export const COMPARABLE_DECISION=`((e.best_cp IS NOT NULL OR e.best_mate IS NOT NULL) AND ${EXACT_PLAYED})`;
+export const SERIOUS_ERROR=`(${PRACTICAL_LOSS} OR e.immediate_defense_failure=1)`;
 const percent=(n,d)=>d?Math.round(1000*n/d)/10:null;
 const observedCount=key=>`coalesce(sum(CASE WHEN ${key} THEN 1 ELSE 0 END),0)`;
 const observedGames=key=>`count(DISTINCT CASE WHEN ${key} THEN e.gkey END)`;
@@ -50,7 +58,7 @@ export function collectPatternCounts(run,base,args,threshold,{archiveMatched=fal
       favorableToNonpositivePercentage:percent(x.deteriorated_moves??0,x.paired_moves??0)};
   }
   const reply=run(`SELECT j.value motif,count(*) moves,count(DISTINCT p.gkey) games FROM (
-    SELECT e.gkey,e.reply_motifs_json `+fullBase+` AND ${versionedReply}
+    SELECT e.gkey,e.reply_motifs_json `+fullBase+` AND ${versionedReply} AND ${SERIOUS_ERROR}
     ) p JOIN json_each(p.reply_motifs_json) j GROUP BY j.value ORDER BY games DESC,moves DESC,j.value LIMIT 6`,args);
   return {coverage:{sampledDecisions:cov.sampled_decisions,playedPatternFactsMoves:cov.v3_moves,playedPatternFactsGames:cov.v3_games,
       decisionsWithoutPlayedPatternFacts:cov.sampled_decisions-cov.v3_moves,actualOpponentRepliesChecked:cov.replies_checked,actualReplyGamesChecked:cov.reply_games},
