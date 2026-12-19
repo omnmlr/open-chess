@@ -1,0 +1,68 @@
+{
+  "source": "synthetic-offline-chesscom-month",
+  "observed": [
+    {
+      "example": "valid",
+      "providerRecordsSeen": 1,
+      "rejectedObservations": 0,
+      "duplicateObservations": 0,
+      "imported": 1
+    },
+    {
+      "example": "same-record-twice",
+      "providerRecordsSeen": 2,
+      "rejectedObservations": 0,
+      "duplicateObservations": 1,
+      "imported": 1
+    },
+    {
+      "example": "same-id-changed-digest",
+      "providerRecordsSeen": 2,
+      "rejectedObservations": 0,
+      "duplicateObservations": 0,
+      "imported": 1
+    },
+    {
+      "example": "nonstandard-provider",
+      "providerRecordsSeen": 1,
+      "rejectedObservations": 1,
+      "duplicateObservations": 0,
+      "imported": 0
+    },
+    {
+      "example": "bad-locator",
+      "providerRecordsSeen": 1,
+      "rejectedObservations": 1,
+      "duplicateObservations": 0,
+      "imported": 0
+    },
+    {
+      "example": "missing-completed-marker",
+      "providerRecordsSeen": 1,
+      "rejectedObservations": 1,
+      "duplicateObservations": 0,
+      "imported": 0
+    },
+    {
+      "example": "invalid-pgn",
+      "providerRecordsSeen": 1,
+      "rejectedObservations": 1,
+      "duplicateObservations": 0,
+      "imported": 0
+    },
+    {
+      "example": "nonmatching-player",
+      "providerRecordsSeen": 1,
+      "rejectedObservations": 1,
+      "duplicateObservations": 0,
+      "imported": 0
+    },
+    {
+      "example": "unknown-time-class-and-no-rated",
+      "providerRecordsSeen": 1,
+      "rejectedObservations": 0,
+      "duplicateObservations": 0,
+      "imported": 1
+    }
+  ]
+}
