@@ -1,4 +1,5 @@
 /** Identity evidence derived solely from completed games already in one archive. */
+import {setImmediate as yieldToReads} from 'node:timers/promises';
 import {archiveGameFilter} from './career-archive-report.mjs';
 import {ARCHIVE_DATE_MAX} from './archive-index.mjs';
 
@@ -97,35 +98,65 @@ function ranker(q){
  };
 }
 
-export function discoverArchiveOpponents(db,job,{filters={},query,limit=10,offset=0}={}){
+export function discoverArchiveOpponents(db,job,options={}){
+ return discover(db,job,options,false).next().value;
+}
+export async function discoverArchiveOpponentsCooperative(db,job,options,verify){
+ const steps=discover(db,job,options,true);
+ try{
+  let step=steps.next();
+  while(!step.done){
+   await yieldToReads();
+   verify(step.value);
+   step=steps.next();
+  }
+  return step.value;
+ }finally{steps.return();}
+}
+function* discover(db,job,{filters={},query,limit=10,offset=0},allowYield){
  if(query!==undefined&&(!safeName(query)||query.trim().length<2))throw new TypeError('Give at least two characters from the opponent name, or omit it for most played.');
  if(!Number.isSafeInteger(limit)||limit<1||limit>25||!Number.isSafeInteger(offset)||offset<0||offset>6000)throw new RangeError('Invalid opponent candidate page.');
  const {where,params,coverage}=prepareScope(db,job,filters),q=query===undefined?'':key(query);
+ // Keep legacy migration reads synchronous: a partial scope need not pin
+ // mutable index batches across yields. Completed scopes are checked by the
+ // caller before every continuation. Never keep a SQLite txn over a yield.
+ const cooperate=allowYield&&coverage.pendingGames===0;
+ if(cooperate)yield 'read';
  const select="SELECT opponent_key username, source, count(*) encounters, max(played_at) lastPlayedAt FROM career_archive_games WHERE "+where+" AND opponent_key>''";
  const groups=' GROUP BY opponent_key,source';
  // Exact and literal prefix use the archive/name index independently of
  // the bounded fuzzy candidate set. Range endpoints are bound values.
  const exactRows=q?db.prepare(select+' AND opponent_key=?'+groups+' ORDER BY source').all(...params,q):[];
- const primary=q?db.prepare(select+' AND opponent_key>=? AND opponent_key<=?'+groups+' ORDER BY opponent_key,source LIMIT ?').all(...params,q,upperBound(q),FUZZY_CANDIDATES+1):[];
- const literal=q?db.prepare(select+" AND opponent_key LIKE ? ESCAPE '\\'"+groups+' ORDER BY opponent_key,source LIMIT ?').all(...params,'%'+escapeSearch(q)+'%',FUZZY_CANDIDATES+1):[];
- const raw=db.prepare(select+groups+' ORDER BY '+(q?'opponent_key,source':'encounters DESC,lastPlayedAt DESC,opponent_key,source')+' LIMIT ?').all(...params,FUZZY_CANDIDATES+1);
- const capped=raw.length>FUZZY_CANDIDATES||primary.length>FUZZY_CANDIDATES||literal.length>FUZZY_CANDIDATES;
- // Keep aggregate rows intact throughout ranking; compose only the
- // returned page. The validated/canonical identity cannot contain NUL.
- const rows=new Map();
- for(const group of [exactRows,primary,literal,raw]){
-  for(let i=0;i<Math.min(FUZZY_CANDIDATES,group.length);i++){const r=group[i];rows.set(r.source+'\0'+r.username,r);}
- }
- const matchRank=ranker(q),ranked=[];
+ // Keep only the deduplicated union between phases. The statement is
+ // completely materialized before each yield so no SQLite reader remains.
+ const rows=new Map(),add=r=>rows.set(r.source+'\0'+r.username,r);
+ let capped=false;
+ const collect=(sql,args)=>{
+  let count=0;
+  for(const r of db.prepare(sql).all(...args)){
+   if(count++===FUZZY_CANDIDATES){capped=true;break;}
+   add(r);
+  }
+ };
+ for(const r of exactRows)add(r);
+ if(q)collect(select+' AND opponent_key>=? AND opponent_key<=?'+groups+' ORDER BY opponent_key,source LIMIT ?',[...params,q,upperBound(q),FUZZY_CANDIDATES+1]);
+ if(cooperate)yield 'read';
+ if(q)collect(select+" AND opponent_key LIKE ? ESCAPE '\\'"+groups+' ORDER BY opponent_key,source LIMIT ?',[...params,'%'+escapeSearch(q)+'%',FUZZY_CANDIDATES+1]);
+ if(cooperate)yield 'read';
+ collect(select+groups+' ORDER BY '+(q?'opponent_key,source':'encounters DESC,lastPlayedAt DESC,opponent_key,source')+' LIMIT ?',[...params,FUZZY_CANDIDATES+1]);
+ if(cooperate)yield 'read';
+ const matchRank=ranker(q),ranked=[];let processed=0;
  for(const r of rows.values()){
   const match=matchRank(r.username);
   if(match)ranked.push({r,rank:match[0],match:match[1]});
+  if(cooperate&&++processed%512===0)yield 'rank';
  }
  ranked.sort(({r:a,rank:ar},{r:b,rank:br})=>ar-br||b.encounters-a.encounters||(b.lastPlayedAt??0)-(a.lastPlayedAt??0)||
   (a.username<b.username?-1:a.username>b.username?1:a.source<b.source?-1:a.source>b.source?1:0));
  const pagingTruncated=ranked.length>FUZZY_CANDIDATES, pageEnd=Math.min(FUZZY_CANDIDATES,ranked.length), pendingIdentity=coverage.pendingGames>0&&!filters.source,exact=exactRows.length===1&&!pendingIdentity,ambiguousExact=exactRows.length>1,partial=coverage.pendingGames>0||capped||pagingTruncated;
  // W/D/L and display spelling do not affect rank: gather them only for
  // the actual page using the same source, identity and cohort.
+ if(cooperate)yield 'read';
  const detail=db.prepare("SELECT min(opponent_name) displayName,sum(outcome='win') wins,sum(outcome='draw') draws,sum(outcome='loss') losses FROM career_archive_games WHERE "+where+" AND opponent_key>'' AND opponent_key=? AND source=?");
  const candidates=ranked.slice(offset,Math.min(offset+limit,pageEnd)).map(({r,match})=>({...r,
   ...detail.get(...params,r.username,r.source),match}));

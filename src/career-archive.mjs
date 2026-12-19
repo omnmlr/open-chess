@@ -19,7 +19,7 @@ import {archiveGameFilter,buildArchiveCareerReport} from './career-archive-repor
 import {initArchiveEngineProgress,archiveEngineProgress,persistArchiveEnginePage} from './archive-engine-progress.mjs';
 import {investigateArchiveCareer} from './career-investigation.mjs';
 import {historyRetryDelay} from './platforms.mjs';
-import {archiveOpponentIdentity,initArchiveOpponents,discoverArchiveOpponents,archiveOpponentGames} from './career-archive-opponents.mjs';
+import {archiveOpponentIdentity,initArchiveOpponents,discoverArchiveOpponents,discoverArchiveOpponentsCooperative,archiveOpponentGames} from './career-archive-opponents.mjs';
 
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const DAY=86400000,SCAN_OVERLAP_MS=7*DAY;
@@ -646,8 +646,37 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     return investigateArchiveCareer(db,r.id,r.player,cover(r),options,policy);
   }
   const filtersSource=options=>typeof options.filters?.source==='string';
+  let activeOpponentSearch=false;
   function opponents(token,options={}){
-    const r=row(token),result=discoverArchiveOpponents(db,r.id,options);
+    const r=row(token);
+    return opponentResponse(r,options,discoverArchiveOpponents(db,r.id,options));
+  }
+  async function opponentsCooperative(token,options={},cancelled=()=>false){
+    const r=row(token);
+    if(activeOpponentSearch)throw new RangeError('Opponent lookup slot busy; retry the same search.');
+    activeOpponentSearch=true;
+    const deadline=performance.now()+5000;
+    const verify=(boundary='read')=>{
+      if(closing||cancelled()||performance.now()>deadline)throw new RangeError('Opponent lookup slot stopped; retry the same search.');
+      if(boundary==='rank')return; // CPU-only slice; no archive read before the next verified read boundary.
+      const current=row(token);
+      if(current.id!==r.id||current.scan_generation!==r.scan_generation||current.snapshot_at!==r.snapshot_at||
+         current.last_completed_at!==r.last_completed_at||current.status!==r.status||current.cursor!==r.cursor||
+         current.local_cursor!==r.local_cursor||current.provider_seen!==r.provider_seen)
+        throw new RangeError('Opponent lookup slot changed; retry with the same archive.');
+    };
+    try{
+      verify();
+      // In-progress imports keep using the synchronous partial path. A
+      // completed fully indexed scope has no legitimate game writes except
+      // a refresh, local resume, delete, or expiry; verify after every yield.
+      const result=r.status==='complete'?
+        await discoverArchiveOpponentsCooperative(db,r.id,options,verify):discoverArchiveOpponents(db,r.id,options);
+      verify();
+      return opponentResponse(r,options,result);
+    }finally{activeOpponentSearch=false;}
+  }
+  function opponentResponse(r,options,result){
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     const archiveCoverage=cover(r),partial=!archiveCoverage.complete||result.coverage.pendingGames>0||result.coverage.searchTruncated;
     return {...result,archiveCoverage,partial,
@@ -709,6 +738,6 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     if(active){active.controller.abort();await waitForIdle();}
     closed=true;try{db.close();}finally{if(writerLock){try{writerLock.exec('ROLLBACK');}finally{writerLock.close();}}}
   }
-  return {start,resume,refresh,cancel,status,report,investigate,opponents,opponentGames,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
+  return {start,resume,refresh,cancel,status,report,investigate,opponents,opponentsCooperative,opponentGames,page,engineProgress,recordEnginePage,delete:remove,deleteLocalArchives,startLocal,appendPgn,appendGames,finishLocal,resumeLocal,waitForIdle,close,
     retryUntil,providerDelaySeconds,noteProviderDelay,setBoundaryYield,get busy(){return !!active;}};
 }
