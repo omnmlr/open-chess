@@ -2,6 +2,7 @@ import {copyFileSync,mkdirSync,readFileSync,statSync,writeFileSync} from 'node:f
 import {isIP} from 'node:net';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import metadata from '../package.json' with {type:'json'};
 
 const site='https://github.com/omnmlr/open-chess';
 const mate='rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2';
@@ -45,7 +46,7 @@ export function prepareConsumerPlugin({config,output}){
       throw Error('Provide the verified publisher and a valid directory category.');
   const mark='./assets/knight.svg', darkMark='./assets/knight-dark.svg', summary='Engine-backed chess analysis';
   const manifest={
-    $schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',name:'openchess',version:'0.1.0',
+    $schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',name:'openchess',version:metadata.version,
     description:'Review finished chess games, solve verified practice positions, learn openings, play Stockfish and run small public diagnostics.',
     author:{name:config.publisher.trim()},homepage:links.websiteURL,repository:site,license:'MIT',keywords:['chess','training','analysis'],
     extensions:{'com.openai':{
@@ -69,7 +70,7 @@ export function prepareConsumerBrandingPreview({endpoint,output}){
   const url=https(endpoint,'Endpoint');
   if(url.pathname!=='/mcp'||url.search||url.port)throw Error('Endpoint must be HTTPS on /mcp without query or custom port.');
   const manifest={
-    $schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',name:'openchess',version:'0.1.0',
+    $schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',name:'openchess',version:metadata.version,
     description:'OpenChess engine-backed chess analysis, coaching and offline practice.',
     author:{name:'OpenChess contributors'},homepage:site,repository:site,license:'MIT',keywords:['chess','training','analysis'],
     extensions:{'com.openai':{interface:{

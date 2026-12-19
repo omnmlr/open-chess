@@ -3,8 +3,14 @@
 import {pathToFileURL} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {Chess} from 'chess.js';
+import metadata from '../package.json' with {type:'json'};
 
 function requireCheck(ok,message){if(!ok)throw Error(message);}
+export function verifyRelease(serverInfo){
+  requireCheck(serverInfo?.name==='OpenChess','Unexpected server identity.');
+  requireCheck(serverInfo.version===metadata.version,'Expected OpenChess '+metadata.version+' at the HTTPS endpoint.');
+  return serverInfo.version;
+}
 function endpoint(args){
   requireCheck(args.length===2&&args[0]==='--authorized-test',
     'Usage: node scripts/check-consumer-https.mjs --authorized-test https://APPROVED_HOST/mcp');
@@ -77,9 +83,9 @@ async function accept(url){
   const initialize=async()=>{
     const init=await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},
       clientInfo:{name:'OpenChess HTTPS acceptance',version:'1.0.0'}});
-    requireCheck(init.serverInfo?.name==='OpenChess','Unexpected server identity.');
+    const serverVersion=verifyRelease(init.serverInfo);
     await rpc('notifications/initialized',{},true);
-    return init.protocolVersion;
+    return {protocol:init.protocolVersion,serverVersion};
   };
   const engine=(result,label)=>{
     const data=result.structuredContent;
@@ -96,7 +102,7 @@ async function accept(url){
   }
   await checkRoute('/mcp',405,'POST');
   await checkRoute('/healthz',404);
-  const protocol=await initialize();
+  const {protocol,serverVersion}=await initialize();
   const listing=await rpc('tools/list',{});
   requireCheck(['review_completed_game','analyze_offline_position','play_training_turn'].every(name=>
     listing.tools?.some(tool=>tool.name===name&&tool.annotations?.readOnlyHint===true)),
@@ -149,11 +155,11 @@ async function accept(url){
 
   // Every request used a fresh TCP connection. Re-initialize and reconstruct
   // the legal game from the prior UCI sequence rather than trusting server state.
-  requireCheck(await initialize()===protocol,'Protocol changed after reconnect.');
+  requireCheck((await initialize()).protocol===protocol,'Protocol changed after reconnect.');
   const next=first.board.moves({verbose:true})[0];
   requireCheck(next,'The starter training game unexpectedly ended.');
   const resumed=await train(first.moves,next.from+next.to+(next.promotion??''));
-  return {status:'passed',endpoint:url.href,protocol,engine:review.engine,
+  return {status:'passed',endpoint:url.href,protocol,serverVersion,engine:review.engine,
     publicHealthRoute:'not exposed',mcpGet:'POST only',boardResource:'discovered',
     unpermittedAnalysis:'refused',syntheticCompletedReview:'verified',
     boundedConcurrency:concurrency,connectionRecovery:{kind:'fresh connection and MCP initialization',

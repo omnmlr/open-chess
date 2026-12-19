@@ -4,6 +4,7 @@ import {mkdtempSync,rmSync,readFileSync,readdirSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {prepareConsumerPlugin,prepareConsumerBrandingPreview} from '../scripts/prepare-consumer-plugin.mjs';
+import release from '../package.json' with {type:'json'};
 
 const config={publisher:'OpenChess test publisher',category:'Education',endpoint:'https://fixture.example.org/mcp',
   websiteURL:'https://fixture.example.org/openchess',supportURL:'https://fixture.example.org/support',
@@ -19,6 +20,7 @@ test('prepares only portable listing fields and one anonymous remote server, nev
   prepareConsumerPlugin({config,output});
   assert.deepEqual(readdirSync(output).sort(),['assets','mcp.json','plugin.json']);
   const plugin=JSON.parse(readFileSync(join(output,'plugin.json')));
+  assert.equal(plugin.version,release.version);
   const metadata=plugin.extensions['com.openai'];
   assert.equal(metadata.review.test_cases.positive.length,5);
   assert.equal(metadata.review.test_cases.negative.length,3);
@@ -55,6 +57,7 @@ test('inspection package references real branding and does not invent review pre
   const output=join(work,'preview');
   prepareConsumerBrandingPreview({endpoint:config.endpoint,output});
   const manifest=JSON.parse(readFileSync(join(output,'plugin.json')));
+  assert.equal(manifest.version,release.version);
   const metadata=manifest.extensions['com.openai'];
   assertBranding(metadata.interface,output);
   assert.equal(metadata.interface.termsOfServiceURL,undefined);
@@ -64,6 +67,7 @@ test('inspection package references real branding and does not invent review pre
   assert.equal(wire.mcpServers.openchess.url,config.endpoint);
   const localRoot=new URL('../plugins/openchess/',import.meta.url);
   const local=JSON.parse(readFileSync(new URL('plugin.json',localRoot)));
+  assert.equal(local.version,release.version);
   assertBranding(local.extensions['com.openai'].interface,new URL(localRoot).pathname);
   const png=readFileSync(new URL('assets/knight-512.png',localRoot));
   assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');

@@ -2,7 +2,8 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
-import {admissionStatus} from '../scripts/check-consumer-https.mjs';
+import {admissionStatus,verifyRelease} from '../scripts/check-consumer-https.mjs';
+import metadata from '../package.json' with {type:'json'};
 
 const script=fileURLToPath(new URL('../scripts/check-consumer-https.mjs',import.meta.url));
 function rejects(args,expected,env=process.env){
@@ -22,6 +23,14 @@ test('live HTTPS acceptance rejects unsafe URLs and insecure certificate mode be
   }
   rejects(['--authorized-test','https://127.0.0.1/mcp'],/TLS checks must not be disabled/,
     {...process.env,NODE_TLS_REJECT_UNAUTHORIZED:'0'});
+});
+
+test('HTTPS acceptance requires the release being checked even when the service name matches',()=>{
+  const current={name:'OpenChess',version:metadata.version};
+  assert.equal(verifyRelease(current),metadata.version);
+  assert.throws(()=>verifyRelease({...current,name:'Unknown'}),/identity/);
+  for(const version of ['0.1.0',undefined,metadata.version+'-rc.1'])
+    assert.throws(()=>verifyRelease({...current,version}),/Expected OpenChess/);
 });
 
 test('parallel HTTPS checks recognize only explicit engine admission refusals',()=>{

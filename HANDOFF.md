@@ -1,8 +1,10 @@
 # OpenChess release handoff
 
-Updated 19 December 2026. Resume from the tip of `release/coaching-1.0`.
-Run `git rev-parse HEAD` to identify the checkpoint. Until promotion the
-public services and main branch are at `89d61c23d742f14223b5f8a5d43e2aefb17251fd`.
+Updated 19 December 2026 for [PR #40](https://github.com/omnmlr/open-chess/pull/40).
+The last host inspection identified both services at
+`89d61c23d742f14223b5f8a5d43e2aefb17251fd`. A new external HTTPS
+initialization returned OpenChess 0.1.0. Confirm the running commits
+through Systems Manager before changing either service.
 
 ## Completed
 
@@ -22,6 +24,20 @@ public services and main branch are at `89d61c23d742f14223b5f8a5d43e2aefb17251fd
   and 800 CSS pixels in both themes. The new candidate gate also replayed
   11 board links. One miss now appears in `isolatedExamples` and follow-ups
   retain nonempty filters. All three affected integration tests passed.
+- At `24d35bb`, [PR verification](https://github.com/omnmlr/open-chess/actions/runs/50441452305)
+  and [push verification](https://github.com/omnmlr/open-chess/actions/runs/50441431212)
+  passed. The PR run had 674 passes on Node 22 and 747 on Node 24
+  (76 and 3 skipped respectively), with 10 additional integrated journeys
+  passing on Node 24. The native lane skipped three optional Maia checks
+  and a separate captured-provider journey requiring external files.
+  The offline package test built twice and exercised the manifest's stdio
+  command. The release gate passed all 34 checks and 11 board links with
+  Stockfish 19 and a private Unix socket. The main suite made 32 MCP
+  calls without provider traffic.
+- Aligned both generated hosted manifests with the package version. The
+  HTTPS test now verifies the version on both connections. All six targeted
+  checks passed and the live 0.1.0 endpoint correctly failed the new gate
+  before any engine requests.
 
 ## Evidence and findings
 
@@ -36,11 +52,9 @@ favorable endings at 50k nodes. Do not publish player records or tokens.
 
 ## Next steps
 
-1. Finish the Node 24 regression and integrated acceptance run, resolve any
-   failures and verify Node 22 and 24 in GitHub Actions. Run the release
-   checks including `check-release.mjs` in [the qualification directory](research/game-review/coaching-qualification/).
-   Check the bundled stdio skill and hosted MCP.
-2. Open and merge the release PR after checks, reconciling superseded #15,
+1. Check Node 22 and 24 for the final PR head and verify the bundled
+   coaching skill through stdio.
+2. Merge the release PR after checks, reconciling superseded #15,
    #26 and #28. Confirm the merged tree matches the candidate.
 3. Via authorized Systems Manager on the existing OpenChess host, stage the
    exact commit with locked dependencies. Test synthetic SQLite, Unix socket,
