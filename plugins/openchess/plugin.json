@@ -20,8 +20,11 @@
         "websiteURL": "https://github.com/omnmlr/open-chess",
         "defaultPrompt": ["Review a completed game from my local history.", "Give me a chess exercise without revealing the answer."],
         "brandColor": "#0B0B0D",
+        "brandColorDark": "#A1A1AA",
         "composerIcon": "./assets/knight.svg",
-        "logo": "./assets/knight.svg"
+        "composerIconDark": "./assets/knight-dark.svg",
+        "logo": "./assets/knight.svg",
+        "logoDark": "./assets/knight-dark.svg"
       }
     }
   }
