@@ -1,0 +1,959 @@
+{
+  "observations": 13207,
+  "internalReuse": true,
+  "pools": [
+    {
+      "pool": "bullet",
+      "baseline": {
+        "mse": 0.25,
+        "mae": 0.5,
+        "games": 40,
+        "positions": 1119,
+        "calibration": [
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 40,
+            "predicted": 0.5,
+            "observed": 0.499476
+          }
+        ]
+      },
+      "stockfish": {
+        "mse": 0.294939,
+        "mae": 0.4153,
+        "games": 40,
+        "positions": 1119,
+        "calibration": [
+          {
+            "bin": 0,
+            "games": 40,
+            "weight": 11.054681,
+            "predicted": 0.005815,
+            "observed": 0.354928
+          },
+          {
+            "bin": 1,
+            "games": 11,
+            "weight": 0.582051,
+            "predicted": 0.148125,
+            "observed": 0.496786
+          },
+          {
+            "bin": 2,
+            "games": 15,
+            "weight": 0.589934,
+            "predicted": 0.249515,
+            "observed": 0.470555
+          },
+          {
+            "bin": 3,
+            "games": 24,
+            "weight": 1.277876,
+            "predicted": 0.353729,
+            "observed": 0.471734
+          },
+          {
+            "bin": 4,
+            "games": 38,
+            "weight": 7.863863,
+            "predicted": 0.473268,
+            "observed": 0.50715
+          },
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 7.630546,
+            "predicted": 0.524188,
+            "observed": 0.478075
+          },
+          {
+            "bin": 6,
+            "games": 18,
+            "weight": 0.838983,
+            "predicted": 0.645707,
+            "observed": 0.465017
+          },
+          {
+            "bin": 7,
+            "games": 13,
+            "weight": 0.604802,
+            "predicted": 0.748002,
+            "observed": 0.59745
+          },
+          {
+            "bin": 8,
+            "games": 11,
+            "weight": 0.527423,
+            "predicted": 0.846684,
+            "observed": 0.554028
+          },
+          {
+            "bin": 9,
+            "games": 38,
+            "weight": 9.029842,
+            "predicted": 0.993895,
+            "observed": 0.687281
+          }
+        ]
+      },
+      "common": {
+        "alpha": 0.05,
+        "validationMSE": 0.245267,
+        "parameters": [
+          0.685363,
+          -0.024728,
+          0.346207,
+          -0.185566
+        ],
+        "mse": 0.227595,
+        "mae": 0.462876,
+        "games": 40,
+        "positions": 1119,
+        "calibration": [
+          {
+            "bin": 2,
+            "games": 27,
+            "weight": 4.01075,
+            "predicted": 0.286428,
+            "observed": 0.231583
+          },
+          {
+            "bin": 3,
+            "games": 35,
+            "weight": 6.49386,
+            "predicted": 0.364874,
+            "observed": 0.381346
+          },
+          {
+            "bin": 4,
+            "games": 40,
+            "weight": 11.187567,
+            "predicted": 0.457575,
+            "observed": 0.431695
+          },
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 9.574688,
+            "predicted": 0.541038,
+            "observed": 0.577294
+          },
+          {
+            "bin": 6,
+            "games": 33,
+            "weight": 5.725656,
+            "predicted": 0.634427,
+            "observed": 0.668593
+          },
+          {
+            "bin": 7,
+            "games": 21,
+            "weight": 3.00748,
+            "predicted": 0.713993,
+            "observed": 0.794238
+          }
+        ],
+        "vsStockfishGameBootstrap": {
+          "clusters": 40,
+          "ci": [
+            0.022484,
+            0.11606
+          ]
+        }
+      },
+      "ratingSlope": {
+        "alpha": 0.05,
+        "validationMSE": 0.242322,
+        "parameters": [
+          0.68818,
+          -0.038161,
+          0.3427,
+          -0.185141,
+          0.233194
+        ],
+        "mse": 0.229522,
+        "mae": 0.464605,
+        "games": 40,
+        "positions": 1119,
+        "calibration": [
+          {
+            "bin": 2,
+            "games": 24,
+            "weight": 3.029483,
+            "predicted": 0.271161,
+            "observed": 0.293146
+          },
+          {
+            "bin": 3,
+            "games": 33,
+            "weight": 6.990787,
+            "predicted": 0.359375,
+            "observed": 0.324183
+          },
+          {
+            "bin": 4,
+            "games": 40,
+            "weight": 11.632985,
+            "predicted": 0.455048,
+            "observed": 0.43897
+          },
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 10.060893,
+            "predicted": 0.542761,
+            "observed": 0.56965
+          },
+          {
+            "bin": 6,
+            "games": 33,
+            "weight": 6.11775,
+            "predicted": 0.640438,
+            "observed": 0.725376
+          },
+          {
+            "bin": 7,
+            "games": 19,
+            "weight": 2.168103,
+            "predicted": 0.731547,
+            "observed": 0.714578
+          }
+        ],
+        "vsStockfishGameBootstrap": {
+          "clusters": 40,
+          "ci": [
+            0.021263,
+            0.113995
+          ]
+        }
+      },
+      "ratingSlopeVsCommonGameBootstrap": {
+        "clusters": 40,
+        "ci": [
+          -0.004976,
+          0.001069
+        ]
+      },
+      "ratingSlopeVsCommonSourceBootstrap": {
+        "clusters": 12,
+        "ci": [
+          -0.004892,
+          0.000712
+        ]
+      },
+      "sameModelSubgroups": {
+        "averageRatingBelow1400": {
+          "common": {
+            "mse": 0.199405,
+            "mae": 0.432868,
+            "games": 13,
+            "positions": 350
+          },
+          "ratingSlope": {
+            "mse": 0.203143,
+            "mae": 0.440787,
+            "games": 13,
+            "positions": 350
+          }
+        },
+        "averageRating1400To1799": {
+          "common": {
+            "mse": 0.251009,
+            "mae": 0.48724,
+            "games": 10,
+            "positions": 304
+          },
+          "ratingSlope": {
+            "mse": 0.25113,
+            "mae": 0.487895,
+            "games": 10,
+            "positions": 304
+          }
+        },
+        "averageRating1800Plus": {
+          "common": {
+            "mse": 0.235378,
+            "mae": 0.471491,
+            "games": 17,
+            "positions": 465
+          },
+          "ratingSlope": {
+            "mse": 0.236984,
+            "mae": 0.469119,
+            "games": 17,
+            "positions": 465
+          }
+        }
+      }
+    },
+    {
+      "pool": "blitz",
+      "baseline": {
+        "mse": 0.2375,
+        "mae": 0.475,
+        "games": 40,
+        "positions": 1099,
+        "calibration": [
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 40,
+            "predicted": 0.5,
+            "observed": 0.505122
+          }
+        ]
+      },
+      "stockfish": {
+        "mse": 0.175333,
+        "mae": 0.30736,
+        "games": 40,
+        "positions": 1099,
+        "calibration": [
+          {
+            "bin": 0,
+            "games": 39,
+            "weight": 9.769972,
+            "predicted": 0.004687,
+            "observed": 0.165546
+          },
+          {
+            "bin": 1,
+            "games": 16,
+            "weight": 0.641847,
+            "predicted": 0.141282,
+            "observed": 0.159696
+          },
+          {
+            "bin": 2,
+            "games": 14,
+            "weight": 0.714134,
+            "predicted": 0.249676,
+            "observed": 0.173086
+          },
+          {
+            "bin": 3,
+            "games": 22,
+            "weight": 1.238626,
+            "predicted": 0.351357,
+            "observed": 0.354026
+          },
+          {
+            "bin": 4,
+            "games": 39,
+            "weight": 8.129124,
+            "predicted": 0.467025,
+            "observed": 0.406549
+          },
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 8.83624,
+            "predicted": 0.526108,
+            "observed": 0.620625
+          },
+          {
+            "bin": 6,
+            "games": 19,
+            "weight": 0.90554,
+            "predicted": 0.638784,
+            "observed": 0.636008
+          },
+          {
+            "bin": 7,
+            "games": 10,
+            "weight": 0.431211,
+            "predicted": 0.744976,
+            "observed": 0.845225
+          },
+          {
+            "bin": 8,
+            "games": 9,
+            "weight": 0.431484,
+            "predicted": 0.84234,
+            "observed": 0.694974
+          },
+          {
+            "bin": 9,
+            "games": 39,
+            "weight": 8.901822,
+            "predicted": 0.994678,
+            "observed": 0.886756
+          }
+        ]
+      },
+      "common": {
+        "alpha": 0.01,
+        "validationMSE": 0.202249,
+        "parameters": [
+          1.075522,
+          0.631269,
+          0.644126,
+          0.329047
+        ],
+        "mse": 0.185649,
+        "mae": 0.397528,
+        "games": 40,
+        "positions": 1099,
+        "calibration": [
+          {
+            "bin": 1,
+            "games": 18,
+            "weight": 3.19188,
+            "predicted": 0.155686,
+            "observed": 0.155116
+          },
+          {
+            "bin": 2,
+            "games": 27,
+            "weight": 3.232433,
+            "predicted": 0.243979,
+            "observed": 0.12563
+          },
+          {
+            "bin": 3,
+            "games": 35,
+            "weight": 5.891985,
+            "predicted": 0.360113,
+            "observed": 0.266581
+          },
+          {
+            "bin": 4,
+            "games": 35,
+            "weight": 7.426844,
+            "predicted": 0.42532,
+            "observed": 0.534261
+          },
+          {
+            "bin": 5,
+            "games": 36,
+            "weight": 9.258735,
+            "predicted": 0.573183,
+            "observed": 0.489302
+          },
+          {
+            "bin": 6,
+            "games": 34,
+            "weight": 5.15516,
+            "predicted": 0.639677,
+            "observed": 0.790845
+          },
+          {
+            "bin": 7,
+            "games": 23,
+            "weight": 3.072783,
+            "predicted": 0.753037,
+            "observed": 0.902889
+          },
+          {
+            "bin": 8,
+            "games": 18,
+            "weight": 2.77018,
+            "predicted": 0.847547,
+            "observed": 0.860404
+          }
+        ],
+        "vsStockfishGameBootstrap": {
+          "clusters": 40,
+          "ci": [
+            -0.036702,
+            0.017628
+          ]
+        }
+      },
+      "ratingSlope": {
+        "alpha": 0.001,
+        "validationMSE": 0.200902,
+        "parameters": [
+          1.269437,
+          0.936966,
+          1.336924,
+          0.359044,
+          0.332471
+        ],
+        "mse": 0.185178,
+        "mae": 0.389328,
+        "games": 40,
+        "positions": 1099,
+        "calibration": [
+          {
+            "bin": 0,
+            "games": 8,
+            "weight": 0.948039,
+            "predicted": 0.078602,
+            "observed": 0.090932
+          },
+          {
+            "bin": 1,
+            "games": 24,
+            "weight": 3.383122,
+            "predicted": 0.147424,
+            "observed": 0.150507
+          },
+          {
+            "bin": 2,
+            "games": 29,
+            "weight": 2.589071,
+            "predicted": 0.243016,
+            "observed": 0.145741
+          },
+          {
+            "bin": 3,
+            "games": 36,
+            "weight": 6.827207,
+            "predicted": 0.360975,
+            "observed": 0.344404
+          },
+          {
+            "bin": 4,
+            "games": 29,
+            "weight": 6.163519,
+            "predicted": 0.437046,
+            "observed": 0.520384
+          },
+          {
+            "bin": 5,
+            "games": 30,
+            "weight": 7.084055,
+            "predicted": 0.566325,
+            "observed": 0.495776
+          },
+          {
+            "bin": 6,
+            "games": 35,
+            "weight": 6.729392,
+            "predicted": 0.637875,
+            "observed": 0.687493
+          },
+          {
+            "bin": 7,
+            "games": 27,
+            "weight": 2.331019,
+            "predicted": 0.753809,
+            "observed": 0.899116
+          },
+          {
+            "bin": 8,
+            "games": 25,
+            "weight": 3.031019,
+            "predicted": 0.853437,
+            "observed": 0.855978
+          },
+          {
+            "bin": 9,
+            "games": 8,
+            "weight": 0.913556,
+            "predicted": 0.922276,
+            "observed": 0.924509
+          }
+        ],
+        "vsStockfishGameBootstrap": {
+          "clusters": 40,
+          "ci": [
+            -0.036976,
+            0.019418
+          ]
+        }
+      },
+      "ratingSlopeVsCommonGameBootstrap": {
+        "clusters": 40,
+        "ci": [
+          -0.004355,
+          0.005178
+        ]
+      },
+      "ratingSlopeVsCommonSourceBootstrap": {
+        "clusters": 12,
+        "ci": [
+          -0.003731,
+          0.005655
+        ]
+      },
+      "sameModelSubgroups": {
+        "averageRatingBelow1400": {
+          "common": {
+            "mse": 0.166473,
+            "mae": 0.381486,
+            "games": 15,
+            "positions": 415
+          },
+          "ratingSlope": {
+            "mse": 0.166995,
+            "mae": 0.382042,
+            "games": 15,
+            "positions": 415
+          }
+        },
+        "averageRating1400To1799": {
+          "common": {
+            "mse": 0.240858,
+            "mae": 0.451147,
+            "games": 8,
+            "positions": 227
+          },
+          "ratingSlope": {
+            "mse": 0.242753,
+            "mae": 0.443343,
+            "games": 8,
+            "positions": 227
+          }
+        },
+        "averageRating1800Plus": {
+          "common": {
+            "mse": 0.176589,
+            "mae": 0.386449,
+            "games": 17,
+            "positions": 457
+          },
+          "ratingSlope": {
+            "mse": 0.174127,
+            "mae": 0.370339,
+            "games": 17,
+            "positions": 457
+          }
+        }
+      }
+    },
+    {
+      "pool": "rapid",
+      "baseline": {
+        "mse": 0.24375,
+        "mae": 0.4875,
+        "games": 40,
+        "positions": 1097,
+        "calibration": [
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 40,
+            "predicted": 0.5,
+            "observed": 0.507839
+          }
+        ]
+      },
+      "stockfish": {
+        "mse": 0.271828,
+        "mae": 0.395284,
+        "games": 40,
+        "positions": 1097,
+        "calibration": [
+          {
+            "bin": 0,
+            "games": 40,
+            "weight": 10.542003,
+            "predicted": 0.007762,
+            "observed": 0.30771
+          },
+          {
+            "bin": 1,
+            "games": 15,
+            "weight": 0.744827,
+            "predicted": 0.143301,
+            "observed": 0.481016
+          },
+          {
+            "bin": 2,
+            "games": 19,
+            "weight": 0.893497,
+            "predicted": 0.254508,
+            "observed": 0.501913
+          },
+          {
+            "bin": 3,
+            "games": 20,
+            "weight": 1.4352,
+            "predicted": 0.353463,
+            "observed": 0.653225
+          },
+          {
+            "bin": 4,
+            "games": 39,
+            "weight": 7.615908,
+            "predicted": 0.46695,
+            "observed": 0.519295
+          },
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 6.962933,
+            "predicted": 0.527025,
+            "observed": 0.49067
+          },
+          {
+            "bin": 6,
+            "games": 20,
+            "weight": 1.217682,
+            "predicted": 0.64371,
+            "observed": 0.401685
+          },
+          {
+            "bin": 7,
+            "games": 11,
+            "weight": 0.386263,
+            "predicted": 0.744664,
+            "observed": 0.311628
+          },
+          {
+            "bin": 8,
+            "games": 11,
+            "weight": 0.454409,
+            "predicted": 0.843617,
+            "observed": 0.299206
+          },
+          {
+            "bin": 9,
+            "games": 40,
+            "weight": 9.747278,
+            "predicted": 0.992576,
+            "observed": 0.739549
+          }
+        ]
+      },
+      "common": {
+        "alpha": 0.01,
+        "validationMSE": 0.186114,
+        "parameters": [
+          1.472788,
+          0.594672,
+          0.720672,
+          0.052592
+        ],
+        "mse": 0.221642,
+        "mae": 0.419879,
+        "games": 40,
+        "positions": 1097,
+        "calibration": [
+          {
+            "bin": 0,
+            "games": 3,
+            "weight": 0.274959,
+            "predicted": 0.091597,
+            "observed": 0
+          },
+          {
+            "bin": 1,
+            "games": 36,
+            "weight": 6.2256,
+            "predicted": 0.15785,
+            "observed": 0.264312
+          },
+          {
+            "bin": 2,
+            "games": 26,
+            "weight": 2.955279,
+            "predicted": 0.226044,
+            "observed": 0.348093
+          },
+          {
+            "bin": 3,
+            "games": 25,
+            "weight": 1.734881,
+            "predicted": 0.352244,
+            "observed": 0.468607
+          },
+          {
+            "bin": 4,
+            "games": 40,
+            "weight": 9.592945,
+            "predicted": 0.467934,
+            "observed": 0.507503
+          },
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 9.087401,
+            "predicted": 0.53002,
+            "observed": 0.511743
+          },
+          {
+            "bin": 6,
+            "games": 23,
+            "weight": 1.203983,
+            "predicted": 0.648965,
+            "observed": 0.505613
+          },
+          {
+            "bin": 7,
+            "games": 27,
+            "weight": 2.454681,
+            "predicted": 0.766144,
+            "observed": 0.675276
+          },
+          {
+            "bin": 8,
+            "games": 35,
+            "weight": 6.016476,
+            "predicted": 0.843733,
+            "observed": 0.76247
+          },
+          {
+            "bin": 9,
+            "games": 4,
+            "weight": 0.453795,
+            "predicted": 0.907876,
+            "observed": 1
+          }
+        ],
+        "vsStockfishGameBootstrap": {
+          "clusters": 40,
+          "ci": [
+            0.02684,
+            0.075365
+          ]
+        }
+      },
+      "ratingSlope": {
+        "alpha": 0.01,
+        "validationMSE": 0.186189,
+        "parameters": [
+          1.45741,
+          0.611261,
+          0.721626,
+          0.05378,
+          -0.151906
+        ],
+        "mse": 0.221854,
+        "mae": 0.419697,
+        "games": 40,
+        "positions": 1097,
+        "calibration": [
+          {
+            "bin": 0,
+            "games": 3,
+            "weight": 0.311823,
+            "predicted": 0.090425,
+            "observed": 0
+          },
+          {
+            "bin": 1,
+            "games": 34,
+            "weight": 6.221525,
+            "predicted": 0.156774,
+            "observed": 0.279099
+          },
+          {
+            "bin": 2,
+            "games": 29,
+            "weight": 2.958205,
+            "predicted": 0.228739,
+            "observed": 0.317015
+          },
+          {
+            "bin": 3,
+            "games": 24,
+            "weight": 1.662129,
+            "predicted": 0.354104,
+            "observed": 0.489118
+          },
+          {
+            "bin": 4,
+            "games": 40,
+            "weight": 9.544017,
+            "predicted": 0.467565,
+            "observed": 0.506612
+          },
+          {
+            "bin": 5,
+            "games": 40,
+            "weight": 9.173366,
+            "predicted": 0.529702,
+            "observed": 0.506948
+          },
+          {
+            "bin": 6,
+            "games": 22,
+            "weight": 1.17065,
+            "predicted": 0.646255,
+            "observed": 0.52001
+          },
+          {
+            "bin": 7,
+            "games": 29,
+            "weight": 2.573815,
+            "predicted": 0.764175,
+            "observed": 0.708248
+          },
+          {
+            "bin": 8,
+            "games": 32,
+            "weight": 5.970266,
+            "predicted": 0.845644,
+            "observed": 0.752897
+          },
+          {
+            "bin": 9,
+            "games": 4,
+            "weight": 0.414204,
+            "predicted": 0.910681,
+            "observed": 1
+          }
+        ],
+        "vsStockfishGameBootstrap": {
+          "clusters": 40,
+          "ci": [
+            0.027101,
+            0.074336
+          ]
+        }
+      },
+      "ratingSlopeVsCommonGameBootstrap": {
+        "clusters": 40,
+        "ci": [
+          -0.001593,
+          0.000956
+        ]
+      },
+      "ratingSlopeVsCommonSourceBootstrap": {
+        "clusters": 12,
+        "ci": [
+          -0.001197,
+          0.000642
+        ]
+      },
+      "sameModelSubgroups": {
+        "averageRatingBelow1400": {
+          "common": {
+            "mse": 0.251155,
+            "mae": 0.434594,
+            "games": 14,
+            "positions": 402
+          },
+          "ratingSlope": {
+            "mse": 0.25324,
+            "mae": 0.432926,
+            "games": 14,
+            "positions": 402
+          }
+        },
+        "averageRating1400To1799": {
+          "common": {
+            "mse": 0.188173,
+            "mae": 0.391896,
+            "games": 12,
+            "positions": 313
+          },
+          "ratingSlope": {
+            "mse": 0.188011,
+            "mae": 0.392166,
+            "games": 12,
+            "positions": 313
+          }
+        },
+        "averageRating1800Plus": {
+          "common": {
+            "mse": 0.220817,
+            "mae": 0.429148,
+            "games": 14,
+            "positions": 382
+          },
+          "ratingSlope": {
+            "mse": 0.219478,
+            "mae": 0.430065,
+            "games": 14,
+            "positions": 382
+          }
+        }
+      }
+    }
+  ]
+}
