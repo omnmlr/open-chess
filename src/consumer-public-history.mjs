@@ -7,7 +7,7 @@ import {performance} from 'node:perf_hooks';
 import {createHash,randomBytes} from 'node:crypto';
 import {chesscomGameLocatorPreflight,CHESSCOM_LOCATOR_HELP} from './public-game-locator.mjs';
 
-const JOB_TTL=10*60_000,MAX_JOBS=4,JOB_TOKEN=/^[A-Za-z0-9_-]{43}$/;
+const JOB_TTL=10*60_000,MAX_JOBS=4,MAX_CANCELLED=24,QUEUED_GAME_MS=120_000,JOB_TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const tokenHash=(token)=>createHash('sha256').update(token).digest('hex');
 const INPUT_LIMIT=4096;
 const OUTPUT_LIMIT=96*1024;
@@ -35,7 +35,7 @@ const WAIT_SUMMARIES=Object.freeze({
   'shared-worker':'Another public history retrieval is in progress.',
   'request-spacing':'Public history requests are temporarily spaced to respect provider limits.',
   'provider-cooldown':'The public provider requested a cooldown.',
-  'job-capacity':'The temporary retrieval queue is full.',
+  'job-capacity':'The temporary retrieval slots are full. If you own an older result you no longer need, you can discard it with its private cancellation token.',
   'archive-capacity':'The archive has no free slot. Reuse or delete only your own unused archive, or provide a completed PGN.',
   'parked-capacity':'The small paused-start allowance is full. Retry later, reuse your own saved continuation, or provide a completed PGN.'
 });
@@ -116,18 +116,68 @@ async function input(req,maxBytes=INPUT_LIMIT){
 /** Programmatic server; the executable must bind a private Unix socket. */
 export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,allowEngineEvidence=false,careerArchive,resolvePublicGame,now=()=>performance.now()}={}){
   if(typeof fetchCareerHistory!=='function'||typeof buildCareerReport!=='function')throw new TypeError('Public history capability missing.');
-  let active=false,last=-Infinity,lastStyle=-Infinity;
-  const jobs=new Map();
-  function cleanJobs(){for(const [k,v] of jobs)if(now()-v.created>JOB_TTL){v.controller.abort();jobs.delete(k);}}
+  let active=false,last=-Infinity,lastStyle=-Infinity,queuedGame=null,closing=false;
+  const jobs=new Map(),cancelledJobs=new Map();
+  const interleave=typeof careerArchive?.setBoundaryYield==='function'&&typeof resolvePublicGame==='function';
+  function takeQueuedGame(){
+    if(!queuedGame)return null;
+    const job=queuedGame;queuedGame=null;clearTimeout(job.timer);return job;
+  }
+  function expireQueuedGame(){
+    const job=takeQueuedGame();
+    if(job?.entry.status==='queued'){finish(job.entry,'timed-out');job.entry.code='queue-timeout';}
+  }
+  async function drainQueuedGame(boundaryCommitted){
+    if(closing||active||!queuedGame)return;
+    if(!boundaryCommitted){
+      const job=takeQueuedGame();
+      finish(job.entry,'failed');job.entry.code='archive-interrupted';return;
+    }
+    if(now()-queuedGame.entry.created>=QUEUED_GAME_MS){expireQueuedGame();return;}
+    const job=takeQueuedGame();
+    if(job.entry.status!=='queued')return;
+    try{
+      const delay=careerArchive.providerDelaySeconds?.(job.platform);
+      if(validRetry(delay)){
+        finish(job.entry,'failed');job.entry.code='provider_rate_limited';job.entry.retryAfterSeconds=delay;return;
+      }
+    }catch{
+      finish(job.entry,'failed');job.entry.code='unavailable';return;
+    }
+    await job.launch();
+  }
+  if(interleave)careerArchive.setBoundaryYield(drainQueuedGame);
+  function cleanJobs(){
+    const at=now();
+    if(queuedGame&&at-queuedGame.entry.created>=QUEUED_GAME_MS)expireQueuedGame();
+    for(const [k,v] of jobs)if(at-v.created>JOB_TTL){v.controller.abort();jobs.delete(k);}
+    for(const [k,v] of cancelledJobs)if(at-v.created>JOB_TTL)cancelledJobs.delete(k);
+  }
+  function findJob(key){return jobs.get(key)??cancelledJobs.get(key);}
+  function cancelJob(key,entry){
+    const wasRunning=entry.status==='running';
+    if(queuedGame?.entry===entry)takeQueuedGame();
+    delete entry.game;delete entry.report;delete entry.engineInput;delete entry.code;delete entry.retryAfterSeconds;
+    finish(entry,'cancelled');
+    if(wasRunning)entry.controller.abort();
+    // Keep the capability's terminal status until its original expiry, but
+    // no longer tie up a result-bearing slot. Normal admissions at 30s
+    // spacing can create at most 21 tombstones in a ten minute window.
+    // Fail closed if that bound is ever surpassed: keep the stripped job
+    // in its original slot rather than dropping a still-valid token.
+    if(cancelledJobs.size>=MAX_CANCELLED)return;
+    const {created,finishedAt,completedAt,kind,status}=entry;
+    jobs.delete(key);cancelledJobs.set(key,{created,finishedAt,completedAt,kind,status});
+  }
   // Provider calls are opaque: a requested sample limit is not a known
   // amount of work, and fetch completion cannot be inferred from elapsed time.
   // Report only one verified retrieval/report on success; never count polls.
   function progress(entry){
-    const finished=entry.status!=='running',elapsedSeconds=Math.max(0,Math.floor(((finished?entry.finishedAt:now())-entry.created)/1000));
+    const finished=!['running','queued'].includes(entry.status),elapsedSeconds=Math.max(0,Math.floor(((finished?entry.finishedAt:now())-entry.created)/1000));
     const phase=entry.status==='running'?'waiting-provider':entry.status==='timed-out'?'interrupted':entry.status;
     const completedUnits=entry.completedAt==null?0:1;
     return {phase,completedUnits,totalUnits:completedUnits?1:null,unit:'validated retrievals',observedRatePerSecond:null,etaSeconds:phase==='complete'?0:null,
-      etaBasis:phase==='complete'?'Validated result is available.':phase==='waiting-provider'?'Provider work and response time are unknown; no reliable ETA.':phase==='interrupted'?'Provider deadline reached; no completed result.':'No reliable completion estimate for this terminal state.',
+      etaBasis:phase==='complete'?'Validated result is available.':phase==='waiting-provider'?'Provider work and response time are unknown; no reliable ETA.':phase==='queued'?'Waiting for the archive to reach a safe boundary; no reliable ETA.':phase==='interrupted'?'Provider deadline reached; no completed result.':'No reliable completion estimate for this terminal state.',
       lastProgressAt:entry.completedAt??null,elapsedSeconds};
   }
   function finish(entry,status){
@@ -176,12 +226,13 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
     })();
     return {kind:'career-import-job',status:'running',jobToken:token,expiresInSeconds:Math.round(JOB_TTL/1000),pollAfterSeconds:5,operationProgress:progress(entry),summary:'Public completed-game analysis started. Waiting for the public provider; no reliable ETA yet. Preserve the opaque job token and check status after the suggested interval.'};
   }
-  function beginGameJob(args){
+  function beginGameJob(args,{defer=false}={}){
     const token=randomBytes(32).toString('base64url'),key=tokenHash(token),controller=new AbortController();
-    const entry={created:now(),status:'running',controller,kind:'game'};
-    jobs.set(key,entry);active=true;last=now();
-    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(27_000)]);observeTimeout(entry,signal);
-    void(async()=>{
+    const entry={created:now(),status:defer?'queued':'running',controller,kind:'game'};
+    jobs.set(key,entry);last=now();
+    async function launch(){
+      active=true;last=now();entry.status='running';
+      const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(27_000)]);observeTimeout(entry,signal);
       await Promise.resolve();
       try{
         const game=await resolvePublicGame(args,{signal});
@@ -197,14 +248,18 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
           if(Number.isFinite(e?.retryDelayMs))entry.retryAfterSeconds=Math.min(86400,Math.max(1,Math.ceil(e.retryDelayMs/1000)));
         }
       }finally{if(entry.status==='running')finish(entry,'failed');active=false;}
-    })();
-    return {kind:'public-game-job',status:'running',jobToken:token,expiresInSeconds:Math.round(JOB_TTL/1000),pollAfterSeconds:3,operationProgress:progress(entry),summary:'Retrieving one specifically requested completed public game. Waiting for the public provider; no reliable ETA yet. Preserve the exact private token and check progress.'};
+    }
+    if(defer){
+      const timer=setTimeout(expireQueuedGame,QUEUED_GAME_MS);timer.unref();
+      queuedGame={entry,platform:args.platform,launch,timer};
+    }else void launch();
+    return {kind:'public-game-job',status:entry.status,jobToken:token,expiresInSeconds:Math.round(JOB_TTL/1000),pollAfterSeconds:3,operationProgress:progress(entry),summary:defer?'Game retrieval is queued for the next safe archive boundary. Preserve the exact private token and check progress.':'Retrieving one specifically requested completed public game. Waiting for the public provider; no reliable ETA yet. Preserve the exact private token and check progress.'};
   }
   function getGameJob(raw,res,{cancel=false,evidence=false}={}){
     if(!raw||Array.isArray(raw)||typeof raw!=='object'||Object.keys(raw).length!==1||typeof raw.jobToken!=='string'||!JOB_TOKEN.test(raw.jobToken)){json(res,400,{error:'Provide the exact public-game token.'});return;}
-    cleanJobs();const entry=jobs.get(tokenHash(raw.jobToken));
+    cleanJobs();const key=tokenHash(raw.jobToken),entry=findJob(key);
     if(!entry||entry.kind!=='game'){json(res,404,{error:'Public game retrieval is unavailable or expired.'});return;}
-    if(cancel&&entry.status!=='cancelled'){const running=entry.status==='running';delete entry.game;finish(entry,'cancelled');if(running)entry.controller.abort();}
+    if(cancel&&entry.status!=='cancelled')cancelJob(key,entry);
     if(evidence){if(entry.status!=='complete'||!entry.game){json(res,404,{error:'The completed game is not available yet.'});return;}json(res,200,entry.game,PRIVATE_EVIDENCE_LIMIT);return;}
     if(entry.status==='complete'){
       const {platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness,presentation}=entry.game;
@@ -212,17 +267,16 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       const preview=presentation?{...presentation,white:noAvatar(presentation.white),black:noAvatar(presentation.black)}:undefined;
       json(res,200,{kind:'public-game-job',status:'complete',jobToken:raw.jobToken,operationProgress:progress(entry),game:{platform,sourceId,sourceUrl,completedAt,createdAt,lastMoveAt,timeClass,rated,result,totalPlies,selection,providerFreshness,...(preview?{presentation:preview}:{})},summary:'One completed public game is ready for retrospective review. Use its exact private retrieval token; the game itself has been legally validated.'});return;
     }
-    const summary=entry.status==='running'?pendingSummary(entry,'this one completed public game'):entry.status==='timed-out'?'Public game retrieval timed out; no further progress on this job. Retry later or supply completed PGN.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?CHESSCOM_LOCATOR_HELP:entry.code==='provider_rate_limited'?(entry.retryAfterSeconds?`Provider rate limited retrieval; retry after at least ${entry.retryAfterSeconds} seconds. This job did not complete.`:'Provider rate limited retrieval; retry later.'):entry.code==='no_eligible_prefix'?'No eligible completed standard game in the bounded returned Lichess prefix. Provide the exact completed-game link or use the full history archive.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
-    json(res,200,{kind:'public-game-job',status:entry.status,jobToken:raw.jobToken,code:entry.code,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:entry.status==='running'?3:null,operationProgress:progress(entry),summary});
+    const summary=entry.status==='queued'?'Game retrieval is queued for the next safe archive boundary. No reliable ETA yet.':entry.code==='queue-timeout'?'The game reached its queue deadline without contacting the provider. Retry later or supply completed PGN.':entry.code==='archive-interrupted'?'The active archive did not reach a safe handoff. This queued game did not contact the provider. Retry later or supply completed PGN.':entry.status==='running'?pendingSummary(entry,'this one completed public game'):entry.status==='timed-out'?'Public game retrieval timed out; no further progress on this job. Retry later or supply completed PGN.':entry.status==='cancelled'?'Game retrieval cancelled and cached game removed.':entry.code==='needs_locator'?CHESSCOM_LOCATOR_HELP:entry.code==='provider_rate_limited'?(entry.retryAfterSeconds?`Provider rate limited retrieval; retry after at least ${entry.retryAfterSeconds} seconds. This job did not complete.`:'Provider rate limited retrieval; retry later.'):entry.code==='no_eligible_prefix'?'No eligible completed standard game in the bounded returned Lichess prefix. Provide the exact completed-game link or use the full history archive.':entry.code==='unfinished_game'?'The provider did not report a completed game. OpenChess will not analyze a game in progress.':entry.code==='unsupported_game'?'Only supported standard completed chess games can be reviewed.':'A completed public game could not be retrieved; check the locator or provide completed PGN.';
+    json(res,200,{kind:'public-game-job',status:entry.status,jobToken:raw.jobToken,code:entry.code,retryAfterSeconds:entry.retryAfterSeconds,pollAfterSeconds:['running','queued'].includes(entry.status)?3:null,operationProgress:progress(entry),summary});
   }
   function getJob(raw,res,{cancel=false,evidence=false}={}){
     if(!raw||Array.isArray(raw)||typeof raw!=='object'||Object.keys(raw).length!==1||
       typeof raw.jobToken!=='string'||!JOB_TOKEN.test(raw.jobToken)){json(res,400,{error:'Provide the opaque job token.'});return;}
     cleanJobs();
-    const entry=jobs.get(tokenHash(raw.jobToken));
+    const key=tokenHash(raw.jobToken),entry=findJob(key);
     if(!entry||entry.kind!=='career'){json(res,404,{error:'This analysis job is unavailable or expired.'});return;}
-    if(cancel&&entry.status==='running'){finish(entry,'cancelled');entry.controller.abort();}
-    if(cancel&&entry.status==='complete'){delete entry.report;delete entry.engineInput;finish(entry,'cancelled');}
+    if(cancel&&['running','complete'].includes(entry.status))cancelJob(key,entry);
     if(evidence){if(entry.status!=='complete'||!entry.engineInput){json(res,404,{error:'The private engine snapshot is unavailable or expired.'});return;}json(res,200,entry.engineInput,PRIVATE_EVIDENCE_LIMIT);return;}
     if(entry.status==='complete'){json(res,200,{...entry.report,jobStatus:'complete',operationProgress:progress(entry)});return;}
     const summary=entry.status==='running'?pendingSummary(entry,'completed public games'):entry.status==='cancelled'?'Analysis cancelled.':entry.status==='timed-out'?'Provider request timed out; try fewer games or supply completed PGN.':entry.retryAfterSeconds?`The public provider requested a cooldown; this job did not complete. Retry after at least ${entry.retryAfterSeconds} seconds.`:'The bounded public-game request could not complete; retry later or provide PGN.';
@@ -318,7 +372,12 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
       if(preflight){json(res,200,preflight);return;}
       cleanJobs();
       const wait=waitForAdmission(args.platform,{checkJobs:true});
-      if(wait){sendAdmission(res,wait);return;}
+      if(wait){
+        const exact=args.game&&args.includeAvatars!==true&&(args.platform==='lichess'||!!args.yearMonth);
+        if(interleave&&exact&&wait.code==='shared-worker'&&careerArchive.busy&&!active&&!queuedGame&&
+          now()-last>=30_000&&jobs.size<MAX_JOBS){json(res,202,beginGameJob(args,{defer:true}));return;}
+        sendAdmission(res,wait);return;
+      }
       json(res,202,beginGameJob(args));return;
     }
     if(ARCHIVE_ROUTES.has(req.url)){archiveOperation(req.url,raw,res);return;}
@@ -344,7 +403,7 @@ export function createPublicHistoryServer({fetchCareerHistory,buildCareerReport,
   });
   server.maxConnections=3;
   const sweep=setInterval(cleanJobs,60_000);sweep.unref();
-  server.once('close',()=>{clearInterval(sweep);for(const entry of jobs.values())entry.controller.abort();jobs.clear();if(careerArchive)void careerArchive.close();});
+  server.once('close',()=>{closing=true;takeQueuedGame();clearInterval(sweep);for(const entry of jobs.values())entry.controller.abort();jobs.clear();cancelledJobs.clear();if(careerArchive)void careerArchive.close();});
   return server;
 }
 

@@ -338,7 +338,7 @@ and named-host qualification.
 
 ## 4. Natural-language workflows
 
-The following tool identifiers are examples from the pilot; always inspect
+The following tool identifiers are examples from the hosted service; always inspect
 the live catalog first. New releases can add more specialized evidence or
 rendering operations. Prefer them where advertised and appropriate.
 
@@ -427,6 +427,19 @@ credentials unless the user expressly chooses that action.
   actual `start_full_chess_history` (if exposed), keep the returned opaque
   token privately for the next call, and inspect status with
   `get_full_chess_history_status`. Do not ask the player to paste this token.
+- For **current coaching** (recent strengths, weaknesses or what to practise),
+  choose `purpose: "current-coaching"` when using the full-history report or
+  the quick public history sample. Default to roughly the last 30 days.
+  The full archive report may expand a completed sparse cohort once to 90
+  days; disclose both date ranges and counts. For a sparse quick job, check
+  its returned bounds and source underfill; ask about or explicitly select
+  a wider period only if useful. An incomplete import cannot establish sparse
+  player activity. Never expand a user-chosen period, or describe historical
+  stats as recent. Retain the full career route for lifetime totals. When
+  present, use `coachingScope.requestedFilters` as the exact scope for follow-up
+  investigations and engine measurements; show actual UTC dates and source
+  basis (creation/end timestamps). The game-count floor is exploratory, not
+  proof of a sound diagnosis.
 - Report known committed/imported counts, current stage, and completeness.
   Use the same archive, not overlapping jobs; use a resume or refresh route
   where indicated and the measured long-work guidance above. Do not say that “sync is running” indefinitely without
@@ -472,6 +485,31 @@ credentials unless the user expressly chooses that action.
   If more engine evidence is needed, match the `positionFocus` clock band in
   `analyze_full_history_positions`. State the measured sample and available
   coverage rather than implying the entire historical cohort was reviewed.
+- A time-forfeit label is an end condition, not a cause. Before criticizing
+  clock management, inspect the position at the flag and earlier turning
+  points with genuine same-root evidence. For an existing synchronized
+  archive, reuse the exact recent date/time-pool scope and add
+  `filters.timeForfeitLoss: true` (archive-only). First call
+  `investigate_full_chess_history` with `focus: "clock"` and no
+  `clockBand`/phase. If actual terminal evaluations are missing, advance
+  a bounded page with `analyze_full_history_positions` using that same
+  flag-loss selection and without `positionFocus`. Then investigate the
+  original recent date/pool scope **without** the flag filter for general
+  context and the actual whole-cohort denominator. Never treat a filtered
+  all-loss cohort as the player's overall results or claim a numerical
+  rate from measured terminal subsets. Reuse the existing archive; do not
+  resync solely for this purpose. A hopeless ending is not proof of
+  bad time allocation; an equal or favorable flag is a stronger reason to
+  investigate, not proof of why it happened. Separate these outcomes and
+  missing evaluations. A long think is review-worthy, not inherently a
+  mistake. Consider actual elapsed time, remaining clock/increment, move
+  quality, defensible candidates, threats and subsequent clock risk.
+  Praise reasonable investment in difficult decisions and avoid inferring
+  thoughts from PGN or engine scores.
+- For coaching examples, anchor at the verified ply and exact pre-move
+  position; show played move, legal alternative(s), defender's reply and
+  concrete reason. Use a verified move-specific link or exact interactive
+  replay position; a whole-game URL is not a deep link to a move.
 - Pick one demonstrated pattern and offer a trainable next step. A missed
   tactic is not proof the player was careless or running out of time.
   Where evidence supports repeated misses, discuss possible reasons and ask
@@ -502,6 +540,13 @@ credentials unless the user expressly chooses that action.
   band tests only comparable authored topic/difficulty items not already
   known exposed. If exhausted, practise or choose another band, not familiar
   retries presented as new evidence.
+- For a general improvement plan, use `plan_chess_training` with
+  `playAndReview:true` and optional `playMinutes` only if a play-time budget
+  was agreed. Keep it to one meaningful game or their ordinary play, one
+  reviewed decision and optional targeted exercise. Adapt to availability,
+  demonstrated weakness and time control; no universal split, complex
+  multiweek routine or guaranteed rating gains. If the user specifically
+  requests drills, use the practice-only form.
 - Use `plan_chess_training` for their available time (one day or optional
   weekly plan) and `get_learning_evidence` to measure progress. Select
   evidence-based drills from `search_learning_library` or supported
@@ -575,7 +620,7 @@ the workflow rather than a fixed recommendation catalogue.
   private PGN, profile, or other private information to hosted services;
   explain the audience and the limited archive/retention behavior.
   Anonymous public history is opt-in and has bounded storage, not a
-  verified identity. Hosted private accounts remain disabled in the pilot.
+  verified identity. Hosted private accounts remain disabled on the public endpoint.
 - A signed/opaque lesson or archive continuation is private. Carry it
   forward only for the same authorized task, not in prose, logs, share cards
   or public issues. Honor the user's stop, cancel and deletion requests.
@@ -634,3 +679,18 @@ aggression or skill score derived from choice frequencies.
   timeouts. Local reference controls are not distinct AI models. A short
   selected position or tiny unpaired test is not a meaningful ranking.
   Do not invent hosted inference access or buy API credits.
+
+## Using a sampled coaching example
+
+A history analysis can return `overall.engine.reviewPoints` with the board
+before the move, the recorded reply, timing and a prompt. The sample includes
+a neutral decision when space allows, long thinks and decisions selected
+retrospectively for a forcing reply. It cannot estimate a player's general
+mistake rate. Lead with the question the player asked and one concrete example.
+Credit a sound decision. For a quiz, hide the recorded move, reply and analysis
+link until the learner tries. For review, use the exact board link and mention
+that opening it shares the position with Lichess. Return to the original game
+when repetition matters. Check the strongest defense to competing moves with
+the same root before calling a move necessary. Explain when a difference has
+little practical effect. Never assume a player of a particular rating should
+have seen a tactic.

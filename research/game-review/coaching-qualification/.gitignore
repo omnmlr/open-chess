@@ -1,0 +1,8 @@
+# Generated local receipts may be large and are never public artifacts.
+/results/
+/real/*.zst
+/real/headers.txt
+/real/*Holdout*.pgn
+/real/manifest.json
+/real/FROZEN-SHA256SUMS
+/real/__pycache__/

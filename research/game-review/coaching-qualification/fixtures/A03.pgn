@@ -1,0 +1,17 @@
+[Event "Independent authored coaching fixture A03"]
+[Site "Offline synthetic"]
+[Date "2026.12.18"]
+[UTCDate "2026.12.18"]
+[UTCTime "12:00:00"]
+[Round "8"]
+[White "BenchApex"]
+[Black "SyntheticOpponentA03"]
+[WhiteElo "1500"]
+[BlackElo "1500"]
+[Result "0-1"]
+[TimeControl "120+0"]
+[Termination "Time forfeit"]
+[SetUp "1"]
+[FEN "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1"]
+
+1. Kd2 {[%clk 0:01:35]} 1... Kd7 {[%clk 0:01:55]} 2. Kc3 {[%clk 0:00:40]} 2... Kc6 {[%clk 0:01:50]} 3. Kb4 {[%clk 0:00:07]} 3... Kb6 {[%clk 0:01:45]} 4. Ka4 {[%clk 0:00:01]} 4... Ka6 {[%clk 0:01:40]} 0-1

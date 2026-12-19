@@ -27,6 +27,14 @@ test('real local CLI copies full existing archive across process restarts, refre
     status=cmd('sync_local_career_archive',{jobToken:token});assert.equal(status.complete,true);assert.equal(status.imported,121);
     report=cmd('analyze_full_chess_history',{jobToken:token});assert.equal(report.overall.games,121);
     const profile=cmd('get_full_history_skill_profile',{jobToken:token});assert.equal(profile.coverage.careerGames,121);assert.ok(profile.dimensions.length>=10);
+    const filters={from:Date.UTC(2020,0,1),through:Date.UTC(2020,0,5,23,59,59),color:'white'};
+    for(const tool of ['analyze_full_chess_history','get_full_history_skill_profile']){
+      const scoped=cmd(tool,{jobToken:token,purpose:'current-coaching',filters});
+      assert.deepEqual(scoped.coachingScope.requestedFilters,filters);
+      assert.equal(scoped.coachingScope.expanded,false);
+      assert.equal(scoped.coachingScope.selectedGames,5);
+      assert.equal(scoped.overall?.games??scoped.coverage.careerGames,5);
+    }
     const purged=run(['erase','--confirm']);assert.equal(purged.derivedLocalCareerArchivesCleared,true);
     cmd('analyze_full_chess_history',{jobToken:token},false);
   }finally{rmSync(dir,{recursive:true,force:true});}

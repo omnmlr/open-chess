@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "openchess",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "OpenChess local chess coaching, analysis, practice and benchmarking.",
   "author": {"name": "OpenChess contributors"},
   "homepage": "https://github.com/omnmlr/open-chess",

@@ -1,0 +1,15 @@
+[Event "Independent authored coaching fixture W02"]
+[Site "Offline synthetic"]
+[Date "2026.11.26"]
+[UTCDate "2026.11.26"]
+[UTCTime "12:00:00"]
+[Round "18"]
+[White "BenchScope"]
+[Black "SyntheticOpponentW02"]
+[WhiteElo "1500"]
+[BlackElo "1500"]
+[Result "1/2-1/2"]
+[TimeControl "900+0"]
+[Termination "Adjudication"]
+
+1. e4 {[%clk 0:14:20]} 1... e5 {[%clk 0:14:55]} 2. Nf3 {[%clk 0:13:40]} 2... Nc6 {[%clk 0:14:50]} 3. Bc4 {[%clk 0:13:00]} 3... Bc5 {[%clk 0:14:45]} 4. d3 {[%clk 0:12:20]} 4... Nf6 {[%clk 0:14:40]} 5. O-O {[%clk 0:11:50]} 5... O-O {[%clk 0:14:35]} 6. Nc3 {[%clk 0:11:20]} 6... d6 {[%clk 0:14:30]} 7. Bg5 {[%clk 0:10:50]} 7... h6 {[%clk 0:14:25]} 8. Bh4 {[%clk 0:10:20]} 8... Be6 {[%clk 0:14:20]} 9. Bb3 {[%clk 0:10:00]} 9... Qd7 {[%clk 0:14:15]} 10. Qd2 {[%clk 0:09:40]} 10... Nh7 {[%clk 0:14:10]} 11. Nd5 {[%clk 0:09:35]} 11... Bxd5 {[%clk 0:14:05]} 12. Bxd5 {[%clk 0:09:29]} 12... Ne7 {[%clk 0:14:00]} 13. Bb3 {[%clk 0:09:25]} 13... Ng6 {[%clk 0:13:55]} 1/2-1/2

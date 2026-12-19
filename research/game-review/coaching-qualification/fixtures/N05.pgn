@@ -1,0 +1,17 @@
+[Event "Independent authored coaching fixture N05"]
+[Site "Offline synthetic"]
+[Date "2026.12.16"]
+[UTCDate "2026.12.16"]
+[UTCTime "12:00:00"]
+[Round "5"]
+[White "SyntheticOpponentN05"]
+[Black "BenchNadir"]
+[WhiteElo "1500"]
+[BlackElo "1500"]
+[Result "1-0"]
+[TimeControl "300+2"]
+[Termination "Time forfeit"]
+[SetUp "1"]
+[FEN "1k6/8/8/8/8/Q7/8/6K1 b - - 0 1"]
+
+1... Kb7 {[%clk 0:04:40]} 2. Qb4+ {[%clk 0:04:55]} 2... Ka6 {[%clk 0:02:40]} 3. Qc5 {[%clk 0:04:50]} 3... Kb7 {[%clk 0:00:16]} 4. Qd6 {[%clk 0:04:45]} 4... Ka7 {[%clk 0:00:01]} 5. Qd7+ {[%clk 0:04:40]} 1-0

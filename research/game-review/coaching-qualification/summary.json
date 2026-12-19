@@ -1,0 +1,1024 @@
+{
+  "schema": 1,
+  "baselineRevision": "faaa4b485a837ff3fb3fd5d0a8412c2049b81a05",
+  "candidateSourceManifestSha256": "72d488a012b49ca73b767e8f6204374fd4a6ff96b632e4e6e68a176e3f8dc297",
+  "finalSourceManifestSha256": "93b4c7a4d56c8e399a45ca0dd59bafbba9d124b4989cf10f459aaa1edabaa285",
+  "pinnedStockfishArchiveSha256": "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f",
+  "originalPrivateFrozenManifestSha256": "6af0d259bb1c844e38ba8d30b5b253793d2405d351ab0518ec7d3226cf22c4bb",
+  "authoredGames": 21,
+  "authoredCohorts": 5,
+  "authoredControlled": {
+    "baseline": {
+      "passed": 8,
+      "total": 15,
+      "checks": [
+        {
+          "id": "BenchNadir-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "BenchApex-exact-game-count",
+          "passed": true,
+          "expected": 4,
+          "observed": {
+            "direct": 4,
+            "archive": 4
+          }
+        },
+        {
+          "id": "BenchTempo-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "BenchMate-exact-game-count",
+          "passed": true,
+          "expected": 2,
+          "observed": {
+            "direct": 2,
+            "archive": 2
+          }
+        },
+        {
+          "id": "BenchScope-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "explicit-recent-period-filter",
+          "passed": true,
+          "expected": 4,
+          "observed": {
+            "direct": 4,
+            "archive": 4
+          }
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:statistics",
+          "passed": false,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": [
+            "Clock discipline"
+          ]
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:skill",
+          "passed": false,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": [
+            "Losses on time"
+          ]
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:archiveBefore",
+          "passed": false,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": [
+            "Clock discipline"
+          ]
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:nativeEngine",
+          "passed": false,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": [
+            "Clock discipline"
+          ]
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:archiveAfter",
+          "passed": false,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": [
+            "Clock discipline"
+          ]
+        },
+        {
+          "id": "no-opening-fluency-from-median-alone",
+          "passed": false,
+          "expected": "No actionable opening weakness on sole median comparison",
+          "observed": [
+            "Opening fluency"
+          ]
+        },
+        {
+          "id": "terminal-flag-evidence-covered-first-bounded-page",
+          "passed": false,
+          "expected": "at least one terminal flag assessed when flag-heavy player asks for analysis",
+          "observed": 0
+        },
+        {
+          "id": "positive-opportunity-denominator",
+          "passed": true,
+          "expected": {
+            "games": 2,
+            "handled": 1,
+            "missed": 1
+          },
+          "observed": {
+            "games": 2,
+            "handled": 1,
+            "missed": 1,
+            "handledPercentage": 50,
+            "interval95": [
+              9.5,
+              90.5
+            ],
+            "definition": "First sampled legal mate-in-one opportunity per completed game; verified by chess rules, not an engine score."
+          }
+        },
+        {
+          "id": "no-provider-traffic",
+          "passed": true,
+          "expected": 0,
+          "observed": 0
+        }
+      ],
+      "elapsedMetrics": {
+        "totalCallMs": 18047,
+        "maxCallMs": 3293,
+        "calls": 32,
+        "errors": 0
+      },
+      "helperTransport": "actual helper over loopback TCP fallback; Unix socket unavailable"
+    },
+    "initialCandidate": {
+      "passed": 15,
+      "total": 15,
+      "checks": [
+        {
+          "id": "BenchNadir-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "BenchApex-exact-game-count",
+          "passed": true,
+          "expected": 4,
+          "observed": {
+            "direct": 4,
+            "archive": 4
+          }
+        },
+        {
+          "id": "BenchTempo-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "BenchMate-exact-game-count",
+          "passed": true,
+          "expected": 2,
+          "observed": {
+            "direct": 2,
+            "archive": 2
+          }
+        },
+        {
+          "id": "BenchScope-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "explicit-recent-period-filter",
+          "passed": true,
+          "expected": 4,
+          "observed": {
+            "direct": 4,
+            "archive": 4
+          }
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:statistics",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:skill",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:archiveBefore",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:nativeEngine",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:archiveAfter",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "no-opening-fluency-from-median-alone",
+          "passed": true,
+          "expected": "No actionable opening weakness on sole median comparison",
+          "observed": []
+        },
+        {
+          "id": "terminal-flag-evidence-covered-first-bounded-page",
+          "passed": true,
+          "expected": "at least one terminal flag assessed when flag-heavy player asks for analysis",
+          "observed": 4
+        },
+        {
+          "id": "positive-opportunity-denominator",
+          "passed": true,
+          "expected": {
+            "games": 2,
+            "handled": 1,
+            "missed": 1
+          },
+          "observed": {
+            "games": 2,
+            "handled": 1,
+            "missed": 1,
+            "handledPercentage": 50,
+            "interval95": [
+              9.5,
+              90.5
+            ],
+            "definition": "First sampled legal mate-in-one opportunity per completed game; verified by chess rules, not an engine score."
+          }
+        },
+        {
+          "id": "no-provider-traffic",
+          "passed": true,
+          "expected": 0,
+          "observed": 0
+        }
+      ],
+      "elapsedMetrics": {
+        "totalCallMs": 23433,
+        "maxCallMs": 4318,
+        "calls": 32,
+        "errors": 0
+      },
+      "helperTransport": "actual helper over loopback TCP fallback; Unix socket unavailable"
+    },
+    "final": {
+      "passed": 15,
+      "total": 15,
+      "checks": [
+        {
+          "id": "BenchNadir-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "BenchApex-exact-game-count",
+          "passed": true,
+          "expected": 4,
+          "observed": {
+            "direct": 4,
+            "archive": 4
+          }
+        },
+        {
+          "id": "BenchTempo-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "BenchMate-exact-game-count",
+          "passed": true,
+          "expected": 2,
+          "observed": {
+            "direct": 2,
+            "archive": 2
+          }
+        },
+        {
+          "id": "BenchScope-exact-game-count",
+          "passed": true,
+          "expected": 5,
+          "observed": {
+            "direct": 5,
+            "archive": 5
+          }
+        },
+        {
+          "id": "explicit-recent-period-filter",
+          "passed": true,
+          "expected": 4,
+          "observed": {
+            "direct": 4,
+            "archive": 4
+          }
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:statistics",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:skill",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:archiveBefore",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:nativeEngine",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "hopeless-flag-no-unsupported-clock-priority:archiveAfter",
+          "passed": true,
+          "expected": "No ranked/prescriptive clock advice from raw trouble or flag prevalence alone",
+          "observed": []
+        },
+        {
+          "id": "no-opening-fluency-from-median-alone",
+          "passed": true,
+          "expected": "No actionable opening weakness on sole median comparison",
+          "observed": []
+        },
+        {
+          "id": "terminal-flag-evidence-covered-first-bounded-page",
+          "passed": true,
+          "expected": "at least one terminal flag assessed when flag-heavy player asks for analysis",
+          "observed": 4
+        },
+        {
+          "id": "positive-opportunity-denominator",
+          "passed": true,
+          "expected": {
+            "games": 2,
+            "handled": 1,
+            "missed": 1
+          },
+          "observed": {
+            "games": 2,
+            "handled": 1,
+            "missed": 1,
+            "handledPercentage": 50,
+            "interval95": [
+              9.5,
+              90.5
+            ],
+            "definition": "First sampled legal mate-in-one opportunity per completed game; verified by chess rules, not an engine score."
+          }
+        },
+        {
+          "id": "no-provider-traffic",
+          "passed": true,
+          "expected": 0,
+          "observed": 0
+        }
+      ],
+      "elapsedMetrics": {
+        "totalCallMs": 35652,
+        "maxCallMs": 6545,
+        "calls": 32,
+        "errors": 0
+      },
+      "helperTransport": "actual helper over loopback TCP fallback; Unix socket unavailable"
+    },
+    "terminalBands": {
+      "hopeless": {
+        "total": 5,
+        "measured": 5,
+        "alreadyLosing": 5,
+        "competitive": 0,
+        "favorable": 0,
+        "uncertain": 0
+      },
+      "mixed": {
+        "total": 4,
+        "measured": 4,
+        "alreadyLosing": 0,
+        "competitive": 2,
+        "favorable": 2,
+        "uncertain": 0
+      }
+    }
+  },
+  "targetedFlagFilter": {
+    "passed": 12,
+    "total": 12,
+    "checks": [
+      {
+        "id": "flag-only scope advertised in actual tool schema",
+        "passed": true,
+        "observed": true
+      },
+      {
+        "id": "BenchNadir-filter-excludes-nonflag",
+        "passed": true,
+        "observed": {
+          "all": 6,
+          "filtered": 5,
+          "flags": 5
+        }
+      },
+      {
+        "id": "BenchNadir-all-terminal-flags-measured",
+        "passed": true,
+        "observed": {
+          "measured": 5,
+          "expected": 5,
+          "uncertain": 0
+        }
+      },
+      {
+        "id": "BenchNadir-bands-discriminate",
+        "passed": true,
+        "observed": {
+          "alreadyLosing": 5,
+          "competitive": 0,
+          "favorable": 0
+        }
+      },
+      {
+        "id": "BenchNadir-optional-diagnostic-threshold",
+        "passed": true,
+        "observed": {
+          "report": null,
+          "profile": 0,
+          "investigation": null
+        }
+      },
+      {
+        "id": "BenchNadir-restore-overall-denominator",
+        "passed": true,
+        "observed": {
+          "whole": 6,
+          "flagged": 5
+        }
+      },
+      {
+        "id": "BenchApex-filter-excludes-nonflag",
+        "passed": true,
+        "observed": {
+          "all": 5,
+          "filtered": 4,
+          "flags": 4
+        }
+      },
+      {
+        "id": "BenchApex-all-terminal-flags-measured",
+        "passed": true,
+        "observed": {
+          "measured": 4,
+          "expected": 4,
+          "uncertain": 0
+        }
+      },
+      {
+        "id": "BenchApex-bands-discriminate",
+        "passed": true,
+        "observed": {
+          "alreadyLosing": 0,
+          "competitive": 2,
+          "favorable": 2
+        }
+      },
+      {
+        "id": "BenchApex-optional-diagnostic-threshold",
+        "passed": true,
+        "observed": {
+          "report": "Review competitive/favorable flagged endings",
+          "profile": 1,
+          "investigation": "Review competitive/favorable flagged endings"
+        }
+      },
+      {
+        "id": "BenchApex-restore-overall-denominator",
+        "passed": true,
+        "observed": {
+          "whole": 5,
+          "flagged": 4
+        }
+      },
+      {
+        "id": "no provider calls",
+        "passed": true,
+        "observed": 0
+      }
+    ],
+    "elapsedMetrics": null,
+    "helperTransport": "TCP loopback fallback"
+  },
+  "actualLearningAndPlayPlan": {
+    "passed": 7,
+    "total": 7,
+    "checks": [
+      {
+        "id": "answer-hidden exact first missed position",
+        "passed": true,
+        "observed": {
+          "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+          "expected": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1"
+        }
+      },
+      {
+        "id": "answer-hidden does not expose solution field",
+        "passed": true,
+        "observed": false
+      },
+      {
+        "id": "every legal immediate mate accepted",
+        "passed": true,
+        "observed": [
+          {
+            "san": "Qe8#",
+            "correct": true
+          },
+          {
+            "san": "Qf8#",
+            "correct": true
+          },
+          {
+            "san": "Qg7#",
+            "correct": true
+          },
+          {
+            "san": "Qh7#",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "id": "nonmate rejected",
+        "passed": true,
+        "observed": {
+          "san": "Qg8+",
+          "correct": false
+        }
+      },
+      {
+        "id": "offers general play-and-review plan instead of mandatory drill split",
+        "passed": true,
+        "observed": true
+      },
+      {
+        "id": "unrequested play allocation remains null; concise <=3 steps",
+        "passed": true,
+        "observed": {
+          "kind": "coaching-play-and-review-plan",
+          "actions": 3,
+          "playMinutes": null
+        }
+      },
+      {
+        "id": "honor explicit 30 of 45 minutes playing",
+        "passed": true,
+        "observed": {
+          "playMinutes": 30,
+          "remainingMinutes": 15,
+          "actions": 3
+        }
+      }
+    ],
+    "elapsedMetrics": null
+  },
+  "realHoldout": {
+    "source": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-05.pgn.zst",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://database.lichess.org/",
+    "contentRange": "bytes 0-4194303/29689176290",
+    "compressedBytes": 4194304,
+    "compressedSha256": "d4e640dcacda76408ca0f7862da1080b42e54b5c69c6bf1a07ef8b12b4490cf0",
+    "decodedBytes": 29360128,
+    "decodedSha256": "03207b426562e29ac658a61c096a4fb21040c4edc430cb28e2ff1f5d7e59845e",
+    "screenedCandidateRecords": 11945,
+    "selection": "Deterministic SHA-256 order of players with at least four completed legal-clock candidates in band and one explicit flag loss in this bounded prefix. Per cohort select most recent flag loss plus three most recent distinct remaining records; separate public player hashes; no engine scores or coaching outputs used. Not representative careers. Legal PGN validation follows.",
+    "privateFrozenManifestSha256": "dafe1db6aac6004a7a9e13d433e37aa70b7160adbe7d2e85662fcda613f5895c",
+    "arms": [
+      {
+        "alias": "PublicHoldoutLow",
+        "games": 4,
+        "ratingRange": [
+          1328,
+          1335
+        ],
+        "pools": [
+          "bullet"
+        ],
+        "flagLosses": 1,
+        "deepOracle": [
+          {
+            "target": "b",
+            "sideToMove": "b",
+            "terminalLabels": [
+              {
+                "nodes": 20000,
+                "band": "favorable",
+                "cp": 1058,
+                "mate": null,
+                "bound": "exact"
+              },
+              {
+                "nodes": 50000,
+                "band": "favorable",
+                "cp": 1184,
+                "mate": null,
+                "bound": "exact"
+              }
+            ]
+          }
+        ],
+        "baselineTerminalMeasured": 0,
+        "candidateTerminalContext": {
+          "total": 1,
+          "measured": 1,
+          "alreadyLosing": 0,
+          "competitive": 0,
+          "favorable": 1,
+          "uncertain": 0
+        },
+        "baselineRecommendations": [
+          "Clock discipline",
+          "Immediate mating patterns"
+        ],
+        "candidateRecommendations": [
+          "Immediate mating patterns"
+        ],
+        "positionLinkChecks": {
+          "total": 6,
+          "exact": 6
+        },
+        "explicitPeriod": {
+          "eligible": 4,
+          "sparse": true,
+          "expanded": false
+        }
+      },
+      {
+        "alias": "PublicHoldoutHigh",
+        "games": 4,
+        "ratingRange": [
+          1951,
+          1958
+        ],
+        "pools": [
+          "blitz"
+        ],
+        "flagLosses": 1,
+        "deepOracle": [
+          {
+            "target": "b",
+            "sideToMove": "b",
+            "terminalLabels": [
+              {
+                "nodes": 20000,
+                "band": "favorable",
+                "cp": 648,
+                "mate": null,
+                "bound": "exact"
+              },
+              {
+                "nodes": 50000,
+                "band": "favorable",
+                "cp": 574,
+                "mate": null,
+                "bound": "exact"
+              }
+            ]
+          }
+        ],
+        "baselineTerminalMeasured": 0,
+        "candidateTerminalContext": {
+          "total": 1,
+          "measured": 1,
+          "alreadyLosing": 0,
+          "competitive": 0,
+          "favorable": 1,
+          "uncertain": 0
+        },
+        "baselineRecommendations": [
+          "Build an evidence-based training plan"
+        ],
+        "candidateRecommendations": [
+          "Build an evidence-based training plan"
+        ],
+        "positionLinkChecks": {
+          "total": 4,
+          "exact": 4
+        },
+        "explicitPeriod": {
+          "eligible": 4,
+          "sparse": true,
+          "expanded": false
+        }
+      }
+    ],
+    "baselinePerformance": {
+      "calls": 14,
+      "totalMs": 7523,
+      "maxMs": 3840
+    },
+    "candidatePerformance": {
+      "calls": 16,
+      "totalMs": 8138,
+      "maxMs": 3951
+    },
+    "providerRequestsDuringEval": 0,
+    "limitation": "Two bounded four-game cohorts selected to include at least one flag; not complete careers or representative prevalence, no human review."
+  },
+  "oracleChecks": [
+    {
+      "id": "N01",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": -491,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "cp",
+            "value": -567,
+            "perspective": "white",
+            "bound": "upperbound"
+          },
+          "classified": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "N02",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": -446,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "cp",
+            "value": -451,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        }
+      ]
+    },
+    {
+      "id": "N03",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": -486,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "cp",
+            "value": -623,
+            "perspective": "white",
+            "bound": "upperbound"
+          },
+          "classified": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "N04",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": -406,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "cp",
+            "value": -412,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        }
+      ]
+    },
+    {
+      "id": "N05",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": -553,
+            "perspective": "black",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "mate",
+            "value": -8,
+            "perspective": "black",
+            "bound": "exact"
+          },
+          "classified": "losing"
+        }
+      ]
+    },
+    {
+      "id": "A01",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "mate",
+            "value": 5,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "favorable"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "mate",
+            "value": 5,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "favorable"
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": 499,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "favorable"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "cp",
+            "value": 500,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "favorable"
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": 0,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "competitive"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "cp",
+            "value": 0,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "competitive"
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "exactBoundSearches": [
+        {
+          "nodes": 20000,
+          "score": {
+            "kind": "cp",
+            "value": 0,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "competitive"
+        },
+        {
+          "nodes": 50000,
+          "score": {
+            "kind": "cp",
+            "value": 0,
+            "perspective": "white",
+            "bound": "exact"
+          },
+          "classified": "competitive"
+        }
+      ]
+    }
+  ],
+  "scoringLimit": "Deterministic regression and bounded engine context, not a human coaching-quality rating. All runs local actual MCP and actual helper SQLite via loopback TCP fallback; no production or host-client verification. Runtime comparisons concurrent and not capacity claims.",
+  "combinedCodeIntegration": {
+    "codeCommit": "3c27e84b3054e715b6f746fde58255ccf96228bd",
+    "codeTree": "347fe24ff882679aa2b4e36eb8a0d1419f324595",
+    "productionReliabilityBase": "89d61c23d742f14223b5f8a5d43e2aefb17251fd",
+    "authoredChecksPassed": 15,
+    "authoredChecksTotal": 15,
+    "providerRequests": 0,
+    "elapsedMetrics": {
+      "totalCallMs": 23204,
+      "maxCallMs": 5105,
+      "calls": 32,
+      "errors": 0
+    },
+    "helperTransport": "actual helper over loopback TCP fallback; Unix socket unavailable",
+    "targetedRegression": {
+      "passed": 37,
+      "failed": 0,
+      "skipped": 2,
+      "skipReason": "Unix listener disallowed on local runner"
+    },
+    "independentFreshAgent": {
+      "localMcpCalls": 16,
+      "toolErrors": 0,
+      "scope": "Two authored anonymized fixture profiles, actual native Stockfish, local MCP; no real consumer host or qualified human reviewer"
+    }
+  }
+}

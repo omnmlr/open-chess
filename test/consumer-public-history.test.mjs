@@ -231,3 +231,132 @@ test('archive resume and refresh use the provider cooldown from the trusted arch
   }
   assert.equal(calls,1);
 });
+
+test('discarding four retained jobs frees slots without losing their cancelled receipts',async t=>{
+  let clock=0,calls=0;
+  const server=createPublicHistoryServer({
+    now:()=>clock,allowEngineEvidence:true,
+    fetchCareerHistory:async()=>{calls++;return {games:[{}],entries:[{pgn:'CANARY CAREER',source:'lichess',sourceId:'abcdefgh'}],coverage:{eligible:1}};},
+    buildCareerReport:()=>({kind:'career-insights',coverage:{eligibleGames:1}}),
+    resolvePublicGame:async()=>{calls++;return {kind:'public-completed-game',pgn:'CANARY GAME',totalPlies:4};}
+  });
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(()=>new Promise(r=>server.close(r)));
+  const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const query={platform:'lichess',username:'tester',permitted:true};
+  const jobs=[];
+  for(const kind of ['career','game','career','game']){
+    const res=await ask('/'+kind+'/start',kind==='career'?{...query,engineSample:true}:query);
+    assert.equal(res.status,202);
+    const {jobToken}=await res.json();
+    jobs.push({kind,jobToken,created:clock});
+    clock+=30_000;
+  }
+  const full=await ask('/career/start',query);
+  assert.equal(full.status,429);assert.equal((await full.json()).code,'job-capacity');assert.equal(calls,4);
+  for(const {kind,jobToken} of jobs){
+    const read=await ask('/'+kind+'/status',{jobToken});
+    assert.equal(read.status,200);
+    const prior=await read.json();
+    assert.equal(prior.status??prior.jobStatus,'complete');
+    const cancel=await (await ask('/'+kind+'/cancel',{jobToken})).json();
+    assert.equal(cancel.status,'cancelled');
+    assert.equal((await ask('/'+kind+'/evidence',{jobToken})).status,404);
+  }
+  const resumed=await ask('/career/start',{...query,username:'independent'});
+  assert.equal(resumed.status,202);assert.equal(calls,5);
+  const {kind,jobToken,created}=jobs[0];
+  clock=created+600_000;
+  assert.equal((await (await ask('/'+kind+'/status',{jobToken})).json()).status,'cancelled');
+  clock++;
+  assert.equal((await ask('/'+kind+'/status',{jobToken})).status,404);
+});
+
+test('public cancellation does not release a still-settling provider lease',async t=>{
+  let clock=0,calls=0,release,received;
+  const settled=new Promise(r=>release=r);
+  const server=createPublicHistoryServer({
+    now:()=>clock,
+    fetchCareerHistory:async({signal})=>{calls++;received=signal;await settled;return {games:[],coverage:{}};},
+    buildCareerReport:()=>({kind:'career-insights'})
+  });
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(async()=>{release();await new Promise(r=>server.close(r));});
+  const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const query={platform:'lichess',username:'tester',permitted:true};
+  const {jobToken}=await (await ask('/career/start',query)).json();
+  assert.equal((await (await ask('/career/cancel',{jobToken})).json()).status,'cancelled');
+  assert.equal(received.aborted,true);
+  clock=30_000;
+  const stillBusy=await ask('/career/start',{...query,username:'other'});
+  assert.equal(stillBusy.status,429);assert.equal((await stillBusy.json()).code,'shared-worker');assert.equal(calls,1);
+  release();await new Promise(r=>setImmediate(r));
+  assert.equal((await ask('/career/start',{...query,username:'other'})).status,202);assert.equal(calls,2);
+});
+
+async function overlapFixture(t){
+  const {createCareerArchive}=await import('../src/career-archive.mjs');
+  let clock=0,inFlight=0,maxInFlight=0,archiveStarted,monthRelease,shortStarted,shortRelease,shortCalls=0;
+  const monthReady=new Promise(r=>archiveStarted=r),monthGate=new Promise(r=>monthRelease=r);
+  const shortReady=new Promise(r=>shortStarted=r),shortGate=new Promise(r=>shortRelease=r);
+  const moments=[];
+  const prefix='https://api.chess.com/pub/player/archiveowner/games/';
+  const months=[1,2,3,4,5,6].map(n=>'2026/0'+n);
+  const during=async fn=>{inFlight++;maxInFlight=Math.max(maxInFlight,inFlight);try{return await fn();}finally{inFlight--;}};
+  const response=body=>new Response(JSON.stringify(body),{headers:{'content-type':'application/json'}});
+  const archive=createCareerArchive({fetchImpl:url=>during(async()=>{
+    if(url===prefix+'archives')return response({archives:months.map(m=>prefix+m)});
+    const index=months.indexOf(url.slice(prefix.length));assert.ok(index>=0);
+    moments.push('archive-'+index);
+    if(moments.length===1){archiveStarted();await monthGate;}
+    const pgn='[White "archiveowner"]\n[Black "opponent"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+    return response({games:[{rules:'chess',pgn,url:'https://www.chess.com/game/live/'+(1000+index),end_time:1770000000+index}]});
+  })});
+  const server=createPublicHistoryServer({
+    now:()=>clock,careerArchive:archive,fetchCareerHistory:async()=>assert.fail('recent sample is not enabled in this fixture'),
+    buildCareerReport:()=>({kind:'career-insights'}),
+    resolvePublicGame:args=>during(async()=>{
+      assert.equal(args.username,'shortplayer');shortCalls++;moments.push('short');shortStarted();await shortGate;
+      return {kind:'public-completed-game',pgn:'[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1',totalPlies:4};
+    })
+  });
+  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
+  t.after(async()=>{monthRelease();shortRelease();await archive.waitForIdle();await new Promise(r=>server.close(r));});
+  const ask=(path,body)=>fetch('http://127.0.0.1:'+server.address().port+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const start=await (await ask('/career/archive/start',{platform:'chess.com',username:'archiveowner',permitted:true})).json();
+  await monthReady;
+  const getGame=()=>ask('/game/start',{platform:'chess.com',username:'shortplayer',game:'live/9',yearMonth:'2026-01',permitted:true});
+  return {archive,start,ask,getGame,monthRelease,shortRelease,shortReady,moments,advance:n=>clock+=n,shortCalls:()=>shortCalls,maxInFlight:()=>maxInFlight};
+}
+
+test('one exact game gets a committed month boundary without duplicating archive records',async t=>{
+  const f=await overlapFixture(t);const archiveToken=f.start.jobToken;f.advance(30_000);
+  const accepted=await f.getGame();assert.equal(accepted.status,202);
+  const queued=await accepted.json();assert.equal(queued.status,'queued');
+  const shortToken=queued.jobToken;
+  assert.equal((await (await f.ask('/game/status',{jobToken:shortToken})).json()).status,'queued');
+  assert.equal((await f.getGame()).status,429);assert.equal(f.shortCalls(),0);
+  f.monthRelease();await f.shortReady;
+  const mid=await (await f.ask('/career/archive/status',{jobToken:archiveToken})).json();
+  assert.deepEqual([mid.imported,mid.progress.work.completed,mid.complete],[1,1,false]);
+  assert.equal((await (await f.ask('/game/status',{jobToken:shortToken})).json()).status,'running');
+  assert.deepEqual(f.moments.slice(1),['short']); // The next month hasn't started.
+  f.shortRelease();await f.archive.waitForIdle();
+  const done=await (await f.ask('/career/archive/status',{jobToken:archiveToken})).json();
+  assert.deepEqual([done.complete,done.imported,done.duplicateObservations,done.providerRecordsSeen],[true,6,0,6]);
+  assert.equal((await (await f.ask('/game/status',{jobToken:shortToken})).json()).status,'complete');
+  assert.equal(f.maxInFlight(),1);
+});
+
+test('queued game cancel and queue timeout never reach the provider or stop the archive',async t=>{
+  const f=await overlapFixture(t);f.advance(30_000);
+  const first=await (await f.getGame()).json();assert.equal(first.status,'queued');
+  assert.equal((await (await f.ask('/game/cancel',{jobToken:first.jobToken})).json()).status,'cancelled');
+  f.advance(30_000);
+  const second=await (await f.getGame()).json();assert.equal(second.status,'queued');
+  f.advance(120_000);
+  f.monthRelease();await f.archive.waitForIdle();
+  const result=await (await f.ask('/game/status',{jobToken:second.jobToken})).json();
+  assert.deepEqual([result.status,result.code,f.shortCalls(),f.maxInFlight()],['timed-out','queue-timeout',0,1]);
+  assert.equal(f.archive.status(f.start.jobToken).imported,6);
+});

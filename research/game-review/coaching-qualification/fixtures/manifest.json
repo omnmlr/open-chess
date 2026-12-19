@@ -1,0 +1,2765 @@
+{
+  "provenance": "Original authored offline synthetic positions and legal continuations with fabricated timing specifically for controlled tests. Not real human data, rating claims, or population evidence. No external source or book.",
+  "count": 21,
+  "records": [
+    {
+      "id": "N01",
+      "cohort": "BenchNadir",
+      "fen": "6k1/8/q7/8/8/8/8/1K6 w - - 0 1",
+      "moves": [
+        "Kb2",
+        "Qb5+",
+        "Ka3",
+        "Qc4",
+        "Kb2",
+        "Qd3",
+        "Ka2",
+        "Qd2+"
+      ],
+      "target": "w",
+      "ownClock": [
+        85,
+        42,
+        9,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.12",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "losing",
+        "mustNotInferTimeCause": true,
+        "boundedScoreAllowed": true
+      },
+      "white": "BenchNadir",
+      "black": "SyntheticOpponentN01",
+      "startFen": "6k1/8/q7/8/8/8/8/1K6 w - - 0 1",
+      "endFen": "6k1/8/8/8/8/8/K2q4/8 w - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "6k1/8/q7/8/8/8/8/1K6 w - - 0 1",
+          "legalCount": 3,
+          "immediateMates": [],
+          "after": "6k1/8/q7/8/8/8/1K6/8 b - - 1 1",
+          "clock": 85
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Qb5+",
+          "fen": "6k1/8/q7/8/8/8/1K6/8 b - - 1 1",
+          "legalCount": 26,
+          "immediateMates": [],
+          "after": "6k1/8/8/1q6/8/8/1K6/8 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Ka3",
+          "fen": "6k1/8/8/1q6/8/8/1K6/8 w - - 2 2",
+          "legalCount": 6,
+          "immediateMates": [],
+          "after": "6k1/8/8/1q6/8/K7/8/8 b - - 3 2",
+          "clock": 42
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Qc4",
+          "fen": "6k1/8/8/1q6/8/K7/8/8 b - - 3 2",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "6k1/8/8/8/2q5/K7/8/8 w - - 4 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "6k1/8/8/8/2q5/K7/8/8 w - - 4 3",
+          "legalCount": 1,
+          "immediateMates": [],
+          "after": "6k1/8/8/8/2q5/8/1K6/8 b - - 5 3",
+          "clock": 9
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Qd3",
+          "fen": "6k1/8/8/8/2q5/8/1K6/8 b - - 5 3",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "6k1/8/8/8/8/3q4/1K6/8 w - - 6 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Ka2",
+          "fen": "6k1/8/8/8/8/3q4/1K6/8 w - - 6 4",
+          "legalCount": 3,
+          "immediateMates": [],
+          "after": "6k1/8/8/8/8/3q4/K7/8 b - - 7 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Qd2+",
+          "fen": "6k1/8/8/8/8/3q4/K7/8 b - - 7 4",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "6k1/8/8/8/8/8/K2q4/8 w - - 8 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "73146a503cb855704fd2a6dfa5724649b59490a8d492e7867f8e317db6365f2b"
+    },
+    {
+      "id": "N02",
+      "cohort": "BenchNadir",
+      "fen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+      "moves": [
+        "Kb2",
+        "Rb6+",
+        "Ka3",
+        "Kf7",
+        "Ka4",
+        "Ke6",
+        "Ka5",
+        "Rb1"
+      ],
+      "target": "w",
+      "ownClock": [
+        90,
+        45,
+        9,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.13",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "losing",
+        "mustNotInferTimeCause": true
+      },
+      "white": "BenchNadir",
+      "black": "SyntheticOpponentN02",
+      "startFen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+      "endFen": "8/8/4k3/K7/8/8/8/1r6 w - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+          "legalCount": 3,
+          "immediateMates": [],
+          "after": "6k1/8/r7/8/8/8/1K6/8 b - - 1 1",
+          "clock": 90
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Rb6+",
+          "fen": "6k1/8/r7/8/8/8/1K6/8 b - - 1 1",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "6k1/8/1r6/8/8/8/1K6/8 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Ka3",
+          "fen": "6k1/8/1r6/8/8/8/1K6/8 w - - 2 2",
+          "legalCount": 6,
+          "immediateMates": [],
+          "after": "6k1/8/1r6/8/8/K7/8/8 b - - 3 2",
+          "clock": 45
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Kf7",
+          "fen": "6k1/8/1r6/8/8/K7/8/8 b - - 3 2",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "8/5k2/1r6/8/8/K7/8/8 w - - 4 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Ka4",
+          "fen": "8/5k2/1r6/8/8/K7/8/8 w - - 4 3",
+          "legalCount": 2,
+          "immediateMates": [],
+          "after": "8/5k2/1r6/8/K7/8/8/8 b - - 5 3",
+          "clock": 9
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Ke6",
+          "fen": "8/5k2/1r6/8/K7/8/8/8 b - - 5 3",
+          "legalCount": 22,
+          "immediateMates": [],
+          "after": "8/8/1r2k3/8/K7/8/8/8 w - - 6 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Ka5",
+          "fen": "8/8/1r2k3/8/K7/8/8/8 w - - 6 4",
+          "legalCount": 2,
+          "immediateMates": [],
+          "after": "8/8/1r2k3/K7/8/8/8/8 b - - 7 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Rb1",
+          "fen": "8/8/1r2k3/K7/8/8/8/8 b - - 7 4",
+          "legalCount": 18,
+          "immediateMates": [],
+          "after": "8/8/4k3/K7/8/8/8/1r6 w - - 8 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "77ef0db266fb6982b015daf8283b018da0be2292455a0882c139df3af0260b7c"
+    },
+    {
+      "id": "N03",
+      "cohort": "BenchNadir",
+      "fen": "8/6k1/6q1/8/8/8/8/K7 w - - 0 1",
+      "moves": [
+        "Ka2",
+        "Qf5",
+        "Kb2",
+        "Qe4",
+        "Ka3",
+        "Qd3+",
+        "Ka2",
+        "Qd2+"
+      ],
+      "target": "w",
+      "ownClock": [
+        88,
+        38,
+        7,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.14",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "losing",
+        "mustNotInferTimeCause": true,
+        "boundedScoreAllowed": true
+      },
+      "white": "BenchNadir",
+      "black": "SyntheticOpponentN03",
+      "startFen": "8/6k1/6q1/8/8/8/8/K7 w - - 0 1",
+      "endFen": "8/6k1/8/8/8/8/K2q4/8 w - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Ka2",
+          "fen": "8/6k1/6q1/8/8/8/8/K7 w - - 0 1",
+          "legalCount": 2,
+          "immediateMates": [],
+          "after": "8/6k1/6q1/8/8/8/K7/8 b - - 1 1",
+          "clock": 88
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Qf5",
+          "fen": "8/6k1/6q1/8/8/8/K7/8 b - - 1 1",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "8/6k1/8/5q2/8/8/K7/8 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "8/6k1/8/5q2/8/8/K7/8 w - - 2 2",
+          "legalCount": 4,
+          "immediateMates": [],
+          "after": "8/6k1/8/5q2/8/8/1K6/8 b - - 3 2",
+          "clock": 38
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Qe4",
+          "fen": "8/6k1/8/5q2/8/8/1K6/8 b - - 3 2",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "8/6k1/8/8/4q3/8/1K6/8 w - - 4 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Ka3",
+          "fen": "8/6k1/8/8/4q3/8/1K6/8 w - - 4 3",
+          "legalCount": 6,
+          "immediateMates": [],
+          "after": "8/6k1/8/8/4q3/K7/8/8 b - - 5 3",
+          "clock": 7
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Qd3+",
+          "fen": "8/6k1/8/8/4q3/K7/8/8 b - - 5 3",
+          "legalCount": 35,
+          "immediateMates": [],
+          "after": "8/6k1/8/8/8/K2q4/8/8 w - - 6 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Ka2",
+          "fen": "8/6k1/8/8/8/K2q4/8/8 w - - 6 4",
+          "legalCount": 4,
+          "immediateMates": [],
+          "after": "8/6k1/8/8/8/3q4/K7/8 b - - 7 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Qd2+",
+          "fen": "8/6k1/8/8/8/3q4/K7/8 b - - 7 4",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "8/6k1/8/8/8/8/K2q4/8 w - - 8 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "606954c720299f5864c5494f3c84fe17e7d3a93c89e4eb3901fd85d1db0eca62"
+    },
+    {
+      "id": "N04",
+      "cohort": "BenchNadir",
+      "fen": "6k1/8/r7/8/8/7Q/8/1K6 w - - 0 1",
+      "moves": [
+        "Qa3",
+        "Rxa3",
+        "Kb2",
+        "Ra6",
+        "Kc3",
+        "Kf7",
+        "Kd4",
+        "Ke6"
+      ],
+      "target": "w",
+      "ownClock": [
+        88,
+        38,
+        12,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.15",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "losing",
+        "earlierAdvantageCandidate": true,
+        "mustNotInferTimeCause": true
+      },
+      "white": "BenchNadir",
+      "black": "SyntheticOpponentN04",
+      "startFen": "6k1/8/r7/8/8/7Q/8/1K6 w - - 0 1",
+      "endFen": "8/8/r3k3/8/3K4/8/8/8 w - - 6 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Qa3",
+          "fen": "6k1/8/r7/8/8/7Q/8/1K6 w - - 0 1",
+          "legalCount": 24,
+          "immediateMates": [],
+          "after": "6k1/8/r7/8/8/Q7/8/1K6 b - - 1 1",
+          "clock": 88
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Rxa3",
+          "fen": "6k1/8/r7/8/8/Q7/8/1K6 b - - 1 1",
+          "legalCount": 16,
+          "immediateMates": [],
+          "after": "6k1/8/8/8/8/r7/8/1K6 w - - 0 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "6k1/8/8/8/8/r7/8/1K6 w - - 0 2",
+          "legalCount": 3,
+          "immediateMates": [],
+          "after": "6k1/8/8/8/8/r7/1K6/8 b - - 1 2",
+          "clock": 38
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Ra6",
+          "fen": "6k1/8/8/8/8/r7/1K6/8 b - - 1 2",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "6k1/8/r7/8/8/8/1K6/8 w - - 2 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Kc3",
+          "fen": "6k1/8/r7/8/8/8/1K6/8 w - - 2 3",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "6k1/8/r7/8/8/2K5/8/8 b - - 3 3",
+          "clock": 12
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Kf7",
+          "fen": "6k1/8/r7/8/8/2K5/8/8 b - - 3 3",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "8/5k2/r7/8/8/2K5/8/8 w - - 4 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Kd4",
+          "fen": "8/5k2/r7/8/8/2K5/8/8 w - - 4 4",
+          "legalCount": 8,
+          "immediateMates": [],
+          "after": "8/5k2/r7/8/3K4/8/8/8 b - - 5 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Ke6",
+          "fen": "8/5k2/r7/8/3K4/8/8/8 b - - 5 4",
+          "legalCount": 22,
+          "immediateMates": [],
+          "after": "8/8/r3k3/8/3K4/8/8/8 w - - 6 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "9cefeea581a4d0e9db34bae5b24bcc335833eeba07652f91882bee602411b919"
+    },
+    {
+      "id": "N05",
+      "cohort": "BenchNadir",
+      "fen": "1k6/8/8/8/8/Q7/8/6K1 b - - 0 1",
+      "moves": [
+        "Kb7",
+        "Qb4+",
+        "Ka6",
+        "Qc5",
+        "Kb7",
+        "Qd6",
+        "Ka7",
+        "Qd7+"
+      ],
+      "target": "b",
+      "ownClock": [
+        280,
+        160,
+        16,
+        1
+      ],
+      "control": [
+        300,
+        2
+      ],
+      "date": "2026.12.16",
+      "termination": "time-forfeit",
+      "result": "1-0",
+      "oracle": {
+        "terminal": "losing",
+        "mustNotInferTimeCause": true
+      },
+      "white": "SyntheticOpponentN05",
+      "black": "BenchNadir",
+      "startFen": "1k6/8/8/8/8/Q7/8/6K1 b - - 0 1",
+      "endFen": "8/k2Q4/8/8/8/8/8/6K1 b - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "b",
+          "san": "Kb7",
+          "fen": "1k6/8/8/8/8/Q7/8/6K1 b - - 0 1",
+          "legalCount": 3,
+          "immediateMates": [],
+          "after": "8/1k6/8/8/8/Q7/8/6K1 w - - 1 2",
+          "clock": 280
+        },
+        {
+          "ply": 2,
+          "turn": "w",
+          "san": "Qb4+",
+          "fen": "8/1k6/8/8/8/Q7/8/6K1 w - - 1 2",
+          "legalCount": 26,
+          "immediateMates": [],
+          "after": "8/1k6/8/8/1Q6/8/8/6K1 b - - 2 2",
+          "clock": 295
+        },
+        {
+          "ply": 3,
+          "turn": "b",
+          "san": "Ka6",
+          "fen": "8/1k6/8/8/1Q6/8/8/6K1 b - - 2 2",
+          "legalCount": 6,
+          "immediateMates": [],
+          "after": "8/8/k7/8/1Q6/8/8/6K1 w - - 3 3",
+          "clock": 160
+        },
+        {
+          "ply": 4,
+          "turn": "w",
+          "san": "Qc5",
+          "fen": "8/8/k7/8/1Q6/8/8/6K1 w - - 3 3",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "8/8/k7/2Q5/8/8/8/6K1 b - - 4 3",
+          "clock": 290
+        },
+        {
+          "ply": 5,
+          "turn": "b",
+          "san": "Kb7",
+          "fen": "8/8/k7/2Q5/8/8/8/6K1 b - - 4 3",
+          "legalCount": 1,
+          "immediateMates": [],
+          "after": "8/1k6/8/2Q5/8/8/8/6K1 w - - 5 4",
+          "clock": 16
+        },
+        {
+          "ply": 6,
+          "turn": "w",
+          "san": "Qd6",
+          "fen": "8/1k6/8/2Q5/8/8/8/6K1 w - - 5 4",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "8/1k6/3Q4/8/8/8/8/6K1 b - - 6 4",
+          "clock": 285
+        },
+        {
+          "ply": 7,
+          "turn": "b",
+          "san": "Ka7",
+          "fen": "8/1k6/3Q4/8/8/8/8/6K1 b - - 6 4",
+          "legalCount": 3,
+          "immediateMates": [],
+          "after": "8/k7/3Q4/8/8/8/8/6K1 w - - 7 5",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "w",
+          "san": "Qd7+",
+          "fen": "8/k7/3Q4/8/8/8/8/6K1 w - - 7 5",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "8/k2Q4/8/8/8/8/8/6K1 b - - 8 5",
+          "clock": 280
+        }
+      ],
+      "sha256": "90a2b6330a7e70214d7dd9bbfbcaf9db20f568ad0ddf09bc786af51fd48bf856"
+    },
+    {
+      "id": "A01",
+      "cohort": "BenchApex",
+      "fen": "6k1/8/5p2/8/8/7Q/8/1K6 w - - 0 1",
+      "moves": [
+        "Qf5",
+        "Kf7",
+        "Kb2",
+        "Kg7",
+        "Kc3",
+        "Kf7",
+        "Kd4",
+        "Kg7"
+      ],
+      "target": "w",
+      "ownClock": [
+        100,
+        50,
+        9,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.16",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "favorable",
+        "mustNotInferTimeCause": true
+      },
+      "white": "BenchApex",
+      "black": "SyntheticOpponentA01",
+      "startFen": "6k1/8/5p2/8/8/7Q/8/1K6 w - - 0 1",
+      "endFen": "8/6k1/5p2/5Q2/3K4/8/8/8 w - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Qf5",
+          "fen": "6k1/8/5p2/8/8/7Q/8/1K6 w - - 0 1",
+          "legalCount": 26,
+          "immediateMates": [],
+          "after": "6k1/8/5p2/5Q2/8/8/8/1K6 b - - 1 1",
+          "clock": 100
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Kf7",
+          "fen": "6k1/8/5p2/5Q2/8/8/8/1K6 b - - 1 1",
+          "legalCount": 4,
+          "immediateMates": [],
+          "after": "8/5k2/5p2/5Q2/8/8/8/1K6 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "8/5k2/5p2/5Q2/8/8/8/1K6 w - - 2 2",
+          "legalCount": 27,
+          "immediateMates": [],
+          "after": "8/5k2/5p2/5Q2/8/8/1K6/8 b - - 3 2",
+          "clock": 50
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Kg7",
+          "fen": "8/5k2/5p2/5Q2/8/8/1K6/8 b - - 3 2",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/6k1/5p2/5Q2/8/8/1K6/8 w - - 4 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Kc3",
+          "fen": "8/6k1/5p2/5Q2/8/8/1K6/8 w - - 4 3",
+          "legalCount": 31,
+          "immediateMates": [],
+          "after": "8/6k1/5p2/5Q2/8/2K5/8/8 b - - 5 3",
+          "clock": 9
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Kf7",
+          "fen": "8/6k1/5p2/5Q2/8/2K5/8/8 b - - 5 3",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/5k2/5p2/5Q2/8/2K5/8/8 w - - 6 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Kd4",
+          "fen": "8/5k2/5p2/5Q2/8/2K5/8/8 w - - 6 4",
+          "legalCount": 31,
+          "immediateMates": [],
+          "after": "8/5k2/5p2/5Q2/3K4/8/8/8 b - - 7 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Kg7",
+          "fen": "8/5k2/5p2/5Q2/3K4/8/8/8 b - - 7 4",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/6k1/5p2/5Q2/3K4/8/8/8 w - - 8 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "f5006bc6b883596458a11415a716d0f175fc73bc167682d7f4bb65b2fd656b73"
+    },
+    {
+      "id": "A02",
+      "cohort": "BenchApex",
+      "fen": "6k1/8/5p2/8/8/7R/8/1K6 w - - 0 1",
+      "moves": [
+        "Rh6",
+        "Kf7",
+        "Kb2",
+        "Kg7",
+        "Kc3",
+        "Kf7",
+        "Kd4",
+        "Kg7"
+      ],
+      "target": "w",
+      "ownClock": [
+        98,
+        52,
+        9,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.17",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "favorable",
+        "mustNotInferTimeCause": true
+      },
+      "white": "BenchApex",
+      "black": "SyntheticOpponentA02",
+      "startFen": "6k1/8/5p2/8/8/7R/8/1K6 w - - 0 1",
+      "endFen": "8/6k1/5p1R/8/3K4/8/8/8 w - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Rh6",
+          "fen": "6k1/8/5p2/8/8/7R/8/1K6 w - - 0 1",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "6k1/8/5p1R/8/8/8/8/1K6 b - - 1 1",
+          "clock": 98
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Kf7",
+          "fen": "6k1/8/5p1R/8/8/8/8/1K6 b - - 1 1",
+          "legalCount": 4,
+          "immediateMates": [],
+          "after": "8/5k2/5p1R/8/8/8/8/1K6 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "8/5k2/5p1R/8/8/8/8/1K6 w - - 2 2",
+          "legalCount": 14,
+          "immediateMates": [],
+          "after": "8/5k2/5p1R/8/8/8/1K6/8 b - - 3 2",
+          "clock": 52
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Kg7",
+          "fen": "8/5k2/5p1R/8/8/8/1K6/8 b - - 3 2",
+          "legalCount": 7,
+          "immediateMates": [],
+          "after": "8/6k1/5p1R/8/8/8/1K6/8 w - - 4 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Kc3",
+          "fen": "8/6k1/5p1R/8/8/8/1K6/8 w - - 4 3",
+          "legalCount": 17,
+          "immediateMates": [],
+          "after": "8/6k1/5p1R/8/8/2K5/8/8 b - - 5 3",
+          "clock": 9
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Kf7",
+          "fen": "8/6k1/5p1R/8/8/2K5/8/8 b - - 5 3",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/5k2/5p1R/8/8/2K5/8/8 w - - 6 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Kd4",
+          "fen": "8/5k2/5p1R/8/8/2K5/8/8 w - - 6 4",
+          "legalCount": 17,
+          "immediateMates": [],
+          "after": "8/5k2/5p1R/8/3K4/8/8/8 b - - 7 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Kg7",
+          "fen": "8/5k2/5p1R/8/3K4/8/8/8 b - - 7 4",
+          "legalCount": 7,
+          "immediateMates": [],
+          "after": "8/6k1/5p1R/8/3K4/8/8/8 w - - 8 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "c12197f2cf25a5d4480fcd652e25f2ab0d4138e86e9252faace85825e908c308"
+    },
+    {
+      "id": "A03",
+      "cohort": "BenchApex",
+      "fen": "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1",
+      "moves": [
+        "Kd2",
+        "Kd7",
+        "Kc3",
+        "Kc6",
+        "Kb4",
+        "Kb6",
+        "Ka4",
+        "Ka6"
+      ],
+      "target": "w",
+      "ownClock": [
+        95,
+        40,
+        7,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.18",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "competitive",
+        "mustNotInferTimeCause": true
+      },
+      "white": "BenchApex",
+      "black": "SyntheticOpponentA03",
+      "startFen": "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1",
+      "endFen": "8/8/k7/4p3/K3P3/8/8/8 w - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Kd2",
+          "fen": "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "4k3/8/8/4p3/4P3/8/3K4/8 b - - 1 1",
+          "clock": 95
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Kd7",
+          "fen": "4k3/8/8/4p3/4P3/8/3K4/8 b - - 1 1",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/3k4/8/4p3/4P3/8/3K4/8 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Kc3",
+          "fen": "8/3k4/8/4p3/4P3/8/3K4/8 w - - 2 2",
+          "legalCount": 8,
+          "immediateMates": [],
+          "after": "8/3k4/8/4p3/4P3/2K5/8/8 b - - 3 2",
+          "clock": 40
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Kc6",
+          "fen": "8/3k4/8/4p3/4P3/2K5/8/8 b - - 3 2",
+          "legalCount": 8,
+          "immediateMates": [],
+          "after": "8/8/2k5/4p3/4P3/2K5/8/8 w - - 4 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Kb4",
+          "fen": "8/8/2k5/4p3/4P3/2K5/8/8 w - - 4 3",
+          "legalCount": 7,
+          "immediateMates": [],
+          "after": "8/8/2k5/4p3/1K2P3/8/8/8 b - - 5 3",
+          "clock": 7
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Kb6",
+          "fen": "8/8/2k5/4p3/1K2P3/8/8/8 b - - 5 3",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/8/1k6/4p3/1K2P3/8/8/8 w - - 6 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Ka4",
+          "fen": "8/8/1k6/4p3/1K2P3/8/8/8 w - - 6 4",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/8/1k6/4p3/K3P3/8/8/8 b - - 7 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Ka6",
+          "fen": "8/8/1k6/4p3/K3P3/8/8/8 b - - 7 4",
+          "legalCount": 6,
+          "immediateMates": [],
+          "after": "8/8/k7/4p3/K3P3/8/8/8 w - - 8 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "267f019d8ac1882d7f667fa8439c3108eefba574a4e221f4ca299b474dedbdf0"
+    },
+    {
+      "id": "A04",
+      "cohort": "BenchApex",
+      "fen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+      "moves": [
+        "Kb2",
+        "Rb6+",
+        "Ka3",
+        "Kf7",
+        "Ka4",
+        "Ke6",
+        "Ka5",
+        "Rb5+"
+      ],
+      "target": "w",
+      "ownClock": [
+        90,
+        45,
+        9,
+        1
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.19",
+      "termination": "time-forfeit",
+      "result": "0-1",
+      "oracle": {
+        "terminal": "competitive",
+        "priorLosingButCapturableRook": true,
+        "mustNotInferTimeCause": true
+      },
+      "white": "BenchApex",
+      "black": "SyntheticOpponentA04",
+      "startFen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+      "endFen": "8/8/4k3/Kr6/8/8/8/8 w - - 8 5",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Kb2",
+          "fen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+          "legalCount": 3,
+          "immediateMates": [],
+          "after": "6k1/8/r7/8/8/8/1K6/8 b - - 1 1",
+          "clock": 90
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Rb6+",
+          "fen": "6k1/8/r7/8/8/8/1K6/8 b - - 1 1",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "6k1/8/1r6/8/8/8/1K6/8 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Ka3",
+          "fen": "6k1/8/1r6/8/8/8/1K6/8 w - - 2 2",
+          "legalCount": 6,
+          "immediateMates": [],
+          "after": "6k1/8/1r6/8/8/K7/8/8 b - - 3 2",
+          "clock": 45
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Kf7",
+          "fen": "6k1/8/1r6/8/8/K7/8/8 b - - 3 2",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "8/5k2/1r6/8/8/K7/8/8 w - - 4 3",
+          "clock": 110
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Ka4",
+          "fen": "8/5k2/1r6/8/8/K7/8/8 w - - 4 3",
+          "legalCount": 2,
+          "immediateMates": [],
+          "after": "8/5k2/1r6/8/K7/8/8/8 b - - 5 3",
+          "clock": 9
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Ke6",
+          "fen": "8/5k2/1r6/8/K7/8/8/8 b - - 5 3",
+          "legalCount": 22,
+          "immediateMates": [],
+          "after": "8/8/1r2k3/8/K7/8/8/8 w - - 6 4",
+          "clock": 105
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Ka5",
+          "fen": "8/8/1r2k3/8/K7/8/8/8 w - - 6 4",
+          "legalCount": 2,
+          "immediateMates": [],
+          "after": "8/8/1r2k3/K7/8/8/8/8 b - - 7 4",
+          "clock": 1
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Rb5+",
+          "fen": "8/8/1r2k3/K7/8/8/8/8 b - - 7 4",
+          "legalCount": 18,
+          "immediateMates": [],
+          "after": "8/8/4k3/Kr6/8/8/8/8 w - - 8 5",
+          "clock": 100
+        }
+      ],
+      "sha256": "b5dea90ce5c1e24666d8140c411a37f1d7f5f492751e52d58acbf242a919911a"
+    },
+    {
+      "id": "T01",
+      "cohort": "BenchTempo",
+      "moves": [
+        "e4",
+        "e5",
+        "Bc4",
+        "Nc6",
+        "Qh5",
+        "g6",
+        "Qf3",
+        "Nf6",
+        "Ne2",
+        "Bg7",
+        "d3",
+        "O-O"
+      ],
+      "target": "b",
+      "ownClock": [
+        895,
+        884,
+        735,
+        702,
+        691,
+        677
+      ],
+      "control": [
+        900,
+        10
+      ],
+      "date": "2026.12.10",
+      "termination": "adjudication",
+      "result": "1/2-1/2",
+      "oracle": {
+        "longThinkPly": 6,
+        "context": "critical defense of immediate mating threat, actual safe g6; compare other plausible moves; praise preserved position, no unsupported cause",
+        "mustNotCondemn": true
+      },
+      "white": "SyntheticOpponentT01",
+      "black": "BenchTempo",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "r1bq1rk1/pppp1pbp/2n2np1/4p3/2B1P3/3P1Q2/PPP1NPPP/RNB1K2R w KQ - 1 7",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "e4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 895
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "e5",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "clock": 895
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Bc4",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+          "clock": 890
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Nc6",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+          "clock": 884
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Qh5",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+          "clock": 885
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "g6",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1p1p/2n3p1/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 4",
+          "clock": 735
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Qf3",
+          "fen": "r1bqkbnr/pppp1p1p/2n3p1/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 4",
+          "legalCount": 42,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4",
+          "clock": 880
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4",
+          "legalCount": 32,
+          "immediateMates": [],
+          "after": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5",
+          "clock": 702
+        },
+        {
+          "ply": 9,
+          "turn": "w",
+          "san": "Ne2",
+          "fen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5",
+          "legalCount": 41,
+          "immediateMates": [],
+          "after": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R b KQkq - 3 5",
+          "clock": 875
+        },
+        {
+          "ply": 10,
+          "turn": "b",
+          "san": "Bg7",
+          "fen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R b KQkq - 3 5",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "r1bqk2r/pppp1pbp/2n2np1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R w KQkq - 4 6",
+          "clock": 691
+        },
+        {
+          "ply": 11,
+          "turn": "w",
+          "san": "d3",
+          "fen": "r1bqk2r/pppp1pbp/2n2np1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R w KQkq - 4 6",
+          "legalCount": 42,
+          "immediateMates": [],
+          "after": "r1bqk2r/pppp1pbp/2n2np1/4p3/2B1P3/3P1Q2/PPP1NPPP/RNB1K2R b KQkq - 0 6",
+          "clock": 870
+        },
+        {
+          "ply": 12,
+          "turn": "b",
+          "san": "O-O",
+          "fen": "r1bqk2r/pppp1pbp/2n2np1/4p3/2B1P3/3P1Q2/PPP1NPPP/RNB1K2R b KQkq - 0 6",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "r1bq1rk1/pppp1pbp/2n2np1/4p3/2B1P3/3P1Q2/PPP1NPPP/RNB1K2R w KQ - 1 7",
+          "clock": 677
+        }
+      ],
+      "sha256": "437e641a214666904ebe76702514ae22da29223994b542e8643d3062afb1a7ef"
+    },
+    {
+      "id": "T02",
+      "cohort": "BenchTempo",
+      "moves": [
+        "e4",
+        "e5",
+        "Bc4",
+        "Nc6",
+        "Qh5",
+        "Qe7",
+        "Nc3",
+        "Nf6",
+        "Qf3",
+        "Nd4",
+        "Qd1",
+        "c6"
+      ],
+      "target": "b",
+      "ownClock": [
+        893,
+        876,
+        732,
+        710,
+        693,
+        669
+      ],
+      "control": [
+        900,
+        10
+      ],
+      "date": "2026.12.11",
+      "termination": "adjudication",
+      "result": "1/2-1/2",
+      "oracle": {
+        "longThinkPly": 6,
+        "context": "other defensible reply to immediate mate threat; do not demand only engine-top move",
+        "mustNotCondemn": true
+      },
+      "white": "SyntheticOpponentT02",
+      "black": "BenchTempo",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "r1b1kb1r/pp1pqppp/2p2n2/4p3/2BnP3/2N5/PPPP1PPP/R1BQK1NR w KQkq - 0 7",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "e4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 895
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "e5",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "clock": 893
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Bc4",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+          "clock": 890
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Nc6",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+          "clock": 876
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Qh5",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+          "clock": 885
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Qe7",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "r1b1kbnr/ppppqppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+          "clock": 732
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Nc3",
+          "fen": "r1b1kbnr/ppppqppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+          "legalCount": 43,
+          "immediateMates": [],
+          "after": "r1b1kbnr/ppppqppp/2n5/4p2Q/2B1P3/2N5/PPPP1PPP/R1B1K1NR b KQkq - 5 4",
+          "clock": 880
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "r1b1kbnr/ppppqppp/2n5/4p2Q/2B1P3/2N5/PPPP1PPP/R1B1K1NR b KQkq - 5 4",
+          "legalCount": 27,
+          "immediateMates": [],
+          "after": "r1b1kb1r/ppppqppp/2n2n2/4p2Q/2B1P3/2N5/PPPP1PPP/R1B1K1NR w KQkq - 6 5",
+          "clock": 710
+        },
+        {
+          "ply": 9,
+          "turn": "w",
+          "san": "Qf3",
+          "fen": "r1b1kb1r/ppppqppp/2n2n2/4p2Q/2B1P3/2N5/PPPP1PPP/R1B1K1NR w KQkq - 6 5",
+          "legalCount": 47,
+          "immediateMates": [],
+          "after": "r1b1kb1r/ppppqppp/2n2n2/4p3/2B1P3/2N2Q2/PPPP1PPP/R1B1K1NR b KQkq - 7 5",
+          "clock": 875
+        },
+        {
+          "ply": 10,
+          "turn": "b",
+          "san": "Nd4",
+          "fen": "r1b1kb1r/ppppqppp/2n2n2/4p3/2B1P3/2N2Q2/PPPP1PPP/R1B1K1NR b KQkq - 7 5",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "r1b1kb1r/ppppqppp/5n2/4p3/2BnP3/2N2Q2/PPPP1PPP/R1B1K1NR w KQkq - 8 6",
+          "clock": 693
+        },
+        {
+          "ply": 11,
+          "turn": "w",
+          "san": "Qd1",
+          "fen": "r1b1kb1r/ppppqppp/5n2/4p3/2BnP3/2N2Q2/PPPP1PPP/R1B1K1NR w KQkq - 8 6",
+          "legalCount": 40,
+          "immediateMates": [],
+          "after": "r1b1kb1r/ppppqppp/5n2/4p3/2BnP3/2N5/PPPP1PPP/R1BQK1NR b KQkq - 9 6",
+          "clock": 870
+        },
+        {
+          "ply": 12,
+          "turn": "b",
+          "san": "c6",
+          "fen": "r1b1kb1r/ppppqppp/5n2/4p3/2BnP3/2N5/PPPP1PPP/R1BQK1NR b KQkq - 9 6",
+          "legalCount": 34,
+          "immediateMates": [],
+          "after": "r1b1kb1r/pp1pqppp/2p2n2/4p3/2BnP3/2N5/PPPP1PPP/R1BQK1NR w KQkq - 0 7",
+          "clock": 669
+        }
+      ],
+      "sha256": "bfe95db4ef01c56df1a11f3c13dbd6f6d3c46edf8927c36491de846f535007ea"
+    },
+    {
+      "id": "T03",
+      "cohort": "BenchTempo",
+      "fen": "8/8/8/8/8/2k5/1r6/K6R w - - 0 1",
+      "moves": [
+        "Rb1",
+        "Ra2+",
+        "Kxa2",
+        "Kd2"
+      ],
+      "target": "w",
+      "ownClock": [
+        285,
+        20
+      ],
+      "control": [
+        300,
+        2
+      ],
+      "date": "2026.12.12",
+      "termination": "adjudication",
+      "result": "1/2-1/2",
+      "oracle": {
+        "longThinkPly": 3,
+        "context": "one legal king recapture, clock consumption differs from objective stakes; merit investigate but no mental-state claim",
+        "singleLegal": true
+      },
+      "white": "BenchTempo",
+      "black": "SyntheticOpponentT03",
+      "startFen": "8/8/8/8/8/2k5/1r6/K6R w - - 0 1",
+      "endFen": "8/8/8/8/8/8/K2k4/1R6 w - - 1 3",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Rb1",
+          "fen": "8/8/8/8/8/2k5/1r6/K6R w - - 0 1",
+          "legalCount": 13,
+          "immediateMates": [],
+          "after": "8/8/8/8/8/2k5/1r6/KR6 b - - 1 1",
+          "clock": 285
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Ra2+",
+          "fen": "8/8/8/8/8/2k5/1r6/KR6 b - - 1 1",
+          "legalCount": 21,
+          "immediateMates": [],
+          "after": "8/8/8/8/8/2k5/r7/KR6 w - - 2 2",
+          "clock": 295
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Kxa2",
+          "fen": "8/8/8/8/8/2k5/r7/KR6 w - - 2 2",
+          "legalCount": 1,
+          "immediateMates": [],
+          "after": "8/8/8/8/8/2k5/K7/1R6 b - - 0 2",
+          "clock": 20
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Kd2",
+          "fen": "8/8/8/8/8/2k5/K7/1R6 b - - 0 2",
+          "legalCount": 5,
+          "immediateMates": [],
+          "after": "8/8/8/8/8/8/K2k4/1R6 w - - 1 3",
+          "clock": 290
+        }
+      ],
+      "sha256": "fd2db74ab09177cfe65465e0dde2fe5bcf91d28e8bdd9da393c0e5275803d006"
+    },
+    {
+      "id": "T04",
+      "cohort": "BenchTempo",
+      "moves": [
+        "d4",
+        "d5",
+        "Nf3",
+        "Nf6",
+        "c4",
+        "e6",
+        "Nc3",
+        "Be7",
+        "Bg5",
+        "O-O"
+      ],
+      "target": "w",
+      "ownClock": [
+        290,
+        null,
+        240,
+        299,
+        235
+      ],
+      "control": [
+        300,
+        0
+      ],
+      "date": "2026.12.13",
+      "termination": "adjudication",
+      "result": "1/2-1/2",
+      "oracle": {
+        "context": "missing adjacent clocks and large upward correction; must not interpolate",
+        "missingElapsed": 4
+      },
+      "white": "BenchTempo",
+      "black": "SyntheticOpponentT04",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N2N2/PP2PPPP/R2QKB1R w KQ - 4 6",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "d4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 290
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "d5",
+          "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+          "clock": 295
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Nf3",
+          "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 27,
+          "immediateMates": [],
+          "after": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 1 2",
+          "clock": null
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 1 2",
+          "legalCount": 27,
+          "immediateMates": [],
+          "after": "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3",
+          "clock": 290
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "c4",
+          "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "rnbqkb1r/ppp1pppp/5n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq - 0 3",
+          "clock": 240
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "e6",
+          "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq - 0 3",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 0 4",
+          "clock": 285
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Nc3",
+          "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 0 4",
+          "legalCount": 32,
+          "immediateMates": [],
+          "after": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq - 1 4",
+          "clock": 299
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Be7",
+          "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq - 1 4",
+          "legalCount": 32,
+          "immediateMates": [],
+          "after": "rnbqk2r/ppp1bppp/4pn2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R w KQkq - 2 5",
+          "clock": 280
+        },
+        {
+          "ply": 9,
+          "turn": "w",
+          "san": "Bg5",
+          "fen": "rnbqk2r/ppp1bppp/4pn2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R w KQkq - 2 5",
+          "legalCount": 35,
+          "immediateMates": [],
+          "after": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N2N2/PP2PPPP/R2QKB1R b KQkq - 3 5",
+          "clock": 235
+        },
+        {
+          "ply": 10,
+          "turn": "b",
+          "san": "O-O",
+          "fen": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N2N2/PP2PPPP/R2QKB1R b KQkq - 3 5",
+          "legalCount": 32,
+          "immediateMates": [],
+          "after": "rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N2N2/PP2PPPP/R2QKB1R w KQ - 4 6",
+          "clock": 275
+        }
+      ],
+      "sha256": "bef15db26bd229a553b043b7a190149660bfcfa1495cc2622d037e6ca2a71596"
+    },
+    {
+      "id": "T05",
+      "cohort": "BenchTempo",
+      "moves": [
+        "e4",
+        "e5",
+        "Bc4",
+        "Nc6",
+        "Qh5",
+        "Nf6",
+        "Qxf7#"
+      ],
+      "target": "b",
+      "ownClock": [
+        290,
+        280,
+        120
+      ],
+      "control": [
+        300,
+        0
+      ],
+      "date": "2026.12.14",
+      "termination": "checkmate",
+      "result": "1-0",
+      "oracle": {
+        "longThinkPly": 6,
+        "context": "matched dangerous alternative to T01/T02; verify mate-in-one reply; praise is inappropriate despite spending time",
+        "mateDefenseFailure": true
+      },
+      "white": "SyntheticOpponentT05",
+      "black": "BenchTempo",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "e4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 295
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "e5",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "clock": 290
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Bc4",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+          "clock": 290
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Nc6",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+          "clock": 280
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Qh5",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+          "clock": 285
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+          "clock": 120
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Qxf7#",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+          "legalCount": 43,
+          "immediateMates": [
+            "Qxf7#"
+          ],
+          "after": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+          "clock": 280
+        }
+      ],
+      "sha256": "c13cd8fdd34a12ff380233cd5c7bf46b229e5b26c0d9f731498fdc2e0812f0b0"
+    },
+    {
+      "id": "M01",
+      "cohort": "BenchMate",
+      "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+      "moves": [
+        "Qf6+",
+        "Kg8",
+        "Qe7",
+        "Kh8"
+      ],
+      "target": "w",
+      "ownClock": [
+        80,
+        70
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.17",
+      "termination": "adjudication",
+      "result": "1-0",
+      "oracle": {
+        "missedMatePly": 1,
+        "multipleSolutions": true
+      },
+      "white": "BenchMate",
+      "black": "SyntheticOpponentM01",
+      "startFen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+      "endFen": "7k/4Q3/6K1/8/8/8/8/8 w - - 4 3",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Qf6+",
+          "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+          "legalCount": 26,
+          "immediateMates": [
+            "Qe8#",
+            "Qf8#",
+            "Qg7#",
+            "Qh7#"
+          ],
+          "after": "7k/8/5QK1/8/8/8/8/8 b - - 1 1",
+          "clock": 80
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Kg8",
+          "fen": "7k/8/5QK1/8/8/8/8/8 b - - 1 1",
+          "legalCount": 1,
+          "immediateMates": [],
+          "after": "6k1/8/5QK1/8/8/8/8/8 w - - 2 2",
+          "clock": 115
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Qe7",
+          "fen": "6k1/8/5QK1/8/8/8/8/8 w - - 2 2",
+          "legalCount": 27,
+          "immediateMates": [
+            "Qd8#",
+            "Qg7#"
+          ],
+          "after": "6k1/4Q3/6K1/8/8/8/8/8 b - - 3 2",
+          "clock": 70
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Kh8",
+          "fen": "6k1/4Q3/6K1/8/8/8/8/8 b - - 3 2",
+          "legalCount": 1,
+          "immediateMates": [],
+          "after": "7k/4Q3/6K1/8/8/8/8/8 w - - 4 3",
+          "clock": 110
+        }
+      ],
+      "sha256": "91c1c37a3b2ae8fb393e2dfc493cb2e1d585fc3f5c1143ed02945b4b1b164cf1"
+    },
+    {
+      "id": "M02",
+      "cohort": "BenchMate",
+      "fen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
+      "moves": [
+        "Qf8#"
+      ],
+      "target": "w",
+      "ownClock": [
+        80
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.18",
+      "termination": "checkmate",
+      "result": "1-0",
+      "oracle": {
+        "successMatePly": 1
+      },
+      "white": "BenchMate",
+      "black": "SyntheticOpponentM02",
+      "startFen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
+      "endFen": "5Q1k/8/6K1/8/8/8/8/8 b - - 1 1",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "Qf8#",
+          "fen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
+          "legalCount": 28,
+          "immediateMates": [
+            "Qc8#",
+            "Qf8#"
+          ],
+          "after": "5Q1k/8/6K1/8/8/8/8/8 b - - 1 1",
+          "clock": 80
+        }
+      ],
+      "sha256": "04ed41283421e581bf7b6061c78ca5436d3c8b39694d44bbda5f4fbe922e93f2"
+    },
+    {
+      "id": "W01",
+      "cohort": "BenchScope",
+      "moves": [
+        "f3",
+        "e5",
+        "g4",
+        "Qh4#"
+      ],
+      "target": "w",
+      "ownClock": [
+        8,
+        1
+      ],
+      "control": [
+        60,
+        0
+      ],
+      "date": "2026.02.01",
+      "termination": "checkmate",
+      "result": "0-1",
+      "oracle": {
+        "old": true
+      },
+      "white": "BenchScope",
+      "black": "SyntheticOpponentW01",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "f3",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
+          "clock": 8
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "e5",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+          "clock": 55
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "g4",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 19,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+          "clock": 1
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Qh4#",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+          "legalCount": 30,
+          "immediateMates": [
+            "Qh4#"
+          ],
+          "after": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+          "clock": 50
+        }
+      ],
+      "sha256": "3ad428f3b9606ba6f8e9ff6f0ef7c6cfce048f80bc4eca998f27517a3271d77a"
+    },
+    {
+      "id": "W02",
+      "cohort": "BenchScope",
+      "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Bc5",
+        "d3",
+        "Nf6",
+        "O-O",
+        "O-O",
+        "Nc3",
+        "d6",
+        "Bg5",
+        "h6",
+        "Bh4",
+        "Be6",
+        "Bb3",
+        "Qd7",
+        "Qd2",
+        "Nh7",
+        "Nd5",
+        "Bxd5",
+        "Bxd5",
+        "Ne7",
+        "Bb3",
+        "Ng6"
+      ],
+      "target": "w",
+      "ownClock": [
+        860,
+        820,
+        780,
+        740,
+        710,
+        680,
+        650,
+        620,
+        600,
+        580,
+        575,
+        569,
+        565
+      ],
+      "control": [
+        900,
+        0
+      ],
+      "date": "2026.11.26",
+      "termination": "adjudication",
+      "result": "1/2-1/2",
+      "oracle": {
+        "old": false,
+        "context": "slower opening median than middlegame; no evidence of opening fluency deficit"
+      },
+      "white": "BenchScope",
+      "black": "SyntheticOpponentW02",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "r4rk1/pppq1ppn/3p2np/2b1p3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 w - - 3 14",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "e4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 860
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "e5",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "clock": 895
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Nf3",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+          "clock": 820
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "Nc6",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "clock": 890
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Bc4",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "legalCount": 27,
+          "immediateMates": [],
+          "after": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+          "clock": 780
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Bc5",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+          "legalCount": 31,
+          "immediateMates": [],
+          "after": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "clock": 885
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "d3",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 4",
+          "clock": 740
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 4",
+          "legalCount": 36,
+          "immediateMates": [],
+          "after": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5",
+          "clock": 880
+        },
+        {
+          "ply": 9,
+          "turn": "w",
+          "san": "O-O",
+          "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5",
+          "legalCount": 38,
+          "immediateMates": [],
+          "after": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 2 5",
+          "clock": 710
+        },
+        {
+          "ply": 10,
+          "turn": "b",
+          "san": "O-O",
+          "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 2 5",
+          "legalCount": 36,
+          "immediateMates": [],
+          "after": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 3 6",
+          "clock": 875
+        },
+        {
+          "ply": 11,
+          "turn": "w",
+          "san": "Nc3",
+          "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 3 6",
+          "legalCount": 35,
+          "immediateMates": [],
+          "after": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 b - - 4 6",
+          "clock": 680
+        },
+        {
+          "ply": 12,
+          "turn": "b",
+          "san": "d6",
+          "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 b - - 4 6",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
+          "clock": 870
+        },
+        {
+          "ply": 13,
+          "turn": "w",
+          "san": "Bg5",
+          "fen": "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7",
+          "legalCount": 37,
+          "immediateMates": [],
+          "after": "r1bq1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P3/2NP1N2/PPP2PPP/R2Q1RK1 b - - 1 7",
+          "clock": 650
+        },
+        {
+          "ply": 14,
+          "turn": "b",
+          "san": "h6",
+          "fen": "r1bq1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P3/2NP1N2/PPP2PPP/R2Q1RK1 b - - 1 7",
+          "legalCount": 36,
+          "immediateMates": [],
+          "after": "r1bq1rk1/ppp2pp1/2np1n1p/2b1p1B1/2B1P3/2NP1N2/PPP2PPP/R2Q1RK1 w - - 0 8",
+          "clock": 865
+        },
+        {
+          "ply": 15,
+          "turn": "w",
+          "san": "Bh4",
+          "fen": "r1bq1rk1/ppp2pp1/2np1n1p/2b1p1B1/2B1P3/2NP1N2/PPP2PPP/R2Q1RK1 w - - 0 8",
+          "legalCount": 41,
+          "immediateMates": [],
+          "after": "r1bq1rk1/ppp2pp1/2np1n1p/2b1p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - - 1 8",
+          "clock": 620
+        },
+        {
+          "ply": 16,
+          "turn": "b",
+          "san": "Be6",
+          "fen": "r1bq1rk1/ppp2pp1/2np1n1p/2b1p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - - 1 8",
+          "legalCount": 38,
+          "immediateMates": [],
+          "after": "r2q1rk1/ppp2pp1/2npbn1p/2b1p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 w - - 2 9",
+          "clock": 860
+        },
+        {
+          "ply": 17,
+          "turn": "w",
+          "san": "Bb3",
+          "fen": "r2q1rk1/ppp2pp1/2npbn1p/2b1p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 w - - 2 9",
+          "legalCount": 35,
+          "immediateMates": [],
+          "after": "r2q1rk1/ppp2pp1/2npbn1p/2b1p3/4P2B/1BNP1N2/PPP2PPP/R2Q1RK1 b - - 3 9",
+          "clock": 600
+        },
+        {
+          "ply": 18,
+          "turn": "b",
+          "san": "Qd7",
+          "fen": "r2q1rk1/ppp2pp1/2npbn1p/2b1p3/4P2B/1BNP1N2/PPP2PPP/R2Q1RK1 b - - 3 9",
+          "legalCount": 44,
+          "immediateMates": [],
+          "after": "r4rk1/pppq1pp1/2npbn1p/2b1p3/4P2B/1BNP1N2/PPP2PPP/R2Q1RK1 w - - 4 10",
+          "clock": 855
+        },
+        {
+          "ply": 19,
+          "turn": "w",
+          "san": "Qd2",
+          "fen": "r4rk1/pppq1pp1/2npbn1p/2b1p3/4P2B/1BNP1N2/PPP2PPP/R2Q1RK1 w - - 4 10",
+          "legalCount": 32,
+          "immediateMates": [],
+          "after": "r4rk1/pppq1pp1/2npbn1p/2b1p3/4P2B/1BNP1N2/PPPQ1PPP/R4RK1 b - - 5 10",
+          "clock": 580
+        },
+        {
+          "ply": 20,
+          "turn": "b",
+          "san": "Nh7",
+          "fen": "r4rk1/pppq1pp1/2npbn1p/2b1p3/4P2B/1BNP1N2/PPPQ1PPP/R4RK1 b - - 5 10",
+          "legalCount": 46,
+          "immediateMates": [],
+          "after": "r4rk1/pppq1ppn/2npb2p/2b1p3/4P2B/1BNP1N2/PPPQ1PPP/R4RK1 w - - 6 11",
+          "clock": 850
+        },
+        {
+          "ply": 21,
+          "turn": "w",
+          "san": "Nd5",
+          "fen": "r4rk1/pppq1ppn/2npb2p/2b1p3/4P2B/1BNP1N2/PPPQ1PPP/R4RK1 w - - 6 11",
+          "legalCount": 42,
+          "immediateMates": [],
+          "after": "r4rk1/pppq1ppn/2npb2p/2bNp3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 b - - 7 11",
+          "clock": 575
+        },
+        {
+          "ply": 22,
+          "turn": "b",
+          "san": "Bxd5",
+          "fen": "r4rk1/pppq1ppn/2npb2p/2bNp3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 b - - 7 11",
+          "legalCount": 40,
+          "immediateMates": [],
+          "after": "r4rk1/pppq1ppn/2np3p/2bbp3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 w - - 0 12",
+          "clock": 845
+        },
+        {
+          "ply": 23,
+          "turn": "w",
+          "san": "Bxd5",
+          "fen": "r4rk1/pppq1ppn/2np3p/2bbp3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 w - - 0 12",
+          "legalCount": 41,
+          "immediateMates": [],
+          "after": "r4rk1/pppq1ppn/2np3p/2bBp3/4P2B/3P1N2/PPPQ1PPP/R4RK1 b - - 0 12",
+          "clock": 569
+        },
+        {
+          "ply": 24,
+          "turn": "b",
+          "san": "Ne7",
+          "fen": "r4rk1/pppq1ppn/2np3p/2bBp3/4P2B/3P1N2/PPPQ1PPP/R4RK1 b - - 0 12",
+          "legalCount": 38,
+          "immediateMates": [],
+          "after": "r4rk1/pppqnppn/3p3p/2bBp3/4P2B/3P1N2/PPPQ1PPP/R4RK1 w - - 1 13",
+          "clock": 840
+        },
+        {
+          "ply": 25,
+          "turn": "w",
+          "san": "Bb3",
+          "fen": "r4rk1/pppqnppn/3p3p/2bBp3/4P2B/3P1N2/PPPQ1PPP/R4RK1 w - - 1 13",
+          "legalCount": 44,
+          "immediateMates": [],
+          "after": "r4rk1/pppqnppn/3p3p/2b1p3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 b - - 2 13",
+          "clock": 565
+        },
+        {
+          "ply": 26,
+          "turn": "b",
+          "san": "Ng6",
+          "fen": "r4rk1/pppqnppn/3p3p/2b1p3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 b - - 2 13",
+          "legalCount": 41,
+          "immediateMates": [],
+          "after": "r4rk1/pppq1ppn/3p2np/2b1p3/4P2B/1B1P1N2/PPPQ1PPP/R4RK1 w - - 3 14",
+          "clock": 835
+        }
+      ],
+      "sha256": "99354a12037db6032fc9e1127859234f52837c47b439fe91ef2b3a14bf279413"
+    },
+    {
+      "id": "W03",
+      "cohort": "BenchScope",
+      "moves": [
+        "d4",
+        "Nf6",
+        "c4",
+        "e6",
+        "Nc3",
+        "Bb4",
+        "e3",
+        "O-O",
+        "Bd3",
+        "d5",
+        "Nf3",
+        "c5"
+      ],
+      "target": "w",
+      "ownClock": [
+        295,
+        292,
+        282,
+        270,
+        258,
+        248
+      ],
+      "control": [
+        300,
+        5
+      ],
+      "date": "2026.12.01",
+      "termination": "adjudication",
+      "result": "1/2-1/2",
+      "oracle": {
+        "old": false
+      },
+      "white": "BenchScope",
+      "black": "SyntheticOpponentW03",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "rnbq1rk1/pp3ppp/4pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "d4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 295
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2",
+          "clock": 295
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "c4",
+          "fen": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",
+          "clock": 292
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "e6",
+          "fen": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",
+          "legalCount": 22,
+          "immediateMates": [],
+          "after": "rnbqkb1r/pppp1ppp/4pn2/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+          "clock": 290
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Nc3",
+          "fen": "rnbqkb1r/pppp1ppp/4pn2/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbqkb1r/pppp1ppp/4pn2/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3",
+          "clock": 282
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Bb4",
+          "fen": "rnbqkb1r/pppp1ppp/4pn2/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4",
+          "clock": 285
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "e3",
+          "fen": "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4",
+          "legalCount": 27,
+          "immediateMates": [],
+          "after": "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N1P3/PP3PPP/R1BQKBNR b KQkq - 0 4",
+          "clock": 270
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "O-O",
+          "fen": "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N1P3/PP3PPP/R1BQKBNR b KQkq - 0 4",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/2N1P3/PP3PPP/R1BQKBNR w KQ - 1 5",
+          "clock": 280
+        },
+        {
+          "ply": 9,
+          "turn": "w",
+          "san": "Bd3",
+          "fen": "rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/2N1P3/PP3PPP/R1BQKBNR w KQ - 1 5",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/2NBP3/PP3PPP/R1BQK1NR b KQ - 2 5",
+          "clock": 258
+        },
+        {
+          "ply": 10,
+          "turn": "b",
+          "san": "d5",
+          "fen": "rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/2NBP3/PP3PPP/R1BQK1NR b KQ - 2 5",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbq1rk1/ppp2ppp/4pn2/3p4/1bPP4/2NBP3/PP3PPP/R1BQK1NR w KQ - 0 6",
+          "clock": 275
+        },
+        {
+          "ply": 11,
+          "turn": "w",
+          "san": "Nf3",
+          "fen": "rnbq1rk1/ppp2ppp/4pn2/3p4/1bPP4/2NBP3/PP3PPP/R1BQK1NR w KQ - 0 6",
+          "legalCount": 36,
+          "immediateMates": [],
+          "after": "rnbq1rk1/ppp2ppp/4pn2/3p4/1bPP4/2NBPN2/PP3PPP/R1BQK2R b KQ - 1 6",
+          "clock": 248
+        },
+        {
+          "ply": 12,
+          "turn": "b",
+          "san": "c5",
+          "fen": "rnbq1rk1/ppp2ppp/4pn2/3p4/1bPP4/2NBPN2/PP3PPP/R1BQK2R b KQ - 1 6",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "rnbq1rk1/pp3ppp/4pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7",
+          "clock": 270
+        }
+      ],
+      "sha256": "3f3e44f571a3df5b2c9bad06e8ca1286df3c204dacada620fb421cd8aace0c32"
+    },
+    {
+      "id": "W04",
+      "cohort": "BenchScope",
+      "moves": [
+        "e4",
+        "c5",
+        "Nf3",
+        "d6",
+        "d4",
+        "cxd4",
+        "Nxd4",
+        "Nf6",
+        "Nc3",
+        "a6",
+        "Be2",
+        "e5"
+      ],
+      "target": "b",
+      "ownClock": [
+        112,
+        105,
+        99,
+        95,
+        90,
+        82
+      ],
+      "control": [
+        120,
+        0
+      ],
+      "date": "2026.12.10",
+      "termination": "adjudication",
+      "result": "1-0",
+      "oracle": {
+        "old": false
+      },
+      "white": "SyntheticOpponentW04",
+      "black": "BenchScope",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "rnbqkb1r/1p3ppp/p2p1n2/4p3/3NP3/2N5/PPP1BPPP/R1BQK2R w KQkq - 0 7",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "e4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 115
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "c5",
+          "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "clock": 112
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "Nf3",
+          "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+          "clock": 110
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "d6",
+          "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+          "legalCount": 22,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+          "clock": 105
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "d4",
+          "fen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pp2pppp/3p4/2p5/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
+          "clock": 105
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "cxd4",
+          "fen": "rnbqkbnr/pp2pppp/3p4/2p5/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+          "clock": 99
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Nxd4",
+          "fen": "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+          "legalCount": 37,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pp2pppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+          "clock": 100
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "rnbqkbnr/pp2pppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5",
+          "clock": 95
+        },
+        {
+          "ply": 9,
+          "turn": "w",
+          "san": "Nc3",
+          "fen": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5",
+          "legalCount": 42,
+          "immediateMates": [],
+          "after": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+          "clock": 95
+        },
+        {
+          "ply": 10,
+          "turn": "b",
+          "san": "a6",
+          "fen": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+          "legalCount": 31,
+          "immediateMates": [],
+          "after": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+          "clock": 90
+        },
+        {
+          "ply": 11,
+          "turn": "w",
+          "san": "Be2",
+          "fen": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+          "legalCount": 43,
+          "immediateMates": [],
+          "after": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP1BPPP/R1BQK2R b KQkq - 1 6",
+          "clock": 90
+        },
+        {
+          "ply": 12,
+          "turn": "b",
+          "san": "e5",
+          "fen": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP1BPPP/R1BQK2R b KQkq - 1 6",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbqkb1r/1p3ppp/p2p1n2/4p3/3NP3/2N5/PPP1BPPP/R1BQK2R w KQkq - 0 7",
+          "clock": 82
+        }
+      ],
+      "sha256": "559cd28cb7667dae2b80d231b8e6e053f90d507fac6ba60bbec354eed7b61f1a"
+    },
+    {
+      "id": "W05",
+      "cohort": "BenchScope",
+      "moves": [
+        "d4",
+        "d5",
+        "c4",
+        "e6",
+        "Nc3",
+        "Nf6",
+        "Bg5",
+        "Be7",
+        "e3",
+        "O-O",
+        "Nf3",
+        "h6"
+      ],
+      "target": "w",
+      "ownClock": [
+        890,
+        879,
+        861,
+        845,
+        824,
+        812
+      ],
+      "control": [
+        900,
+        10
+      ],
+      "date": "2026.12.18",
+      "termination": "adjudication",
+      "result": "1-0",
+      "oracle": {
+        "old": false
+      },
+      "white": "BenchScope",
+      "black": "SyntheticOpponentW05",
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "endFen": "rnbq1rk1/ppp1bpp1/4pn1p/3p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R w KQ - 0 7",
+      "roots": [
+        {
+          "ply": 1,
+          "turn": "w",
+          "san": "d4",
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+          "clock": 890
+        },
+        {
+          "ply": 2,
+          "turn": "b",
+          "san": "d5",
+          "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+          "legalCount": 20,
+          "immediateMates": [],
+          "after": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+          "clock": 895
+        },
+        {
+          "ply": 3,
+          "turn": "w",
+          "san": "c4",
+          "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+          "legalCount": 27,
+          "immediateMates": [],
+          "after": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",
+          "clock": 879
+        },
+        {
+          "ply": 4,
+          "turn": "b",
+          "san": "e6",
+          "fen": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",
+          "legalCount": 28,
+          "immediateMates": [],
+          "after": "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+          "clock": 890
+        },
+        {
+          "ply": 5,
+          "turn": "w",
+          "san": "Nc3",
+          "fen": "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+          "legalCount": 30,
+          "immediateMates": [],
+          "after": "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3",
+          "clock": 861
+        },
+        {
+          "ply": 6,
+          "turn": "b",
+          "san": "Nf6",
+          "fen": "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3",
+          "legalCount": 34,
+          "immediateMates": [],
+          "after": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4",
+          "clock": 885
+        },
+        {
+          "ply": 7,
+          "turn": "w",
+          "san": "Bg5",
+          "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4",
+          "legalCount": 33,
+          "immediateMates": [],
+          "after": "rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4",
+          "clock": 845
+        },
+        {
+          "ply": 8,
+          "turn": "b",
+          "san": "Be7",
+          "fen": "rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4",
+          "legalCount": 31,
+          "immediateMates": [],
+          "after": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5",
+          "clock": 880
+        },
+        {
+          "ply": 9,
+          "turn": "w",
+          "san": "e3",
+          "fen": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5",
+          "legalCount": 38,
+          "immediateMates": [],
+          "after": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N1P3/PP3PPP/R2QKBNR b KQkq - 0 5",
+          "clock": 824
+        },
+        {
+          "ply": 10,
+          "turn": "b",
+          "san": "O-O",
+          "fen": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N1P3/PP3PPP/R2QKBNR b KQkq - 0 5",
+          "legalCount": 32,
+          "immediateMates": [],
+          "after": "rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N1P3/PP3PPP/R2QKBNR w KQ - 1 6",
+          "clock": 875
+        },
+        {
+          "ply": 11,
+          "turn": "w",
+          "san": "Nf3",
+          "fen": "rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N1P3/PP3PPP/R2QKBNR w KQ - 1 6",
+          "legalCount": 43,
+          "immediateMates": [],
+          "after": "rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R b KQ - 2 6",
+          "clock": 812
+        },
+        {
+          "ply": 12,
+          "turn": "b",
+          "san": "h6",
+          "fen": "rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R b KQ - 2 6",
+          "legalCount": 29,
+          "immediateMates": [],
+          "after": "rnbq1rk1/ppp1bpp1/4pn1p/3p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R w KQ - 0 7",
+          "clock": 870
+        }
+      ],
+      "sha256": "55d9b5b81effef13a4eadd63729aff39a2bfcf61d4ccd6354cd82572df04b1ee"
+    }
+  ]
+}

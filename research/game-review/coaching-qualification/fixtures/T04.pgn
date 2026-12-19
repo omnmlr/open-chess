@@ -1,0 +1,15 @@
+[Event "Independent authored coaching fixture T04"]
+[Site "Offline synthetic"]
+[Date "2026.12.13"]
+[UTCDate "2026.12.13"]
+[UTCTime "12:00:00"]
+[Round "13"]
+[White "BenchTempo"]
+[Black "SyntheticOpponentT04"]
+[WhiteElo "1500"]
+[BlackElo "1500"]
+[Result "1/2-1/2"]
+[TimeControl "300+0"]
+[Termination "Adjudication"]
+
+1. d4 {[%clk 0:04:50]} 1... d5 {[%clk 0:04:55]} 2. Nf3 2... Nf6 {[%clk 0:04:50]} 3. c4 {[%clk 0:04:00]} 3... e6 {[%clk 0:04:45]} 4. Nc3 {[%clk 0:04:59]} 4... Be7 {[%clk 0:04:40]} 5. Bg5 {[%clk 0:03:55]} 5... O-O {[%clk 0:04:35]} 1/2-1/2

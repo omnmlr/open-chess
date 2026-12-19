@@ -1,0 +1,17 @@
+[Event "Independent authored coaching fixture T03"]
+[Site "Offline synthetic"]
+[Date "2026.12.12"]
+[UTCDate "2026.12.12"]
+[UTCTime "12:00:00"]
+[Round "12"]
+[White "BenchTempo"]
+[Black "SyntheticOpponentT03"]
+[WhiteElo "1500"]
+[BlackElo "1500"]
+[Result "1/2-1/2"]
+[TimeControl "300+2"]
+[Termination "Adjudication"]
+[SetUp "1"]
+[FEN "8/8/8/8/8/2k5/1r6/K6R w - - 0 1"]
+
+1. Rb1 {[%clk 0:04:45]} 1... Ra2+ {[%clk 0:04:55]} 2. Kxa2 {[%clk 0:00:20]} 2... Kd2 {[%clk 0:04:50]} 1/2-1/2

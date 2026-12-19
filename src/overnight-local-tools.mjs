@@ -13,6 +13,8 @@ import {prepareOpeningFromGames} from './consumer-opening-preparation.mjs';
 import {probeThreePieceEndgame} from './local-three-piece-tablebase.mjs';
 import {listTeachingGames,getTeachingGame,TEACHING_GAME_THEMES,TEACHING_GAME_DIFFICULTIES} from './teaching-games.mjs';
 import {localCareerTools} from './local-career-tools.mjs';
+import {coachingPurpose,playBudget} from './career-tool-contract.mjs';
+import {currentQuickHistoryArgs,planChessTraining} from './current-coaching-scope.mjs';
 
 const name=z.string().min(1).max(160);
 const permitted=z.literal(true);
@@ -64,8 +66,9 @@ export function overnightLocalTools({op,withDb}){
     }),
     analyze_public_chess_history:tool('Retrieve a quick recent PUBLIC Lichess or Chess.com game sample. For the complete available career use start_full_chess_history instead. Use latestLimit for newest qualifying games in a bounded sample or perPoolLimit as per-class caps. Lichess locally filters one raw creation-date-ordered prefix; rare classes can underfill. Does not authenticate a profile or save data unless saveLocal is expressly requested.',{
       platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),latestLimit:z.number().int().min(1).max(100).optional(),perPoolLimit:z.number().int().min(1).max(100).optional(),
-      timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(2).optional(),since:epoch.optional(),through:epoch.optional(),saveLocal:z.literal(true).optional(),permitted,...engineScope
-    },async(x,{signal}={})=>{
+      timeClasses:z.array(timeClass.exclude(['unclassified'])).min(1).max(2).optional(),since:epoch.optional(),through:epoch.optional(),purpose:coachingPurpose,saveLocal:z.literal(true).optional(),permitted,...engineScope
+    },async(input,{signal}={})=>{
+      const x=currentQuickHistoryArgs(input);
       const parsed=await fetchCareerHistory({...x,signal});
       const result=await enrich(parsed.games,{...x,player:x.username,from:x.since,through:x.through},signal);
       const saved=x.saveLocal?withDb(db=>importHistory(db,parsed.entries)):undefined;
@@ -78,9 +81,9 @@ export function overnightLocalTools({op,withDb}){
     advance_learning:tool('Continue the exact anonymous learning continuation using the learner’s requested action or actual move; distinguish hints from independent assessments.',{
       session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()
     },x=>getLearning().act(x),{...readonly,idempotentHint:false}),
-    plan_chess_training:tool('Select practice for available time and demonstrated learning evidence.',{
-      session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional()
-    },x=>getLearning().plan(x)),
+    plan_chess_training:tool('Select practice from learning evidence or use playAndReview:true for a general plan. Use playMinutes only for an explicit play-time budget.',{
+      session:session.optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),days:z.union([z.literal(1),z.literal(7)]).optional(),...playBudget
+    },x=>planChessTraining(getLearning(),x)),
     get_learning_evidence:tool('Inspect observed independent and assisted learning evidence from a valid continuation; not an account or personal Elo rating.',{session},x=>getLearning().getEvidence(x)),
     search_learning_library:tool('Find a verified chess learning exercise by focus/difficulty/topic, without exposing an answer key.',{
       focus:z.enum(LEARNING_FOCI).optional(),difficulty:z.enum(['beginner','intermediate','advanced']).optional(),query:z.string().max(80).optional(),

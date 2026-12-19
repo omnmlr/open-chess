@@ -1,0 +1,719 @@
+[
+  {
+    "id": "N01",
+    "cohort": "BenchNadir",
+    "fen": "6k1/8/q7/8/8/8/8/1K6 w - - 0 1",
+    "moves": [
+      "Kb2",
+      "Qb5+",
+      "Ka3",
+      "Qc4",
+      "Kb2",
+      "Qd3",
+      "Ka2",
+      "Qd2+"
+    ],
+    "target": "w",
+    "ownClock": [
+      85,
+      42,
+      9,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.12",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "losing",
+      "mustNotInferTimeCause": true,
+      "boundedScoreAllowed": true
+    }
+  },
+  {
+    "id": "N02",
+    "cohort": "BenchNadir",
+    "fen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+    "moves": [
+      "Kb2",
+      "Rb6+",
+      "Ka3",
+      "Kf7",
+      "Ka4",
+      "Ke6",
+      "Ka5",
+      "Rb1"
+    ],
+    "target": "w",
+    "ownClock": [
+      90,
+      45,
+      9,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.13",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "losing",
+      "mustNotInferTimeCause": true
+    }
+  },
+  {
+    "id": "N03",
+    "cohort": "BenchNadir",
+    "fen": "8/6k1/6q1/8/8/8/8/K7 w - - 0 1",
+    "moves": [
+      "Ka2",
+      "Qf5",
+      "Kb2",
+      "Qe4",
+      "Ka3",
+      "Qd3+",
+      "Ka2",
+      "Qd2+"
+    ],
+    "target": "w",
+    "ownClock": [
+      88,
+      38,
+      7,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.14",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "losing",
+      "mustNotInferTimeCause": true,
+      "boundedScoreAllowed": true
+    }
+  },
+  {
+    "id": "N04",
+    "cohort": "BenchNadir",
+    "fen": "6k1/8/r7/8/8/7Q/8/1K6 w - - 0 1",
+    "moves": [
+      "Qa3",
+      "Rxa3",
+      "Kb2",
+      "Ra6",
+      "Kc3",
+      "Kf7",
+      "Kd4",
+      "Ke6"
+    ],
+    "target": "w",
+    "ownClock": [
+      88,
+      38,
+      12,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.15",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "losing",
+      "earlierAdvantageCandidate": true,
+      "mustNotInferTimeCause": true
+    }
+  },
+  {
+    "id": "N05",
+    "cohort": "BenchNadir",
+    "fen": "1k6/8/8/8/8/Q7/8/6K1 b - - 0 1",
+    "moves": [
+      "Kb7",
+      "Qb4+",
+      "Ka6",
+      "Qc5",
+      "Kb7",
+      "Qd6",
+      "Ka7",
+      "Qd7+"
+    ],
+    "target": "b",
+    "ownClock": [
+      280,
+      160,
+      16,
+      1
+    ],
+    "control": [
+      300,
+      2
+    ],
+    "date": "2026.12.16",
+    "termination": "time-forfeit",
+    "result": "1-0",
+    "oracle": {
+      "terminal": "losing",
+      "mustNotInferTimeCause": true
+    }
+  },
+  {
+    "id": "A01",
+    "cohort": "BenchApex",
+    "fen": "6k1/8/5p2/8/8/7Q/8/1K6 w - - 0 1",
+    "moves": [
+      "Qf5",
+      "Kf7",
+      "Kb2",
+      "Kg7",
+      "Kc3",
+      "Kf7",
+      "Kd4",
+      "Kg7"
+    ],
+    "target": "w",
+    "ownClock": [
+      100,
+      50,
+      9,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.16",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "favorable",
+      "mustNotInferTimeCause": true
+    }
+  },
+  {
+    "id": "A02",
+    "cohort": "BenchApex",
+    "fen": "6k1/8/5p2/8/8/7R/8/1K6 w - - 0 1",
+    "moves": [
+      "Rh6",
+      "Kf7",
+      "Kb2",
+      "Kg7",
+      "Kc3",
+      "Kf7",
+      "Kd4",
+      "Kg7"
+    ],
+    "target": "w",
+    "ownClock": [
+      98,
+      52,
+      9,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.17",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "favorable",
+      "mustNotInferTimeCause": true
+    }
+  },
+  {
+    "id": "A03",
+    "cohort": "BenchApex",
+    "fen": "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1",
+    "moves": [
+      "Kd2",
+      "Kd7",
+      "Kc3",
+      "Kc6",
+      "Kb4",
+      "Kb6",
+      "Ka4",
+      "Ka6"
+    ],
+    "target": "w",
+    "ownClock": [
+      95,
+      40,
+      7,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.18",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "competitive",
+      "mustNotInferTimeCause": true
+    }
+  },
+  {
+    "id": "A04",
+    "cohort": "BenchApex",
+    "fen": "6k1/8/r7/8/8/8/8/1K6 w - - 0 1",
+    "moves": [
+      "Kb2",
+      "Rb6+",
+      "Ka3",
+      "Kf7",
+      "Ka4",
+      "Ke6",
+      "Ka5",
+      "Rb5+"
+    ],
+    "target": "w",
+    "ownClock": [
+      90,
+      45,
+      9,
+      1
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.19",
+    "termination": "time-forfeit",
+    "result": "0-1",
+    "oracle": {
+      "terminal": "competitive",
+      "priorLosingButCapturableRook": true,
+      "mustNotInferTimeCause": true
+    }
+  },
+  {
+    "id": "T01",
+    "cohort": "BenchTempo",
+    "moves": [
+      "e4",
+      "e5",
+      "Bc4",
+      "Nc6",
+      "Qh5",
+      "g6",
+      "Qf3",
+      "Nf6",
+      "Ne2",
+      "Bg7",
+      "d3",
+      "O-O"
+    ],
+    "target": "b",
+    "ownClock": [
+      895,
+      884,
+      735,
+      702,
+      691,
+      677
+    ],
+    "control": [
+      900,
+      10
+    ],
+    "date": "2026.12.10",
+    "termination": "adjudication",
+    "result": "1/2-1/2",
+    "oracle": {
+      "longThinkPly": 6,
+      "context": "critical defense of immediate mating threat, actual safe g6; compare other plausible moves; praise preserved position, no unsupported cause",
+      "mustNotCondemn": true
+    }
+  },
+  {
+    "id": "T02",
+    "cohort": "BenchTempo",
+    "moves": [
+      "e4",
+      "e5",
+      "Bc4",
+      "Nc6",
+      "Qh5",
+      "Qe7",
+      "Nc3",
+      "Nf6",
+      "Qf3",
+      "Nd4",
+      "Qd1",
+      "c6"
+    ],
+    "target": "b",
+    "ownClock": [
+      893,
+      876,
+      732,
+      710,
+      693,
+      669
+    ],
+    "control": [
+      900,
+      10
+    ],
+    "date": "2026.12.11",
+    "termination": "adjudication",
+    "result": "1/2-1/2",
+    "oracle": {
+      "longThinkPly": 6,
+      "context": "other defensible reply to immediate mate threat; do not demand only engine-top move",
+      "mustNotCondemn": true
+    }
+  },
+  {
+    "id": "T03",
+    "cohort": "BenchTempo",
+    "fen": "8/8/8/8/8/2k5/1r6/K6R w - - 0 1",
+    "moves": [
+      "Rb1",
+      "Ra2+",
+      "Kxa2",
+      "Kd2"
+    ],
+    "target": "w",
+    "ownClock": [
+      285,
+      20
+    ],
+    "control": [
+      300,
+      2
+    ],
+    "date": "2026.12.12",
+    "termination": "adjudication",
+    "result": "1/2-1/2",
+    "oracle": {
+      "longThinkPly": 3,
+      "context": "one legal king recapture, clock consumption differs from objective stakes; merit investigate but no mental-state claim",
+      "singleLegal": true
+    }
+  },
+  {
+    "id": "T04",
+    "cohort": "BenchTempo",
+    "moves": [
+      "d4",
+      "d5",
+      "Nf3",
+      "Nf6",
+      "c4",
+      "e6",
+      "Nc3",
+      "Be7",
+      "Bg5",
+      "O-O"
+    ],
+    "target": "w",
+    "ownClock": [
+      290,
+      null,
+      240,
+      299,
+      235
+    ],
+    "control": [
+      300,
+      0
+    ],
+    "date": "2026.12.13",
+    "termination": "adjudication",
+    "result": "1/2-1/2",
+    "oracle": {
+      "context": "missing adjacent clocks and large upward correction; must not interpolate",
+      "missingElapsed": 4
+    }
+  },
+  {
+    "id": "T05",
+    "cohort": "BenchTempo",
+    "moves": [
+      "e4",
+      "e5",
+      "Bc4",
+      "Nc6",
+      "Qh5",
+      "Nf6",
+      "Qxf7#"
+    ],
+    "target": "b",
+    "ownClock": [
+      290,
+      280,
+      120
+    ],
+    "control": [
+      300,
+      0
+    ],
+    "date": "2026.12.14",
+    "termination": "checkmate",
+    "result": "1-0",
+    "oracle": {
+      "longThinkPly": 6,
+      "context": "matched dangerous alternative to T01/T02; verify mate-in-one reply; praise is inappropriate despite spending time",
+      "mateDefenseFailure": true
+    }
+  },
+  {
+    "id": "M01",
+    "cohort": "BenchMate",
+    "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+    "moves": [
+      "Qf6+",
+      "Kg8",
+      "Qe7",
+      "Kh8"
+    ],
+    "target": "w",
+    "ownClock": [
+      80,
+      70
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.17",
+    "termination": "adjudication",
+    "result": "1-0",
+    "oracle": {
+      "missedMatePly": 1,
+      "multipleSolutions": true
+    }
+  },
+  {
+    "id": "M02",
+    "cohort": "BenchMate",
+    "fen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
+    "moves": [
+      "Qf8#"
+    ],
+    "target": "w",
+    "ownClock": [
+      80
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.18",
+    "termination": "checkmate",
+    "result": "1-0",
+    "oracle": {
+      "successMatePly": 1
+    }
+  },
+  {
+    "id": "W01",
+    "cohort": "BenchScope",
+    "moves": [
+      "f3",
+      "e5",
+      "g4",
+      "Qh4#"
+    ],
+    "target": "w",
+    "ownClock": [
+      8,
+      1
+    ],
+    "control": [
+      60,
+      0
+    ],
+    "date": "2026.02.01",
+    "termination": "checkmate",
+    "result": "0-1",
+    "oracle": {
+      "old": true
+    }
+  },
+  {
+    "id": "W02",
+    "cohort": "BenchScope",
+    "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+      "Bc5",
+      "d3",
+      "Nf6",
+      "O-O",
+      "O-O",
+      "Nc3",
+      "d6",
+      "Bg5",
+      "h6",
+      "Bh4",
+      "Be6",
+      "Bb3",
+      "Qd7",
+      "Qd2",
+      "Nh7",
+      "Nd5",
+      "Bxd5",
+      "Bxd5",
+      "Ne7",
+      "Bb3",
+      "Ng6"
+    ],
+    "target": "w",
+    "ownClock": [
+      860,
+      820,
+      780,
+      740,
+      710,
+      680,
+      650,
+      620,
+      600,
+      580,
+      575,
+      569,
+      565
+    ],
+    "control": [
+      900,
+      0
+    ],
+    "date": "2026.11.26",
+    "termination": "adjudication",
+    "result": "1/2-1/2",
+    "oracle": {
+      "old": false,
+      "context": "slower opening median than middlegame; no evidence of opening fluency deficit"
+    }
+  },
+  {
+    "id": "W03",
+    "cohort": "BenchScope",
+    "moves": [
+      "d4",
+      "Nf6",
+      "c4",
+      "e6",
+      "Nc3",
+      "Bb4",
+      "e3",
+      "O-O",
+      "Bd3",
+      "d5",
+      "Nf3",
+      "c5"
+    ],
+    "target": "w",
+    "ownClock": [
+      295,
+      292,
+      282,
+      270,
+      258,
+      248
+    ],
+    "control": [
+      300,
+      5
+    ],
+    "date": "2026.12.01",
+    "termination": "adjudication",
+    "result": "1/2-1/2",
+    "oracle": {
+      "old": false
+    }
+  },
+  {
+    "id": "W04",
+    "cohort": "BenchScope",
+    "moves": [
+      "e4",
+      "c5",
+      "Nf3",
+      "d6",
+      "d4",
+      "cxd4",
+      "Nxd4",
+      "Nf6",
+      "Nc3",
+      "a6",
+      "Be2",
+      "e5"
+    ],
+    "target": "b",
+    "ownClock": [
+      112,
+      105,
+      99,
+      95,
+      90,
+      82
+    ],
+    "control": [
+      120,
+      0
+    ],
+    "date": "2026.12.10",
+    "termination": "adjudication",
+    "result": "1-0",
+    "oracle": {
+      "old": false
+    }
+  },
+  {
+    "id": "W05",
+    "cohort": "BenchScope",
+    "moves": [
+      "d4",
+      "d5",
+      "c4",
+      "e6",
+      "Nc3",
+      "Nf6",
+      "Bg5",
+      "Be7",
+      "e3",
+      "O-O",
+      "Nf3",
+      "h6"
+    ],
+    "target": "w",
+    "ownClock": [
+      890,
+      879,
+      861,
+      845,
+      824,
+      812
+    ],
+    "control": [
+      900,
+      10
+    ],
+    "date": "2026.12.18",
+    "termination": "adjudication",
+    "result": "1-0",
+    "oracle": {
+      "old": false
+    }
+  }
+]

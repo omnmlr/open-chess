@@ -1,0 +1,17 @@
+[Event "Independent authored coaching fixture M02"]
+[Site "Offline synthetic"]
+[Date "2026.12.18"]
+[UTCDate "2026.12.18"]
+[UTCTime "12:00:00"]
+[Round "16"]
+[White "BenchMate"]
+[Black "SyntheticOpponentM02"]
+[WhiteElo "1500"]
+[BlackElo "1500"]
+[Result "1-0"]
+[TimeControl "120+0"]
+[Termination "Normal"]
+[SetUp "1"]
+[FEN "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1"]
+
+1. Qf8# {[%clk 0:01:20]} 1-0

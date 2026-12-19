@@ -6,7 +6,7 @@ import test from 'node:test';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const docs=['README.md','INSTALL.md','AGENTS.md','llms.txt','docs/assistant-guide.md',
-  'docs/compatibility.md','skills/openchess/SKILL.md'];
+  'docs/compatibility.md','skills/openchess/SKILL.md','docs/public-release.md','HANDOFF.md'];
 const read=p=>readFileSync(resolve(root,p),'utf8');
 const links=markdown=>[
   ...Array.from(markdown.matchAll(/\]\(([^\s)]+)\)/g),m=>m[1]),
@@ -82,8 +82,7 @@ test('every address-bearing setup entry point matches the authoritative manifest
   assert.equal(parsed.pathname,'/mcp');
   assert.equal(parsed.username,''); assert.equal(parsed.password,'');
   assert.equal(parsed.search,''); assert.equal(parsed.hash,'');
-  // A rendered preview may use the approved IP; public distribution requires
-  // a qualified hostname rather than a raw IP or placeholder.
+  assert.equal(endpoint,'https://openchess.omnmlr.me/mcp');
   if(m.connection.publicRelease){
     assert.doesNotMatch(parsed.hostname,/^(?:\d+\.){3}\d+$|^\[/);
     assert.notEqual(m.connection.stage,'authorized-preview-only');
@@ -103,8 +102,10 @@ test('every address-bearing setup entry point matches the authoritative manifest
     assert.equal(read(path).includes('Preview access is by invitation.'),!m.connection.publicRelease,path);
   }
   const native=read(m.presentation.nativeReference);
+  assert.ok(native.includes(m.repository+'/blob/main/INSTALL.md#verify-with-stockfish'));
+  assert.doesNotMatch(native,/\/blob\/final\/release-candidate\//);
   if(m.connection.publicRelease){
-    assert.doesNotMatch(native,/data-preview-notice|\/blob\/final\/release-candidate\//);
+    assert.doesNotMatch(native,/data-preview-notice/);
   }else{
     assert.ok(native.includes('data-preview-notice'));
   }

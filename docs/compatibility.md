@@ -1,8 +1,16 @@
 # Use OpenChess in your assistant
 
-Start with: **“Set up OpenChess from https://github.com/omnmlr/open-chess and
-review one of my completed games. Ask me before changing your settings or
-sending my data to another service.”**
+For private local review, run commands on the device holding your files.
+A remote sandbox cannot see that library. A hosted chat receives any game
+you paste or upload, even if its assistant cannot run OpenChess.
+
+For a local coding assistant, try this request.
+
+> Set up OpenChess from https://github.com/omnmlr/open-chess on this computer.
+> Check access to the repository and local terminal first. If either is
+> unavailable, tell me which is missing and stop. Run `node bin/openchess.mjs doctor`
+> before importing anything. Keep game files on this device and ask before
+> changing client settings.
 
 For ordinary hosted chat, use the [hosted connector instructions](../INSTALL.md)
 and the [assistant guide](assistant-guide.md) first. A supported hosted connection
@@ -17,7 +25,7 @@ obtain access from a cloud environment.
 Use a client eligible to launch local stdio servers. Use absolute paths to
 Node and the installed CLI entry as separate command/argument fields; don't
 depend on the assistant inheriting an interactive shell's PATH. The command
-and arguments are equivalent to `node /absolute/path/to/cli.mjs mcp`. Use the
+and arguments are equivalent to `node /absolute/path/to/openchess/bin/openchess.mjs mcp`. Use the
 actual entry path for your checkout. The CLI by itself does not change client
 configuration.
 
@@ -63,14 +71,11 @@ you explicitly transfer an export or authorize durable storage.
 [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 are different from a plain chat URL. A documented [desktop-only plugin
 route](https://developers.openai.com/plugins/deploy/desktop-only) also supports
-local stdio with the necessary packaging and eligibility. OpenChess provides the local stdio interface and a separately operated,
-[consumer MCP preview](consumer-chat.md) with optional bounded public
-career storage. The final candidate runs on the limited AWS pilot, using a
-trusted short-lived HTTPS IP certificate, not a verified domain or public
-directory listing. It is available for authorized personal testing; hosted
-account access remains disabled. See the
-[deployment and candidate gates](final-refinement-handoff.md); a reachable URL does
-not guarantee consumer-account eligibility. The [private desktop bundle](desktop-plugin.md)
+local stdio with the necessary packaging and eligibility. OpenChess provides the local stdio interface and a separately operated
+[hosted MCP endpoint](consumer-chat.md) with optional bounded public
+career storage. Use the HTTPS hostname in [INSTALL.md](../INSTALL.md).
+Hosted private accounts remain disabled. Custom connectors depend on the
+host's account eligibility. See [release coverage](public-release.md). The [private desktop bundle](desktop-plugin.md)
 starts the actual OpenChess stdio server in an SDK test; installation in
 ChatGPT Desktop, mobile access and public distribution are not qualified.
 

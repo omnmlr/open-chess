@@ -1,6 +1,6 @@
 {
   "name": "openchess-toolkit",
-  "version": "0.1.0-dev.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Give your AI a chess brain.",
   "type": "module",
