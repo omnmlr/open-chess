@@ -40,10 +40,12 @@ node --test --test-concurrency=1 --test-reporter=tap test/career-archive-opponen
   test/public-history-mixed-baseline.test.mjs >"$TMPDIR/tests.tap" || { cat "$TMPDIR/tests.tap"; exit 1; }
 cat "$TMPDIR/tests.tap"
 grep -q '^# skipped 0$' "$TMPDIR/tests.tap" || { echo 'A test skipped or totals unavailable'; exit 1; }
+timeout --signal=TERM --kill-after=3s 30s node "$scriptdir/arm-legacy-ddl.mjs" "$stable" "$repo"
+failed=0
 for i in 1 2 3; do
   node scripts/benchmark-opponent-archive.mjs >"$TMPDIR/metrics.json"
   cat "$TMPDIR/metrics.json"
-  node --input-type=module - "$TMPDIR/metrics.json" <<'JS'
+  if ! node --input-type=module - "$TMPDIR/metrics.json" <<'JS'
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const r=JSON.parse(readFileSync(process.argv[2]));
@@ -53,6 +55,6 @@ const {status,fuzzy,games}=r.mixedLoopbackMs;
 for(const x of [status,fuzzy,games]) assert(x.p95>0 && x.max<=1_000);
 assert(status.p95<=250 && fuzzy.p95<=500,'Mixed latency ceiling exceeded');
 JS
+  then failed=1; fi
 done
-
-timeout --signal=TERM --kill-after=3s 30s node "$scriptdir/arm-legacy-ddl.mjs" "$stable" "$repo"
+exit "$failed"
