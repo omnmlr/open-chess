@@ -1,0 +1,967 @@
+{
+  "protocol": "fixed source-only comparison, no fit; historical Lichess severity glyphs, not Chess.com",
+  "ledgerSHA256": "55db8ea53b92c003f43fe48f38341e22d5ce738004f4cd39756f7626b1583fd1",
+  "upstreamRevision": "626872da98c2c74a1eae1f6126dea0be60d91b44",
+  "chessLensRevision": "ec309617b6027f096d70c9bf2ada934efdce4b10",
+  "parameters": {
+    "base": 0.00368,
+    "floor": 0.85,
+    "range": 0.7,
+    "steepness": 0.01,
+    "midpoint": 1500
+  },
+  "matePairsExcluded": 75,
+  "all": {
+    "games": 35,
+    "cpPairs": 1705,
+    "explicit": 411,
+    "noGlyphWithSourcePair": 1259,
+    "noSourcePair": 35,
+    "anchorChanges": 436,
+    "anchorBlunderChanges": 70,
+    "metrics": {
+      "local": {
+        "confusion": {
+          "inaccuracy": {
+            "blunder": 37,
+            "good": 16,
+            "mistake": 29,
+            "excellent": 19,
+            "inaccuracy": 14,
+            "best": 6
+          },
+          "mistake": {
+            "blunder": 102,
+            "good": 9,
+            "excellent": 59,
+            "best": 10,
+            "mistake": 13,
+            "inaccuracy": 4
+          },
+          "blunder": {
+            "blunder": 63,
+            "excellent": 21,
+            "inaccuracy": 3,
+            "best": 1,
+            "mistake": 3,
+            "good": 2
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 14,
+            "predictedAmongExplicit": 21,
+            "explicitSourceCount": 121,
+            "precision": 0.666667,
+            "recall": 0.115702
+          },
+          "mistake": {
+            "tp": 13,
+            "predictedAmongExplicit": 45,
+            "explicitSourceCount": 197,
+            "precision": 0.288889,
+            "recall": 0.06599
+          },
+          "blunder": {
+            "tp": 63,
+            "predictedAmongExplicit": 202,
+            "explicitSourceCount": 93,
+            "precision": 0.311881,
+            "recall": 0.677419
+          }
+        },
+        "agreement": 0.218978
+      },
+      "wintr": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 23,
+            "excellent": 15,
+            "okay": 44,
+            "inaccuracy": 25,
+            "best": 12,
+            "blunder": 2
+          },
+          "mistake": {
+            "mistake": 87,
+            "blunder": 26,
+            "okay": 23,
+            "excellent": 16,
+            "inaccuracy": 30,
+            "best": 15
+          },
+          "blunder": {
+            "blunder": 74,
+            "inaccuracy": 2,
+            "okay": 5,
+            "best": 1,
+            "mistake": 10,
+            "excellent": 1
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 25,
+            "predictedAmongExplicit": 57,
+            "explicitSourceCount": 121,
+            "precision": 0.438596,
+            "recall": 0.206612
+          },
+          "mistake": {
+            "tp": 87,
+            "predictedAmongExplicit": 120,
+            "explicitSourceCount": 197,
+            "precision": 0.725,
+            "recall": 0.441624
+          },
+          "blunder": {
+            "tp": 74,
+            "predictedAmongExplicit": 102,
+            "explicitSourceCount": 93,
+            "precision": 0.72549,
+            "recall": 0.795699
+          }
+        },
+        "agreement": 0.452555
+      },
+      "component": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 23,
+            "good": 28,
+            "inaccuracy": 51,
+            "excellent": 11,
+            "best": 6,
+            "blunder": 2
+          },
+          "mistake": {
+            "mistake": 87,
+            "blunder": 26,
+            "inaccuracy": 43,
+            "excellent": 11,
+            "best": 10,
+            "good": 20
+          },
+          "blunder": {
+            "blunder": 74,
+            "inaccuracy": 5,
+            "best": 1,
+            "mistake": 10,
+            "good": 2,
+            "excellent": 1
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 51,
+            "predictedAmongExplicit": 99,
+            "explicitSourceCount": 121,
+            "precision": 0.515152,
+            "recall": 0.421488
+          },
+          "mistake": {
+            "tp": 87,
+            "predictedAmongExplicit": 120,
+            "explicitSourceCount": 197,
+            "precision": 0.725,
+            "recall": 0.441624
+          },
+          "blunder": {
+            "tp": 74,
+            "predictedAmongExplicit": 102,
+            "explicitSourceCount": 93,
+            "precision": 0.72549,
+            "recall": 0.795699
+          }
+        },
+        "agreement": 0.515815
+      },
+      "at1000": {
+        "confusion": {
+          "inaccuracy": {
+            "inaccuracy": 47,
+            "mistake": 17,
+            "good": 37,
+            "excellent": 13,
+            "best": 6,
+            "blunder": 1
+          },
+          "mistake": {
+            "inaccuracy": 59,
+            "blunder": 15,
+            "mistake": 81,
+            "excellent": 10,
+            "best": 10,
+            "good": 22
+          },
+          "blunder": {
+            "blunder": 70,
+            "mistake": 14,
+            "good": 3,
+            "best": 1,
+            "inaccuracy": 4,
+            "excellent": 1
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 47,
+            "predictedAmongExplicit": 110,
+            "explicitSourceCount": 121,
+            "precision": 0.427273,
+            "recall": 0.38843
+          },
+          "mistake": {
+            "tp": 81,
+            "predictedAmongExplicit": 112,
+            "explicitSourceCount": 197,
+            "precision": 0.723214,
+            "recall": 0.411168
+          },
+          "blunder": {
+            "tp": 70,
+            "predictedAmongExplicit": 86,
+            "explicitSourceCount": 93,
+            "precision": 0.813953,
+            "recall": 0.752688
+          }
+        },
+        "agreement": 0.481752
+      },
+      "at1500": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 38,
+            "good": 16,
+            "inaccuracy": 46,
+            "excellent": 12,
+            "best": 6,
+            "blunder": 3
+          },
+          "mistake": {
+            "mistake": 87,
+            "blunder": 41,
+            "inaccuracy": 27,
+            "excellent": 10,
+            "best": 10,
+            "good": 22
+          },
+          "blunder": {
+            "blunder": 76,
+            "inaccuracy": 4,
+            "best": 1,
+            "mistake": 8,
+            "good": 3,
+            "excellent": 1
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 46,
+            "predictedAmongExplicit": 77,
+            "explicitSourceCount": 121,
+            "precision": 0.597403,
+            "recall": 0.380165
+          },
+          "mistake": {
+            "tp": 87,
+            "predictedAmongExplicit": 133,
+            "explicitSourceCount": 197,
+            "precision": 0.654135,
+            "recall": 0.441624
+          },
+          "blunder": {
+            "tp": 76,
+            "predictedAmongExplicit": 120,
+            "explicitSourceCount": 93,
+            "precision": 0.633333,
+            "recall": 0.817204
+          }
+        },
+        "agreement": 0.508516
+      },
+      "at2000": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 45,
+            "inaccuracy": 43,
+            "excellent": 9,
+            "good": 11,
+            "best": 6,
+            "blunder": 7
+          },
+          "mistake": {
+            "mistake": 69,
+            "blunder": 62,
+            "good": 18,
+            "excellent": 15,
+            "best": 10,
+            "inaccuracy": 23
+          },
+          "blunder": {
+            "blunder": 72,
+            "good": 4,
+            "inaccuracy": 2,
+            "best": 1,
+            "mistake": 13,
+            "excellent": 1
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 43,
+            "predictedAmongExplicit": 68,
+            "explicitSourceCount": 121,
+            "precision": 0.632353,
+            "recall": 0.355372
+          },
+          "mistake": {
+            "tp": 69,
+            "predictedAmongExplicit": 127,
+            "explicitSourceCount": 197,
+            "precision": 0.543307,
+            "recall": 0.350254
+          },
+          "blunder": {
+            "tp": 72,
+            "predictedAmongExplicit": 141,
+            "explicitSourceCount": 93,
+            "precision": 0.510638,
+            "recall": 0.774194
+          }
+        },
+        "agreement": 0.447689
+      }
+    }
+  },
+  "julySeptember": {
+    "games": 23,
+    "cpPairs": 1120,
+    "explicit": 249,
+    "noGlyphWithSourcePair": 848,
+    "noSourcePair": 23,
+    "anchorChanges": 285,
+    "anchorBlunderChanges": 38,
+    "metrics": {
+      "local": {
+        "confusion": {
+          "inaccuracy": {
+            "blunder": 24,
+            "good": 10,
+            "mistake": 15,
+            "excellent": 11,
+            "inaccuracy": 9,
+            "best": 4
+          },
+          "mistake": {
+            "blunder": 57,
+            "good": 7,
+            "excellent": 47,
+            "best": 7,
+            "mistake": 4,
+            "inaccuracy": 2
+          },
+          "blunder": {
+            "blunder": 37,
+            "excellent": 12,
+            "inaccuracy": 1,
+            "best": 1,
+            "mistake": 1
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 9,
+            "predictedAmongExplicit": 12,
+            "explicitSourceCount": 73,
+            "precision": 0.75,
+            "recall": 0.123288
+          },
+          "mistake": {
+            "tp": 4,
+            "predictedAmongExplicit": 20,
+            "explicitSourceCount": 124,
+            "precision": 0.2,
+            "recall": 0.032258
+          },
+          "blunder": {
+            "tp": 37,
+            "predictedAmongExplicit": 118,
+            "explicitSourceCount": 52,
+            "precision": 0.313559,
+            "recall": 0.711538
+          }
+        },
+        "agreement": 0.200803
+      },
+      "wintr": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 16,
+            "excellent": 9,
+            "okay": 26,
+            "inaccuracy": 14,
+            "best": 7,
+            "blunder": 1
+          },
+          "mistake": {
+            "mistake": 54,
+            "blunder": 17,
+            "okay": 19,
+            "excellent": 9,
+            "inaccuracy": 15,
+            "best": 10
+          },
+          "blunder": {
+            "blunder": 44,
+            "inaccuracy": 2,
+            "okay": 1,
+            "best": 1,
+            "mistake": 4
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 14,
+            "predictedAmongExplicit": 31,
+            "explicitSourceCount": 73,
+            "precision": 0.451613,
+            "recall": 0.191781
+          },
+          "mistake": {
+            "tp": 54,
+            "predictedAmongExplicit": 74,
+            "explicitSourceCount": 124,
+            "precision": 0.72973,
+            "recall": 0.435484
+          },
+          "blunder": {
+            "tp": 44,
+            "predictedAmongExplicit": 62,
+            "explicitSourceCount": 52,
+            "precision": 0.709677,
+            "recall": 0.846154
+          }
+        },
+        "agreement": 0.449799
+      },
+      "component": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 16,
+            "good": 18,
+            "inaccuracy": 28,
+            "excellent": 6,
+            "best": 4,
+            "blunder": 1
+          },
+          "mistake": {
+            "mistake": 54,
+            "blunder": 17,
+            "inaccuracy": 26,
+            "excellent": 8,
+            "best": 7,
+            "good": 12
+          },
+          "blunder": {
+            "blunder": 44,
+            "inaccuracy": 3,
+            "best": 1,
+            "mistake": 4
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 28,
+            "predictedAmongExplicit": 57,
+            "explicitSourceCount": 73,
+            "precision": 0.491228,
+            "recall": 0.383562
+          },
+          "mistake": {
+            "tp": 54,
+            "predictedAmongExplicit": 74,
+            "explicitSourceCount": 124,
+            "precision": 0.72973,
+            "recall": 0.435484
+          },
+          "blunder": {
+            "tp": 44,
+            "predictedAmongExplicit": 62,
+            "explicitSourceCount": 52,
+            "precision": 0.709677,
+            "recall": 0.846154
+          }
+        },
+        "agreement": 0.506024
+      },
+      "at1000": {
+        "confusion": {
+          "inaccuracy": {
+            "inaccuracy": 27,
+            "mistake": 11,
+            "good": 22,
+            "excellent": 8,
+            "best": 4,
+            "blunder": 1
+          },
+          "mistake": {
+            "inaccuracy": 37,
+            "blunder": 12,
+            "mistake": 47,
+            "excellent": 6,
+            "best": 7,
+            "good": 15
+          },
+          "blunder": {
+            "blunder": 42,
+            "mistake": 7,
+            "good": 1,
+            "best": 1,
+            "inaccuracy": 1
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 27,
+            "predictedAmongExplicit": 65,
+            "explicitSourceCount": 73,
+            "precision": 0.415385,
+            "recall": 0.369863
+          },
+          "mistake": {
+            "tp": 47,
+            "predictedAmongExplicit": 65,
+            "explicitSourceCount": 124,
+            "precision": 0.723077,
+            "recall": 0.379032
+          },
+          "blunder": {
+            "tp": 42,
+            "predictedAmongExplicit": 55,
+            "explicitSourceCount": 52,
+            "precision": 0.763636,
+            "recall": 0.807692
+          }
+        },
+        "agreement": 0.465863
+      },
+      "at1500": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 23,
+            "good": 11,
+            "inaccuracy": 27,
+            "excellent": 6,
+            "best": 4,
+            "blunder": 2
+          },
+          "mistake": {
+            "mistake": 55,
+            "blunder": 22,
+            "inaccuracy": 19,
+            "excellent": 7,
+            "best": 7,
+            "good": 14
+          },
+          "blunder": {
+            "blunder": 45,
+            "inaccuracy": 3,
+            "best": 1,
+            "mistake": 3
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 27,
+            "predictedAmongExplicit": 49,
+            "explicitSourceCount": 73,
+            "precision": 0.55102,
+            "recall": 0.369863
+          },
+          "mistake": {
+            "tp": 55,
+            "predictedAmongExplicit": 81,
+            "explicitSourceCount": 124,
+            "precision": 0.679012,
+            "recall": 0.443548
+          },
+          "blunder": {
+            "tp": 45,
+            "predictedAmongExplicit": 69,
+            "explicitSourceCount": 52,
+            "precision": 0.652174,
+            "recall": 0.865385
+          }
+        },
+        "agreement": 0.51004
+      },
+      "at2000": {
+        "confusion": {
+          "inaccuracy": {
+            "mistake": 27,
+            "inaccuracy": 26,
+            "excellent": 5,
+            "good": 6,
+            "best": 4,
+            "blunder": 5
+          },
+          "mistake": {
+            "mistake": 42,
+            "blunder": 35,
+            "good": 12,
+            "excellent": 12,
+            "best": 7,
+            "inaccuracy": 16
+          },
+          "blunder": {
+            "blunder": 41,
+            "good": 2,
+            "inaccuracy": 1,
+            "best": 1,
+            "mistake": 7
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 26,
+            "predictedAmongExplicit": 43,
+            "explicitSourceCount": 73,
+            "precision": 0.604651,
+            "recall": 0.356164
+          },
+          "mistake": {
+            "tp": 42,
+            "predictedAmongExplicit": 76,
+            "explicitSourceCount": 124,
+            "precision": 0.552632,
+            "recall": 0.33871
+          },
+          "blunder": {
+            "tp": 41,
+            "predictedAmongExplicit": 81,
+            "explicitSourceCount": 52,
+            "precision": 0.506173,
+            "recall": 0.788462
+          }
+        },
+        "agreement": 0.437751
+      }
+    }
+  },
+  "november": {
+    "games": 12,
+    "cpPairs": 585,
+    "explicit": 162,
+    "noGlyphWithSourcePair": 411,
+    "noSourcePair": 12,
+    "anchorChanges": 151,
+    "anchorBlunderChanges": 32,
+    "metrics": {
+      "local": {
+        "confusion": {
+          "inaccuracy": {
+            "inaccuracy": 5,
+            "good": 6,
+            "blunder": 13,
+            "excellent": 8,
+            "best": 2,
+            "mistake": 14
+          },
+          "blunder": {
+            "blunder": 26,
+            "mistake": 2,
+            "inaccuracy": 2,
+            "excellent": 9,
+            "good": 2
+          },
+          "mistake": {
+            "mistake": 9,
+            "best": 3,
+            "blunder": 45,
+            "excellent": 12,
+            "inaccuracy": 2,
+            "good": 2
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 5,
+            "predictedAmongExplicit": 9,
+            "explicitSourceCount": 48,
+            "precision": 0.555556,
+            "recall": 0.104167
+          },
+          "mistake": {
+            "tp": 9,
+            "predictedAmongExplicit": 25,
+            "explicitSourceCount": 73,
+            "precision": 0.36,
+            "recall": 0.123288
+          },
+          "blunder": {
+            "tp": 26,
+            "predictedAmongExplicit": 84,
+            "explicitSourceCount": 41,
+            "precision": 0.309524,
+            "recall": 0.634146
+          }
+        },
+        "agreement": 0.246914
+      },
+      "wintr": {
+        "confusion": {
+          "inaccuracy": {
+            "okay": 18,
+            "excellent": 6,
+            "mistake": 7,
+            "inaccuracy": 11,
+            "best": 5,
+            "blunder": 1
+          },
+          "blunder": {
+            "blunder": 30,
+            "mistake": 6,
+            "okay": 4,
+            "excellent": 1
+          },
+          "mistake": {
+            "inaccuracy": 15,
+            "best": 5,
+            "mistake": 33,
+            "blunder": 9,
+            "okay": 4,
+            "excellent": 7
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 11,
+            "predictedAmongExplicit": 26,
+            "explicitSourceCount": 48,
+            "precision": 0.423077,
+            "recall": 0.229167
+          },
+          "mistake": {
+            "tp": 33,
+            "predictedAmongExplicit": 46,
+            "explicitSourceCount": 73,
+            "precision": 0.717391,
+            "recall": 0.452055
+          },
+          "blunder": {
+            "tp": 30,
+            "predictedAmongExplicit": 40,
+            "explicitSourceCount": 41,
+            "precision": 0.75,
+            "recall": 0.731707
+          }
+        },
+        "agreement": 0.45679
+      },
+      "component": {
+        "confusion": {
+          "inaccuracy": {
+            "inaccuracy": 23,
+            "good": 10,
+            "mistake": 7,
+            "excellent": 5,
+            "best": 2,
+            "blunder": 1
+          },
+          "blunder": {
+            "blunder": 30,
+            "mistake": 6,
+            "inaccuracy": 2,
+            "good": 2,
+            "excellent": 1
+          },
+          "mistake": {
+            "inaccuracy": 17,
+            "best": 3,
+            "mistake": 33,
+            "blunder": 9,
+            "good": 8,
+            "excellent": 3
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 23,
+            "predictedAmongExplicit": 42,
+            "explicitSourceCount": 48,
+            "precision": 0.547619,
+            "recall": 0.479167
+          },
+          "mistake": {
+            "tp": 33,
+            "predictedAmongExplicit": 46,
+            "explicitSourceCount": 73,
+            "precision": 0.717391,
+            "recall": 0.452055
+          },
+          "blunder": {
+            "tp": 30,
+            "predictedAmongExplicit": 40,
+            "explicitSourceCount": 41,
+            "precision": 0.75,
+            "recall": 0.731707
+          }
+        },
+        "agreement": 0.530864
+      },
+      "at1000": {
+        "confusion": {
+          "inaccuracy": {
+            "inaccuracy": 20,
+            "good": 15,
+            "excellent": 5,
+            "best": 2,
+            "mistake": 6
+          },
+          "blunder": {
+            "blunder": 28,
+            "mistake": 7,
+            "inaccuracy": 3,
+            "good": 2,
+            "excellent": 1
+          },
+          "mistake": {
+            "inaccuracy": 22,
+            "best": 3,
+            "mistake": 34,
+            "blunder": 3,
+            "good": 7,
+            "excellent": 4
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 20,
+            "predictedAmongExplicit": 45,
+            "explicitSourceCount": 48,
+            "precision": 0.444444,
+            "recall": 0.416667
+          },
+          "mistake": {
+            "tp": 34,
+            "predictedAmongExplicit": 47,
+            "explicitSourceCount": 73,
+            "precision": 0.723404,
+            "recall": 0.465753
+          },
+          "blunder": {
+            "tp": 28,
+            "predictedAmongExplicit": 31,
+            "explicitSourceCount": 41,
+            "precision": 0.903226,
+            "recall": 0.682927
+          }
+        },
+        "agreement": 0.506173
+      },
+      "at1500": {
+        "confusion": {
+          "inaccuracy": {
+            "inaccuracy": 19,
+            "good": 5,
+            "mistake": 15,
+            "excellent": 6,
+            "best": 2,
+            "blunder": 1
+          },
+          "blunder": {
+            "blunder": 31,
+            "inaccuracy": 1,
+            "good": 3,
+            "mistake": 5,
+            "excellent": 1
+          },
+          "mistake": {
+            "mistake": 32,
+            "best": 3,
+            "blunder": 19,
+            "inaccuracy": 8,
+            "good": 8,
+            "excellent": 3
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 19,
+            "predictedAmongExplicit": 28,
+            "explicitSourceCount": 48,
+            "precision": 0.678571,
+            "recall": 0.395833
+          },
+          "mistake": {
+            "tp": 32,
+            "predictedAmongExplicit": 52,
+            "explicitSourceCount": 73,
+            "precision": 0.615385,
+            "recall": 0.438356
+          },
+          "blunder": {
+            "tp": 31,
+            "predictedAmongExplicit": 51,
+            "explicitSourceCount": 41,
+            "precision": 0.607843,
+            "recall": 0.756098
+          }
+        },
+        "agreement": 0.506173
+      },
+      "at2000": {
+        "confusion": {
+          "inaccuracy": {
+            "inaccuracy": 17,
+            "good": 5,
+            "mistake": 18,
+            "best": 2,
+            "excellent": 4,
+            "blunder": 2
+          },
+          "blunder": {
+            "blunder": 31,
+            "mistake": 6,
+            "inaccuracy": 1,
+            "good": 2,
+            "excellent": 1
+          },
+          "mistake": {
+            "mistake": 27,
+            "best": 3,
+            "blunder": 27,
+            "inaccuracy": 7,
+            "good": 6,
+            "excellent": 3
+          }
+        },
+        "classes": {
+          "inaccuracy": {
+            "tp": 17,
+            "predictedAmongExplicit": 25,
+            "explicitSourceCount": 48,
+            "precision": 0.68,
+            "recall": 0.354167
+          },
+          "mistake": {
+            "tp": 27,
+            "predictedAmongExplicit": 51,
+            "explicitSourceCount": 73,
+            "precision": 0.529412,
+            "recall": 0.369863
+          },
+          "blunder": {
+            "tp": 31,
+            "predictedAmongExplicit": 60,
+            "explicitSourceCount": 41,
+            "precision": 0.516667,
+            "recall": 0.756098
+          }
+        },
+        "agreement": 0.462963
+      }
+    }
+  }
+}
