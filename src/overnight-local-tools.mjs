@@ -5,7 +5,7 @@ import {filteredGames,importHistory} from './store.mjs';
 import {buildCareerReport} from './career.mjs';
 import {normalizeCareerPgns,fetchCareerHistory} from './career-history.mjs';
 import {analyzeCareerGames} from './career-engine.mjs';
-import {createConsumerLearning,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_MODES,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
+import {DIAGNOSTIC_LEVELS,createConsumerLearning,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_MODES,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
 import {analyzeDeepPosition,reviewCompletedGamePage} from './consumer-advanced-analysis.mjs';
 import {playAdaptiveTrainingTurn} from './consumer-adaptive-play.mjs';
 import {playEndgameTrainingTurn,ENDGAME_TRAINING_PRESETS} from './consumer-endgame-training.mjs';
@@ -74,9 +74,9 @@ export function overnightLocalTools({op,withDb}){
       const saved=x.saveLocal?withDb(db=>importHistory(db,parsed.entries)):undefined;
       return {...result,importCoverage:parsed.coverage,importRejections:parsed.rejected.length,...(saved?{savedLocal:saved}:{})};
     },{...externalRead,readOnlyHint:false,idempotentHint:false}),
-    start_learning:tool('Start a guided beginner lesson, diagnostic or verified practice session; ask the learner to attempt a move before showing an answer.',{
+    start_learning:tool('Start guided learning, a diagnostic or verified practice. For an established player use diagnosticLevel:intermediate or advanced based on their stated level; omit for introductory onboarding.',{
       mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
-      session:session.optional(),exerciseId:z.string().max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional()
+      session:session.optional(),exerciseId:z.string().max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),diagnosticLevel:z.enum(DIAGNOSTIC_LEVELS).optional()
     },x=>getLearning().start(x),{...readonly,idempotentHint:false}),
     advance_learning:tool('Continue the exact anonymous learning continuation using the learner’s requested action or actual move; distinguish hints from independent assessments.',{
       session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()

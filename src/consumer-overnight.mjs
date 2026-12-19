@@ -7,7 +7,7 @@ import {z} from 'zod';
 import {createVisualEvidence} from './consumer-visual-evidence.mjs';
 import {createPremiumGameReviewer,PREMIUM_REVIEW_LIMITS,PremiumReviewError} from './premium-game-review.mjs';
 import {createPremiumReviewJobs} from './premium-review-jobs.mjs';
-import {createConsumerLearning,LEARNING_MODES,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
+import {DIAGNOSTIC_LEVELS,createConsumerLearning,LEARNING_MODES,LEARNING_ACTIONS,LEARNING_FOCI,LEARNING_TOKEN_LIMIT} from './consumer-learning.mjs';
 import {buildCareerReport} from './career.mjs';
 import {normalizeCareerPgns,normalizeCareerEntries} from './career-history.mjs';
 import {analyzeCareerGames} from './career-engine.mjs';
@@ -279,11 +279,11 @@ export function createOvernightConsumerExtension({learningSecret,publicHistoryJo
         return visualEvidence.show({...args,enrichedPresentation:source.presentation});
       },textResult:r=>r.summary});
     }
-    registerTool({name:'start_learning',title:'Start guided chess learning',description:'Teach a new player from scratch, begin a comprehensive or focused independent diagnostic to skip demonstrated topics, or practise tactics, calculation, positional ideas, threats, openings, endgames and time pressure. For a recommended diagnostic band, use the skill profile’s exact startArguments. Invite the user to try each move before giving any answer.',
+    registerTool({name:'start_learning',title:'Start guided chess learning',description:'Teach a new player from scratch, begin a comprehensive or focused independent diagnostic to skip demonstrated topics, or practise tactics, calculation, positional ideas, threats, openings, endgames and time pressure. For a recommended diagnostic band, use the skill profile’s exact startArguments; otherwise set diagnosticLevel from the player’s stated or observed experience for an established player, instead of starting at board orientation. The tier selects authored tasks, not a rating. Invite the user to try each move before giving any answer.',
       inputSchema:schema({mode:z.enum(LEARNING_MODES).optional(),minutes:z.number().int().min(1).max(120).optional(),focus:z.enum(LEARNING_FOCI).optional(),
-        session:session.optional(),exerciseId:z.string().min(1).max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),assessmentBand:z.strictObject({topic:z.string().min(1).max(80),difficulty:z.number().int().min(1).max(3)}).optional()}),
+        session:session.optional(),exerciseId:z.string().min(1).max(160).optional(),timedSeconds:z.number().int().min(10).max(300).optional(),assessmentBand:z.strictObject({topic:z.string().min(1).max(80),difficulty:z.number().int().min(1).max(3)}).optional(),diagnosticLevel:z.enum(DIAGNOSTIC_LEVELS).optional()}),
       resourceUri:BOARD,idempotent:false,textLimit:24_000,run:args=>learning.start(args),textResult:learningText});
-    registerTool({name:'advance_learning',title:'Continue a lesson or verify an attempted move',description:'Advance only after the learner supplies a move or answer, requests a hint, skips, or asks to continue. Do not reveal diagnostic solutions or count assisted answers as independent.',
+    registerTool({name:'advance_learning',title:'Continue a lesson or verify an attempted move',description:'Use the latest session and the learner’s actual move or choice text, not a substituted option. After a recorded response, send next with the returned session to get the next question; resume with the latest session after interruption. Do not reveal diagnostic solutions.',
       inputSchema:schema({session,action:z.enum(LEARNING_ACTIONS),move:move.optional(),answer:z.string().max(160).optional()}),
       resourceUri:BOARD,widget:true,idempotent:false,textLimit:24_000,run:args=>learning.act(args),textResult:learningText});
     registerTool({name:'plan_chess_training',title:'Plan a personalized chess practice session',description:'Practice-only uses demonstrated learning evidence and the prior continuation. For a general improvement/training plan, use playAndReview:true to reserve real game time and give at most three practical actions; optionally pass user-chosen playMinutes. Do not invent a split or automatic time-management weakness. Missing evidence is not mastery.',

@@ -1,4 +1,4 @@
-import {LEARNING_FOCI} from './consumer-learning.mjs';
+import {DIAGNOSTIC_LEVELS,LEARNING_FOCI} from './consumer-learning.mjs';
 import {playerSkillText} from './player-skill-text.mjs';
 import {learningStepText,trainingPlanText} from './learning-text.mjs';
 import {createServer} from 'node:http';
@@ -179,14 +179,14 @@ function makeAccountMcp(account,signal,oauth,assets){
   if(account.learningEnabled){
     const focus=z.enum(LEARNING_FOCI);
     const lessonOptions=z.strictObject({mode:z.enum(['beginner','diagnostic','practice']).optional(),focus:focus.optional(),
-      minutes:z.number().int().min(1).max(120).optional(),exerciseId:id.optional(),timedSeconds:z.number().int().min(10).max(300).optional(),assessmentBand:z.strictObject({topic:z.string().min(1).max(80),difficulty:z.number().int().min(1).max(3)}).optional()});
+      minutes:z.number().int().min(1).max(120).optional(),exerciseId:id.optional(),timedSeconds:z.number().int().min(10).max(300).optional(),assessmentBand:z.strictObject({topic:z.string().min(1).max(80),difficulty:z.number().int().min(1).max(3)}).optional(),diagnosticLevel:z.enum(DIAGNOSTIC_LEVELS).optional()});
     register('resume_saved_learning','Resume my saved chess learning','Retrieve this authenticated profile’s current lesson, board or question without a conversational continuation token.',
       z.strictObject({}),()=>savedLessonView(account.getLearning()),savedLessonText,{resourceUri:ACCOUNT_LEARNING});
     register('start_saved_learning','Begin or switch my saved chess lesson','Start a beginner journey, assessment or practice for the current profile. For an existing session use its latest version; a reset is allowed only for an expired or incompatible continuation after the user requests it.',
       z.strictObject({options:lessonOptions.optional(),expectedVersion:version.optional(),resetExpired:z.boolean().optional(),saveConfirmed:confirm}),
       a=>savedLessonView(account.startLearning(a.options??{},{expectedVersion:a.expectedVersion,resetExpired:a.resetExpired})),savedLessonText,{write:true,idempotent:false,resourceUri:ACCOUNT_LEARNING});
     register('advance_saved_learning','Continue my saved lesson or practice','Submit the user’s actual move or choice, request a hint, skip, or advance. Use only the current version, and do not invent an assessment answer. The service grades actions; host or external assistance is not independently observable.',
-      z.strictObject({action:z.enum(['move','answer','hint','next','skip']),move:z.string().max(5).optional(),answer:z.string().max(2).optional(),
+      z.strictObject({action:z.enum(['move','answer','hint','next','skip']),move:z.string().max(5).optional(),answer:z.string().max(160).optional(),
         expectedVersion:version,saveConfirmed:confirm}),
       ({saveConfirmed,...a})=>savedLessonView(account.advanceLearning(a)),savedLessonText,{write:true,resourceUri:ACCOUNT_LEARNING});
     register('plan_saved_learning','Plan my next chess lesson','Use the current profile’s service-graded learning history to select activities for the requested study time. Do not treat reported actions as independent ability or rating.',

@@ -614,14 +614,14 @@ export function openAccountStore(path,{oauthVerifier=null,now=Date.now,maxAccoun
       // the latest token privately, and serializes changes with a CAS version.
       startLearning(options={},settings={}){
         requireLearning();
-        shape(options,['mode','focus','minutes','exerciseId','timedSeconds','assessmentBand']);
+        shape(options,['mode','focus','minutes','exerciseId','timedSeconds','assessmentBand','diagnosticLevel']);
         shape(settings,['expectedVersion','resetExpired']);
         if(settings.resetExpired!==undefined)truth(settings.resetExpired);
         return transaction(()=>{
           const id=need(ACCOUNT_SCOPES.write),old=savedLearning(id);
           if(old?asVersion(settings.expectedVersion)!==old.version:settings.expectedVersion!==undefined)return conflict();
           let response,archived=old?JSON.parse(old.archive):[];
-          const priorAssessmentRecords=options.assessmentBand&&old?(mergeAssessmentHistory({},JSON.parse(old.evidence),archived).assessmentHistoryRecords??[]):[];
+          const priorAssessmentRecords=(options.assessmentBand||options.diagnosticLevel)&&old?(mergeAssessmentHistory({},JSON.parse(old.evidence),archived).assessmentHistoryRecords??[]):[];
           try{
             response=learningCall(()=>learningService.start({...options,...(old?{session:old.continuation}:{})},{priorAssessmentRecords}));
           }catch(e){
