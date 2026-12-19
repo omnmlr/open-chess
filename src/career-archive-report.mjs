@@ -1,6 +1,7 @@
 /** Exact statistics over the selected durable career rows; no engine is run
  * and no raw collection is loaded into JS. Chart lists are bounded, not the
  * underlying population. Only local/trusted SQLite callers use this module. */
+import {flagSummary} from './career-coaching-evidence.mjs';
 import {wilson95} from './evidence-model.mjs';
 import {CAREER_TIME_CLASSES,CAREER_TROUBLE_RULE} from './career-clocks.mjs';
 const validTime=x=>Number.isSafeInteger(x)&&x>=0&&x<=Date.UTC(9999,11,31);
@@ -16,12 +17,12 @@ function rec(row={}){
     scoreInterval95:games?[round(100*Math.max(0,score-d)),round(100*Math.min(1,score+d))]:null,winInterval95:ci?[round(100*ci.lower),round(100*ci.upper)]:null};
 }
 const GAME_AGG="count(*) games,coalesce(sum(outcome='win'),0) wins,coalesce(sum(outcome='draw'),0) draws";
-const fields=new Set(['from','through','timeClasses','color','opening','rated','source','opponentRatingMin','opponentRatingMax','relativeOpponentRatingMin','relativeOpponentRatingMax']);
+const fields=new Set(['from','through','timeClasses','color','opening','rated','source','opponentRatingMin','opponentRatingMax','relativeOpponentRatingMin','relativeOpponentRatingMax','timeForfeitLoss']);
 export function archiveGameFilter(job,filters={}){
   if(!filters||Object.getPrototypeOf(filters)!==Object.prototype||Object.keys(filters).some(k=>!fields.has(k)))throw new TypeError('Unknown career filter.');
   const clauses=['job=?'],params=[job];
   const add=(s,...p)=>{clauses.push(s);params.push(...p);};
-  const {from,through,timeClasses,color,opening,rated,source,opponentRatingMin,opponentRatingMax,relativeOpponentRatingMin,relativeOpponentRatingMax}=filters;
+  const {from,through,timeClasses,color,opening,rated,source,opponentRatingMin,opponentRatingMax,relativeOpponentRatingMin,relativeOpponentRatingMax,timeForfeitLoss}=filters;
   if(from!==undefined&&!validTime(from)||through!==undefined&&!validTime(through)||from!==undefined&&through!==undefined&&from>through)
     throw new TypeError('Use ordered UTC millisecond bounds.');
   if(from!==undefined)add('played_at>=?',from);if(through!==undefined)add('played_at<=?',through);
@@ -29,6 +30,7 @@ export function archiveGameFilter(job,filters={}){
     if(!Array.isArray(timeClasses)||!timeClasses.length||timeClasses.length>classes.size||new Set(timeClasses).size!==timeClasses.length||timeClasses.some(c=>!classes.has(c)))throw new TypeError('Unknown time classes.');
     add('time_class IN ('+timeClasses.map(()=>'?').join(',')+')',...timeClasses);
   }
+  if(timeForfeitLoss!==undefined){if(timeForfeitLoss!==true)throw new TypeError('timeForfeitLoss must be literal true.');add('outcome=? AND flagged=?','loss',1);}
   if(color!==undefined){if(!['white','black'].includes(color))throw new TypeError('Choose white or black.');add('color=?',color);}
   if(opening!==undefined){if(typeof opening!=='string'||!opening.trim()||opening.length>160||/[\p{Cc}\p{Cf}]/u.test(opening))throw new TypeError('Use an ECO or exact opening name.');
     if(/^[a-e]\d{2}$/i.test(opening))add('eco=?',opening.toUpperCase());else add('opening_key=?',opening.trim().normalize('NFC').toLowerCase());}
@@ -112,7 +114,7 @@ function sqlSummary(db,where,args,{compact=false,complete}={}){
     meaning:'Observed captures/checks/mating moves, castling and low-material phase frequency; not a hidden psychological trait. Style coverage excludes any unmigrated records.'};
   return {...counts,moves:raw.moves,averageMoves:counts.games?round(raw.half_moves/2/counts.games):null,estimatedThinkingSeconds:clock.estimatedThinkingSeconds,
     clock,colors,openings,trends,streaks,ratings,ratingSummary,notableWins,familiarity,styleMeasurements,ratingMeaning:'Recorded source/header rating snapshots; exact pre/post-game basis is not independently established. Separate rating pools are not interchangeable.',
-    medianRelativeOpponentRating:sqlMedian(db,base,'relative_rating',raw.relative_n,args),engine:{...engine(),flaggedLosses:raw.flagged},datedGames:raw.dated,first:raw.first,last:raw.last};
+    medianRelativeOpponentRating:sqlMedian(db,base,'relative_rating',raw.relative_n,args),engine:{...engine(),flaggedLosses:raw.flagged,terminalFlagContext:flagSummary(raw.flagged)},datedGames:raw.dated,first:raw.first,last:raw.last};
 }
 /** A bounded output view; exact counts, medians and grouping use every
  * matching archived game/observed clock, never the first 100 or 400. */
@@ -133,9 +135,7 @@ export function buildArchiveCareerReport(db,job,player,filters,archiveCoverage){
   const familiarityTotal=overall.familiarity.repeated.games+overall.familiarity.notYetRepeated.games;
   skillDimensions.push({id:'opening-familiarity',label:'Opening familiarity',status:familiarityTotal?'observed':'insufficient-evidence',observations:familiarityTotal,value:pct(overall.familiarity.repeated.games,familiarityTotal),
     unit:'% repeatedly encountered openings',interval95:null,meaning:'Three prior dated encounters within the same pool and color; not a mastery rating.'});
-  const trainingPlan=overall.clock.observedClockGames>=3&&overall.clock.timeTroubleGamePercentage>=30?
-    [{title:'Clock discipline',reason:`Time trouble in ${overall.clock.timeTroubleGames}/${overall.clock.observedClockGames} games with clock observations.`,practice:'Use offline timed training, then review observed move times.'}]:
-    [{title:'Target an independent assessment',reason:'Archive totals do not identify unconstrained chess skills.',practice:'Use answer-hidden, verified exercises and request a selected completed-game engine sample.'}];
+  const trainingPlan=[{title:'Target an independent assessment',reason:'Archive totals describe results and clock observations, but do not establish why games were lost or which weaknesses recur.',practice:'Play a meaningful game, review one decision from a completed game (using a bounded engine sample), then choose one answer-hidden practice position.'}];
   const wrapped={period:{from:filters?.from??overall.first,through:filters?.through??overall.last},...rec(overall),moves:overall.moves,averageMoves:overall.averageMoves,
     estimatedThinkingSeconds:overall.estimatedThinkingSeconds,openings:overall.openings,streaks:overall.streaks,color:overall.colors,trends:overall.trends,
     ratingSeries:pools.filter(x=>x.ratings.length).map(x=>({source:x.source,timeClass:x.timeClass,rated:x.rated,points:x.ratings})),

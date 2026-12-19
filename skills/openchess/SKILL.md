@@ -72,7 +72,24 @@ Discover the actual tools installed before choosing a workflow:
   coverage. A username is not authentication. Preserve the existing private
   import token for status and resume; never ask the player to paste it or
   claim coverage beyond the actual committed archive.
-  Compare like pools and state measured clock coverage and uncertainty. For
+  For current coaching on supported history tools choose
+  `purpose: "current-coaching"`, not lifetime statistics. Use the actual
+  reported period and `coachingScope.requestedFilters` for follow-up; disclose
+  sparse or incomplete coverage. Compare like pools and state measured
+  clock coverage and uncertainty. Never diagnose from flags or elapsed time
+  alone. For clock-loss review of an existing archive, add
+  `filters.timeForfeitLoss:true` to the exact current date/pool scope on
+  `investigate_full_chess_history` (focus clock) and, if missing terminal
+  evidence, a bounded `analyze_full_history_positions` page. Omit phase,
+  clockBand and positionFocus so terminal boards are measured. Then remove
+  the flag filter when reporting general recent context; filtered flagged
+  losses are not the whole cohort. Do not resync. A hopeless ending,
+  competitive or favorable ending, and unknown
+  terminal evaluation require different interpretations. Consider the exact
+  position, prior turning point and genuine alternatives before criticizing
+  time spent; praise justified decisions. Keep improvement plans simple:
+  meaningful play, review one decision, optional tailored practice
+  (`plan_chess_training` with `playAndReview:true` if advertised). For
   an answer-hidden exercise from a verified missed immediate mate, use
   `start_personal_practice` with the relevant completed PGN; the exercise is
   familiar practice, not proof of general skill. When the public history tool

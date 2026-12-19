@@ -8,6 +8,7 @@ import {wilson95} from './evidence-model.mjs';
 import {framePgn,parseFrame} from './history.mjs';
 import {playedExchangeFact,playedReplyFact} from './career-pattern-facts.mjs';
 import {careerPhase} from './career-clocks.mjs';
+import {flagSummary} from './career-coaching-evidence.mjs';
 import {collectPatternCounts} from './career-pattern-summary.mjs';
 
 const integer=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -38,7 +39,7 @@ export function makeArchiveEnginePage({games,player,receipt,cursor=null,nextCurs
   }
   return {cursor,nextCursor,engine:receipt.engine??'unspecified Stockfish',nodes:receipt.requestedNodesPerSearch,rows,
     positionFocus:receipt.positionFocus??null,scan:{scannedGames:receipt.selectedGames,matchingGames:receipt.gamesWithEligiblePositions,matchingDecisionPositions:receipt.eligibleDecisionPositions,sampledDecisionPositions:receipt.measuredMoves},
-    advance:receipt.selectedGames===games.length&&receipt.errors===0&&receipt.measuredMoves===receipt.plannedDecisionPositions&&['position-budget','selected-positions-finished','no-matching-positions'].includes(receipt.stopReason)};
+    advance:receipt.selectedGames===games.length&&receipt.errors===0&&receipt.measuredMoves===receipt.plannedDecisionPositions&&(receipt.attemptedFinalPositions??receipt.measuredFinalPositions)===receipt.plannedFinalPositions&&['position-budget','selected-positions-finished','selected-positions-partial','no-matching-positions'].includes(receipt.stopReason)};
 }
 
 export function initArchiveEngineProgress(db){
@@ -97,13 +98,21 @@ function measuredObservations(db,{where,params},group){
       count(DISTINCT CASE WHEN final=0 AND best_cp<0 AND best_cp>=-150 THEN gkey END) modest_deficit,
       count(DISTINCT CASE WHEN final=0 AND (best_cp>=200 OR best_mate>0) AND flagged=1 THEN gkey END) flagged_earlier,
       count(DISTINCT CASE WHEN final=1 AND (best_cp IS NOT NULL OR best_mate IS NOT NULL) AND flagged=1 THEN gkey END) flagged_evaluated,
-      count(DISTINCT CASE WHEN final=1 AND (best_cp>=200 OR best_mate>0) AND flagged=1 THEN gkey END) flagged_favorable
+      count(DISTINCT CASE WHEN final=1 AND (best_cp>=200 OR best_mate>0) AND flagged=1 THEN gkey END) flagged_favorable,
+      count(DISTINCT CASE WHEN final=1 AND (best_cp<=-200 OR best_mate<0) AND flagged=1 THEN gkey END) flagged_losing,
+      count(DISTINCT CASE WHEN final=1 AND best_cp>-200 AND best_cp<200 AND flagged=1 THEN gkey END) flagged_competitive,
+      count(DISTINCT CASE WHEN final=0 AND ((best_cp>=200 OR best_mate>0) AND (played_cp<200 OR played_mate<0) OR (best_cp>-200 AND best_cp<200) AND (played_cp<=-200 OR played_mate<0)) AND (cp_loss>=100 OR expected_loss>=0.1 OR best_mate>0 AND coalesce(played_mate,0)<=0 OR played_mate<0 AND coalesce(best_mate,0)>=0) THEN gkey END) practical_loss_games,
+      count(DISTINCT CASE WHEN final=0 AND (best_cp>=200 OR best_mate>0) AND (played_cp<200 OR played_mate<0) AND (cp_loss>=100 OR expected_loss>=0.1 OR best_mate>0 AND coalesce(played_mate,0)<=0 OR played_mate<0 AND coalesce(best_mate,0)>=0) THEN gkey END) favorable_deteriorated_games
     FROM matched GROUP BY outcome`);
   const outcome=(kind,o)=>outcomes.find(x=>x.outcome===o)?.[kind]??0;
   const rec=kind=>{const wins=outcome(kind,'win'),draws=outcome(kind,'draw'),losses=outcome(kind,'loss'),games=wins+draws+losses,p=games?(wins+.5*draws)/games:null,d=games?Math.sqrt(Math.log(40)/(2*games)):null;return {games,wins,draws,losses,scorePercentage:pct(wins+.5*draws,games),winPercentage:pct(wins,games),winInterval95:ci(wins,games),scoreInterval95:games?[round(100*Math.max(0,p-d)),round(100*Math.min(1,p+d))]:null};};
   const winning=rec('favorable'),unfavorable=rec('unfavorable'),modest=rec('modest_deficit'),finalEvaluated=outcome('flagged_evaluated','loss'),finalFavorable=outcome('flagged_favorable','loss');
   const patterns=collectPatternCounts(run,' FROM matched e WHERE 1=1',[],60,{archiveMatched:true});
-  return {patterns,medianCpLoss:slice('overall').medianCpLoss,underTimeTrouble:slice('trouble'),outsideTimeTrouble:slice('not-trouble'),
+  const totalFlags=db.prepare('SELECT count(*) n FROM career_archive_games WHERE '+where+" AND flagged=1 AND outcome='loss'").get(...params).n;
+  return {terminalFlagContext:flagSummary(totalFlags,{alreadyLosing:outcome('flagged_losing','loss'),competitive:outcome('flagged_competitive','loss'),favorable:finalFavorable}),
+    // A game appears in one outcome group; disjoint by actual final result.
+    gamesWithPracticalLoss:outcomes.reduce((n,x)=>n+x.practical_loss_games,0),gamesWithFavorableDeterioration:outcomes.reduce((n,x)=>n+x.favorable_deteriorated_games,0),
+    patterns,medianCpLoss:slice('overall').medianCpLoss,underTimeTrouble:slice('trouble'),outsideTimeTrouble:slice('not-trouble'),
     byPhase:Object.fromEntries(['opening','middle','endgame'].map(p=>[p,slice(p)])),
     winningPositionGames:winning.games,winningPositionOutcomes:winning,earlierDisadvantageGames:unfavorable.games,earlierDisadvantageOutcomes:unfavorable,
     recoverableDisadvantageGames:modest.games,recoverableDisadvantageOutcomes:modest,
@@ -243,8 +252,8 @@ export function attachArchiveEngineObservations(report,progress){
   const g=progress.groups[0],observed=progress.observations??{},trainingPlan=[...(report.trainingPlan??[])];
   const add=(title,reason,practice)=>{if(!trainingPlan.some(x=>x.title===title))trainingPlan.push({title,reason,practice});};
   if(observed.mateInOne?.missed>=1)add('Immediate mating patterns',`Missed ${observed.mateInOne.missed}/${observed.mateInOne.games} first observed mate-in-one opportunities.`,'Reconstruct the verified missed mate and then try a fresh mate-in-one exercise without hints.');
-  if(observed.winningPositionGames>=2&&observed.winningPositionOutcomes?.losses>=2)add('Advantage conversion',`Lost ${observed.winningPositionOutcomes.losses}/${observed.winningPositionGames} sampled completed games with an earlier favorable estimate.`,'Practice converting a favorable position against an engine in offline training; do not assume every favorable evaluation is a forced win.');
-  if(g.games>=2&&g.largeLosses>=2)add('Candidate-move discipline',`Lost at least 100cp in ${g.largeLosses}/${g.comparableMoves} sampled comparable decisions.`,'Review the observed mistakes; list plausible candidates and the opponent’s forcing reply before choosing.');
+  if(observed.gamesWithFavorableDeterioration>=2)add('Advantage conversion',`Measured decisions changed from favorable to non-favorable across ${observed.gamesWithFavorableDeterioration} sampled completed games.`,'Practice converting a favorable position against an engine in offline training; do not assume every favorable evaluation is a forced win.');
+  if(observed.gamesWithPracticalLoss>=2)add('Candidate-move discipline',`${observed.gamesWithPracticalLoss}/${g.games} measured games contained a decision crossing a practical evaluation band at the selected search budget.`,'Review the observed mistakes; list plausible candidates and the opponent’s forcing reply before choosing.');
   // Older report callers receive the same observed indicators; these are
   // descriptive sample measurements (not inferred normalized abilities).
   const indicator=(id,value,observations,unit,meaning,interval95=null)=>({id,value,observations,unit,meaning,interval95,status:'observed'});
@@ -260,7 +269,7 @@ export function attachArchiveEngineObservations(report,progress){
   const wrapped={...report.wrapped,engineHighlights:{...report.wrapped?.engineHighlights,winningPositionGames:observed.winningPositionGames??0,winningPositionOutcomes:observed.winningPositionOutcomes,
     earlierDisadvantageGames:observed.earlierDisadvantageGames??0,earlierDisadvantageOutcomes:observed.earlierDisadvantageOutcomes,flaggedAfterEarlierAdvantage:observed.flaggedAfterEarlierAdvantage??0,
     flaggedFinalPositionsMeasured:observed.flaggedFinalPositionsMeasured??0,flaggedWithFinalPositionAdvantage:observed.flaggedWithFinalPositionAdvantage??0,measuredGames:g.games,sampleOnly:true}};
-  return {...report,trainingPlan,skillDimensions,wrapped,engineProgress:progress,coverage:{...report.coverage,engineGames:g.games,engineMoves:g.moves},overall:{...report.overall,engine:{...report.overall?.engine,...observed,
+  return {...report,trainingPlan:trainingPlan.length>1?trainingPlan.filter(x=>x.title!=='Target an independent assessment').slice(0,3):trainingPlan,skillDimensions,wrapped,engineProgress:progress,coverage:{...report.coverage,engineGames:g.games,engineMoves:g.moves},overall:{...report.overall,engine:{...report.overall?.engine,...observed,
     games:g.games,moves:g.moves,comparableMoves:g.comparableMoves,nonComparableMoves:g.moves-g.comparableMoves,largeLosses:g.largeLosses,largeLossPercentage:g.comparableMoves?round(100*g.largeLosses/g.comparableMoves):null,
     expectedScoreComparableMoves:g.expectedScoreComparableMoves,
     // career.mjs report contract is percentage points, ledger WDL values are 0..1.

@@ -12,7 +12,9 @@ export const archiveFilters=z.strictObject({
   rated:z.boolean().nullable().optional(),source:z.enum(['pgn','lichess','chess.com']).optional(),
   opponentRatingMin:rating.optional(),opponentRatingMax:rating.optional(),
   relativeOpponentRatingMin:difference.optional(),relativeOpponentRatingMax:difference.optional(),
+  timeForfeitLoss:z.literal(true).optional().describe('Select only completed games explicitly recorded as time-forfeit losses for this player. This is a game-result filter, not proof of clock causality; keep the same filter across archive progress, analysis and investigation.'),
 });
+export const pgnCareerFilters=archiveFilters.omit({timeForfeitLoss:true});
 export const archiveToken=z.string().regex(/^[A-Za-z0-9_-]{43}$/).describe('Opaque continuation returned by an OpenChess archive operation. Keep it exactly; do not display it or ask the user to type it.');
 export const publicArchiveStart={platform:z.enum(['lichess','chess.com']),username:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),permitted:z.literal(true)};
 export const archiveQuery={jobToken:archiveToken,filters:archiveFilters.optional()};
@@ -37,6 +39,6 @@ export const archiveInvestigation={...archiveQuery,
 export const archiveStatus={jobToken:archiveToken};
 export const phase=z.enum(['opening','middle','endgame']);
 export const archiveComparison={jobToken:archiveToken,left:archiveFilters,right:archiveFilters,leftLabel:z.string().min(1).max(120).optional(),rightLabel:z.string().min(1).max(120).optional(),phase:phase.optional()};
-const {relativeOpponentRatingMin,relativeOpponentRatingMax,...filterFields}=archiveFilters.shape;
+const {relativeOpponentRatingMin,relativeOpponentRatingMax,...filterFields}=pgnCareerFilters.shape;
 const relative=z.number().int().min(-9999).max(9999);
 export const comparisonFilter=z.strictObject({...filterFields,label:z.string().min(1).max(120).optional(),relativeRatingMin:relative.optional(),relativeRatingMax:relative.optional()});

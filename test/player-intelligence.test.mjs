@@ -64,7 +64,7 @@ test('legacy service counts and genuine career observations are separate, not fa
  assert.equal(dimension(profile,'time-management').gameObservations.find(x=>x.label==='Games reaching recorded time trouble').value,50);
  assert.equal(dimension(profile,'time-management').assessment.attempts,0);
  assert.equal(profile.coverage.careerGames,12);assert.equal(profile.coverage.engineMoves,0);
- assert.equal(profile.recurringMistakes.find(x=>x.id==='flagged-losses').count,1);
+ assert.ok(!profile.recurringMistakes.some(x=>x.id==='flagged-losses'));assert.equal(dimension(profile,'time-management').gameObservations.find(x=>x.label==='Explicit time-forfeit losses').value,1);
  assert.equal(profile.patterns.find(x=>x.id==='forcing-moves').value,0);
  assert.equal(careerReport.overall.styleMeasurements.playerMoves,36);assert.deepEqual(careerReport.overall.styleMeasurements,careerReport.wrapped.styleMeasurements);
 });
@@ -115,7 +115,7 @@ test('practice priority is based on conservative observed miss evidence rather t
  assert.equal(profile.recommendations[1].focus,'tactics');
  const careerReport=buildCareerReport({games:fixture(),player:who});
  const fromGames=buildPlayerSkillProfile({careerReport});
- assert.ok(fromGames.recommendations.some(x=>x.focus==='time-pressure'&&x.title==='Clock discipline'));
+ assert.ok(!fromGames.recommendations.some(x=>x.focus==='time-pressure'&&x.title==='Clock discipline'));
  assert.ok(!fromGames.recommendations.some(x=>x.title==='Collect a matched sample'));
 });
 
@@ -196,4 +196,14 @@ test('actual fresh catalogue availability reports reachability consistent with t
   const a=d.nextAssessment;
   assert.equal(a.canReachMinimumComparableCount,a.recordedAttemptsInBand+a.newFamiliesAvailable>=3);
  }
+});
+
+test('archive profile recommendations reference their corresponding investigation pattern IDs',()=>{
+ const careerReport={...buildCareerReport({games:fixture(),player:who}),archiveCoverage:{complete:true}};
+ careerReport.overall.engine={games:4,gamesWithPracticalLoss:2,mateInOne:{missed:2,games:3},tacticalExamples:[]};
+ const profile=buildPlayerSkillProfile({careerReport});
+ const links=Object.fromEntries(profile.recommendations.filter(x=>x.followUp).map(x=>[x.title,x.followUp]));
+ assert.equal(links['Repeated measured evaluation-band deterioration'].lookForPatternId,'measured-decisions');
+ assert.equal(links['Missed immediate checkmates'].lookForPatternId,'immediate-mates');
+ assert.ok(Object.values(links).every(x=>x.tool==='investigate_full_chess_history'&&x.suggestedArguments.focus==='mistakes'));
 });

@@ -11,6 +11,24 @@ and time control. Ratings are not comparable across pools.
 - Distinguish a recorded miss from its cause. Without the player's reasoning or
   clocks, don't assert they overlooked a move because of memory, calculation,
   or time pressure. A plausible hypothesis can guide a short follow-up.
+- For current coaching, use recent dated games (default roughly 30 days when
+  sufficient, explicitly widen a sparse complete archive only as needed).
+  Keep the same period and comparable pools for analysis. Show date bounds,
+  selected/imported/engine-measured counts and limitations; lifetime totals
+  remain separate.
+- Never rank clock management on raw flag counts. Inspect actual end-position
+  class and earlier transitions. For existing archive tools, add
+  `filters.timeForfeitLoss:true` to the current dated pool scope, use
+  `investigate_full_chess_history` focus clock, and sample missing terminal
+  evidence via a bounded `analyze_full_history_positions` page with no phase,
+  clockBand or positionFocus restriction. Remove that filter for the overall
+  game denominator; do not resync, or treat this all-loss subset as all play.
+  Consider beneficial earlier positions lost
+  before the flag. Distinguish competitive/favorable, already losing and
+  unavailable ending evidence. A long think may be justified by the actual
+  decision; compare legal alternatives, actual threats and elapsed/remaining
+  clock with proper increment semantics, and praise correct investment.
+  Do not infer a player's intentions or distractions.
 - Pick one trainable theme. Show a verified worked example with a useful
   question such as “what becomes loose after this exchange?” Match the depth to
   the user. For advanced learners, compare competing candidates before revealing
@@ -41,3 +59,13 @@ player, demonstrate the rule and ask what would make a similar move illegal.
 A plan is not a prediction of rating gain. Strategic discussion is not
 automatically graded by one engine line. If an opening task needs a note,
 explicitly ask before showing private repertoire notes to a hosted host.
+
+For general improvement, keep the plan simple: meaningful game play in the
+learner's preferred time control, review one concrete decision after the game,
+and optionally practise the demonstrated theme. If no useful evidence supports
+a diagnosis, choose a neutral diagnostic exercise rather than a fabricated
+weakness. Do not enforce a universal allocation ratio; if play dominates the
+day, review the next completed game. If the user is already playing regularly,
+their additional drill time may be scheduled separately. Test transfer on a
+new unlabeled position including quiet choices, defense and alternatives;
+repeated-item recall is not new ability.

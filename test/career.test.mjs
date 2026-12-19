@@ -52,7 +52,7 @@ test('report compares matching same-source pools, handles color correctly and us
  assert.equal(diff.blitz.clock.longestObservedMoves[0].elapsed,280);assert.equal(diff.blitz.clock.longestObservedMoves[0].phase,'opening');
  assert.equal(diff.blitz.engine.flaggedLosses,1);assert.equal(diff.blitz.engine.flaggedFinalPositionsMeasured,0);assert.equal(diff.blitz.engine.flaggedFinalPositionAdvantageRate,null);
  assert.equal(diff.rapid.clock.estimatedThinkingSeconds,100);assert.equal(diff.blitz.clock.estimatedThinkingSeconds,870);
- assert.ok(report.trainingPlan.some(r=>r.title==='Clock discipline'));assert.equal(report.coverage.engineGames,0);
+ assert.ok(!report.trainingPlan.some(r=>r.title==='Clock discipline'));assert.ok(report.trainingPlan.some(r=>r.title==='Collect a matched sample'));assert.equal(report.coverage.engineGames,0);
  assert.equal(report.skillDimensions.find(d=>d.id==='tactical-awareness').status,'insufficient-evidence');
  assert.equal(report.overall.engine.medianCpLoss,null);assert.equal(report.overall.engine.largeLossPercentage,null);
  assert.equal(report.wrapped.moves,22);assert.equal(report.pools.length,3);
