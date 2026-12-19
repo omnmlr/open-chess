@@ -1,0 +1,23 @@
+name: Isolated synthetic archive ARM qualification
+on:
+  push:
+    branches: [quality/arm-synthetic-qualification]
+permissions:
+  contents: read
+concurrency:
+  group: openchess-synthetic-archive-arm
+  cancel-in-progress: true
+jobs:
+  qualification:
+    if: github.repository == 'omnmlr/open-chess'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.11.1
+      - run: bash research/product-quality/run-github-arm.sh
