@@ -70,3 +70,39 @@ test('real HTTP MCP routes an established player into a board task and advances 
   assert.notEqual(next.exerciseId,first.exerciseId);
   assert.equal(next.progress.step,2);
 });
+
+test('HTTP MCP returns safe dialogue recovery codes and retries without consuming the original question',async t=>{
+  const server=createConsumerHttp({extension:createOvernightConsumerExtension({learningSecret:secret})});
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  const client=new Client({name:'synthetic-learning-recovery-fixture',version:'1'});
+  await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp')));
+  t.after(()=>client.close());
+  const call=(name,args)=>client.callTool({name,arguments:args});
+  const begin=await call('start_learning',{mode:'diagnostic',diagnosticLevel:'foundations',minutes:2});
+  assert.ok(!begin.isError);
+  const first=begin.structuredContent;
+  const action=(session,action,args={})=>call('advance_learning',{session,action,...args});
+  const checkError=(result,code,guide)=>{
+    assert.equal(result.isError,true);
+    assert.deepEqual(Object.keys(result.structuredContent).sort(),['code','kind','message']);
+    assert.equal(result.structuredContent.kind,'learning-action-error');
+    assert.equal(result.structuredContent.code,code);
+    assert.match(result.content[0].text,guide);
+    const serialized=JSON.stringify(result);
+    assert.doesNotMatch(serialized,/oclearn1\.|learner-private-sentinel|solutions|stack/);
+  };
+  const ambiguous=await action(first.session,'answer',{answer:'d3 or d8 learner-private-sentinel'});
+  checkError(ambiguous,'LEARNING_CLARIFY_ANSWER',/No attempt was recorded/);
+  const retry=await action(first.session,'answer',{answer:'My answer is d3?'});
+  assert.ok(!retry.isError);
+  assert.equal(retry.structuredContent.interaction.type,'next');
+  assert.equal(retry.structuredContent.progress.completed,1);
+  assert.equal(retry.structuredContent.evidence.withheld,true);
+  checkError(await action(first.session,'next'),'LEARNING_RESPONSE_REQUIRED',/continuation from that response/);
+  checkError(await action(retry.structuredContent.session,'answer',{answer:'d8'}),'LEARNING_NEXT_REQUIRED',/already recorded/);
+  const next=await action(retry.structuredContent.session,'next');
+  assert.ok(!next.isError);
+  assert.notEqual(next.structuredContent.exerciseId,first.exerciseId);
+  assert.equal(next.structuredContent.progress.step,2);
+});
