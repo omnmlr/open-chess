@@ -645,18 +645,21 @@ export function createCareerArchive({path=':memory:',fetchImpl=globalThis.fetch,
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     return investigateArchiveCareer(db,r.id,r.player,cover(r),options,policy);
   }
+  const filtersSource=options=>typeof options.filters?.source==='string';
   function opponents(token,options={}){
     const r=row(token),result=discoverArchiveOpponents(db,r.id,options);
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     const archiveCoverage=cover(r),partial=!archiveCoverage.complete||result.coverage.pendingGames>0||result.coverage.searchTruncated;
     return {...result,archiveCoverage,partial,
-      ...(partial&&result.identityStatus==='no-match-in-scope'?{identityStatus:'partial',summary:'No match in the games committed so far. This archive scan is not complete.'}:{})};
+      ...(!archiveCoverage.complete&&!filtersSource(options)&&['exact-in-archive','no-match-in-scope'].includes(result.identityStatus)?{identityStatus:'partial',summary:'The archive is still importing. A unique match across sources is not established.'}:{}),
+      ...(!archiveCoverage.complete?{nextOffset:null}:{})};
   }
   function opponentGames(token,options={}){
     const r=row(token),result=archiveOpponentGames(db,r.id,options);
     db.prepare('UPDATE career_archive_jobs SET touched=? WHERE id=?').run(validNow(),r.id);
     const archiveCoverage=cover(r);
-    return {...result,archiveCoverage,partial:!archiveCoverage.complete||result.coverage.pendingGames>0};
+    if(!archiveCoverage.complete&&!filtersSource(options)&&result.identityStatus!=='needs-confirmation')return {...result,archiveCoverage,identityStatus:'partial',totals:null,games:[],nextCursor:null,partial:true,summary:'The archive is still importing. A unique match across sources is not established.'};
+    return {...result,archiveCoverage,partial:!archiveCoverage.complete||result.coverage.pendingGames>0,...(!archiveCoverage.complete?{nextCursor:null}:{})};
   }
   const engineSnapshot=r=>r.snapshot_at??r.last_completed_at??0;
   function engineProgress(token,filters={},positionFocus){

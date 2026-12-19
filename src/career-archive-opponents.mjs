@@ -1,10 +1,11 @@
 /** Identity evidence derived solely from completed games already in one archive. */
 import {archiveGameFilter} from './career-archive-report.mjs';
+import {ARCHIVE_DATE_MAX} from './archive-index.mjs';
 
 const INDEX_BATCH=512, FUZZY_CANDIDATES=6000, MAX_NAME=160;
-const IDENT=/[\p{L}\p{N}]/u, UNSAFE=/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+const IDENT=/[\p{L}\p{N}]/u, SAFE=/^[\p{L}\p{M}\p{N} ._'’,()\-]+$/u;
 const normalize=s=>typeof s==='string'?s.trim().normalize('NFC').toLowerCase():'';
-const safeName=s=>typeof s==='string'&&s.length<=MAX_NAME&&IDENT.test(s)&&!UNSAFE.test(s)&&!/^(?:unknown|anonymous|\?)$/i.test(s.trim());
+const safeName=s=>typeof s==='string'&&s.length<=MAX_NAME&&IDENT.test(s)&&SAFE.test(s.trim())&&!/^(?:unknown|anonymous|\?)$/i.test(s.trim());
 const key=s=>safeName(s)?normalize(s):'';
 const compact=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]/gu,'').slice(0,MAX_NAME);
 const escapeSearch=s=>s.replace(/[\\_%]/g,'\\$&');
@@ -47,36 +48,47 @@ function prepareScope(db,job,filters={}){
  return {where,params,coverage:{selectedGames:all.games,indexedGames:all.games-all.pending,pendingGames:all.pending,unidentifiedGames:all.unidentified,backfilledThisCall:pending.length}};
 }
 
-function distance(a,b){
- const aa=[...a],bb=[...b];
- if(Math.abs(aa.length-bb.length)>3)return 4;
- let prev2=null,prev=Array.from({length:bb.length+1},(_,i)=>i);
- for(let i=1;i<=aa.length;i++){
-  const next=[i];
-  for(let j=1;j<=bb.length;j++){
-   next.push(Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(aa[i-1]===bb[j-1]?0:1)));
-   if(i>1&&j>1&&aa[i-1]===bb[j-2]&&aa[i-2]===bb[j-1])next[j]=Math.min(next[j],prev2[j-2]+1);
+// Scratch is allocated once per synchronous lookup, not for each candidate.
+const scratch=()=>[new Uint8Array(37),new Uint8Array(37),new Uint8Array(37)];
+function distance(a,b,buffers){
+ if(Math.abs(a.length-b.length)>3)return 4;
+ let [prev2,prev,next]=buffers;
+ for(let j=0;j<=b.length;j++)prev[j]=j;
+ for(let i=1;i<=a.length;i++){
+  next[0]=i;
+  const x=a.charCodeAt(i-1),last=a.charCodeAt(i-2);
+  for(let j=1;j<=b.length;j++){
+   const y=b.charCodeAt(j-1);
+   let value=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(x===y?0:1));
+   if(i>1&&j>1&&x===b.charCodeAt(j-2)&&last===y)value=Math.min(value,prev2[j-2]+1);
+   next[j]=value;
   }
-  prev2=prev;prev=next;
+  const reuse=prev2;prev2=prev;prev=next;next=reuse;
  }
- return prev.at(-1);
+ return prev[b.length];
 }
 const rootPart=s=>s.replace(/\d+$/,'');
-function matchRank(q,k){
- if(!q)return [0,'encounters'];
- if(k===q)return [0,'exact'];
- if(k.startsWith(q))return [1,'prefix'];
- if(k.includes(q))return [2,'substring'];
- const a=compact(q),b=compact(k), ar=rootPart(a),br=rootPart(b);
- if(!a||!b||ar.length<3||br.length<3)return null;
- if(a===b)return [2,'normalized'];
- if(a.length>36||b.length>36)return null;
- const d=distance(a,b),dr=distance(ar,br);
- if(d<=Math.min(3,Math.floor(a.length/3)))return [3+d,'spelling'];
- if(dr<=1&&(ar!==a||br!==b)&&ar.length>=4)return [7+dr,'name-part'];
- const sound=s=>s.replace(/[aeiouy]|h/gi,'').replace(/(.)\1+/g,'$1');
- if(ar.length>=4&&sound(ar).length>=3&&sound(ar)===sound(br))return [10,'phonetic-hint'];
- return null;
+const sound=s=>s.replace(/[aeiouy]|h/gi,'').replace(/(.)\1+/g,'$1');
+function ranker(q){
+ if(!q)return ()=>[0,'encounters'];
+ const a=compact(q),ar=rootPart(a),spoken=sound(ar),bounds=scratch();
+ return k=>{
+  if(k===q)return [0,'exact'];
+  if(k.startsWith(q))return [1,'prefix'];
+  if(k.includes(q))return [2,'substring'];
+  const b=compact(k),br=rootPart(b);
+  if(!a||!b||ar.length<3||br.length<3)return null;
+  if(a===b)return [2,'normalized'];
+  if(a.length>36||b.length>36)return null;
+  const d=distance(a,b,bounds);
+  if(d<=Math.min(3,Math.floor(a.length/3)))return [3+d,'spelling'];
+  if((ar!==a||br!==b)&&ar.length>=4){
+   const dr=distance(ar,br,bounds);
+   if(dr<=1)return [7+dr,'name-part'];
+  }
+  if(ar.length>=4&&spoken.length>=3&&spoken===sound(br))return [10,'phonetic-hint'];
+  return null;
+ };
 }
 
 export function discoverArchiveOpponents(db,job,{filters={},query,limit=10,offset=0}={}){
@@ -93,11 +105,12 @@ export function discoverArchiveOpponents(db,job,{filters={},query,limit=10,offse
  const raw=db.prepare(select+groups+' ORDER BY '+(q?'opponent_key,source':'encounters DESC,lastPlayedAt DESC,opponent_key,source')+' LIMIT ?').all(...params,FUZZY_CANDIDATES+1);
  const capped=raw.length>FUZZY_CANDIDATES||primary.length>FUZZY_CANDIDATES||literal.length>FUZZY_CANDIDATES;
  const rows=new Map([...exactRows,...primary.slice(0,FUZZY_CANDIDATES),...literal.slice(0,FUZZY_CANDIDATES),...raw.slice(0,FUZZY_CANDIDATES)].map(r=>[JSON.stringify([r.source,r.username]),r]));
- const ranked=[...rows.values()].flatMap(r=>{const match=matchRank(q,r.username);return match?[{...r,rank:match[0],match:match[1]}]:[];})
+ const matchRank=ranker(q);
+ const ranked=[...rows.values()].flatMap(r=>{const match=matchRank(r.username);return match?[{...r,rank:match[0],match:match[1]}]:[];})
   .sort((a,b)=>a.rank-b.rank||b.encounters-a.encounters||(b.lastPlayedAt??0)-(a.lastPlayedAt??0)||(a.username<b.username?-1:a.username>b.username?1:a.source<b.source?-1:a.source>b.source?1:0));
- const exact=exactRows.length===1,ambiguousExact=exactRows.length>1,partial=coverage.pendingGames>0||capped;
+ const pagingTruncated=ranked.length>FUZZY_CANDIDATES, pageEnd=Math.min(FUZZY_CANDIDATES,ranked.length), pendingIdentity=coverage.pendingGames>0&&!filters.source,exact=exactRows.length===1&&!pendingIdentity,ambiguousExact=exactRows.length>1,partial=coverage.pendingGames>0||capped||pagingTruncated;
  return {kind:'career-opponent-candidates',query:query??null,identityStatus:ambiguousExact?'needs-confirmation':exact?'exact-in-archive':partial?'partial':ranked.length?'needs-confirmation':'no-match-in-scope',
-  coverage:{...coverage,searchTruncated:capped},candidates:ranked.slice(offset,offset+limit).map(({rank,...r})=>r),nextOffset:!coverage.pendingGames&&ranked.length>offset+limit?offset+limit:null,
+  coverage:{...coverage,searchTruncated:capped||pagingTruncated,pagingTruncated},candidates:ranked.slice(offset,Math.min(offset+limit,pageEnd)).map(({rank,...r})=>r),nextOffset:!coverage.pendingGames&&pageEnd>offset+limit?offset+limit:null,
   summary:ambiguousExact?'The same username appears in multiple sources; confirm the source first.':exact?'One exact, case-insensitive archived username was found.':query===undefined?'Opponents ranked by completed encounters in this archive scope.':partial?'Some archive evidence has not been searched yet; a missing match is not conclusive.':ranked.length?'Confirm the opponent before treating a spelling or sound match as an identity.':'No matching opponent was found in the selected archive scope.'};
 }
 
@@ -106,9 +119,10 @@ export function archiveOpponentGames(db,job,{filters={},opponent,limit=20,cursor
  if(!on)throw new TypeError('Choose an exact opponent username from your archive.');
  if(!Number.isSafeInteger(limit)||limit<1||limit>50)throw new RangeError('Choose 1–50 opponent games per page.');
  if(cursor!==null&&(!cursor||Object.keys(cursor).some(k=>!['at','id'].includes(k))||typeof cursor.id!=='string'||cursor.id.length>160||
-  cursor.at!==null&&(!Number.isSafeInteger(cursor.at)||cursor.at<0||cursor.at>Date.UTC(9999,11,31))))throw new TypeError('Invalid opponent game cursor.');
+  cursor.at!==null&&(!Number.isSafeInteger(cursor.at)||Math.abs(cursor.at)>ARCHIVE_DATE_MAX)))throw new TypeError('Invalid opponent game cursor.');
  const {where,params,coverage}=prepareScope(db,job,filters),args=[...params,on];
  const selection=where+" AND opponent_key>'' AND opponent_key=?";
+ if(coverage.pendingGames>0&&!filters.source)return {kind:'career-opponent-games',opponent:on,identityStatus:'partial',coverage,totals:null,games:[],nextCursor:null,summary:'Legacy opponent indexing is incomplete. Continue the lookup before identifying the opponent, or scope the search to a confirmed source.'};
  const sources=db.prepare('SELECT DISTINCT source FROM career_archive_games WHERE '+selection+' ORDER BY source').all(...args).map(r=>r.source);
  if(sources.length>1)return {kind:'career-opponent-games',opponent:on,identityStatus:'needs-confirmation',sources,coverage,totals:null,games:[],nextCursor:null,summary:'Choose a source for this username; separate provider names are not proof of the same person.'};
  const totals=db.prepare("SELECT count(*) encounters,coalesce(sum(outcome='win'),0) wins,coalesce(sum(outcome='draw'),0) draws,coalesce(sum(outcome='loss'),0) losses FROM career_archive_games WHERE "+selection).get(...args);
@@ -117,7 +131,7 @@ export function archiveOpponentGames(db,job,{filters={},opponent,limit=20,cursor
  const rows=db.prepare('SELECT gkey gameId,source,source_id sourceId,played_at playedAt,time_class timeClass,rated,color,outcome,opening_name opening,rating playerRating,opponent_rating opponentRating FROM career_archive_games WHERE '+selection+page+' ORDER BY played_at DESC,gkey LIMIT ?').all(...args,limit+1);
  const more=rows.length>limit;if(more)rows.pop();
  const last=rows.at(-1);
- return {kind:'career-opponent-games',opponent:on,coverage,totals:{...totals},
+ return {kind:'career-opponent-games',opponent:on,identityStatus:totals.encounters?'exact-in-archive':coverage.pendingGames?'partial':'no-match-in-scope',coverage,totals:{...totals},
   games:rows.map(r=>({...r,rated:r.rated===null?null:Boolean(r.rated)})),nextCursor:!coverage.pendingGames&&more?{at:last.playedAt,id:last.gameId}:null,
   summary:coverage.pendingGames?'Partial committed results; legacy opponent indexing is still in progress.':'Completed encounters with the exact archived opponent in this scope.'};
 }

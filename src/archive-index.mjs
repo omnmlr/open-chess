@@ -44,8 +44,8 @@ ON CONFLICT (id) DO UPDATE SET
 
 const stringOrNull = x => typeof x === 'string' ? x : null;
 const playerKey = x => stringOrNull(x)?.trim().toLowerCase() ?? null;
-const dateMax = 8640000000000000;
-const validEpoch = x => Number.isSafeInteger(x) && Math.abs(x) <= dateMax;
+export const ARCHIVE_DATE_MAX = 8640000000000000;
+const validEpoch = x => Number.isSafeInteger(x) && Math.abs(x) <= ARCHIVE_DATE_MAX;
 
 export function archivePlayedTime(game) {
   if (validEpoch(game.playedAt) && game.playedAt >= 0) return game.playedAt;
