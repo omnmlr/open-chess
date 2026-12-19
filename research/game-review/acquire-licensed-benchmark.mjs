@@ -17,7 +17,7 @@ const WINDOW_BYTES=16*1024*1024, TOTAL_BYTES=64*1024*1024, FRAME_BYTES=64*1024, 
 const MAX_CANDIDATES_PER_CELL=128, MAX_WINDOWS=6;
 const username=/^[A-Za-z0-9_-]{2,30}$/;
 const site=/^https:\/\/lichess\.org\/(?:game\/)?([A-Za-z0-9]{8})$/;
-const event=/^Rated (Blitz|Rapid) game$/i;
+const event=/^Rated (Blitz|Rapid) (?:game|tournament(?: https:\/\/lichess\.org\/(?:tournament|swiss)\/[A-Za-z0-9]{8})?)$/i;
 const roles=new Map(PHASES.map((p,i)=>[p,i]));
 const compare=(a,b)=>a<b?-1:a>b?1:0;
 const splitCounts=()=>({requested:0,selected:0,unfilled:0});
@@ -80,7 +80,8 @@ function candidate(block,month){
  */
 async function scan(opened,w,ledger,onFrame){
   const sha=createHash('sha256');
-  let carry=Buffer.alloc(0),block=[],blockBytes=0,localBytes=0,ordinal=0;
+  let carry=Buffer.alloc(0),block=[],blockBytes=0,localBytes=0,ordinal=0,brace=false,variation=0;
+  const eventStart=Buffer.from('[Event ');
   const emit=()=>{
     if(!block.length)return;
     if(++ledger.frames>MAX_FRAMES)throw Error('Run frame budget exceeded; reduce the bounded source inputs.');
@@ -88,14 +89,27 @@ async function scan(opened,w,ledger,onFrame){
     block=[];blockBytes=0;
   };
   const line=(bytes)=>{
-    if(bytes.subarray(0,7).toString('ascii')==='[Event ')emit();
-    if(!block.length&&!bytes.subarray(0,7).equals(Buffer.from('[Event '))){
+    const top=!brace&&variation===0;
+    const startsGame=top&&bytes.subarray(0,eventStart.length).equals(eventStart);
+    if(startsGame)emit();
+    if(!block.length&&!startsGame){
       if(bytes.toString('utf8').trim())throw Error('Expected Lichess dump framing starting with [Event ...].');
       return;
     }
     blockBytes+=bytes.length;
     if(blockBytes>FRAME_BYTES)throw Error('Input frame exceeds byte bound.');
     block.push(bytes);
+    // Lichess headers are complete single lines. A bracket, brace or
+    // parenthesis in a tag value does not start a movetext context.
+    if(top&&/^\s*\[/.test(bytes.toString('utf8')))return;
+    if(!brace&&bytes[0]===37)return; // PGN percent escape (column zero).
+    for(const ch of bytes){
+      if(brace){if(ch===125)brace=false;continue;}
+      if(ch===59)break; // PGN semicolon comment to end of line.
+      if(ch===123)brace=true;
+      else if(ch===40)variation++;
+      else if(ch===41&&variation)variation--;
+    }
   };
   for await(const raw of opened){
     if(!Buffer.isBuffer(raw))throw Error('Expected a byte stream.');
@@ -112,6 +126,8 @@ async function scan(opened,w,ledger,onFrame){
     if(at<raw.length)carry=Buffer.concat([carry,raw.subarray(at)]);
   }
   if(carry.length)line(carry);
+  // No safe resynchronization when a later Event could be comment/variation text.
+  if(brace||variation)throw Error('Unclosed PGN comment or variation makes source framing ambiguous.');
   emit();
   if(!ordinal)throw Error('Decoded source window has no framed games.');
   if(sha.digest('hex')!==w.sha256)throw Error('Decoded input SHA-256 does not match the pinned manifest.');

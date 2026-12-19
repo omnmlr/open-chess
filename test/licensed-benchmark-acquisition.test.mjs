@@ -44,3 +44,28 @@ test('overlarge raw line fails closed rather than treating incomplete source as 
  const pinned={...manifest,windows:manifest.windows.map((w,i)=>({...w,sha256:sha(altered[i])}))};
  await assert.rejects(acquire(pinned,reader(120,altered)),/line exceeds/);
 });
+
+test('actual tournament headers qualify but apparent Event inside comments and RAVs never frames games',async()=>{
+ const tournament=pgn({id:'TOURNEY1',w:'TourA',b:'TourB',rating:900,
+  moves:line.replace('e4 e5','e4 {a synthetic multiline comment (\r\n[Event "Rated Blitz game"]\r\n[Site "https://lichess.org/FAKEGAME"]\r\n% end brace }\r\ne5 (1... c5\r\n[Event "Rated Rapid game"]\r\n)')})
+  .replace('Rated Blitz game','Rated Blitz tournament https://lichess.org/tournament/RLkS3ydb');
+ const malformed=pgn({id:'BROKEN11',w:'BadA',b:'BadB',rating:1400}).replace('[White "BadA"]','[White "BadA]');
+ const trailing=pgn({id:'TRAILING',w:'TrailA',b:'TrailB',rating:2200,extra:'[Round "note { ("]\r\n',
+   moves:line.replace('e4 e5','e4 e5 ; stray { (\r\n% stray ( {\r\n')});
+ const data=[Buffer.from(tournament+malformed+trailing),feb,mar];
+ const pinned={...manifest,windows:manifest.windows.map((w,i)=>({...w,sha256:sha(data[i])}))};
+ const a=await acquire(pinned,reader(5,data)), b=await acquire(pinned,reader(60,data));
+ assert.deepEqual(a,b);
+ const first=a.receipt.windows[0];
+ assert.equal(first.inputFrames,3);assert.deepEqual(first.rejections,{'malformed-frame':1});
+ assert.deepEqual(a.privateLocators.filter(x=>x.split==='train').map(x=>x.sourceFrameOrdinal),[1,3]);
+ assert.doesNotMatch(JSON.stringify(a.receipt),/TourA|TRAILING|TOURNEY1|FAKEGAME/);
+});
+test('ambiguous unterminated movetext is fatal, rather than recovering at an apparent Event',async()=>{
+ for(const opening of ['{','(']){
+  const bad=pgn({id:'BROKEN12',moves:line+' '+opening})+pgn({id:'MAYBEGAM',w:'MaybeA',b:'MaybeB'});
+  const data=[Buffer.from(bad),feb,mar];
+  const pinned={...manifest,windows:manifest.windows.map((w,i)=>({...w,sha256:sha(data[i])}))};
+  await assert.rejects(acquire(pinned,reader(17,data)),/makes source framing ambiguous/);
+ }
+});
