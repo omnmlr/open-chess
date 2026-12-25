@@ -694,3 +694,24 @@ when repetition matters. Check the strongest defense to competing moves with
 the same root before calling a move necessary. Explain when a difference has
 little practical effect. Never assume a player of a particular rating should
 have seen a tactic.
+
+### Find an opponent you remember
+
+When a user remembers an opponent's approximate name, calls them by a
+misspelling, or asks who they've played most, try `find_full_history_opponents`
+with the **same existing archive continuation** when the connected server
+lists that tool. Do not start another import just to resolve a name. The tool
+uses completed games in the selected archive and can return literal,
+spelling, or phonetic candidates with encounter counts and last-played data.
+Ask the user to confirm ambiguous matches; even the highest-ranked fuzzy
+match is not a confirmed identity. Identical handles on different sources
+are kept separate. If legacy indexing or archive synchronization is partial,
+explain the scope and use the same lookup to refine coverage; don't conclude
+the player has never encountered that opponent.
+
+After the user confirms the identity, `get_full_history_opponent_games` uses
+the exact archived handle and source filter to give head-to-head results and
+pages of completed-game metadata. To find another game page, preserve its
+filters and cursor exactly. Neither operation pulls a second career or
+compares separate players' histories. If these tools aren't listed, don't
+claim they're available on that connection.
