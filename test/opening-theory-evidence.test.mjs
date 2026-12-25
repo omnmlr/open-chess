@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { annotateOpeningCatalog as annotate } from '../src/opening-theory-evidence.mjs';
+const args={moves:['e2e4','c7c6'],permitted:true};
+test('catalog line and legal deviation remain separate, with provenance and no move grade',()=>{
+ const r=annotate({...args,candidate:'d2d4'});
+ assert.equal(r.status,'recognized-position');
+ assert.deepEqual(r.recognition.named,{name:'Caro-Kann Defense',eco:'B10',route:'named-catalog-move-order'});
+ assert.equal(r.continuation.status,'catalog-continuation');
+ assert.equal(r.source.license,'CC0-1.0');
+ assert.match(r.source.repository,/lichess-org\/chess-openings/);
+ assert.match(r.source.commit,/^[a-f0-9]{40}$/);
+ assert.match(r.limitations,/not a Chess.com Book label/);
+ const d=annotate({...args,candidate:'a2a3'});
+ assert.equal(d.continuation.status,'not-listed-at-root');assert.equal(d.continuation.san,'a3');
+ assert.equal(d.continuation.catalogLineCount,undefined);
+ assert.equal(annotate({...args,candidate:'a2a5'}).status,'illegal-candidate');
+ const absent=annotate({moves:['b1a3','b8a6'],candidate:'a3b1',permitted:true});
+ assert.equal(absent.status,'not-found-in-catalog');assert.equal(absent.continuation.status,'unknown-root');
+});
+test('a different verified move order can reach the same catalog position without inventing past moves',()=>{
+ const canonical=['d2d4','g8f6','c2c4','g7g6','b1c3','f8g7','e2e4','d7d6'];
+ const other=['c2c4','g8f6','b1c3','g7g6','d2d4','f8g7','e2e4','d7d6'];
+ const a=annotate({moves:canonical,candidate:'g1f3',permitted:true});
+ const b=annotate({moves:other,candidate:'g1f3',permitted:true});
+ assert.equal(a.root.epd,b.root.epd);assert.equal(a.recognition.named.name,b.recognition.named.name);
+ assert.equal(a.recognition.named.route,'named-catalog-move-order');
+ assert.equal(b.recognition.named.route,'same-position-different-move-order');
+ assert.deepEqual(a.continuation,b.continuation);
+});
+test('identical pieces alone do not establish history, right to castle, or exact root',()=>{
+ const {root}=annotate(args);
+ assert.equal(annotate({...args,rootFen:root.fen}).status,'recognized-position');
+ assert.equal(annotate({...args,rootFen:root.fen.replace(' KQkq ',' Qkq ')}).status,'history-root-mismatch');
+ assert.equal(annotate({...args,rootFen:root.fen.replace(' 0 2',' 1 2')}).status,'history-root-mismatch');
+ assert.equal(annotate({permitted:true,rootFen:root.fen}).status,'history-required');
+ assert.equal(annotate({...args,startFen:root.fen}).status,'outside-standard-start');
+ assert.equal(annotate({...args,moves:['e2e5']}).status,'invalid-history');
+ assert.equal(annotate({...args,moves:Array(25).fill('e2e4')}).status,'outside-early-horizon');
+ assert.equal(annotate({...args,permitted:false}).status,'not-permitted');
+});
+test('a catalog entry can also be mate, and sole catalog continuation is not sole legal move',()=>{
+ const moves=['f2f3','e7e5','g2g4'];
+ const x=annotate({moves,candidate:'d8h4',permitted:true});
+ assert.equal(x.recognition.displayedContinuationCount,1);assert.equal(x.continuation.status,'catalog-continuation');
+ assert.ok(x.facts.legalMoveCount>1);assert.equal(x.facts.onlyLegalMove,false);
+ assert.equal(x.continuation.terminalAfter,'checkmate');assert.equal(x.continuation.san,'Qh4#');
+ const ended=annotate({moves:[...moves,'d8h4'],permitted:true});
+ assert.equal(ended.status,'terminal-root');assert.equal(ended.facts.terminal,'checkmate');
+ assert.equal(ended.continuation,undefined);
+});
