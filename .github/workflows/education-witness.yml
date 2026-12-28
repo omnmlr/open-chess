@@ -32,7 +32,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
           test "$(git rev-parse 'HEAD^{tree}')" = d84706194ab2a8feb8e394bd0d1d3e3bf649b7af
           test -z "$(git status --porcelain)"
-          diff <(git -C ../qa diff --name-only "$RELEASE_SHA" HEAD | sort) <(printf '%s\n' .github/workflows/education-witness.yml scripts/education-release-witness.mjs | sort)
+          diff <(git -C ../qa diff --name-only "$RELEASE_SHA" HEAD | sort) <(printf '%s\n' .github/workflows/education-witness.yml scripts/education-release-witness.mjs scripts/education-browser-witness.mjs | sort)
           npm ci --ignore-scripts --no-audit --no-fund
           mkdir -p "$RUNNER_TEMP/openchess-education-witness"
           cp ../qa/scripts/education-release-witness.mjs scripts/
@@ -99,8 +99,10 @@ jobs:
           unset OPENCHESS_TEST_TRUST_SANDBOX OPENCHESS_UI_SWIFTSHADER
           export OPENCHESS_REVIEW_SCREENSHOT_DIR="$RUNNER_TEMP/openchess-education-witness/review"
           export OPENCHESS_UI_SCREENSHOTS="$RUNNER_TEMP/openchess-education-witness/widgets"
-          node scripts/overnight-browser-acceptance.mjs
-          node test/consumer-ui-browser.mjs
+          cp ../qa/scripts/education-browser-witness.mjs scripts/
+          node scripts/education-browser-witness.mjs
+          rm scripts/education-browser-witness.mjs
+          test -z "$(git status --porcelain)"
       - name: Upload public synthetic receipt and screenshots only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
