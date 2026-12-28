@@ -59,7 +59,7 @@ try{
 
   // Anonymous HTTP has specific safe recovery (the older fixed local CLI
   // intentionally leaves the generic failure envelope unchanged).
-  const server=createConsumerHttp({extension:createOvernightConsumerExtension({learningSecret:'ephemeral loopback witness only'})});
+  const server=createConsumerHttp({extension:createOvernightConsumerExtension({learningSecret:'ephemeral synthetic loopback witness only, no account secret'})});
   await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes);});
   const http=new Client({name:'synthetic-http-education-witness',version:'1'});
   try{
