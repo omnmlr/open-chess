@@ -6,6 +6,9 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
+import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {createConsumerHttp} from '../src/consumer-http.mjs';
+import {createOvernightConsumerExtension} from '../src/consumer-overnight.mjs';
 import {compareOpeningPreferences} from '../src/opening-preference.mjs';
 const dir=mkdtempSync(join(tmpdir(),'openchess-education-witness-'));
 const cli=fileURLToPath(new URL('../bin/openchess.mjs',import.meta.url));
@@ -41,10 +44,10 @@ try{
   const begin=await plain('start_learning',{mode:'diagnostic',diagnosticLevel:'foundations',minutes:2});
   assert.equal(begin.progress.completed,0);
   const ambiguous=await raw('advance_learning',{session:begin.session,action:'answer',answer:'d3 or d8'});
-  assert.equal(ambiguous.isError,true);assert.match(ambiguous.content[0].text,/LEARNING_CLARIFY_ANSWER/);
+  assert.equal(ambiguous.isError,true);assert.match(ambiguous.content[0].text,/OpenChess could not complete this operation/);
   const resumedBefore=await plain('advance_learning',{session:begin.session,action:'resume'});
   assert.equal(resumedBefore.exerciseId,begin.exerciseId);assert.equal(resumedBefore.progress.completed,0);
-  transcript.push({label:'Ambiguous diagnostic answer',code:'LEARNING_CLARIFY_ANSWER',creditedAttempts:0,originalQuestionPreserved:true});
+  transcript.push({label:'Ambiguous fixed local CLI diagnostic answer',code:'generic safe local refusal',creditedAttempts:0,originalQuestionPreserved:true});
   const wrong=await plain('advance_learning',{session:begin.session,action:'answer',answer:'My answer is d3?'});
   assert.equal(wrong.progress.completed,1);assert.equal(wrong.evidence.withheld,true);assert.equal(wrong.feedback.correct,undefined);
   const resumed=await plain('advance_learning',{session:wrong.session,action:'resume'});
@@ -53,6 +56,26 @@ try{
   assert.notEqual(next.exerciseId,begin.exerciseId);
   transcript.push({label:'Definite wrong diagnostic answer, then resume',recordedAttempts:1,gradesWithheld:true,advancedToNextQuestion:true});
   await active.close();active=null;
+
+  // Anonymous HTTP has specific safe recovery (the older fixed local CLI
+  // intentionally leaves the generic failure envelope unchanged).
+  const server=createConsumerHttp({extension:createOvernightConsumerExtension({learningSecret:'ephemeral loopback witness only'})});
+  await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes);});
+  const http=new Client({name:'synthetic-http-education-witness',version:'1'});
+  try{
+    await http.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp')));
+    const initial=await http.callTool({name:'start_learning',arguments:{mode:'diagnostic',diagnosticLevel:'foundations',minutes:2}});
+    assert.ok(!initial.isError);const a=initial.structuredContent;
+    const err=await http.callTool({name:'advance_learning',arguments:{session:a.session,action:'answer',answer:'d3 or d8'}});
+    assert.equal(err.isError,true);assert.equal(err.structuredContent.code,'LEARNING_CLARIFY_ANSWER');
+    const answer=await http.callTool({name:'advance_learning',arguments:{session:a.session,action:'answer',answer:'My answer is d3?'}});
+    assert.ok(!answer.isError);assert.equal(answer.structuredContent.progress.completed,1);assert.equal(answer.structuredContent.evidence.withheld,true);
+    const current=await http.callTool({name:'advance_learning',arguments:{session:answer.structuredContent.session,action:'resume'}});
+    assert.ok(!current.isError);assert.equal(current.structuredContent.exerciseId,answer.structuredContent.exerciseId);
+    const following=await http.callTool({name:'advance_learning',arguments:{session:current.structuredContent.session,action:'next'}});
+    assert.ok(!following.isError);assert.notEqual(following.structuredContent.exerciseId,a.exerciseId);
+    transcript.push({label:'Actual anonymous HTTP MCP diagnostic recovery',code:'LEARNING_CLARIFY_ANSWER',wrongAttemptRecordedOnce:true,gradesWithheld:true,resumedAndAdvanced:true});
+  }finally{await http.close();await new Promise(yes=>{server.close(yes);server.closeAllConnections();});}
 
   active=await connect(true);
   const optionalTools=(await active.listTools()).tools.map(t=>t.name);
