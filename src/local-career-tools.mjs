@@ -4,7 +4,7 @@ import {z} from 'zod';
 import {existsSync,mkdirSync,openSync,closeSync,lstatSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {defaultDb,localCareerPage,localCareerSnapshot} from './store.mjs';
-import {archiveStatus,archiveQuery,archiveEngineQuery,archiveInvestigation,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase,coachingPurpose} from './career-tool-contract.mjs';
+import {archiveStatus,archiveQuery,archiveFilters,careerTimeClass,archiveEngineQuery,archiveInvestigation,archiveOpponentSearch,archiveOpponentGamesQuery,archiveComparison,publicArchiveStart,archiveToken,comparisonFilter,phase,coachingPurpose} from './career-tool-contract.mjs';
 import {readCurrentCoachingReport} from './current-coaching-scope.mjs';
 import {compareCareerGames,compareCareerReports,buildPlayerSkillProfile} from './player-intelligence.mjs';
 import {normalizeCareerPgns} from './career-history.mjs';
@@ -89,8 +89,18 @@ export function localCareerTools({op,withDb,getLearning}){
     const archive=await get();
     return readCurrentCoachingReport({purpose,filters,readReport:selected=>reportWithMeasured(archive,jobToken,selected)});
   }
+  const localPairScope=archiveFilters.extend({
+    source:z.enum(['chess.com','lichess']),timeClasses:z.tuple([careerTimeClass.exclude(['unclassified'])]),
+    rated:z.boolean(),from:archiveFilters.shape.from.unwrap(),through:archiveFilters.shape.through.unwrap()
+  });
   const session=z.string().min(1).max(24000);
   return {
+    ...(process.env.OPENCHESS_EXPERIMENT_LOCAL_TWO_PLAYER==='1'?{
+      compare_two_local_player_archives:tool('Experimental local only. Compare two separately authorized completed provider archives in one shared explicit pool and UTC date range (maximum 366 days). Does not fetch, refresh, infer account identity or report head-to-head.',
+        // Parse capabilities inside the pair guard so missing, malformed,
+        // expired, or invalid inputs have identical public responses.
+        {leftArchive:z.unknown().optional(),rightArchive:z.unknown().optional(),scope:localPairScope},async input=>(await get()).compareLocalPair(input)),
+    }:{}),
     start_full_chess_history:tool('Start a resumable synchronization of all available completed PUBLIC standard games for an explicitly selected Lichess or Chess.com username. Stores locally; no account authentication or extra inference subscription.',publicArchiveStart,async x=>(await get()).start(x),networkWrite),
     get_full_chess_history_status:tool('Check the durable career archive progress using its exact opaque continuation.',archiveStatus,async({jobToken})=>(await get()).status(jobToken)),
     resume_full_chess_history:tool('Resume the same interrupted public history import, preserving committed pages.',archiveStatus,async({jobToken})=>(await get()).resume(jobToken),networkWrite),
@@ -103,6 +113,8 @@ export function localCareerTools({op,withDb,getLearning}){
     finish_pgn_career_archive:tool('Mark the PGN dataset complete after the user has supplied all records. This does not prove full external provider coverage.',archiveStatus,async({jobToken})=>{const a=await get();if(a.status(jobToken).sourceKind!=='pgn')throw Error('Choose a PGN import.');return a.finishLocal(jobToken);},localWrite),
     analyze_full_chess_history:tool('Return committed career statistics and Chess Wrapped filtered by period, opening, color, time control, opponent rating or source. Use purpose:current-coaching for recent evidence and retain coachingScope.requestedFilters for follow-ups.',reportQuery,selectedReport),
     investigate_full_chess_history:tool('Investigate a focused question about all matching archived completed games. Group by time control, month, opening, color or relative opponent strength; compare clock-threshold and measured engine observations or restrict stored mistakes to an exact clockBand, with coverage and actionable practice. Focus style gives a bounded sample of capture, direct check and opening castling choices conditional on legal alternatives; not an identity, personality or skill score. Focus decision-time joins bounded replay with genuine elapsed Fischer-clock intervals, legal choices, check state, previous recorded opening encounters and same-game matched differences; never infer thoughts or objective difficulty. No chart, new provider request, or engine search is started.',archiveInvestigation,async({jobToken,...options})=>(await get()).investigate(jobToken,options)),
+    find_full_history_opponents:tool('Find a remembered username or most-played opponents inside the existing completed-game archive. Confirm fuzzy candidates; do not assume identity or start provider retrieval.',archiveOpponentSearch,async({jobToken,...options})=>(await get()).opponents(jobToken,options)),
+    get_full_history_opponent_games:tool('Page completed-game metadata and record against an exact archived username, using the selected archive scope and source.',archiveOpponentGamesQuery,async({jobToken,...options})=>(await get()).opponentGames(jobToken,options)),
     get_full_history_engine_progress:tool('Review accumulated real engine position samples and page-scan progress across the selected career archive and optional move phase or clock-band focus.',archiveEngineQuery,async({jobToken,filters,positionFocus})=>(await get()).engineProgress(jobToken,filters,positionFocus)),
     analyze_full_history_positions:tool('Analyze the next bounded career archive page with the configured local Stockfish engine, persist genuine evidence and continue from the saved checkpoint on the next invocation. Optionally focus on a game phase or observed clock band. Not exhaustive move analysis.',archiveEngineQuery,async({jobToken,filters,positionFocus},{signal}={})=>{
       const a=await get(),progress=a.engineProgress(jobToken,filters,positionFocus);if(!progress.ready||progress.finishedPageScan||progress.selectedGames===0)return progress;
