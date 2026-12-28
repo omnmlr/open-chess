@@ -39,6 +39,13 @@ jobs:
           EDUCATION_RECEIPT="$RUNNER_TEMP/openchess-education-witness/education-receipt.json" node scripts/education-release-witness.mjs
           rm scripts/education-release-witness.mjs
           test -z "$(git status --porcelain)"
+      - name: Retain completed local education transcript
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-local-education-transcript
+          path: ${{ runner.temp }}/openchess-education-witness/education-receipt.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Install pinned official Stockfish and verify Chrome sandbox
         working-directory: source
         run: |
@@ -52,10 +59,37 @@ jobs:
           chrome=/opt/google/chrome/chrome
           test -x "$chrome"
           "$chrome" --version
-          profile=$(mktemp -d "$RUNNER_TEMP/oc-browser-profile-XXXXXXXX")
-          trap 'rm -rf "$profile"' EXIT
-          timeout 30 "$chrome" --headless --disable-background-networking --enable-automation --no-first-run --user-data-dir="$profile" --dump-dom chrome://sandbox/ > "$RUNNER_TEMP/oc-sandbox.html"
-          grep -i 'adequately sandboxed' "$RUNNER_TEMP/oc-sandbox.html"
+          # Actual diagnostic page via remote-debugging pipe, with no sandbox
+          # disabling flags, rather than dump-dom before WebUI finishes rendering.
+          OPENCHESS_TEST_CHROME="$chrome" node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {spawn} from 'node:child_process';
+          import {mkdtempSync,rmSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {tmpdir} from 'node:os';
+          const dir=mkdtempSync(join(tmpdir(),'oc-chrome-sandbox-'));
+          const child=spawn(process.env.OPENCHESS_TEST_CHROME,['--headless','--enable-automation','--disable-background-networking','--no-first-run','--disable-sync','--remote-debugging-pipe','--user-data-dir='+dir],{stdio:['ignore','pipe','pipe','pipe','pipe']});
+          child.stdout.resume();child.stderr.resume();
+          let seq=0,buf='';const pending=new Map();
+          child.stdio[4].on('data',chunk=>{buf+=chunk.toString();const frames=buf.split('\0');buf=frames.pop();for(const frame of frames){if(!frame)continue;const m=JSON.parse(frame),p=pending.get(m.id);if(!p)continue;pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}});
+          const call=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timeout'));},10000);pending.set(id,{resolve,reject,timer});child.stdio[3].write(JSON.stringify({id,method,params,sessionId})+'\0');});
+          try{
+            const {arguments:argv}=await call('Browser.getBrowserCommandLine');
+            assert.deepEqual(argv.filter(a=>/^--(?:no-sandbox|disable-setuid-sandbox|disable-namespace-sandbox|disable-seccomp-filter-sandbox)(?:=|$)/.test(a)),[]);
+            const {targetId}=await call('Target.createTarget',{url:'chrome://sandbox/'});
+            const {sessionId}=await call('Target.attachToTarget',{targetId,flatten:true});
+            let report='';for(let i=0;i<50;i++){
+              const response=await call('Runtime.evaluate',{expression:'document.body?.innerText ?? ""',returnByValue:true},sessionId);report=response.result?.value??'';
+              if(/adequately sandboxed/i.test(report))break;
+              await new Promise(r=>setTimeout(r,100));
+            }
+            console.log('Actual browser sandbox report:\n'+report);
+            assert.match(report,/^PID namespaces\s+Yes$/im);assert.match(report,/^Network namespaces\s+Yes$/im);
+            assert.match(report,/^Seccomp-BPF sandbox\s+Yes$/im);assert.match(report,/adequately sandboxed/i);
+          }finally{
+            child.kill('SIGTERM');await new Promise(r=>child.once('exit',r));rmSync(dir,{recursive:true,force:true});
+          }
+          NODE
           echo "OPENCHESS_TEST_CHROME=$chrome" >> "$GITHUB_ENV"
           echo "OPENCHESS_TEST_STOCKFISH=$engine" >> "$GITHUB_ENV"
       - name: Actual SDK learning and browser fixture (not named consumer host)
